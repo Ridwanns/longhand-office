@@ -15,7 +15,8 @@ async function load(file){if(!cache[file])cache[file]=fetch(new URL(file,dataBas
 
 /* ---------- shared chart: line + optional volume, crosshair readout ---------- */
 function chart(svg,pts,o={}){
-  const W=Math.max(260,svg.clientWidth||svg.parentElement.clientWidth),H=o.h||300,L=4,R=W-58,T=12,VB=o.vol?H-64:H-22,B=VB;
+  const W=svg.clientWidth||svg.parentElement.clientWidth,H=svg.clientHeight||o.h||300,L=4,R=W-58,T=12,VB=o.vol?H-64:H-22,B=VB;
+  if(!W)return;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   svg.onpointermove=svg.onpointerleave=null;
   pts=(pts||[]).filter(p=>Number.isFinite(p[1]));
@@ -26,7 +27,7 @@ function chart(svg,pts,o={}){
   const step=Math.max(1,Math.ceil(pts.length/Math.max(2,Math.min(7,Math.floor((R-L)/62)))));pts.forEach((p,i)=>{if(i%step===0)s+=`<text x="${X(i)}" y="${H-4}" text-anchor="${i===0?'start':'middle'}">${o.span>400?p[0].slice(0,4):MON[+p[0].slice(5,7)-1]+' '+p[0].slice(2,4)}</text>`});
   const up=v.at(-1)>=v[0],d=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
   s+=`<path class="a ${up?'up':'dn'}" d="${d} L${X(pts.length-1)} ${B} L${X(0)} ${B}Z"/><path class="l ${up?'up':'dn'}" d="${d}"/>`;
-  if(o.ref)for(const r of o.ref)s+=`<line class="ref" x1="${L}" x2="${R}" y1="${Y(r[1])}" y2="${Y(r[1])}"/><text class="reft" x="${L+4}" y="${Y(r[1])-4}">${esc(r[0])} ${nf(r[1],dec(r[1]))}</text>`;
+  if(o.ref)for(const r of o.ref)if(r[1]>=lo&&r[1]<=hi)s+=`<line class="ref" x1="${L}" x2="${R}" y1="${Y(r[1])}" y2="${Y(r[1])}"/><text class="reft" x="${L+4}" y="${Y(r[1])-4}">${esc(r[0])} ${nf(r[1],dec(r[1]))}</text>`;
   if(o.vol){const vv=pts.map(p=>p[3]||0),vm=Math.max(...vv)||1,bw=Math.max(1,(R-L)/pts.length*.7);
     s+=`<line class="g" x1="${L}" x2="${R}" y1="${H-22}" y2="${H-22}"/>`+pts.map((p,i)=>p[3]?`<rect class="vol" x="${X(i)-bw/2}" y="${H-22-(p[3]/vm)*36}" width="${bw}" height="${(p[3]/vm)*36}"/>`:'').join('')+`<text x="${R+8}" y="${H-52}">vol</text>`}
   s+=`<circle class="last" cx="${X(pts.length-1)}" cy="${Y(v.at(-1))}" r="3.6"/><line class="xh" y1="${T}" y2="${H-22}"/><circle class="xd" r="4"/>`;
@@ -54,14 +55,16 @@ const rangeBar=x=>{if(![x.last,x.hi52,x.lo52].every(Number.isFinite))return '<sp
 /* ---------- desk: watchlist + instrument panel ---------- */
 function desk(id,cfg){
   const host=$('#'+id+' .panel');if(!host)return;
+  let redraw;
+  listen(window,'resize',()=>{if(!host.closest('.view-off'))redraw?.()});
   let list=cfg.items.slice(),sel=list[0]?.sym,range='1Y',freq='Daily',basis='adj',group='All';
   let S=null;try{S=JSON.parse(localStorage.getItem('lh-watch-'+id)||'null')}catch(e){}if(S&&Array.isArray(S))list=cfg.items.filter(x=>S.includes(x.sym));if(!list.length)list=cfg.items.slice();sel=list[0]?.sym;
   const save=()=>{try{localStorage.setItem('lh-watch-'+id,JSON.stringify(list.map(x=>x.sym)))}catch(e){}};
   host.innerHTML=`<div class="sec-head"><div><div class="kicker">${esc(cfg.kicker)}</div><h2>${esc(cfg.title)}</h2><p>${esc(cfg.lede)}</p></div>
     <div class="tools-r">${cfg.groups?`<div class="seg" data-g>${['All',...cfg.groups].map(g=>`<button data-v="${g}" class="${g==='All'?'on':''}">${g==='All'?'All groups':g}</button>`).join('')}</div>`:''}</div></div>
-    <div class="desk"><aside class="wl"><div class="wl-head"><span class="kicker">Watchlist · <span data-n></span></span>${cfg.addable?`<form class="add" data-add><input placeholder="Add ticker" aria-label="Add ticker" list="${id}-dl"><datalist id="${id}-dl">${cfg.universe.map(x=>`<option value="${esc(x.sym)}">${esc(x.name)}</option>`).join('')}</datalist><button>Add</button></form>`:''}</div>
+    <div class="desk"><aside class="wl cc-panel"><div class="wl-head"><span class="kicker">Watchlist · <span data-n></span></span>${cfg.addable?`<form class="add" data-add><input placeholder="Add ticker" aria-label="Add ticker" list="${id}-dl"><datalist id="${id}-dl">${cfg.universe.map(x=>`<option value="${esc(x.sym)}">${esc(x.name)}</option>`).join('')}</datalist><button>Add</button></form>`:''}</div>
       <div class="wl-rows" data-rows></div>${cfg.addable?`<div class="wl-foot"><button class="link" data-reset>Reset list</button><span class="src">${esc(cfg.addNote)}</span></div>`:''}</aside>
-      <section class="inst" data-inst aria-live="polite"></section></div>`;
+      <section class="inst cc-panel" data-inst aria-live="polite"></section></div>`;
   const rows=host.querySelector('[data-rows]');
   function drawList(){
     const shown=list.filter(x=>group==='All'||x.group===group);host.querySelector('[data-n]').textContent=`${shown.length} instrument${shown.length===1?'':'s'}`;
@@ -72,6 +75,7 @@ function desk(id,cfg){
     rows.querySelectorAll('.x').forEach(b=>b.onclick=()=>{list=list.filter(x=>x.sym!==b.dataset.x);if(sel===b.dataset.x)sel=list[0]?.sym;save();drawList();drawInst()});
   }
   async function drawInst(){
+    redraw=null;
     const x=cfg.items.find(i=>i.sym===sel),el=host.querySelector('[data-inst]');if(!x){el.innerHTML='<p class="src">Select an instrument.</p>';return}
     el.innerHTML=`<div class="ih"><div><div class="kicker">${esc(x.sym)}${x.exchange?' · '+esc(x.exchange):''} · ${esc(x.unit||'')}</div><h3>${esc(x.name)}</h3></div>
         <div class="ip"><b class="num">${nf(x.last,dec(x.last))}</b><span class="${x.d1>=0?'up':'dn'}">${pc(x.d1)}</span><small>Close ${dl(x.date)} · not real time</small></div></div>
@@ -80,7 +84,7 @@ function desk(id,cfg){
       <div class="cbar"><div class="seg" data-r>${RANGES.map(([r])=>`<button data-v="${r}" class="${r===range?'on':''}">${r}</button>`).join('')}</div>
         <div class="seg" data-f>${['Daily','Weekly','Monthly'].map(f=>`<button data-v="${f}" class="${f===freq?'on':''}">${f}</button>`).join('')}</div>
         ${cfg.stock?`<div class="seg" data-b><button data-v="adj" class="${basis==='adj'?'on':''}">Adjusted</button><button data-v="raw" class="${basis==='raw'?'on':''}">Raw close</button></div>`:''}</div>
-      <svg class="pc" data-c></svg><div class="ro" data-ro><span class="src">Hover the chart to inspect an observation.</span></div><div class="src" data-note></div>
+      <svg class="pc" data-c></svg><div class="ro" data-ro><span class="src">Point at the chart to inspect a close.</span></div><div class="src" data-note></div>
       <details class="more"><summary>Exact chart values<small data-cnt></small></summary><div class="obswrap" data-obs></div></details>
       <details class="more"><summary>Data details · source and provenance</summary><div data-dd class="dd"></div></details>`;
     let data;
@@ -93,7 +97,8 @@ function desk(id,cfg){
       if(!data)return;
       let {pts,days,note}=pick(data,range,freq);
       if(cfg.stock&&basis==='raw')pts=pts.map(p=>[p[0],p[2],p[2],p[3]]).filter(p=>Number.isFinite(p[1]));
-      chart(el.querySelector('[data-c]'),pts,{ro:'#'+id+' [data-ro]',vol:cfg.stock&&pts.length&&pts[0].length>3,raw:cfg.stock,span:days,ref:[['52-wk high',x.hi52],['52-wk low',x.lo52]].filter(([,v])=>days<=366&&Number.isFinite(v))});
+      redraw=()=>chart(el.querySelector('[data-c]'),pts,{ro:'#'+id+' [data-ro]',vol:cfg.stock&&pts.length&&pts[0].length>3,raw:cfg.stock,span:days,ref:[['52-wk high',x.hi52],['52-wk low',x.lo52]].filter(([,v])=>days<=366&&Number.isFinite(v))});
+      redraw();
       el.querySelector('[data-note]').textContent=`${pts.length} ${freq.toLowerCase()} observations · ${pts.length?dl(pts[0][0])+' → '+dl(pts.at(-1)[0]):''}${cfg.stock?` · ${basis==='adj'?'adjusted close (splits and dividends, retrieval vintage)':'raw close (excludes dividends; may show split jumps)'}`:''}${note?' · '+note:''}`;
       el.querySelector('[data-cnt]').textContent=pts.length+' rows';
       el.querySelector('[data-obs]').innerHTML=`<table class="obs"><thead><tr><th>Date</th><th>Close</th>${cfg.stock?'<th>Raw close</th><th>Volume</th>':''}</tr></thead><tbody>${pts.slice().reverse().map(p=>`<tr><td>${p[0]}</td><td>${nf(p[1],dec(p[1]))}</td>${cfg.stock?`<td>${nf(p[2],dec(p[2]||0))}</td><td>${nf(p[3],0)}</td>`:''}</tr>`).join('')}</tbody></table>`;
@@ -120,7 +125,7 @@ function indices(){
   host.innerHTML=`<div class="cc-panel mk-schedule"><div class="sec-head"><div><div class="kicker">Daily closes</div><h2>Global indices</h2><p>Select an index to inspect its history.</p></div></div>
     <div class="ix"><div class="ixr head"><span>Index</span><span>Last</span><span>1D</span><span>1M</span><span>1Y</span><span>52-week range</span><span>30 sessions</span></div>
     ${K.indices.map(x=>`<div class="ixr" data-s="${esc(x.sym)}" tabindex="0" role="button"><span class="wn"><b>${esc(x.name)}</b><small>${esc(x.sym)} · ${esc(x.unit||'')} · ${dl(x.date)}</small></span><b class="num">${nf(x.last,dec(x.last))}</b><span class="num ${x.d1>=0?'up':'dn'}">${pc(x.d1)}</span><span class="num ${x.m1>=0?'up':'dn'}">${pc(x.m1)}</span><span class="num ${x.y1>=0?'up':'dn'}">${pc(x.y1)}</span>${rangeBar(x)}${spark(x.spark)}</div>`).join('')}</div>
-    </div><div class="ixchart cc-panel"><div class="ih"><div><div class="kicker" data-ixk></div><h3 data-ixn></h3></div><div class="seg" data-ixr>${RANGES.map(([r])=>`<button data-v="${r}" class="${r==='1Y'?'on':''}">${r}</button>`).join('')}</div></div><svg class="pc" id="ixc"></svg><div class="ro" id="ixro"></div></div>`;
+    </div><div class="ixchart cc-panel"><div class="ih"><div><div class="kicker" data-ixk></div><h3 data-ixn></h3></div><div class="mk-close" data-ix-close></div><div class="seg" data-ixr>${RANGES.map(([r])=>`<button data-v="${r}" class="${r==='1Y'?'on':''}">${r}</button>`).join('')}</div></div><svg class="pc" id="ixc"></svg><div class="ro" id="ixro"></div></div>`;
   let cur=K.indices[0],range='1Y';
   const draw=async()=>{
     if(!cur){host.querySelector('[data-ixn]').textContent='Unavailable';return}
@@ -133,11 +138,14 @@ function indices(){
     svg.replaceChildren();
     svg.onpointermove=svg.onpointerleave=null;
     host.querySelector('[data-ixn]').textContent=cur.name;
+    host.querySelector('[data-ix-close]').innerHTML=cur.date
+      ?`<b>${nf(cur.last,dec(cur.last))}</b><span class="${cur.d1>0?'up':cur.d1<0?'dn':''}">${pc(cur.d1)} · 1D</span>`
+      :'Unavailable';
     const {pts,days}=d?pick(d,range,'Daily'):{pts:[]};
     host.querySelector('[data-ixk]').textContent=pts.length?`${cur.sym} · ${dl(pts[0][0])} → ${dl(pts.at(-1)[0])}`:'Unavailable';
     if(d)chart(svg,pts,{ro:'#ixro',span:days,h:260});
   };
-  listen(window,'resize',draw);
+  listen(window,'resize',()=>{if(!host.closest('.view-off'))draw()});
   host.querySelectorAll('.ixr[data-s]').forEach(r=>{r.onclick=()=>{cur=K.indices.find(x=>x.sym===r.dataset.s);host.querySelectorAll('.ixr').forEach(z=>z.classList.toggle('sel',z===r));draw()};r.onkeydown=e=>{if(e.key==='Enter')r.click()}});
   host.querySelectorAll('[data-ixr] button').forEach(b=>b.onclick=()=>{range=b.dataset.v;host.querySelectorAll('[data-ixr] button').forEach(z=>z.classList.toggle('on',z===b));draw()});
   host.querySelector('.ixr[data-s]')?.classList.add('sel');draw();
@@ -148,19 +156,24 @@ async function treasury(){
   const host=$('#bonds .panel.ust'),U=K.ust;
   host.innerHTML=`<div class="sec-head"><div><div class="kicker">Official data · daily observations</div><h2>US Treasury yield curve</h2><p>Par yields by maturity, ${dl(U.date)}, compared with one month and one year earlier. Separate from bond ETF prices.</p></div></div>
     <div class="ustg"><div><svg class="pc" id="curve" data-css="height:300px"></svg><div class="leg"><span><i class="k0"></i>${dl(U.date)}</span><span><i class="k1"></i>${dl(U.m1.date)}</span><span><i class="k2"></i>${dl(U.y1.date)}</span><span class="src">maturity axis: square root of years</span></div></div>
-      <table class="obs mt"><thead><tr><th>Maturity</th><th>${U.date}</th><th>1M ago</th><th>1Y ago</th><th>Δ 1Y (bp)</th></tr></thead><tbody>${U.latest.map(([m,,v])=>{const a=U.m1.pts.find(p=>p[0]===m)?.[2],b=U.y1.pts.find(p=>p[0]===m)?.[2];return `<tr><td>${m}</td><td><b>${v.toFixed(2)}</b></td><td>${a!=null?a.toFixed(2) :'Unavailable'}</td><td>${b!=null?b.toFixed(2) :'Unavailable'}</td><td class="${b!=null&&v-b>=0?'up':'dn'}">${b!=null?(Math.round((v-b)*100)===0?'0':(Math.round((v-b)*100)>0?'+':'−')+Math.abs(Math.round((v-b)*100))) :'Unavailable'}</td></tr>`}).join('')}</tbody></table></div>
+      <div class="mk-maturities"><table class="obs mt"><thead><tr><th>Maturity</th><th>${U.date}</th><th>1M ago</th><th>1Y ago</th><th>Δ 1Y (bp)</th></tr></thead><tbody>${U.latest.map(([m,,v])=>{const a=U.m1.pts.find(p=>p[0]===m)?.[2],b=U.y1.pts.find(p=>p[0]===m)?.[2];return `<tr><td>${m}</td><td><b>${v.toFixed(2)}</b></td><td>${a!=null?a.toFixed(2) :'Unavailable'}</td><td>${b!=null?b.toFixed(2) :'Unavailable'}</td><td class="${b!=null&&v-b>=0?'up':'dn'}">${b!=null?(Math.round((v-b)*100)===0?'0':(Math.round((v-b)*100)>0?'+':'−')+Math.abs(Math.round((v-b)*100))) :'Unavailable'}</td></tr>`}).join('')}</tbody></table></div></div>
     <div class="sub">Yield history</div>
     <div class="cbar"><div class="seg" data-m>${K.mats.map(m=>`<button data-v="${m}" class="${m==='10 Yr'?'on':''}">${m.replace(' ','')}</button>`).join('')}</div></div>
     <div class="cbar"><div class="seg" data-r>${RANGES.map(([r])=>`<button data-v="${r}" class="${r==='1Y'?'on':''}">${r}</button>`).join('')}</div><div class="seg" data-f>${['Daily','Weekly','Monthly'].map(f=>`<button data-v="${f}" class="${f==='Daily'?'on':''}">${f}</button>`).join('')}</div></div>
     <svg class="pc" id="yh"></svg><div class="ro" id="yhro"></div><div class="src" id="yhn"></div>
     <details class="more"><summary>Source and recent observations</summary><p class="src" data-css="padding-bottom:10px">U.S. Department of the Treasury, daily par yield curve rates · <a href="${esc(U.source)}" target="_blank" rel="noopener noreferrer">source</a> · ${esc(U.unit)} · ${U.n.toLocaleString('en-US')} daily observations since ${U.first} · retrieved ${esc(U.retrieved.slice(0,10))}. Blank maturities were not published on that date.</p></details>`;
   // curve
-  const svg=$('#curve'),W=Math.max(300,svg.clientWidth),H=300,L=40,R=W-14,T=14,B=H-26,all=[...U.latest,...U.m1.pts,...U.y1.pts].map(p=>p[2]),mn=Math.min(...all)-.1,mx=Math.max(...all)+.1,X=y=>L+Math.sqrt(y/30)*(R-L),Y=v=>B-(B-T)*(v-mn)/(mx-mn);
+  function drawCurve(){
+  const svg=host.querySelector('#curve'),W=svg.clientWidth,H=svg.clientHeight,L=40,R=W-14,T=14,B=H-26,all=[...U.latest,...U.m1.pts,...U.y1.pts].map(p=>p[2]),mn=Math.min(...all)-.1,mx=Math.max(...all)+.1,X=y=>L+Math.sqrt(y/30)*(R-L),Y=v=>B-(B-T)*(v-mn)/(mx-mn);
   let s='';for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;s+=`<line class="g" x1="${L}" x2="${R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-6}" y="${Y(v)+3}" text-anchor="end">${v.toFixed(2)}</text>`}
-  for(const m of ['3 Mo','1 Yr','2 Yr','5 Yr','10 Yr','20 Yr','30 Yr']){const p=U.latest.find(q=>q[0]===m);if(p)s+=`<text x="${X(p[1])}" y="${H-6}" text-anchor="middle">${m.replace(' ','')}</text>`}
+  const labels=W<420?['3 Mo','2 Yr','5 Yr','10 Yr','20 Yr','30 Yr']:['3 Mo','1 Yr','2 Yr','5 Yr','10 Yr','20 Yr','30 Yr'];
+  for(const m of labels){const p=U.latest.find(q=>q[0]===m);if(p)s+=`<text x="${X(p[1])}" y="${H-6}" text-anchor="middle">${m.replace(' ','')}</text>`}
   const line=(pts,c)=>`<path class="cv ${c}" d="${pts.map((p,i)=>(i?'L':'M')+X(p[1]).toFixed(1)+' '+Y(p[2]).toFixed(1)).join('')}"/>`;
   s+=line(U.y1.pts,'k2')+line(U.m1.pts,'k1')+line(U.latest,'k0')+U.latest.map(p=>`<circle class="cd" cx="${X(p[1])}" cy="${Y(p[2])}" r="3"><title>${p[0]}: ${p[2]}%</title></circle>`).join('');
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+  }
+  drawCurve();
+  listen(window,'resize',()=>{if(!host.closest('.view-off'))drawCurve()});
   // history
   const H2=await load('mk/ust.json').catch(()=>null);
   if(!host.isConnected)return;
@@ -168,7 +181,8 @@ async function treasury(){
   let m='10 Yr',range='1Y',freq='Daily';
   const plot=()=>{
     if(!H2[m]){host.querySelector('#yh').replaceChildren();host.querySelector('#yhn').textContent='Unavailable';return}
-    const {pts,days,note}=pick(H2[m],range,freq);chart($('#yh'),pts,{ro:'#yhro',span:days,h:260});$('#yhn').textContent=`${m} · ${pts.length} ${freq.toLowerCase()} observations${note?' · '+note:''}`};
+    const {pts,days,note}=pick(H2[m],range,freq);chart($('#yh'),pts,{ro:'#yhro',span:days,h:260});$('#yhn').textContent=`${m} · ${pts.length} ${freq.toLowerCase()} observations · ${pts.length?dl(pts[0][0])+' → '+dl(pts.at(-1)[0]):'Unavailable'}${note?' · '+note:''}`};
+  listen(window,'resize',()=>{if(!host.closest('.view-off'))plot()});
   host.querySelectorAll('[data-m] button').forEach(b=>b.onclick=()=>{m=b.dataset.v;host.querySelectorAll('[data-m] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
   host.querySelectorAll('[data-r] button').forEach(b=>b.onclick=()=>{range=b.dataset.v;host.querySelectorAll('[data-r] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
   host.querySelectorAll('[data-f] button').forEach(b=>b.onclick=()=>{freq=b.dataset.v;host.querySelectorAll('[data-f] button').forEach(z=>z.classList.toggle('on',z===b));plot()});

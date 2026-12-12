@@ -10,11 +10,11 @@ export function marketsSheetPage(){return `<div class="lh-sheet lh-sheet-markets
 <section class="msec lead-sec cc-panel"><div class="kicker">Sheet 03 · Markets · Completed closes</div><h1 id="mk-head">Markets</h1><p class="dek" id="mk-dek"></p><div class="mk-facts"></div></section>
 <section class="msec cc-panel mk-breadth" data-breadth aria-label="Session breadth"></section>
 <section class="msec" id="indices"><div class="panel glass"></div></section>
-<section class="msec" id="us"><div class="panel glass cc-panel"></div></section>
-<section class="msec" id="idx"><div class="panel glass cc-panel"></div></section>
+<section class="msec" id="us"><div class="panel glass mk-desk"></div></section>
+<section class="msec" id="idx"><div class="panel glass mk-desk"></div></section>
 <section class="msec" id="bonds"><div class="panel glass ust cc-panel"></div></section>
-<section class="msec" id="bondetf"><div class="panel glass cc-panel"></div></section>
-<section class="msec" id="commodities"><div class="panel glass cc-panel"></div></section>
+<section class="msec" id="bondetf"><div class="panel glass mk-desk"></div></section>
+<section class="msec" id="commodities"><div class="panel glass mk-desk"></div></section>
 <section class="msec" id="msources"><div class="panel glass cc-panel"></div></section></div>
 <div class="lh-sheet-foot"><span>Prices: Yahoo Finance daily closes from the published Office snapshot, completed sessions. Treasury curve: U.S. Department of the Treasury.</span><span>Not investment advice. No orders are placed from the Office.</span></div></div>`;}
 export async function mountMarketsSheet(){

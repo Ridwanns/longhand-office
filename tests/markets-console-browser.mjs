@@ -19,6 +19,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   assert.equal(await sheet.locator('.mk-row:not(.mk-key)').count(),4);
   await sheet.locator('.ixr[data-s="^GSPC"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-ixk]').textContent.includes('^GSPC'));
+  assert.equal(await sheet.locator('[data-ix-close] b').textContent(),await sheet.locator('.ixr.sel>b').textContent());
   await sheet.locator('[data-ixr] [data-v="1M"]').click();
   await page.waitForFunction(()=>document.querySelectorAll('#ixc path.l')[0]?.getAttribute('d').split('L').length<32);
   for(const width of [1440,1024,768,390,320]){
@@ -32,6 +33,10 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
      const name=`${view} · ${theme} · ${width}px`;
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,name);
      assert.equal(await sheet.evaluate(el=>el.getAnimations({subtree:true}).length),0,name);
+     assert.equal(await sheet.locator('#mtabs .seg').evaluate(el=>el.scrollWidth<=el.clientWidth),true,name);
+     // On switching from desktop to mobile, chart coordinates must follow the new panel width.
+     await page.waitForFunction(()=>[...document.querySelectorAll('.msec:not(.view-off) svg.pc')]
+      .every(svg=>svg.clientWidth>0&&svg.viewBox.baseVal.width===svg.clientWidth));
      checks.push(name);
     }
    }

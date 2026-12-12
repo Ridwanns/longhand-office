@@ -64,6 +64,14 @@ function init(){
   const lastOv=secsOf('overview').at(-1);lastOv.after(deep);
   main.style.position='relative';
   nav.innerHTML=`<button type="button" class="back" data-view="overview" hidden>← Overview</button><div class="seg" role="tablist" aria-label="Views">${[{id:'overview',t:'Overview'},...cfg.views].map(v=>`<button role="tab" data-view="${v.id}">${esc(v.t)}</button>`).join('')}</div>`;
+  if(page==='markets'){
+    deep.querySelector('.deep-head p').textContent='Select Overview to return to the index schedule.';
+    for(const [id,label] of [['us','US & ETFs'],['bonds','Bonds']]){
+      const tab=nav.querySelector(`[role=tab][data-view="${id}"]`);
+      tab.setAttribute('aria-label',tab.textContent);
+      tab.innerHTML=`<span class="mk-full">${esc(tab.textContent)}</span><span class="mk-short">${label}</span>`;
+    }
+  }
   let VIEW=null;
   function show(v,{push=true,scroll=true}={}){
     if(!allIds.includes(v))v='overview';const prev=VIEW;VIEW=v;
