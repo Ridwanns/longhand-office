@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+
+// Exercise the sheet itself. The older market suites primarily use #market/<desk>.
+export async function run(original,base='http://127.0.0.1:4175/office/'){
+ const context=await original.context().browser().newContext({reducedMotion:'reduce'});
+ const page=await context.newPage(),errors=[],checks=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ await page.addInitScript(()=>{
+  window.styleViolations=[];
+  document.addEventListener('securitypolicyviolation',event=>{
+   if(event.violatedDirective.startsWith('style-src'))window.styleViolations.push(event.blockedURI);
+  });
+ });
+ try{
+  await page.goto(base+'#markets');
+  await page.locator('#ixc path.l').waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  const sheet=page.locator('[data-sheet="markets"]');
+  assert.equal(await sheet.locator('.mk-row:not(.mk-key)').count(),4);
+  await sheet.locator('.ixr[data-s="^GSPC"]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-ixk]').textContent.includes('^GSPC'));
+  await sheet.locator('[data-ixr] [data-v="1M"]').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#ixc path.l')[0]?.getAttribute('d').split('L').length<32);
+  for(const width of [1440,1024,768,390,320]){
+   await page.setViewportSize({width,height:900});
+   for(const theme of ['light','dark']){
+    if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('#theme-toggle').click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
+    for(const view of ['overview','us','idx','bonds','commodities','msources']){
+     await sheet.locator(`[role=tab][data-view="${view}"]`).click();
+     await sheet.locator(view==='overview'?'.lead-sec':'#'+view).waitFor();
+     const name=`${view} · ${theme} · ${width}px`;
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,name);
+     assert.equal(await sheet.evaluate(el=>el.getAnimations({subtree:true}).length),0,name);
+     checks.push(name);
+    }
+   }
+  }
+  assert.deepEqual(await page.evaluate(()=>window.styleViolations),[]);
+  assert.deepEqual(errors,[]);
+  return {checks};
+ }finally{await context.close()}
+}

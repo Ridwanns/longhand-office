@@ -13,11 +13,11 @@ const best=list=>list.filter(x=>Number.isFinite(x.m1)).sort((a,b)=>b.m1-a.m1);
 
 const CONFIG={
   markets:()=>{const K=window.MARKETS;if(!K)return null;const ten=K.ust.latest.find(p=>p[0]==='10 Yr');
-    const tile=(list,label)=>{const b=best(list);return b.length?`Best month: ${b[0].name} ${pc(b[0].m1)}; weakest: ${b.at(-1).name} ${pc(b.at(-1).m1)}.`:label};
+    const tile=(list,label)=>{const b=best(list);return b.length?`Best month: ${b[0].name} ${pc(b[0].m1)} (${b[0].date}). Weakest: ${b.at(-1).name} ${pc(b.at(-1).m1)} (${b.at(-1).date}).`:label||'Unavailable'};
     return {overview:['indices'],views:[
-      {id:'us',t:'US stocks & ETFs',fig:`${K.us.length}`,unit:'on the watchlist',line:tile(K.us,'')},
+      {id:'us',t:'US stocks & ETFs',fig:`${K.us.length}`,unit:'in the published list',line:tile(K.us,'')},
       {id:'idx',t:'Indonesia',fig:`${K.idx.length}`,unit:'IDX stocks',line:tile(K.idx,'')},
-      {id:'bonds',t:'Treasuries & bond ETFs',also:['bondetf'],fig:ten?`${ten[2].toFixed(2)}%`:'—',unit:'US 10-year',line:`Par yield curve against one month and one year earlier, yield history by maturity, and ${K.bonds.length} bond ETFs.`},
+      {id:'bonds',t:'Treasuries & bond ETFs',also:['bondetf'],fig:Number.isFinite(ten?.[2])?`${ten[2].toFixed(2)}%`:'Unavailable',unit:`US 10-year · ${K.ust.date}`,line:`Par yield curve against one month and one year earlier, yield history by maturity, and ${K.bonds.length} bond ETFs.`},
       {id:'commodities',t:'Commodities',fig:`${K.commodities.length}`,unit:'contracts',line:tile(K.commodities,'')},
       {id:'msources',t:'Sources',fig:`${K.indices.length+K.us.length+K.idx.length+K.bonds.length+K.commodities.length+1}`,unit:'series',line:'Every instrument with its symbol, unit, coverage and last close. Dated snapshots, not a live feed.'}]}},
   research:()=>{const R=window.RESEARCH;if(!R)return null;
@@ -55,11 +55,11 @@ function init(){
   const nav=$('#mtabs'),main=$('.lh-sheet-body');if(!nav||!main)return;
   const lead=$('.lh-sheet-body .lead-sec');
   const viewIds=cfg.views.map(v=>v.id),allIds=['overview',...viewIds];
-  const secsOf=id=>id==='overview'?[lead,...cfg.overview.map(i=>$('#'+i))].filter(Boolean):[$('#'+id),...((cfg.views.find(v=>v.id===id)||{}).also||[]).map(i=>$('#'+i))].filter(Boolean);
+  const secsOf=id=>id==='overview'?[lead,page==='markets'&&main.querySelector('[data-breadth]'),...cfg.overview.map(i=>$('#'+i))].filter(Boolean):[$('#'+id),...((cfg.views.find(v=>v.id===id)||{}).also||[]).map(i=>$('#'+i))].filter(Boolean);
   // deep-analysis chooser, placed after the overview sections
   const deep=document.createElement('section');deep.className='msec deep';deep.id='deep';
   deep.innerHTML=`<div class="deep-head"><div><div class="kicker">Deep analysis</div><h2>Choose what to study next</h2></div><p>Each view opens on its own. The back button returns here.</p></div>
-    <div class="tiles">${cfg.views.map((v,i)=>`<button class="tile" type="button" data-view="${v.id}"><span class="tn">${String(i+1).padStart(2,'0')}</span><span class="tt">${esc(v.t)}</span>
+    <div class="tiles">${cfg.views.map((v,i)=>`<button class="tile${page==='markets'?' cc-panel':''}" type="button" data-view="${v.id}"><span class="tn">${String(i+1).padStart(2,'0')}</span><span class="tt">${esc(v.t)}</span>
       ${v.fig?`<span class="tf"><b>${esc(v.fig)}</b>${v.unit?`<small>${esc(v.unit)}</small>`:''}</span>`:'<span class="tf"></span>'}<span class="tl">${esc(v.line||'')}</span><span class="go">Open →</span></button>`).join('')}</div>`;
   const lastOv=secsOf('overview').at(-1);lastOv.after(deep);
   main.style.position='relative';

@@ -1,15 +1,15 @@
 // Sheet 03 Markets: every desk, rendered from the published sheet data. Ported from design/preview/markets.js.
 // The watchlist chosen here only selects which instruments this sheet shows; it is kept in this browser.
 // Sheet 03 Markets — every desk of the original Office Markets page, rendered from window.MARKETS.
-export function mountMarketsDesks(dataBase){
+export function mountMarketsDesks(dataBase,listen){
 const K=window.MARKETS;if(!K)return;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sept','Oct','Nov','Dec'];
-const dl=d=>`${+d.slice(8,10)} ${MON[+d.slice(5,7)-1]} ${d.slice(0,4)}`;
-const nf=(v,dec)=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+const dl=d=>!d?'Unavailable':`${+d.slice(8,10)} ${MON[+d.slice(5,7)-1]} ${d.slice(0,4)}`;
+const nf=(v,dec)=>v==null||!Number.isFinite(v)?'Unavailable':v.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});
 const dec=v=>Math.abs(v)>=1000?0:Math.abs(v)>=100?2:Math.abs(v)>=1?2:4;
-const pc=v=>v==null?'—':(v>=0?'+':'−')+Math.abs(v).toFixed(2)+'%';
+const pc=v=>!Number.isFinite(v)?'Unavailable':(v>=0?'+':'−')+Math.abs(v).toFixed(2)+'%';
 const cache={};
 async function load(file){if(!cache[file])cache[file]=fetch(new URL(file,dataBase),{credentials:'omit',cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Instrument history unavailable');return r.json()});return cache[file]}
 
@@ -17,12 +17,13 @@ async function load(file){if(!cache[file])cache[file]=fetch(new URL(file,dataBas
 function chart(svg,pts,o={}){
   const W=Math.max(260,svg.clientWidth||svg.parentElement.clientWidth),H=o.h||300,L=4,R=W-58,T=12,VB=o.vol?H-64:H-22,B=VB;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.onpointermove=svg.onpointerleave=null;
   pts=(pts||[]).filter(p=>Number.isFinite(p[1]));
-  if(pts.length<2){svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" class="t">${pts.length?'Only one observation is published for this series':'No observations in this range'}</text>`;return}
+  if(pts.length<2){svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" class="t">${pts.length?'Only one observation is published for this series':'Unavailable'}</text>`;return}
   const v=pts.map(p=>p[1]).filter(Number.isFinite),mn=Math.min(...v),mx=Math.max(...v),pad=(mx-mn)*.08||Math.abs(mx)*.02||1,lo=mn-pad,hi=mx+pad;
   const X=i=>L+(R-L)*(pts.length===1?.5:i/(pts.length-1)),Y=x=>B-(B-T)*(x-lo)/(hi-lo);
   let s='';for(let k=0;k<=4;k++){const y=lo+(hi-lo)*k/4;s+=`<line class="g" x1="${L}" x2="${R}" y1="${Y(y)}" y2="${Y(y)}"/><text x="${R+8}" y="${Y(y)+3}">${nf(y,dec(y))}</text>`}
-  const step=Math.max(1,Math.round(pts.length/7));pts.forEach((p,i)=>{if(i%step===0)s+=`<text x="${X(i)}" y="${H-4}" text-anchor="${i===0?'start':'middle'}">${o.span>400?p[0].slice(0,4):MON[+p[0].slice(5,7)-1]+' '+p[0].slice(2,4)}</text>`});
+  const step=Math.max(1,Math.ceil(pts.length/Math.max(2,Math.min(7,Math.floor((R-L)/62)))));pts.forEach((p,i)=>{if(i%step===0)s+=`<text x="${X(i)}" y="${H-4}" text-anchor="${i===0?'start':'middle'}">${o.span>400?p[0].slice(0,4):MON[+p[0].slice(5,7)-1]+' '+p[0].slice(2,4)}</text>`});
   const up=v.at(-1)>=v[0],d=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
   s+=`<path class="a ${up?'up':'dn'}" d="${d} L${X(pts.length-1)} ${B} L${X(0)} ${B}Z"/><path class="l ${up?'up':'dn'}" d="${d}"/>`;
   if(o.ref)for(const r of o.ref)s+=`<line class="ref" x1="${L}" x2="${R}" y1="${Y(r[1])}" y2="${Y(r[1])}"/><text class="reft" x="${L+4}" y="${Y(r[1])-4}">${esc(r[0])} ${nf(r[1],dec(r[1]))}</text>`;
@@ -44,9 +45,11 @@ function pick(data,range,freq){
   if(days<1e6&&pts.length){const cut=new Date(new Date(pts.at(-1)[0]+'T00:00:00Z')-days*864e5).toISOString().slice(0,10);pts=pts.filter(p=>p[0]>=cut)}
   return {pts,days,note:freq==='Daily'&&days>1096?'Daily view beyond 3 years uses weekly points.':''};
 }
-function spark(vals){if(!vals||vals.length<2)return '<span class="src">1 obs.</span>';const W=120,H=28,mn=Math.min(...vals),mx=Math.max(...vals),sp=mx-mn||1,X=i=>2+(W-4)*i/(vals.length-1),Y=v=>H-3-(H-6)*(v-mn)/sp;
+function spark(vals){if(!vals||vals.length<2||!vals.every(Number.isFinite))return '<span class="src">Unavailable</span>';const W=120,H=28,mn=Math.min(...vals),mx=Math.max(...vals),sp=mx-mn||1,X=i=>2+(W-4)*i/(vals.length-1),Y=v=>H-3-(H-6)*(v-mn)/sp;
   return `<svg class="spk ${vals.at(-1)>=vals[0]?'up':'dn'}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${vals.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}"/></svg>`}
-const rangeBar=x=>{const p=x.hi52>x.lo52?(x.last-x.lo52)/(x.hi52-x.lo52)*100:50;return `<span class="r52"><span class="trk"><i data-css="left:calc(${p.toFixed(1)}% - 1px)"></i></span><small><span>${nf(x.lo52,dec(x.lo52))}</span><span>${nf(x.hi52,dec(x.hi52))}</span></small></span>`};
+const rangeBar=x=>{if(![x.last,x.hi52,x.lo52].every(Number.isFinite))return '<span>Unavailable</span>';
+  if(x.hi52===x.lo52)return `<span>${nf(x.lo52,dec(x.lo52))}</span>`;
+  const p=(x.last-x.lo52)/(x.hi52-x.lo52)*100;return `<span class="r52"><span class="trk"><i data-css="left:calc(${p.toFixed(1)}% - 1px)"></i></span><small><span>${nf(x.lo52,dec(x.lo52))}</span><span>${nf(x.hi52,dec(x.hi52))}</span></small></span>`};
 
 /* ---------- desk: watchlist + instrument panel ---------- */
 function desk(id,cfg){
@@ -63,7 +66,7 @@ function desk(id,cfg){
   function drawList(){
     const shown=list.filter(x=>group==='All'||x.group===group);host.querySelector('[data-n]').textContent=`${shown.length} instrument${shown.length===1?'':'s'}`;
     rows.innerHTML=shown.map(x=>`<div class="wr ${x.sym===sel?'sel':''}" data-s="${esc(x.sym)}" tabindex="0" role="button" aria-pressed="${x.sym===sel}">
-      <span class="wn"><b>${esc(x.name)}</b><small>${esc(x.sym)}${x.group?' · '+esc(x.group):''}</small></span>${spark(x.spark)}
+      <span class="wn"><b>${esc(x.name)}</b><small>${esc(x.sym)}${x.group?' · '+esc(x.group):''} · ${dl(x.date)}</small></span>${spark(x.spark)}
       <span class="wv"><b class="num">${nf(x.last,dec(x.last))}</b><small class="${x.d1>=0?'up':'dn'}">${pc(x.d1)}</small></span>${cfg.addable?`<button class="x" data-x="${esc(x.sym)}" aria-label="Remove ${esc(x.sym)}">×</button>`:''}</div>`).join('')||`<div class="src" data-css="padding:12px 0">No instruments in this group.</div>`;
     rows.querySelectorAll('.wr').forEach(r=>{r.onclick=e=>{if(e.target.closest('.x'))return;sel=r.dataset.s;drawList();drawInst()};r.onkeydown=e=>{if(e.key==='Enter')r.click()}});
     rows.querySelectorAll('.x').forEach(b=>b.onclick=()=>{list=list.filter(x=>x.sym!==b.dataset.x);if(sel===b.dataset.x)sel=list[0]?.sym;save();drawList();drawInst()});
@@ -80,14 +83,17 @@ function desk(id,cfg){
       <svg class="pc" data-c></svg><div class="ro" data-ro><span class="src">Hover the chart to inspect an observation.</span></div><div class="src" data-note></div>
       <details class="more"><summary>Exact chart values<small data-cnt></small></summary><div class="obswrap" data-obs></div></details>
       <details class="more"><summary>Data details · source and provenance</summary><div data-dd class="dd"></div></details>`;
+    let data;
     el.querySelectorAll('[data-r] button').forEach(b=>b.onclick=()=>{range=b.dataset.v;el.querySelectorAll('[data-r] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
     el.querySelectorAll('[data-f] button').forEach(b=>b.onclick=()=>{freq=b.dataset.v;el.querySelectorAll('[data-f] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
     el.querySelectorAll('[data-b] button').forEach(b=>b.onclick=()=>{basis=b.dataset.v;el.querySelectorAll('[data-b] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
-    const data=await load(x.file);if(sel!==x.sym)return;
+    data=await load(x.file).catch(()=>null);if(sel!==x.sym||!host.isConnected)return;
+    if(!data){el.querySelector('[data-ro]').textContent='Unavailable';return}
     function plot(){
+      if(!data)return;
       let {pts,days,note}=pick(data,range,freq);
-      if(cfg.stock&&basis==='raw')pts=pts.map(p=>[p[0],p[2]??p[1],p[2],p[3]]);
-      chart(el.querySelector('[data-c]'),pts,{ro:'#'+id+' [data-ro]',vol:cfg.stock&&pts.length&&pts[0].length>3,raw:cfg.stock,span:days,ref:[['52-wk high',x.hi52],['52-wk low',x.lo52]].filter(()=>days<=366)});
+      if(cfg.stock&&basis==='raw')pts=pts.map(p=>[p[0],p[2],p[2],p[3]]).filter(p=>Number.isFinite(p[1]));
+      chart(el.querySelector('[data-c]'),pts,{ro:'#'+id+' [data-ro]',vol:cfg.stock&&pts.length&&pts[0].length>3,raw:cfg.stock,span:days,ref:[['52-wk high',x.hi52],['52-wk low',x.lo52]].filter(([,v])=>days<=366&&Number.isFinite(v))});
       el.querySelector('[data-note]').textContent=`${pts.length} ${freq.toLowerCase()} observations · ${pts.length?dl(pts[0][0])+' → '+dl(pts.at(-1)[0]):''}${cfg.stock?` · ${basis==='adj'?'adjusted close (splits and dividends, retrieval vintage)':'raw close (excludes dividends; may show split jumps)'}`:''}${note?' · '+note:''}`;
       el.querySelector('[data-cnt]').textContent=pts.length+' rows';
       el.querySelector('[data-obs]').innerHTML=`<table class="obs"><thead><tr><th>Date</th><th>Close</th>${cfg.stock?'<th>Raw close</th><th>Volume</th>':''}</tr></thead><tbody>${pts.slice().reverse().map(p=>`<tr><td>${p[0]}</td><td>${nf(p[1],dec(p[1]))}</td>${cfg.stock?`<td>${nf(p[2],dec(p[2]||0))}</td><td>${nf(p[3],0)}</td>`:''}</tr>`).join('')}</tbody></table>`;
@@ -111,15 +117,30 @@ function desk(id,cfg){
 /* ---------- 1. indices strip ---------- */
 function indices(){
   const host=$('#indices .panel');
-  host.innerHTML=`<div class="sec-head"><div><div class="kicker">Global index context</div><h2>Five indices, one line each</h2><p>Daily closes from the Office market history (published ${dl(K.indices[0].date)}). Click a row for its full chart.</p></div></div>
+  host.innerHTML=`<div class="cc-panel mk-schedule"><div class="sec-head"><div><div class="kicker">Daily closes</div><h2>Global indices</h2><p>Select an index to inspect its history.</p></div></div>
     <div class="ix"><div class="ixr head"><span>Index</span><span>Last</span><span>1D</span><span>1M</span><span>1Y</span><span>52-week range</span><span>30 sessions</span></div>
-    ${K.indices.map(x=>`<div class="ixr" data-s="${esc(x.sym)}" tabindex="0" role="button"><span class="wn"><b>${esc(x.name)}</b><small>${esc(x.sym)} · ${esc(x.unit||'')}</small></span><b class="num">${nf(x.last,dec(x.last))}</b><span class="num ${x.d1>=0?'up':'dn'}">${pc(x.d1)}</span><span class="num ${x.m1>=0?'up':'dn'}">${pc(x.m1)}</span><span class="num ${x.y1>=0?'up':'dn'}">${pc(x.y1)}</span>${rangeBar(x)}${spark(x.spark)}</div>`).join('')}</div>
-    <div class="ixchart"><div class="ih"><div><div class="kicker" data-ixk></div><h3 data-ixn></h3></div><div class="seg" data-ixr>${RANGES.map(([r])=>`<button data-v="${r}" class="${r==='1Y'?'on':''}">${r}</button>`).join('')}</div></div><svg class="pc" id="ixc"></svg><div class="ro" id="ixro"></div></div>`;
+    ${K.indices.map(x=>`<div class="ixr" data-s="${esc(x.sym)}" tabindex="0" role="button"><span class="wn"><b>${esc(x.name)}</b><small>${esc(x.sym)} · ${esc(x.unit||'')} · ${dl(x.date)}</small></span><b class="num">${nf(x.last,dec(x.last))}</b><span class="num ${x.d1>=0?'up':'dn'}">${pc(x.d1)}</span><span class="num ${x.m1>=0?'up':'dn'}">${pc(x.m1)}</span><span class="num ${x.y1>=0?'up':'dn'}">${pc(x.y1)}</span>${rangeBar(x)}${spark(x.spark)}</div>`).join('')}</div>
+    </div><div class="ixchart cc-panel"><div class="ih"><div><div class="kicker" data-ixk></div><h3 data-ixn></h3></div><div class="seg" data-ixr>${RANGES.map(([r])=>`<button data-v="${r}" class="${r==='1Y'?'on':''}">${r}</button>`).join('')}</div></div><svg class="pc" id="ixc"></svg><div class="ro" id="ixro"></div></div>`;
   let cur=K.indices[0],range='1Y';
-  const draw=async()=>{const d=await load(cur.file);host.querySelector('[data-ixk]').textContent=`${cur.sym} · ${dl(cur.first)} → ${dl(cur.date)}`;host.querySelector('[data-ixn]').textContent=cur.name;const {pts,days}=pick(d,range,'Daily');chart($('#ixc'),pts,{ro:'#ixro',span:days,h:260})};
+  const draw=async()=>{
+    if(!cur){host.querySelector('[data-ixn]').textContent='Unavailable';return}
+    const selected=cur;
+    let d;
+    try{d=await load(selected.file)}catch{d=null}
+    if(cur!==selected||!host.isConnected)return;
+    host.querySelector('#ixro').textContent=d?'':'Unavailable';
+    const svg=host.querySelector('#ixc');
+    svg.replaceChildren();
+    svg.onpointermove=svg.onpointerleave=null;
+    host.querySelector('[data-ixn]').textContent=cur.name;
+    const {pts,days}=d?pick(d,range,'Daily'):{pts:[]};
+    host.querySelector('[data-ixk]').textContent=pts.length?`${cur.sym} · ${dl(pts[0][0])} → ${dl(pts.at(-1)[0])}`:'Unavailable';
+    if(d)chart(svg,pts,{ro:'#ixro',span:days,h:260});
+  };
+  listen(window,'resize',draw);
   host.querySelectorAll('.ixr[data-s]').forEach(r=>{r.onclick=()=>{cur=K.indices.find(x=>x.sym===r.dataset.s);host.querySelectorAll('.ixr').forEach(z=>z.classList.toggle('sel',z===r));draw()};r.onkeydown=e=>{if(e.key==='Enter')r.click()}});
   host.querySelectorAll('[data-ixr] button').forEach(b=>b.onclick=()=>{range=b.dataset.v;host.querySelectorAll('[data-ixr] button').forEach(z=>z.classList.toggle('on',z===b));draw()});
-  host.querySelector('.ixr[data-s]').classList.add('sel');draw();
+  host.querySelector('.ixr[data-s]')?.classList.add('sel');draw();
 }
 
 /* ---------- 4a. Treasury curve + yield history ---------- */
@@ -127,7 +148,7 @@ async function treasury(){
   const host=$('#bonds .panel.ust'),U=K.ust;
   host.innerHTML=`<div class="sec-head"><div><div class="kicker">Official data · daily observations</div><h2>US Treasury yield curve</h2><p>Par yields by maturity, ${dl(U.date)}, compared with one month and one year earlier. Separate from bond ETF prices.</p></div></div>
     <div class="ustg"><div><svg class="pc" id="curve" data-css="height:300px"></svg><div class="leg"><span><i class="k0"></i>${dl(U.date)}</span><span><i class="k1"></i>${dl(U.m1.date)}</span><span><i class="k2"></i>${dl(U.y1.date)}</span><span class="src">maturity axis: square root of years</span></div></div>
-      <table class="obs mt"><thead><tr><th>Maturity</th><th>${U.date}</th><th>1M ago</th><th>1Y ago</th><th>Δ 1Y (bp)</th></tr></thead><tbody>${U.latest.map(([m,,v])=>{const a=U.m1.pts.find(p=>p[0]===m)?.[2],b=U.y1.pts.find(p=>p[0]===m)?.[2];return `<tr><td>${m}</td><td><b>${v.toFixed(2)}</b></td><td>${a!=null?a.toFixed(2):'—'}</td><td>${b!=null?b.toFixed(2):'—'}</td><td class="${b!=null&&v-b>=0?'up':'dn'}">${b!=null?(Math.round((v-b)*100)===0?'0':(Math.round((v-b)*100)>0?'+':'−')+Math.abs(Math.round((v-b)*100))):'—'}</td></tr>`}).join('')}</tbody></table></div>
+      <table class="obs mt"><thead><tr><th>Maturity</th><th>${U.date}</th><th>1M ago</th><th>1Y ago</th><th>Δ 1Y (bp)</th></tr></thead><tbody>${U.latest.map(([m,,v])=>{const a=U.m1.pts.find(p=>p[0]===m)?.[2],b=U.y1.pts.find(p=>p[0]===m)?.[2];return `<tr><td>${m}</td><td><b>${v.toFixed(2)}</b></td><td>${a!=null?a.toFixed(2) :'Unavailable'}</td><td>${b!=null?b.toFixed(2) :'Unavailable'}</td><td class="${b!=null&&v-b>=0?'up':'dn'}">${b!=null?(Math.round((v-b)*100)===0?'0':(Math.round((v-b)*100)>0?'+':'−')+Math.abs(Math.round((v-b)*100))) :'Unavailable'}</td></tr>`}).join('')}</tbody></table></div>
     <div class="sub">Yield history</div>
     <div class="cbar"><div class="seg" data-m>${K.mats.map(m=>`<button data-v="${m}" class="${m==='10 Yr'?'on':''}">${m.replace(' ','')}</button>`).join('')}</div></div>
     <div class="cbar"><div class="seg" data-r>${RANGES.map(([r])=>`<button data-v="${r}" class="${r==='1Y'?'on':''}">${r}</button>`).join('')}</div><div class="seg" data-f>${['Daily','Weekly','Monthly'].map(f=>`<button data-v="${f}" class="${f==='Daily'?'on':''}">${f}</button>`).join('')}</div></div>
@@ -141,8 +162,13 @@ async function treasury(){
   s+=line(U.y1.pts,'k2')+line(U.m1.pts,'k1')+line(U.latest,'k0')+U.latest.map(p=>`<circle class="cd" cx="${X(p[1])}" cy="${Y(p[2])}" r="3"><title>${p[0]}: ${p[2]}%</title></circle>`).join('');
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
   // history
-  const H2=await load('mk/ust.json');let m='10 Yr',range='1Y',freq='Daily';
-  const plot=()=>{const {pts,days,note}=pick(H2[m],range,freq);chart($('#yh'),pts,{ro:'#yhro',span:days,h:260});$('#yhn').textContent=`${m} · ${pts.length} ${freq.toLowerCase()} observations${note?' · '+note:''}`};
+  const H2=await load('mk/ust.json').catch(()=>null);
+  if(!host.isConnected)return;
+  if(!H2){host.querySelector('#yhro').textContent='Unavailable';return}
+  let m='10 Yr',range='1Y',freq='Daily';
+  const plot=()=>{
+    if(!H2[m]){host.querySelector('#yh').replaceChildren();host.querySelector('#yhn').textContent='Unavailable';return}
+    const {pts,days,note}=pick(H2[m],range,freq);chart($('#yh'),pts,{ro:'#yhro',span:days,h:260});$('#yhn').textContent=`${m} · ${pts.length} ${freq.toLowerCase()} observations${note?' · '+note:''}`};
   host.querySelectorAll('[data-m] button').forEach(b=>b.onclick=()=>{m=b.dataset.v;host.querySelectorAll('[data-m] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
   host.querySelectorAll('[data-r] button').forEach(b=>b.onclick=()=>{range=b.dataset.v;host.querySelectorAll('[data-r] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
   host.querySelectorAll('[data-f] button').forEach(b=>b.onclick=()=>{freq=b.dataset.v;host.querySelectorAll('[data-f] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
@@ -154,7 +180,7 @@ function sources(){
   const host=$('#msources .panel'),all=[...K.indices,...K.us,...K.idx,...K.bonds,...K.commodities];
   host.innerHTML=`<div class="sec-head"><div><div class="kicker">Sources and methods</div><h2>Snapshot provenance</h2><p>${all.length} instruments plus the Treasury curve. Every series is a dated public snapshot, not a live feed.</p></div></div>
     <div class="ledgerwrap"><table class="ledger"><thead><tr><th>Instrument</th><th>Symbol</th><th>Unit</th><th>Coverage</th><th>Closes</th><th>Last close</th></tr></thead><tbody>${all.map(x=>`<tr><td>${esc(x.name)}</td><td><code>${esc(x.sym)}</code></td><td>${esc(x.unit||'')}</td><td class="num">${x.first} → ${x.date}</td><td class="num">${nf(x.n,0)}</td><td class="num">${nf(x.last,dec(x.last))}</td></tr>`).join('')}
-    <tr><td>US Treasury par yield curve</td><td><code>UST</code></td><td>${esc(K.ust.unit)}</td><td class="num">${K.ust.first} → ${K.ust.date}</td><td class="num">${nf(K.ust.n,0)}</td><td class="num">10Y ${K.ust.latest.find(p=>p[0]==='10 Yr')?.[2]}</td></tr></tbody></table></div>
+    <tr><td>US Treasury par yield curve</td><td><code>UST</code></td><td>${esc(K.ust.unit)}</td><td class="num">${K.ust.first} → ${K.ust.date}</td><td class="num">${nf(K.ust.n,0)}</td><td class="num">10Y ${K.ust.latest.find(p=>p[0]==='10 Yr')?.[2]??'Unavailable'}</td></tr></tbody></table></div>
     <p class="src" data-css="margin-top:8px">${esc(K.builtFrom)}. Quotes and eligible histories have different coverage. Adjusted closes are retrieval-vintage proxies; raw closes exclude dividends and can show split jumps.</p>`;
 }
 
