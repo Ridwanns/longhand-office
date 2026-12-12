@@ -41,7 +41,7 @@ function land(){
 
 export function consoleMapMarkup(){
  const a=MAP_NODES.IDN,b=MAP_NODES.USA,arc=arcPath(a,b),peak=arcPeak(a,b),{x,y,w,h}=MAP_VIEW;
- const node=(key,n,side)=>`<g class="cc-node cc-node-${key.toLowerCase()}" transform="translate(${n.x} ${n.y})"><circle class="cc-node-halo" r="14"/><circle class="cc-node-ring" r="6"/><circle class="cc-node-core" r="2.6"/><g class="cc-node-tag" transform="translate(${side==='l'?14:-14} -18)"><text class="cc-node-city" text-anchor="${side==='l'?'start':'end'}">${esc(n.city.toUpperCase())}</text><text class="cc-node-value" y="15" text-anchor="${side==='l'?'start':'end'}" data-cc-node="${key}">—</text></g></g>`;
+ const node=(key,n,side)=>`<g class="cc-node cc-node-${key.toLowerCase()}" transform="translate(${n.x} ${n.y})"><circle class="cc-node-halo" r="14"/><circle class="cc-node-ring" r="6"/><circle class="cc-node-core" r="2.6"/><g class="cc-node-tag" transform="translate(${side==='l'?14:-14} -18)"><rect class="cc-label-bg" x="${side==='l'?-9:-187}" y="-16" width="196" height="60" rx="7"/><text class="cc-node-city" text-anchor="${side==='l'?'start':'end'}">${esc(n.city.toUpperCase())}</text><text class="cc-node-value" y="15" text-anchor="${side==='l'?'start':'end'}" data-cc-node="${key}">Unavailable</text><text class="cc-node-date" y="33" text-anchor="${side==='l'?'start':'end'}" data-node-date="${key}"></text></g></g>`;
  return `<svg class="cc-map-plot" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="cc-map-title"><title id="cc-map-title">World map centred on the Pacific, with Jakarta and New York marked</title>
 <defs><pattern id="cc-dot" width="4.4" height="4.4" patternUnits="userSpaceOnUse"><circle cx="2.2" cy="2.2" r="1.25" class="cc-dot"/></pattern><pattern id="cc-dot-hi" width="4.4" height="4.4" patternUnits="userSpaceOnUse"><circle cx="2.2" cy="2.2" r="1.45" class="cc-dot-hi"/></pattern>
 <linearGradient id="cc-arc-ink" x1="${a.x}" y1="0" x2="${b.x}" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" class="cc-arc-stop-a"/><stop offset=".5" class="cc-arc-stop-b"/><stop offset="1" class="cc-arc-stop-a"/></linearGradient>
@@ -49,11 +49,11 @@ export function consoleMapMarkup(){
 <g id="cc-world">${land()}</g></defs>
 <ellipse class="cc-map-glow" cx="${((a.x+b.x)/2).toFixed(1)}" cy="${(peak.y+60).toFixed(1)}" rx="330" ry="150" fill="url(#cc-glow)"/>
 <g class="cc-world"><use href="#cc-world" transform="translate(-500 0)"/><use href="#cc-world" transform="translate(500 0)"/></g>
-<g class="cc-graticule">${[0,23.44,-23.44].map(lat=>`<line x1="0" x2="1000" y1="${project(0,lat).y}" y2="${project(0,lat).y}"/>`).join('')}</g>
+<g class="cc-graticule">${Array.from({length:11},(_,i)=>`<line x1="${(i+1)*1000/12}" x2="${(i+1)*1000/12}" y1="50" y2="380"/>`).join('')}${[0,23.44,-23.44].map(lat=>`<line x1="0" x2="1000" y1="${project(0,lat).y}" y2="${project(0,lat).y}"/>`).join('')}</g>
 <path class="cc-arc-shadow" d="${arc}"/><path class="cc-arc" id="cc-arc" d="${arc}" pathLength="1"/>
 <circle class="cc-pulse" r="3"><animateMotion dur="5.5s" repeatCount="indefinite" begin="1.8s" rotate="auto"><mpath href="#cc-arc"/></animateMotion></circle>
-${node('IDN',a,'r')}${node('USA',b,'l')}
-<g class="cc-arc-tag" transform="translate(${peak.x} ${(peak.y+34).toFixed(1)})"><rect class="cc-arc-chip" x="-74" y="-15" width="148" height="30" rx="15"/><text class="cc-arc-label" y="-1" text-anchor="middle" data-cc-fx>USD/IDR</text><text class="cc-arc-date" y="10" text-anchor="middle" data-cc-fx-date> </text></g>
+${node('IDN',a,'r')}${node('USA',b,'r')}
+<g class="cc-arc-tag" transform="translate(${peak.x} ${(peak.y+105).toFixed(1)})"><rect class="cc-arc-chip" x="-74" y="-18" width="148" height="38" rx="7"/><text class="cc-arc-label" y="-1" text-anchor="middle" data-cc-fx>USD/IDR</text><text class="cc-arc-date" y="13" text-anchor="middle" data-cc-fx-date> </text></g>
 </svg>`;
 }
 

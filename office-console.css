@@ -221,3 +221,78 @@ html:root .lh-sheet.cc .deep-head p:empty{display:none}
  html:root .lh-sheet-markets.cc .mk-facts>span+span{padding-left:9px}
  html:root .lh-sheet-markets.cc .mk-facts>span:nth-child(odd){padding-left:0}
 }
+
+/* Pacific overview and the linked instrument workspaces */
+html:root .cc .desk-schedule{grid-column:1/-1}
+html:root .cc .desk-schedule-head{flex-wrap:wrap;gap:10px}
+html:root .cc .desk-vault-row{display:block}
+html:root .cc .cc-label-bg{fill:var(--cc-panel);stroke:var(--cc-edge-hi);fill-opacity:.96}
+html:root .cc .cc-node-city,html:root .cc .cc-node-date{font:500 12px var(--lh-body);fill:var(--cc-ink2)}
+html:root .cc .cc-node-value{font-size:14px}
+html:root .cc .cc-arc-label{font-size:14px}
+html:root .cc .cc-arc-date{font-size:11px;fill:var(--cc-ink2)}
+html:root .cc .cc-map{--cc-land:color-mix(in srgb,var(--cc-ink) 40%,transparent);margin-top:0}
+html:root .cc .cc-tile header{display:grid;gap:3px;justify-items:start}
+html:root .cc .cc-tile .cc-unit{text-align:left}
+@media(max-width:700px){
+ html:root .cc .cc-map :is(.cc-label-bg,.cc-node-date){display:none}
+ html:root .cc .cc-map .cc-node-idn .cc-node-tag{transform:translate(14px,-18px)}
+ html:root .cc .cc-map .cc-node-idn .cc-node-tag text{text-anchor:start}
+}
+html:root .market-console{
+ --line:var(--cc-edge-hi);--ink:var(--cc-ink);--muted:var(--cc-ink2);--olive:var(--cc-brass);
+ --white:var(--cc-panel);--surface:var(--cc-panel-2);--bronze:var(--cc-brass);
+ margin:auto;min-width:0;font-family:var(--lh-body);font-variant-numeric:tabular-nums
+}
+html:root .market-console :is(.market-page-heading,.macro-desk-header){margin:0 0 16px;padding:0 0 12px}
+html:root .market-console :is(.market-page-heading,.macro-page-title) h1,
+html:root .lh-sheet-markets.cc :is(#us,#idx,#commodities,#bondetf,#bonds) .sec-head h2{
+ font:500 clamp(30px,3vw,48px)/1.12 var(--lh-title)!important;letter-spacing:-.035em;margin:5px 0;color:var(--cc-ink)
+}
+html:root .market-console :is(.watchlist-panel,.market-workbench,.official-rates,.atlas-detail,.atlas-map-stage,.context-history-chart){
+ min-width:0;background:var(--cc-panel);border:1px solid var(--cc-edge-hi);border-radius:var(--cc-r);box-shadow:var(--cc-shadow);padding:clamp(10px,1.3vw,22px)
+}
+html:root .market-console :is(.macro-desk-header,.macro-section-nav,.market-terminal,.market-workspace,.market-inline-snapshot,.market-detail,.market-chart-desk,.atlas-layout,.atlas-primary){background:transparent;min-width:0}
+html:root .market-console .atlas-map-stage{padding:0}
+html:root .market-console .macro-atlas{
+ --map-water:var(--cc-panel);--map-land:var(--cc-panel-2);--map-border:var(--cc-edge-hi);
+ --map-negative:var(--loss);--map-low:color-mix(in srgb,var(--cc-ink2) 60%,var(--cc-panel));
+ --map-mid:color-mix(in srgb,var(--cc-brass) 53%,var(--cc-panel));--map-high:var(--cc-brass)
+}
+html:root .market-console .atlas-country.atlas-selected{stroke:var(--cc-ink);filter:none}
+html:root .market-console .atlas-country-heading h2{font:500 30px/1.15 var(--lh-title)}
+html:root .market-console :is(.atlas-key-figures strong,.watch-price,.detail-price,.treasury-tenors dd,.native-last-close strong){font-family:var(--lh-mono);letter-spacing:-.045em}
+html:root .market-console .watchlist-table tr.selected{background:var(--cc-brass-soft);box-shadow:inset 2px 0 var(--cc-brass)}
+html:root .market-console :is(.atlas-controls button[aria-pressed=true],.primary){background:var(--cc-ink);border-color:var(--cc-ink);color:var(--cc-panel)}
+html:root .market-console :is(.macro-line,.context-history-line,.market-inline-snapshot .plot-series){stroke:var(--cc-brass)}
+html:root .market-console :is(.macro-dot,.context-history-dot){stroke:var(--cc-brass);fill:var(--cc-panel)}
+html:root .market-console .plot-key-0{background:var(--cc-brass)}
+html:root .market-console .treasury-curve{max-width:none;width:100%;margin:0;padding:12px;align-self:center}
+html:root .market-console .treasury-tenors div{display:flex;justify-content:space-between;align-items:baseline;gap:5px;padding:8px 0}
+html:root .market-console .treasury-tenors dt{margin:0}
+html:root .market-console .treasury-tenors dd{font-size:15px}
+html:root .market-console .treasury-tenors{gap:0 20px;grid-template-columns:repeat(2,minmax(0,1fr))}
+html:root .market-console .market-terminal{gap:var(--cc-gap);padding-top:12px}
+html:root .market-console .market-workbench .market-detail{padding-top:0}
+html:root .market-console .market-inline-snapshot{padding:12px 0 0;border:0}
+html:root .market-console .market-inline-snapshot .quant-chart{margin:10px 0}
+@media(min-width:980px){
+ html:root .market-console .treasury-comparison{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(330px,1fr);gap:24px;align-items:center}
+ html:root .market-console .market-tabs{display:none}
+ html:root .market-console .market-terminal{grid-template-columns:minmax(310px,28%) minmax(0,1fr)}
+}
+@media(max-width:600px){
+ html:root .market-console .treasury-tenors{gap:0 10px}
+ html:root .market-console .treasury-tenors div{display:grid}
+ html:root .market-console .treasury-curve{padding:6px}
+}
+html:root .cc .cc-bar-links .desk-callout{
+ position:static;display:inline-flex;opacity:1;transform:none;width:auto;height:auto;padding:4px 8px;
+ border:0;background:transparent;text-shadow:none;color:var(--cc-ink2)
+}
+html:root .cc .cc-bar-links .desk-callout:hover{color:var(--cc-brass)}
+html:root .market-console .market-inline-snapshot .plot-key-0::before{background:var(--cc-brass)}
+@media(max-width:979px){
+ html:root .market-console .market-tabs{display:flex;flex-wrap:nowrap;max-width:100%;overflow:auto;margin-bottom:12px}
+ html:root .market-console .market-tabs a{white-space:nowrap}
+}

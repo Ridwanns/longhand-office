@@ -13,6 +13,8 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await page.locator(ready).first().waitFor();
    await page.evaluate(()=>document.fonts.ready);
    if(route==='overview'){
+    check('No model renders',await page.locator('[data-desk-viewer],[data-desk-crop]').count()===0);
+    check('Both exchange dates shown',await page.locator('[data-node-date]').evaluateAll(nodes=>nodes.length===2&&nodes.every(node=>node.textContent.trim())));
     const buttons=page.locator('.cc-switch [data-desk-feature-key]');
     assert.equal(await buttons.count(),4);
     await buttons.first().focus();
@@ -38,6 +40,39 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
     await page.locator('#find').fill('Japan');
     await page.locator('#rows [data-iso=JPN]').click();
     check('Country dossier',await page.locator('#dossier h2').textContent()==='Japan');
+   }
+   for(const theme of ['light','dark']){
+    if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('#theme-toggle').click();
+    for(const width of [1440,1024,768,390,320]){
+     await page.setViewportSize({width,height:900});
+     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+     check(`${route} · ${theme} · ${width}px`,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+   }
+  }
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto(base+'#markets');
+  await page.locator('#mtabs [role=tab][data-view=bonds]').click();
+  await page.locator('#yh .last').waitFor();
+  const yieldReadout=await page.locator('#yh').evaluate(svg=>{
+   svg.dispatchEvent(new PointerEvent('pointermove',{clientX:svg.getBoundingClientRect().right}));
+   return document.querySelector('#yhro').textContent;
+  });
+  const tenYear=await page.evaluate(()=>window.MARKETS.ust.latest.find(([name])=>name==='10 Yr')[2]);
+  check('Treasury yields use basis points',yieldReadout.includes('Yield '+tenYear.toFixed(2)+'%')&&yieldReadout.includes(' bp'));
+  await page.locator('#bonds [data-r] [data-v="5Y"]').click();
+  check('Actual frequency for long range',/weekly observations/.test(await page.locator('#yhn').innerText()));
+  await page.locator('#bonds [data-r] [data-v="1M"]').click();
+  const labels=await page.locator('#yh text[text-anchor]').allTextContents();
+  check('Distinct short range dates',labels.length>1&&new Set(labels).size===labels.length);
+  for(const [route,ready] of Object.entries({'market/us':'.plot-series','market/idx':'.plot-series','market/bonds':'.treasury-curve','market/macro':'.atlas-country'})){
+   await page.goto(base+'#'+route);
+   await page.locator('.market-console '+ready).first().waitFor({state:'attached'});
+   if(route==='market/bonds'){
+    const data=await page.evaluate(async()=>await (await fetch('./data/official-rates.json')).json());
+    const row=data.observations.at(-1);
+    const yields=await page.locator('.treasury-tenors div').evaluateAll(items=>items.map(item=>[item.querySelector('dt').textContent,item.querySelector('dd').textContent]));
+    check('Every tenor matches the latest published Treasury row',yields.length===Object.keys(row.rates).length&&yields.every(([name,value])=>row.rates[name]==null?value.includes('Unavailable'):value===row.rates[name].toFixed(2)+'%'));
    }
    for(const theme of ['light','dark']){
     if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('#theme-toggle').click();

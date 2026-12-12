@@ -19,12 +19,19 @@ function chart(svg,pts,o={}){
   if(!W)return;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   svg.onpointermove=svg.onpointerleave=null;
+  if(o.ro&&$(o.ro))$(o.ro).textContent='';
   pts=(pts||[]).filter(p=>Number.isFinite(p[1]));
   if(pts.length<2){svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" class="t">${pts.length?'Only one observation is published for this series':'Unavailable'}</text>`;return}
   const v=pts.map(p=>p[1]).filter(Number.isFinite),mn=Math.min(...v),mx=Math.max(...v),pad=(mx-mn)*.08||Math.abs(mx)*.02||1,lo=mn-pad,hi=mx+pad;
   const X=i=>L+(R-L)*(pts.length===1?.5:i/(pts.length-1)),Y=x=>B-(B-T)*(x-lo)/(hi-lo);
-  let s='';for(let k=0;k<=4;k++){const y=lo+(hi-lo)*k/4;s+=`<line class="g" x1="${L}" x2="${R}" y1="${Y(y)}" y2="${Y(y)}"/><text x="${R+8}" y="${Y(y)+3}">${nf(y,dec(y))}</text>`}
-  const step=Math.max(1,Math.ceil(pts.length/Math.max(2,Math.min(7,Math.floor((R-L)/62)))));pts.forEach((p,i)=>{if(i%step===0)s+=`<text x="${X(i)}" y="${H-4}" text-anchor="${i===0?'start':'middle'}">${o.span>400?p[0].slice(0,4):MON[+p[0].slice(5,7)-1]+' '+p[0].slice(2,4)}</text>`});
+  let s='';for(let k=0;k<=4;k++){const y=lo+(hi-lo)*k/4;s+=`<line class="g" x1="${L}" x2="${R}" y1="${Y(y)}" y2="${Y(y)}"/><text x="${R+8}" y="${Y(y)+3}">${nf(y,o.yield?2:dec(y))+(o.yield?'%':'')}</text>`}
+  const ticks=Math.min(pts.length,7,Math.max(2,Math.floor((R-L)/78)));
+  const elapsed=(Date.parse(pts.at(-1)[0])-Date.parse(pts[0][0]))/864e5;
+  for(let k=0;k<ticks;k++){
+    const i=Math.round((pts.length-1)*k/(ticks-1)),date=pts[i][0],month=MON[+date.slice(5,7)-1];
+    const label=elapsed<210?+date.slice(8,10)+' '+month:elapsed>366*ticks?date.slice(0,4):month+' '+date.slice(2,4);
+    s+=`<text x="${X(i)}" y="${H-4}" text-anchor="${!k?'start':k===ticks-1?'end':'middle'}">${label}</text>`;
+  }
   const up=v.at(-1)>=v[0],d=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
   s+=`<path class="a ${up?'up':'dn'}" d="${d} L${X(pts.length-1)} ${B} L${X(0)} ${B}Z"/><path class="l ${up?'up':'dn'}" d="${d}"/>`;
   if(o.ref)for(const r of o.ref)if(r[1]>=lo&&r[1]<=hi)s+=`<line class="ref" x1="${L}" x2="${R}" y1="${Y(r[1])}" y2="${Y(r[1])}"/><text class="reft" x="${L+4}" y="${Y(r[1])-4}">${esc(r[0])} ${nf(r[1],dec(r[1]))}</text>`;
@@ -35,16 +42,19 @@ function chart(svg,pts,o={}){
   const xh=svg.querySelector('.xh'),xd=svg.querySelector('.xd'),ro=o.ro&&$(o.ro);
   svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),i=Math.round(Math.min(1,Math.max(0,((e.clientX-r.left)/r.width*W-L)/(R-L)))*(pts.length-1)),p=pts[i];
     xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.style.opacity=.5;xd.setAttribute('cx',X(i));xd.setAttribute('cy',Y(p[1]));xd.style.opacity=1;
-    if(ro)ro.innerHTML=`<b>${dl(p[0])}</b> · close <b>${nf(p[1],dec(p[1]))}</b>${p[2]!=null&&o.raw?` · raw <b>${nf(p[2],dec(p[2]))}</b>`:''}${p[3]?` · volume <b>${nf(p[3],0)}</b>`:''} · vs first in range <b>${pc((p[1]/pts[0][1]-1)*100)}</b>`};
+    if(ro&&o.yield){
+      const bp=Math.round((p[1]-pts[0][1])*100);
+      ro.textContent=`${dl(p[0])} · Yield ${nf(p[1],2)}% · ${bp>0?'+':''}${bp} bp vs first in range`;
+    }else if(ro)ro.innerHTML=`<b>${dl(p[0])}</b> · close <b>${nf(p[1],dec(p[1]))}</b>${p[2]!=null&&o.raw?` · raw <b>${nf(p[2],dec(p[2]))}</b>`:''}${p[3]?` · volume <b>${nf(p[3],0)}</b>`:''} · vs first in range <b>${pc((p[1]/pts[0][1]-1)*100)}</b>`};
   svg.onpointerleave=()=>{xh.style.opacity=0;xd.style.opacity=0;if(ro)ro.textContent=''};
 }
 const RANGES=[['1M',31],['3M',92],['6M',183],['1Y',366],['3Y',1096],['5Y',1827],['10Y',3653],['20Y',7305],['All',1e6]];
 function pick(data,range,freq){
   const days=RANGES.find(r=>r[0]===range)[1],useDaily=freq==='Daily'&&days<=1096&&data.d?.length;
-  let pts=useDaily?data.d:data.w;
-  if(freq==='Monthly'){if(data.m?.length)pts=data.m;else{const m=new Map();for(const p of data.w)m.set(p[0].slice(0,7),p);pts=[...m.values()]}}
+  let pts=useDaily?data.d:(data.w||[]);
+  if(freq==='Monthly'){if(data.m?.length)pts=data.m;else{const m=new Map();for(const p of pts)m.set(p[0].slice(0,7),p);pts=[...m.values()]}}
   if(days<1e6&&pts.length){const cut=new Date(new Date(pts.at(-1)[0]+'T00:00:00Z')-days*864e5).toISOString().slice(0,10);pts=pts.filter(p=>p[0]>=cut)}
-  return {pts,days,note:freq==='Daily'&&days>1096?'Daily view beyond 3 years uses weekly points.':''};
+  return {pts,days,frequency:freq==='Daily'&&!useDaily?'Weekly':freq,note:freq==='Daily'&&!useDaily?'Weekly points shown for available coverage.':''};
 }
 function spark(vals){if(!vals||vals.length<2||!vals.every(Number.isFinite))return '<span class="src">Unavailable</span>';const W=120,H=28,mn=Math.min(...vals),mx=Math.max(...vals),sp=mx-mn||1,X=i=>2+(W-4)*i/(vals.length-1),Y=v=>H-3-(H-6)*(v-mn)/sp;
   return `<svg class="spk ${vals.at(-1)>=vals[0]?'up':'dn'}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${vals.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}"/></svg>`}
@@ -55,10 +65,10 @@ const rangeBar=x=>{if(![x.last,x.hi52,x.lo52].every(Number.isFinite))return '<sp
 /* ---------- desk: watchlist + instrument panel ---------- */
 function desk(id,cfg){
   const host=$('#'+id+' .panel');if(!host)return;
-  let redraw;
+  let redraw,request=0;
   listen(window,'resize',()=>{if(!host.closest('.view-off'))redraw?.()});
   let list=cfg.items.slice(),sel=list[0]?.sym,range='1Y',freq='Daily',basis='adj',group='All';
-  let S=null;try{S=JSON.parse(localStorage.getItem('lh-watch-'+id)||'null')}catch(e){}if(S&&Array.isArray(S))list=cfg.items.filter(x=>S.includes(x.sym));if(!list.length)list=cfg.items.slice();sel=list[0]?.sym;
+  let S=null;try{S=JSON.parse(localStorage.getItem('lh-watch-'+id)||'null')}catch(e){}if(S&&Array.isArray(S))list=cfg.items.filter(x=>S.includes(x.sym));if(!S&&cfg.defaults)list=cfg.items.filter(x=>cfg.defaults.includes(x.sym));if(!list.length)list=cfg.items.slice();sel=list[0]?.sym;
   const save=()=>{try{localStorage.setItem('lh-watch-'+id,JSON.stringify(list.map(x=>x.sym)))}catch(e){}};
   host.innerHTML=`<div class="sec-head"><div><div class="kicker">${esc(cfg.kicker)}</div><h2>${esc(cfg.title)}</h2><p>${esc(cfg.lede)}</p></div>
     <div class="tools-r">${cfg.groups?`<div class="seg" data-g>${['All',...cfg.groups].map(g=>`<button data-v="${g}" class="${g==='All'?'on':''}">${g==='All'?'All groups':g}</button>`).join('')}</div>`:''}</div></div>
@@ -75,7 +85,7 @@ function desk(id,cfg){
     rows.querySelectorAll('.x').forEach(b=>b.onclick=()=>{list=list.filter(x=>x.sym!==b.dataset.x);if(sel===b.dataset.x)sel=list[0]?.sym;save();drawList();drawInst()});
   }
   async function drawInst(){
-    redraw=null;
+    const current=++request;redraw=null;
     const x=cfg.items.find(i=>i.sym===sel),el=host.querySelector('[data-inst]');if(!x){el.innerHTML='<p class="src">Select an instrument.</p>';return}
     el.innerHTML=`<div class="ih"><div><div class="kicker">${esc(x.sym)}${x.exchange?' · '+esc(x.exchange):''} · ${esc(x.unit||'')}</div><h3>${esc(x.name)}</h3></div>
         <div class="ip"><b class="num">${nf(x.last,dec(x.last))}</b><span class="${x.d1>=0?'up':'dn'}">${pc(x.d1)}</span><small>Close ${dl(x.date)} · not real time</small></div></div>
@@ -91,17 +101,17 @@ function desk(id,cfg){
     el.querySelectorAll('[data-r] button').forEach(b=>b.onclick=()=>{range=b.dataset.v;el.querySelectorAll('[data-r] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
     el.querySelectorAll('[data-f] button').forEach(b=>b.onclick=()=>{freq=b.dataset.v;el.querySelectorAll('[data-f] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
     el.querySelectorAll('[data-b] button').forEach(b=>b.onclick=()=>{basis=b.dataset.v;el.querySelectorAll('[data-b] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
-    data=await load(x.file).catch(()=>null);if(sel!==x.sym||!host.isConnected)return;
+    data=await load(x.file).catch(()=>null);if(current!==request||sel!==x.sym||!host.isConnected)return;
     if(!data){el.querySelector('[data-ro]').textContent='Unavailable';return}
     function plot(){
       if(!data)return;
-      let {pts,days,note}=pick(data,range,freq);
+      let {pts,days,note,frequency}=pick(data,range,freq);
       if(cfg.stock&&basis==='raw')pts=pts.map(p=>[p[0],p[2],p[2],p[3]]).filter(p=>Number.isFinite(p[1]));
-      redraw=()=>chart(el.querySelector('[data-c]'),pts,{ro:'#'+id+' [data-ro]',vol:cfg.stock&&pts.length&&pts[0].length>3,raw:cfg.stock,span:days,ref:[['52-wk high',x.hi52],['52-wk low',x.lo52]].filter(([,v])=>days<=366&&Number.isFinite(v))});
+      redraw=()=>chart(el.querySelector('[data-c]'),pts,{ro:'#'+id+' [data-ro]',vol:cfg.stock&&pts.length&&pts[0].length>3,raw:cfg.stock&&basis==='adj',span:days,ref:[['52-wk high',x.hi52],['52-wk low',x.lo52]].filter(([,v])=>basis!=='raw'&&days<=366&&Number.isFinite(v))});
       redraw();
-      el.querySelector('[data-note]').textContent=`${pts.length} ${freq.toLowerCase()} observations · ${pts.length?dl(pts[0][0])+' → '+dl(pts.at(-1)[0]):''}${cfg.stock?` · ${basis==='adj'?'adjusted close (splits and dividends, retrieval vintage)':'raw close (excludes dividends; may show split jumps)'}`:''}${note?' · '+note:''}`;
+      el.querySelector('[data-note]').textContent=`${pts.length} ${frequency.toLowerCase()} observations · ${pts.length?dl(pts[0][0])+' → '+dl(pts.at(-1)[0]):''}${cfg.stock?` · ${basis==='adj'?'adjusted close (splits and dividends, retrieval vintage)':'raw close (excludes dividends; may show split jumps)'}`:''}${note?' · '+note:''}`;
       el.querySelector('[data-cnt]').textContent=pts.length+' rows';
-      el.querySelector('[data-obs]').innerHTML=`<table class="obs"><thead><tr><th>Date</th><th>Close</th>${cfg.stock?'<th>Raw close</th><th>Volume</th>':''}</tr></thead><tbody>${pts.slice().reverse().map(p=>`<tr><td>${p[0]}</td><td>${nf(p[1],dec(p[1]))}</td>${cfg.stock?`<td>${nf(p[2],dec(p[2]||0))}</td><td>${nf(p[3],0)}</td>`:''}</tr>`).join('')}</tbody></table>`;
+      el.querySelector('[data-obs]').innerHTML=`<table class="obs"><thead><tr><th>Date</th><th>${cfg.stock?(basis==='raw'?'Raw close':'Adjusted close'):'Close'}</th>${cfg.stock?(basis==='adj'?'<th>Raw close</th>':'')+'<th>Volume</th>':''}</tr></thead><tbody>${pts.slice().reverse().map(p=>`<tr><td>${p[0]}</td><td>${nf(p[1],dec(p[1]))}</td>${cfg.stock&&basis==='adj'?`<td>${nf(p[2],dec(p[2]))}</td>`:''}${cfg.stock?`<td>${nf(p[3],0)}</td>`:''}</tr>`).join('')}</tbody></table>`;
     }
     plot();
     el.querySelector('[data-dd]').innerHTML=`<dl><dt>Provider</dt><dd>${esc(x.provider||'Yahoo Finance')}</dd><dt>Series</dt><dd>${esc(x.sym)} · ${esc(x.unit||'')}${x.currency?' · '+esc(x.currency):''}</dd>
@@ -166,9 +176,10 @@ async function treasury(){
     <details class="more"><summary>Source and recent observations</summary><p class="src" data-css="padding-bottom:10px">U.S. Department of the Treasury, daily par yield curve rates · <a href="${esc(U.source)}" target="_blank" rel="noopener noreferrer">source</a> · ${esc(U.unit)} · ${U.n.toLocaleString('en-US')} daily observations since ${U.first} · retrieved ${esc(U.retrieved.slice(0,10))}. Blank maturities were not published on that date.</p></details>`;
   // curve
   function drawCurve(){
-  const svg=host.querySelector('#curve'),W=svg.clientWidth,H=svg.clientHeight,L=40,R=W-14,T=14,B=H-26,all=[...U.latest,...U.m1.pts,...U.y1.pts].map(p=>p[2]),mn=Math.min(...all)-.1,mx=Math.max(...all)+.1,X=y=>L+Math.sqrt(y/30)*(R-L),Y=v=>B-(B-T)*(v-mn)/(mx-mn);
-  let s='';for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;s+=`<line class="g" x1="${L}" x2="${R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-6}" y="${Y(v)+3}" text-anchor="end">${v.toFixed(2)}</text>`}
-  const labels=W<420?['3 Mo','2 Yr','5 Yr','10 Yr','20 Yr','30 Yr']:['3 Mo','1 Yr','2 Yr','5 Yr','10 Yr','20 Yr','30 Yr'];
+  const svg=host.querySelector('#curve');if(!svg.clientWidth)return;
+  const W=svg.clientWidth,H=svg.clientHeight,L=47,R=W-22,T=14,B=H-26,all=[...U.latest,...U.m1.pts,...U.y1.pts].map(p=>p[2]),mn=Math.min(...all)-.1,mx=Math.max(...all)+.1,X=y=>L+Math.sqrt(y/30)*(R-L),Y=v=>B-(B-T)*(v-mn)/(mx-mn);
+  let s='';for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;s+=`<line class="g" x1="${L}" x2="${R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-6}" y="${Y(v)+3}" text-anchor="end">${v.toFixed(2)}%</text>`}
+  const labels=W<350?['3 Mo','5 Yr','10 Yr','30 Yr']:W<520?['3 Mo','2 Yr','5 Yr','10 Yr','20 Yr','30 Yr']:['3 Mo','1 Yr','2 Yr','5 Yr','10 Yr','20 Yr','30 Yr'];
   for(const m of labels){const p=U.latest.find(q=>q[0]===m);if(p)s+=`<text x="${X(p[1])}" y="${H-6}" text-anchor="middle">${m.replace(' ','')}</text>`}
   const line=(pts,c)=>`<path class="cv ${c}" d="${pts.map((p,i)=>(i?'L':'M')+X(p[1]).toFixed(1)+' '+Y(p[2]).toFixed(1)).join('')}"/>`;
   s+=line(U.y1.pts,'k2')+line(U.m1.pts,'k1')+line(U.latest,'k0')+U.latest.map(p=>`<circle class="cd" cx="${X(p[1])}" cy="${Y(p[2])}" r="3"><title>${p[0]}: ${p[2]}%</title></circle>`).join('');
@@ -183,7 +194,7 @@ async function treasury(){
   let m='10 Yr',range='1Y',freq='Daily';
   const plot=()=>{
     if(!H2[m]){host.querySelector('#yh').replaceChildren();host.querySelector('#yhn').textContent='Unavailable';return}
-    const {pts,days,note}=pick(H2[m],range,freq);chart($('#yh'),pts,{ro:'#yhro',span:days,h:260});$('#yhn').textContent=`${m} · ${pts.length} ${freq.toLowerCase()} observations · ${pts.length?dl(pts[0][0])+' → '+dl(pts.at(-1)[0]):'Unavailable'}${note?' · '+note:''}`};
+    const {pts,days,note,frequency}=pick(H2[m],range,freq);chart($('#yh'),pts,{ro:'#yhro',yield:true,span:days,h:260});$('#yhn').textContent=`${m} · ${pts.length} ${frequency.toLowerCase()} observations · ${pts.length?dl(pts[0][0])+' → '+dl(pts.at(-1)[0]):'Unavailable'}${note?' · '+note:''}`};
   listen(window,'resize',()=>{if(!host.closest('.view-off'))plot()});
   host.querySelectorAll('[data-m] button').forEach(b=>b.onclick=()=>{m=b.dataset.v;host.querySelectorAll('[data-m] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
   host.querySelectorAll('[data-r] button').forEach(b=>b.onclick=()=>{range=b.dataset.v;host.querySelectorAll('[data-r] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
@@ -213,8 +224,8 @@ function tabs(){
 const desks={};
 function all(){
   indices();
-  desks.us=desk('us',{kicker:'Watchlist',title:'US stocks & ETFs',lede:'Yahoo Finance daily prices. Switch between adjusted and raw closes.',items:K.us,defaults:['AAPL','MSFT','NVDA','BRK-B'],addable:true,universe:K.us,addNote:'Add a symbol from the published US list.',stock:true,actions:true});
-  desks.idx=desk('idx',{kicker:'Watchlist',title:'Indonesian stocks',lede:'IDX watchlist and quick picks. Additional IDX source (Flowless) stays a separate, personal local read.',items:K.idx,defaults:K.idxWatch,addable:true,universe:K.idx,addNote:'Quick picks: '+K.idxPicks.join(' · '),stock:true,actions:true});
+  desks.us=desk('us',{kicker:'Watchlist',title:'US stocks & ETFs',lede:'Daily closes · USD · Yahoo Finance',items:K.us,defaults:['AAPL','MSFT','NVDA','BRK-B'],addable:true,universe:K.us,addNote:'Add a symbol from the published US list.',stock:true,actions:true});
+  desks.idx=desk('idx',{kicker:'Watchlist',title:'Indonesian stocks',lede:'IDX daily closes · IDR. Local Flowless data stays separate.',items:K.idx,defaults:K.idxWatch,addable:true,universe:K.idx,addNote:'Quick picks: '+K.idxPicks.join(' · '),stock:true,actions:true});
   treasury();
   desks.bonds=desk('bondetf',{kicker:'Bond ETFs · separate from Treasury yields',title:'Bond ETFs',lede:'Exchange-traded bond funds priced in USD. ETF prices are not yields.',items:K.bonds,actions:true});
   desks.cmd=desk('commodities',{kicker:'Watchlist',title:'Commodities',lede:'Continuous futures and other published series. Units vary by contract.',items:K.commodities,groups:['Energy','Metals','Agriculture','Livestock']});
