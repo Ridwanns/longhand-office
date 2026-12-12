@@ -2,7 +2,7 @@
    world map as the lead, brass as the single accent (the nib green stays on gains, red ink on losses) and one staged
    load-in. Motion moves opacity and position only; values, axes and observations are never tweened.
    Loaded after overview-desk.css, whose table, chart and card internals it keeps. */
-html:root :is(.command-center,.lh-sheet-markets).cc{
+html:root .cc{
   --cc-ground:#f1efe9;--cc-panel:#fbfaf6;--cc-panel-2:#f6f4ee;--cc-edge:rgba(28,36,30,.11);--cc-edge-hi:rgba(28,36,30,.2);
   --cc-ink:var(--app-ink);--cc-ink2:var(--app-muted);--cc-ink3:color-mix(in srgb,var(--app-muted) 70%,var(--cc-panel));
   --cc-brass:#9a7330;--cc-brass-soft:rgba(154,115,48,.14);--cc-glow:rgba(154,115,48,.22);
@@ -11,18 +11,18 @@ html:root :is(.command-center,.lh-sheet-markets).cc{
   --cc-r:14px;--cc-gap:12px;--cc-ease:cubic-bezier(.2,.7,.2,1);
   --desk-rule:var(--cc-edge);--desk-ink2:var(--cc-ink2);--desk-ink3:var(--cc-ink3);--desk-pick:var(--cc-brass);
   max-width:1560px;gap:var(--cc-gap);position:relative;isolation:isolate}
-html:root[data-theme=dark] :is(.command-center,.lh-sheet-markets).cc{
+html:root[data-theme=dark] .cc{
   --cc-ground:#08090a;--cc-panel:#0f1112;--cc-panel-2:#131517;--cc-edge:rgba(255,255,255,.07);--cc-edge-hi:rgba(255,255,255,.14);
   --cc-ink:#ecebe6;--cc-ink2:#9a9d9f;--cc-ink3:#6b6f72;
   --cc-brass:#e0bb72;--cc-brass-soft:rgba(224,187,114,.12);--cc-glow:rgba(224,187,114,.2);
   --cc-land:rgba(236,235,230,.26);--cc-land-hi:rgba(224,187,114,.95);--cc-grid-dot:rgba(255,255,255,.045);
   --cc-shadow:0 1px 0 rgba(255,255,255,.045) inset,0 24px 48px -32px rgba(0,0,0,.9)}
 /* a dotted ground behind the panels, fading out toward the bottom of the sheet */
-html:root :is(.command-center,.lh-sheet-markets).cc::before{content:"";position:absolute;inset:-28px 0 auto;height:1100px;z-index:-1;pointer-events:none;
+html:root .cc::before{content:"";position:absolute;inset:-28px 0 auto;height:1100px;z-index:-1;pointer-events:none;
   background:radial-gradient(circle,var(--cc-grid-dot) 1px,transparent 1.4px) 0 0/18px 18px;
   -webkit-mask:linear-gradient(#000 0,#000 40%,transparent);mask:linear-gradient(#000 0,#000 40%,transparent)}
-html:root[data-theme=dark] body:has(:is(.command-center,.lh-sheet-markets).cc){background:var(--cc-ground,#08090a)}
-html:root[data-theme=dark] body:has(:is(.command-center,.lh-sheet-markets).cc) main{background:#08090a}
+html:root[data-theme=dark] body:has(.cc){background:var(--cc-ground,#08090a)}
+html:root[data-theme=dark] body:has(.cc) main{background:#08090a}
 
 /* top bar: where you are, what the figures are, when they were closed */
 html:root .cc .cc-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:2px 2px 4px;font:500 12px/1.4 var(--lh-body);color:var(--cc-ink2)}
@@ -190,7 +190,7 @@ html:root .cc .cc-matrix-grid.cc-enter i:nth-child(8n+7){animation-delay:.29s}ht
   html:root .cc .cc-map{margin-top:-8px}
   html:root .cc .cc-bar-links{display:none}}
 @media (max-width:520px){
-  html:root :is(.command-center,.lh-sheet-markets).cc{--cc-gap:10px}
+  html:root .cc{--cc-gap:10px}
   html:root .cc .cc-map{aspect-ratio:1000/430}
   html:root .cc .cc-node-usa .cc-node-tag{transform:translate(-14px,-18px)}
   html:root .cc .cc-node-usa .cc-node-tag text{text-anchor:end}

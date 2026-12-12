@@ -316,8 +316,8 @@ function tileFacts(){
 }
 function deep(){
   const el=$('#deep');if(!el)return;const T=tileFacts();
-  el.innerHTML=`<div class="deep-head"><div><div class="kicker">Deep analysis</div><h2>Choose what to study next</h2></div><p>Each view opens on its own. Your country selection carries across, and the back button returns here.</p></div>
-  <div class="tiles">${VIEWS.slice(1).map(([id,t],i)=>{const f=T[id];return `<button class="tile" type="button" data-view="${id}"><span class="tn">${String(i+1).padStart(2,'0')}</span><span class="tt">${t}</span>
+  el.innerHTML=`<div class="deep-head"><div><div class="kicker">Deep analysis</div><h2>Macro views</h2></div><p>Your selected economy carries across views.</p></div>
+  <div class="tiles">${VIEWS.slice(1).map(([id,t],i)=>{const f=T[id];return `<button class="tile cc-panel" type="button" data-view="${id}"><span class="tn">${String(i+1).padStart(2,'0')}</span><span class="tt">${t}</span>
     <span class="tf">${id==='cycle'?qglyph(f.glyph,22):''}<b>${esc(f.fig)}</b></span><span class="tl">${esc(f.line)}</span><span class="tfoot">${esc(f.foot)}</span><span class="go">Open →</span></button>`}).join('')}</div>`;
 }
 function showView(v,{push=true,scroll=true}={}){
@@ -349,5 +349,6 @@ function details(){ // number every section like a detail on a drawing sheet
 }
 function all(){pulse();cycle();winds();rates();compare();region();tools();sources();details();tabs();showView('overview',{push:false,scroll:false});}
 all();
-let rz;listen(window,'resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{histCharts();annual();rates();tools();details()},180)});
+const owner=$('[data-sheet="macro"]');
+let rz;listen(window,'resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!owner.isConnected)return;histCharts();annual();rates();tools();details()},180)});
 }

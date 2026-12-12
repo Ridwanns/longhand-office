@@ -12,7 +12,7 @@ const S=D.summary;
 /* 1. coverage census */
 function coverage(){
   const A=Object.entries(D.areas).sort((a,b)=>b[1].total-a[1].total);
-  $('#coverage .panel').innerHTML=head('Coverage · dates · source gaps','Know what is available.',`Inspect missing sources, observation dates and acquisition dates before using a number. A connected or structurally valid source is not an independent accuracy certificate. Checked ${D.checkedAt.slice(0,10)} against the report assembled ${D.generatedAt.replace('T',' ').slice(0,16)} UTC.`)+
+  $('#coverage .panel').innerHTML=head('Coverage · dates · source gaps','Source coverage',`Coverage does not verify accuracy. Checked ${D.checkedAt.slice(0,10)} against the report assembled ${D.generatedAt.replace('T',' ').slice(0,16)} UTC.`)+
   `<div class="tally">${[['Published quotes',`${nf(S.quoted)} / ${nf(S.quoteEntries)}`,`${nf(S.listed)} listed instruments. Listing does not guarantee data.`],['Stock / ETF histories',nf(S.histories),`${nf(S.modelEligible)} meet model cutoff requirements.`],['Connected series',`${nf(S.available)} available`,`${nf(S.unavailable)} unavailable of ${nf(S.series)}.`],['Valuation input eligibility',`${nf(S.earningsEligible)} earnings`,`${nf(S.fcfeEligible)} FCFE · default sensitivity rules; not verified fair values.`]].map(([k,v,n])=>`<div><small>${k}</small><b class="num">${v}</b><span>${n}</span></div>`).join('')}</div>
   <div class="sub">Census by area · ${nf(S.series)} connected series</div>
   <div class="census"><div class="crow head"><span>Area</span><span>Series</span><span>Available · needs attention · unavailable</span><span>Attention</span></div>

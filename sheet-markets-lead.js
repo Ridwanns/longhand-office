@@ -31,17 +31,15 @@ export function mountMarketsLead(){
  const mov=K.commodities.filter(c=>Number.isFinite(c.m1)&&c.n>60&&c.date).sort((a,b)=>Math.abs(b.m1)-Math.abs(a.m1))[0];
  const nf=v=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:0}):'Unavailable';
  const pc=v=>Number.isFinite(v)?(v>=0?'+':'−')+Math.abs(v).toFixed(2)+'%':'Unavailable';
- document.getElementById('mk-head').textContent=j?.date&&Number.isFinite(j.d1)&&Number.isFinite(j.last)
-  ?`IHSG ${j.d1===0?'was flat at':(j.d1>0?'rose ':'fell ')+Math.abs(j.d1).toFixed(2)+'% to'} ${nf(j.last)}.`:'IHSG · Unavailable';
- document.getElementById('mk-dek').textContent=j?.date
-  ?`${j.date} · ${pc(j.y1)} over a year · 52-week range ${nf(j.lo52)}–${nf(j.hi52)}`:'Unavailable';
+ document.getElementById('mk-dek').textContent='Equities, rates and futures';
  const facts=document.querySelector('.mk-facts');
  const change=Number.isFinite(ten)&&Number.isFinite(prior)?Math.round((ten-prior)*100):null;
  const readings=[
+  ['IHSG',j?.date?nf(j.last):'Unavailable',j?.date?pc(j.d1)+' · 1D':'Unavailable',j?.date],
   ['S&P 500',s?.date?nf(s.last):'Unavailable',s?.date?pc(s.d1)+' · 1D':'Unavailable',s?.date],
   ['US 10-year',Number.isFinite(ten)&&K.ust.date?ten.toFixed(2)+'%':'Unavailable',
    change==null?'Unavailable':(change>0?'+':'')+change+' bp · 1Y',K.ust.date],
-  ['Largest futures move',mov?pc(mov.m1):'Unavailable',mov?mov.name.replace(' · futures','')+' · 1M':'Unavailable',mov?.date]
+  ['Largest 1M move',mov?pc(mov.m1):'Unavailable',mov?mov.name.replace(' · futures',''):'Unavailable',mov?.date]
  ];
  facts.replaceChildren();
  for(const [label,value,detail,date] of readings){

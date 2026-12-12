@@ -8,11 +8,12 @@ export function mountMacroMap(listen){
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const C=window.COUNTRIES;
 const IND={
- gdp:{t:'Real GDP growth',u:'% YoY',bins:[[-1e9,0,'var(--m-gdp-0)','below 0%'],[0,2,'var(--m-gdp-1)','0–2%'],[2,4,'var(--m-gdp-2)','2–4%'],[4,1e9,'var(--m-gdp-3)','4% +']]},
- cpi:{t:'Inflation',u:'% YoY',bins:[[-1e9,2,'var(--m-cpi-0)','below 2%'],[2,4,'var(--m-cpi-1)','2–4%'],[4,8,'var(--m-cpi-2)','4–8%'],[8,1e9,'var(--m-cpi-3)','8% +']]},
- policy:{t:'Policy rate',u:'% per year',bins:[[-1e9,2,'var(--m-pol-0)','below 2%'],[2,4,'var(--m-pol-1)','2–4%'],[4,8,'var(--m-pol-2)','4–8%'],[8,1e9,'var(--m-pol-3)','8% +']]},
- yield:{t:'10-year yield',u:'% per year',bins:[[-1e9,2,'var(--m-yld-0)','below 2%'],[2,4,'var(--m-yld-1)','2–4%'],[4,8,'var(--m-yld-2)','4–8%'],[8,1e9,'var(--m-yld-3)','8% +']]}};
-const colour=(k,v)=>IND[k].bins.find(b=>v>=b[0]&&v<b[1])[2];
+ gdp:{t:'Real GDP growth',u:'% YoY',bins:[[-1e9,0,'var(--atlas-0)','below 0%'],[0,2,'var(--atlas-1)','0–2%'],[2,4,'var(--atlas-2)','2–4%'],[4,1e9,'var(--atlas-3)','4% +']]},
+ cpi:{t:'Inflation',u:'% YoY',bins:[[-1e9,2,'var(--atlas-0)','below 2%'],[2,4,'var(--atlas-1)','2–4%'],[4,8,'var(--atlas-2)','4–8%'],[8,1e9,'var(--atlas-3)','8% +']]},
+ policy:{t:'Policy rate',u:'% per year',bins:[[-1e9,2,'var(--atlas-0)','below 2%'],[2,4,'var(--atlas-1)','2–4%'],[4,8,'var(--atlas-2)','4–8%'],[8,1e9,'var(--atlas-3)','8% +']]},
+ yield:{t:'10-year yield',u:'% per year',bins:[[-1e9,2,'var(--atlas-0)','below 2%'],[2,4,'var(--atlas-1)','2–4%'],[4,8,'var(--atlas-2)','4–8%'],[8,1e9,'var(--atlas-3)','8% +']]}};
+const bin=(k,v)=>IND[k].bins.findIndex(b=>v>=b[0]&&v<b[1]);
+const colour=(k,v)=>IND[k].bins[bin(k,v)][2];
 const has=(iso,k)=>C[iso]?.[k]&&Number.isFinite(C[iso][k].v);
 let K='gdp',SEL='IDN';
 const names=Object.fromEntries(MAP_COUNTRIES.map(c=>[c.id,c.name]));names.SGP='Singapore';
@@ -28,8 +29,17 @@ for(let lat=-60;lat<=60;lat+=30)g+=`<line class="grat" x1="0" x2="1000" y1="${(9
 $('#grat').innerHTML=g;
 $('#countries').innerHTML=MAP_COUNTRIES.map(c=>`<path class="ctry" data-iso="${c.id}" d="${c.d}"/>`).join('')+`<circle class="sgp ctry" data-iso="SGP" cx="${(103.82+180)/360*1000}" cy="${(90-1.35)/180*500}" r="2.6"/>`;
 const paths=Object.fromEntries($$('#countries [data-iso]').map(p=>[p.dataset.iso,p]));
+// A shared dot pitch keeps the bins comparable when switching indicators.
+svg.querySelector('defs').insertAdjacentHTML('beforeend',`
+ <pattern id="atlas-land" width="3" height="3" patternUnits="userSpaceOnUse">
+  <circle cx="1.5" cy="1.5" r=".85" fill="var(--cc-land)"/>
+ </pattern>
+ ${IND.gdp.bins.map((b,i)=>`<pattern id="atlas-bin-${i}" width="3" height="3" patternUnits="userSpaceOnUse">
+  <rect width="3" height="3" fill="${b[2]}" fill-opacity=".5"/>
+  <circle cx="1.5" cy="1.5" r="1.08" fill="${b[2]}"/>
+ </pattern>`).join('')}`);
 function paint(){
-  for(const [iso,p] of Object.entries(paths)){if(has(iso,K)){p.style.fill=colour(K,C[iso][K].v);p.classList.remove('none')}else{p.style.fill='';p.classList.add('none')}}
+  for(const [iso,p] of Object.entries(paths)){if(has(iso,K)){p.style.fill=`url(#atlas-bin-${bin(K,C[iso][K].v)})`;p.classList.remove('none')}else{p.style.fill='url(#atlas-land)';p.classList.add('none')}}
   $('#hatches').innerHTML=Object.keys(paths).filter(i=>has(i,K)&&C[i][K].stale).map(i=>{const p=paths[i];return p.tagName==='circle'?`<circle class="hatch" cx="${p.getAttribute('cx')}" cy="${p.getAttribute('cy')}" r="2.6"/>`:`<path class="hatch" d="${p.getAttribute('d')}"/>`}).join('');
 }
 // zoom & pan: transform on <g>, eased by CSS
@@ -68,22 +78,41 @@ function tipMove(e){if(tipReq)return;tipReq=requestAnimationFrame(()=>{tipReq=nu
 /* ---------- headline, legend, schedule ---------- */
 function headline(){
   const all=ranked(K),{current:R,left}=comparableReadings(all),n=R.length;
-  const notCounted=left.length?` Not counted: ${left.length} with only an annual or outdated reading (${left.map(r=>r.name).join(', ')}).`:'';
-  if(!n){$('#headline').innerHTML=`No current ${IND[K].t.toLowerCase()} readings.`;$('#dek').innerHTML=notCounted.trim();return legend();}
-  const idnAll=all.find(r=>r.iso==='IDN'),idn=R.find(r=>r.iso==='IDN'),rk=idn?R.indexOf(idn)+1:null,top=R[0],low=R.at(-1),med=median(R);
-  const indo=(label,extra='')=>idn?` ${label} <b>${f2(idn.v)}%</b> (${extra}${idn.per}), rank ${rk} of ${n}.`:idnAll?` ${label} <b>${f2(idnAll.v)}%</b> (${idnAll.per}), outdated and not ranked.`:'';
-  if(K==='gdp'){const neg=R.filter(r=>r.v<0);$('#headline').innerHTML=`${neg.length} of ${n} economies with current data are <em>shrinking</em>.`;
-    $('#dek').innerHTML=`${neg.length?'Below zero: '+neg.map(r=>r.name).join(', ')+'. ':''}Fastest: ${top.name} ${f2(top.v)}%. Median ${f2(med)}%.${indo('Indonesia')}${notCounted}`}
-  if(K==='cpi'){const hot=R.filter(r=>r.v>=4);$('#headline').innerHTML=`Inflation is <em>4% or higher</em> in ${hot.length} of ${n} economies with current data.`;
-    $('#dek').innerHTML=`Highest: ${R.slice(0,3).map(r=>`${r.name} ${r.v.toFixed(1)}%`).join(', ')}. Lowest: ${low.name} ${f2(low.v)}%. Median ${f2(med)}%.${indo('Indonesia')}${notCounted}`}
-  if(K==='policy'){$('#headline').innerHTML=`Policy rates run from <em>${f2(low.v)}%</em> to <em>${f2(top.v)}%</em>.`;
-    $('#dek').innerHTML=`${low.name} lowest, ${top.name} highest, across ${n} central banks with current data. Median ${f2(med)}%.${indo('Bank Indonesia','decision ')}${notCounted}`}
-  if(K==='yield'){$('#headline').innerHTML=`Ten-year yields: <em>${f2(low.v)}%</em> in ${low.name}, <em>${f2(top.v)}%</em> in ${top.name}.`;
-    $('#dek').innerHTML=`${n} government bond markets with current data. Median ${f2(med)}%.${indo('Indonesia')}${notCounted}`}
+  $('#headline').textContent=IND[K].t;
+  const dek=$('#dek');
+  dek.replaceChildren();
+  if(!n){dek.textContent='Unavailable';return legend()}
+  const top=R[0],low=R.at(-1);
+  const readings=[
+    ['Median',f2(median(R))+'%',n+' economies'],
+    ['Highest',f2(top.v)+'%',top.name+' · '+top.per],
+    ['Lowest',f2(low.v)+'%',low.name+' · '+low.per]
+  ];
+  for(const [label,value,period] of readings){
+    const item=document.createElement('div');
+    item.innerHTML='<small></small><b></b><span></span>';
+    item.children[0].textContent=label;
+    item.children[1].textContent=value;
+    item.children[2].textContent=period;
+    dek.append(item);
+  }
+  const note=document.createElement('details');
+  note.className='atlas-method';
+  const summary=document.createElement('summary');
+  summary.textContent=`${IND[K].u} · ${n} current readings · ${left.length} excluded`;
+  note.append(summary);
+  const info=document.createElement('p');
+  info.textContent='Periods differ by economy. Annual and outdated readings stay on the map but are excluded from this summary.'+
+    (left.length?' Excluded economies — '+left.map(r=>r.name).join(', ')+'.':'');
+  note.append(info);
+  const periods=document.createElement('p');
+  periods.textContent=R.map(r=>r.name+' · '+r.per).join(' / ');
+  note.append(periods);
+  dek.append(note);
   legend();
 }
 function legend(){
-  $('#legend').innerHTML=IND[K].bins.map(b=>`<span><i class="sw" data-css="background:${b[2]}"></i>${b[3]}</span>`).join('')+`<span><i class="sw hatch"></i>outdated (app flag)</span><span><i class="sw" data-css="background:var(--land)"></i>no connected series</span>`;
+  $('#legend').innerHTML=IND[K].bins.map(b=>`<span><i class="sw" data-css="background:${b[2]}"></i>${b[3]}</span>`).join('')+`<span><i class="sw hatch"></i>Outdated</span><span><i class="sw" data-css="background:var(--land)"></i>Unavailable</span>`;
 }
 function schedule(){
   const R=ranked(K),q=$('#find').value.trim().toLowerCase(),lo=Math.min(0,...R.map(r=>r.v)),hi=Math.max(...R.map(r=>r.v));
@@ -124,11 +153,7 @@ function dossier(iso){
   const c=C[iso],nm=names[iso]||iso,el=$('#dossier');
   if(!c){el.innerHTML=`<div class="kicker">Dossier · ${iso}</div><h2>${nm}</h2><p class="empty">No connected macro series for ${nm} in the Office snapshot. The map shows it for geography only.</p>`;return}
   const avail=['gdp','cpi','policy','yield'].filter(k=>has(iso,k));
-  const lines=[];
-  if(has(iso,'gdp'))lines.push(`real GDP ${c.gdp.v>=0?'grew':'shrank'} ${f2(Math.abs(c.gdp.v))}% year on year (${c.gdp.per})`);
-  if(has(iso,'cpi'))lines.push(`inflation ${f2(c.cpi.v)}% (${c.cpi.per})`);
-  if(has(iso,'policy'))lines.push(`policy rate ${f2(c.policy.v)}%`);
-  let html=`<div class="kicker">Dossier · ${iso} · ${avail.length} of 4 indicators connected</div><h2>${nm}</h2><p class="lead">${lines.length?lines.join(', ').replace(/^./,m=>m.toUpperCase())+'.':''}</p>`;
+  let html=`<div class="kicker">Economy · ${iso} · ${avail.length} of 4 indicators</div><h2>${nm}</h2>`;
   for(const k of ['gdp','cpi','policy','yield']){
     const ind=c[k];
     if(!has(iso,k)){html+=`<div class="ind none"><div class="ind-head"><span class="t">${IND[k].t}</span></div><div class="ind-val"><b>No connected series</b></div></div>`;continue}
@@ -148,14 +173,14 @@ function select(iso,focus){
   SEL=iso;for(const [i,p] of Object.entries(paths))p.classList.toggle('sel',i===iso);
   svg.classList.add('dim');$$('#rows .row').forEach(r=>r.classList.toggle('sel',r.dataset.iso===iso));
   if(focus)focusCountry(iso);dossier(iso);if(window.setCycle)window.setCycle(iso);
-  if(innerWidth<1100&&focus)$('#dossier').scrollIntoView({behavior:'smooth',block:'start'});
+  if(innerWidth<1100&&focus)$('#dossier').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
 }
 window.selectEconomy=select;
-function setK(k){K=k;$$('#indseg button').forEach(b=>b.classList.toggle('on',b.dataset.i===k));paint();headline();schedule()}
+function setK(k){K=k;$$('#indseg button').forEach(b=>{b.classList.toggle('on',b.dataset.i===k);b.setAttribute('aria-pressed',String(b.dataset.i===k))});paint();headline();schedule()}
 $$('#indseg button').forEach(b=>b.onclick=()=>setK(b.dataset.i));
 $('#find').oninput=schedule;
 const themeWatch=new MutationObserver(()=>{if(!svg.isConnected){themeWatch.disconnect();return}if(SEL)dossier(SEL)});themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-let rz;listen(window,'resize',()=>{clearTimeout(rz);rz=setTimeout(()=>dossier(SEL),150)});
+let rz;listen(window,'resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(svg.isConnected)dossier(SEL)},150)});
 
 setK('gdp');
 // in the Office the URL hash is the route; a country is chosen on the map, the schedule or the comparison table

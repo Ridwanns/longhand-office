@@ -5,10 +5,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const number=n=>Number.isFinite(n)?new Intl.NumberFormat('en-GB',{maximumFractionDigits:3}).format(n):'Unavailable';
 const pct=n=>Number.isFinite(n)?number(n*100)+'%':'Unavailable';
 let observer,root,frame;
-export function tickerSummary(){return '<section id="ticker-summary" class="ticker-summary" aria-label="Ticker research overview"><p class="eyebrow">AT A GLANCE</p><h2>Investment brief</h2><div data-summary-body><p class="quiet-note">Enter a ticker above. Price, risk, valuation and data limitations will appear here.</p></div></section>';}
+export function tickerSummary(){return '<section id="ticker-summary" class="ticker-summary" aria-label="Ticker research overview"><p class="eyebrow">AT A GLANCE</p><h2>Investment brief</h2><div data-summary-body><p class="quiet-note">Select a ticker to view price, risk and valuation.</p></div></section>';}
 function draw(){
  const el=document.querySelector('[data-summary-body]');if(!el)return;const ts=document.querySelector('#ticker-output'),study=ts?.hasChildNodes()?ts._study:null;el._brief=null;
- if(!study){el.innerHTML='<p class="quiet-note">Enter a ticker above. No previous stock is substituted.</p>';return;}
+ if(!study){el.innerHTML='<p class="quiet-note">Select a ticker to view price, risk and valuation.</p>';return;}
  const av=document.querySelector('#auto-value-output'),ao=document.querySelector('#advanced-output'),b=investmentBrief(study,{core:document.querySelector('#quant-results')?.hidden?null:document.querySelector('#quant-run')?._run,valuation:av?.hasChildNodes()?av._study:null,advanced:ao?.hasChildNodes()?ao._study:null});el._brief=b;
  const i=b.instrument,q=b.quote,v=b.valuation,r=b.risk;
  el.innerHTML='<h3>'+esc(i.market+' · '+i.ticker+' · '+i.name)+'</h3>'+dataBadge({available:!!q,observedAt:q?.timestamp||q?.date,modelReady:!!study.modelCutoff,hasFundamentals:v?Number.isFinite(v.result.earningsYield):null})+

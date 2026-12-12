@@ -7,7 +7,7 @@ let host=null;
 export function marketsSheetPage(){return `<div class="lh-sheet lh-sheet-markets cc" data-sheet="markets">
 <nav class="mtabs" id="mtabs" aria-label="Markets desk sections"></nav>
 <div class="lh-sheet-body cc-grid">
-<section class="msec lead-sec cc-panel"><div class="kicker">Sheet 03 · Markets · Completed closes</div><h1 id="mk-head">Markets</h1><p class="dek" id="mk-dek"></p><div class="mk-facts"></div></section>
+<section class="msec lead-sec cc-panel"><div class="kicker">Sheet 03 · Completed closes</div><h1 id="mk-head">Markets</h1><p class="dek" id="mk-dek"></p><div class="mk-facts"></div></section>
 <section class="msec cc-panel mk-breadth" data-breadth aria-label="Session breadth"></section>
 <section class="msec" id="indices"><div class="panel glass"></div></section>
 <section class="msec" id="us"><div class="panel glass mk-desk"></div></section>

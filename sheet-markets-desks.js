@@ -122,10 +122,10 @@ function desk(id,cfg){
 /* ---------- 1. indices strip ---------- */
 function indices(){
   const host=$('#indices .panel');
-  host.innerHTML=`<div class="cc-panel mk-schedule"><div class="sec-head"><div><div class="kicker">Daily closes</div><h2>Global indices</h2><p>Select an index to inspect its history.</p></div></div>
+  host.innerHTML=`<div class="cc-panel mk-schedule"><div class="sec-head"><div><div class="kicker">Daily closes</div><h2>Global indices</h2><p>Select a row to change the chart.</p></div></div>
     <div class="ix"><div class="ixr head"><span>Index</span><span>Last</span><span>1D</span><span>1M</span><span>1Y</span><span>52-week range</span><span>30 sessions</span></div>
     ${K.indices.map(x=>`<div class="ixr" data-s="${esc(x.sym)}" tabindex="0" role="button"><span class="wn"><b>${esc(x.name)}</b><small>${esc(x.sym)} · ${esc(x.unit||'')} · ${dl(x.date)}</small></span><b class="num">${nf(x.last,dec(x.last))}</b><span class="num ${x.d1>=0?'up':'dn'}">${pc(x.d1)}</span><span class="num ${x.m1>=0?'up':'dn'}">${pc(x.m1)}</span><span class="num ${x.y1>=0?'up':'dn'}">${pc(x.y1)}</span>${rangeBar(x)}${spark(x.spark)}</div>`).join('')}</div>
-    </div><div class="ixchart cc-panel"><div class="ih"><div><div class="kicker" data-ixk></div><h3 data-ixn></h3></div><div class="mk-close" data-ix-close></div><div class="seg" data-ixr>${RANGES.map(([r])=>`<button data-v="${r}" class="${r==='1Y'?'on':''}">${r}</button>`).join('')}</div></div><svg class="pc" id="ixc"></svg><div class="ro" id="ixro"></div></div>`;
+    </div><div class="ixchart cc-panel"><div class="ih"><div><div class="kicker" data-ixk></div><h3 data-ixn></h3></div><div class="mk-close" data-ix-close></div><div class="seg" data-ixr>${RANGES.map(([r])=>`<button data-v="${r}" class="${r==='1Y'?'on':''}">${r}</button>`).join('')}</div></div><svg class="pc" id="ixc"></svg><div class="ro" id="ixro"></div><p class="mk-range-note" data-index-range></p></div>`;
   let cur=K.indices[0],range='1Y';
   const draw=async()=>{
     if(!cur){host.querySelector('[data-ixn]').textContent='Unavailable';return}
@@ -141,6 +141,8 @@ function indices(){
     host.querySelector('[data-ix-close]').innerHTML=cur.date
       ?`<b>${nf(cur.last,dec(cur.last))}</b><span class="${cur.d1>0?'up':cur.d1<0?'dn':''}">${pc(cur.d1)} · 1D</span>`
       :'Unavailable';
+    host.querySelector('[data-index-range]').textContent=cur.date
+      ?`1Y ${pc(cur.y1)} · 52W range ${nf(cur.lo52,dec(cur.lo52))}–${nf(cur.hi52,dec(cur.hi52))} · ${dl(cur.date)}`:'Unavailable';
     const {pts,days}=d?pick(d,range,'Daily'):{pts:[]};
     host.querySelector('[data-ixk]').textContent=pts.length?`${cur.sym} · ${dl(pts[0][0])} → ${dl(pts.at(-1)[0])}`:'Unavailable';
     if(d)chart(svg,pts,{ro:'#ixro',span:days,h:260});
@@ -211,11 +213,11 @@ function tabs(){
 const desks={};
 function all(){
   indices();
-  desks.us=desk('us',{kicker:'The research desk',title:'US stocks & ETFs',lede:'Watchlist, prices and research. Daily closes from Yahoo Finance history; adjusted and raw closes kept apart.',items:K.us,defaults:['AAPL','MSFT','NVDA','BRK-B'],addable:true,universe:K.us,addNote:'Instruments in the published market list can be added here. The full watchlist and any listed ticker are in US stocks & ETFs.',stock:true,actions:true});
-  desks.idx=desk('idx',{kicker:'The research desk',title:'Indonesian stocks',lede:'IDX watchlist and quick picks. Additional IDX source (Flowless) stays a separate, personal local read.',items:K.idx,defaults:K.idxWatch,addable:true,universe:K.idx,addNote:'Quick picks: '+K.idxPicks.join(' · '),stock:true,actions:true});
+  desks.us=desk('us',{kicker:'Watchlist',title:'US stocks & ETFs',lede:'Yahoo Finance daily prices. Switch between adjusted and raw closes.',items:K.us,defaults:['AAPL','MSFT','NVDA','BRK-B'],addable:true,universe:K.us,addNote:'Add a symbol from the published US list.',stock:true,actions:true});
+  desks.idx=desk('idx',{kicker:'Watchlist',title:'Indonesian stocks',lede:'IDX watchlist and quick picks. Additional IDX source (Flowless) stays a separate, personal local read.',items:K.idx,defaults:K.idxWatch,addable:true,universe:K.idx,addNote:'Quick picks: '+K.idxPicks.join(' · '),stock:true,actions:true});
   treasury();
   desks.bonds=desk('bondetf',{kicker:'Bond ETFs · separate from Treasury yields',title:'Bond ETFs',lede:'Exchange-traded bond funds priced in USD. ETF prices are not yields.',items:K.bonds,actions:true});
-  desks.cmd=desk('commodities',{kicker:'The research desk',title:'Commodities',lede:'Continuous futures and provider series, grouped as in the Office catalogue. Units differ by contract.',items:K.commodities,groups:['Energy','Metals','Agriculture','Livestock']});
+  desks.cmd=desk('commodities',{kicker:'Watchlist',title:'Commodities',lede:'Continuous futures and other published series. Units vary by contract.',items:K.commodities,groups:['Energy','Metals','Agriculture','Livestock']});
   sources();tabs();
   // the instrument is chosen in its desk; the URL hash stays the Office route
 }

@@ -38,17 +38,19 @@ const RESEARCH_DETAILS={
  thesis:['Investment lab','Give an idea a clear argument, evidence and a date to reconsider. Earlier text is retained when you revise.'],
  saved:['Saved research','Searchable archives of core analyses, advanced studies, registered forecasts, manual studies, ticker studies and valuations.'],
  tools:['Advanced tools','Research toolkit · options, fixed income and portfolio risk. Inputs are yours; nothing is inferred from a stock ticker.']};
-const RESEARCH_HEADLINE='Study the evidence. Keep assumptions and retained research in view.';
+const RESEARCH_HEADLINE='Research Lab';
 function researchSheet(main){
  const head=main.querySelector('.quant-head'),h1=head?.querySelector('h1'),lede=head?.querySelector(':scope>p:last-child');
- if(h1&&h1.textContent!==RESEARCH_HEADLINE){h1.textContent=RESEARCH_HEADLINE;if(lede&&lede.textContent.trim()===RESEARCH_HEADLINE)lede.classList.add('lh-skin-original');}
+ if(h1)h1.textContent=RESEARCH_HEADLINE;
+ if(lede)lede.classList.add('lh-skin-original');
+ main.querySelectorAll('[data-lab-pane] > :is(.ticker-desk,.ticker-summary,.brief-section,.quant-custom,#atlas-desk,#prediction-desk)').forEach(el=>el.classList.add('cc-panel'));
  const order=Object.keys(RESEARCH_DETAILS);
  // the view bar follows the heading, as the preview's section row does; the selected-instrument card comes after it
  const bar=main.querySelector('nav.research-views'),context=main.querySelector('.quant-content > .lab-context');
  if(bar&&context&&context.compareDocumentPosition(bar)&Node.DOCUMENT_POSITION_FOLLOWING)context.before(bar);
- // Detail 1 is the instrument panel itself, as on the preview: bubble, label, "Start with a ticker."
+ // The instrument form uses the shared panel spacing.
  const desk=main.querySelector('[data-lab-pane="overview"] .ticker-desk');
- if(desk&&!desk.classList.contains('lh-detail')){desk.classList.add('lh-detail');const bubble=document.createElement('span');bubble.className='lh-dbub';bubble.setAttribute('aria-hidden','true');bubble.innerHTML='<b>1</b><i>04</i>';desk.prepend(bubble);const eyebrow=desk.querySelector(':scope>.eyebrow');if(eyebrow&&!eyebrow.textContent.startsWith('Detail'))eyebrow.textContent='Detail 1 · '+eyebrow.textContent;}
+ if(desk)desk.classList.add('lh-detail');
  main.querySelectorAll('.research-lab .lab-section-title').forEach(title=>{
   if(title.closest('.lh-sec-head'))return;
   const view=title.closest('[data-lab-pane]')?.dataset.labPane;if(!RESEARCH_DETAILS[view]||view==='overview')return;
@@ -56,27 +58,33 @@ function researchSheet(main){
   const wrap=document.createElement('div');wrap.className='lh-sec-head';
   wrap.innerHTML=`<span class="lh-dbub" aria-hidden="true"><b>${n||''}</b><i>04</i></span><div class="lh-sec-text"><p class="lh-skin-kicker">Detail ${n} · ${esc(kicker)}</p></div>`;
   title.before(wrap);wrap.querySelector('.lh-sec-text').append(title);
-  if(lede){const p=document.createElement('p');p.className='lh-sec-lede';p.textContent=lede;wrap.querySelector('.lh-sec-text').append(p);}
+  if(lede){
+   const info=document.createElement('details');
+   info.className='lh-sec-lede';info.innerHTML='<summary>About this view</summary>';
+   info.append(document.createTextNode(lede));
+   wrap.querySelector('.lh-sec-text').append(info);
+  }
  });
 }
 export function applySheetSkin(route){
  const main=document.querySelector('main#main');let key=Object.keys(SHEETS).find(k=>SHEETS[k].match(route));
  // a page that is a full ported sheet (Records) already carries the design
  if(main?.querySelector('.lh-sheet'))key=undefined;
+ main?.classList.toggle('cc',key==='research');
  document.body.dataset.sheet=key||'';if(!key||!main)return;
  const sheet=SHEETS[key],head=main.querySelector('.quant-head,.page-heading');
  if(head&&!head.classList.contains('lh-skin-head')){
   head.classList.add('lh-skin-head');
   const eyebrow=head.querySelector('.eyebrow');
   const label=document.createElement('p');label.className='lh-skin-kicker';const lead=sheet.name.toLowerCase().split(' ')[0],raw=(eyebrow?.textContent.trim().toLowerCase()||'').replace(/^\d+\s*\/\s*/,''),original=raw.startsWith(lead+' /')?raw.slice(raw.indexOf('/')+1).trim():raw;
-  label.textContent=`Sheet ${sheet.no} · ${sheet.name}`+(original?' · '+original:'');
+  label.textContent=key==='research'?'Sheet 04 · Equities':`Sheet ${sheet.no} · ${sheet.name}`+(original?' · '+original:'');
   if(eyebrow){eyebrow.classList.add('lh-skin-original');eyebrow.before(label);}else head.prepend(label);
   // the heading opens the sheet: on Records it followed the backup panels
   const first=[...main.children].find(e=>!e.matches('.test-banner,.error-banner,.recovery-notice,aside'));
   if(first&&first!==head&&head.parentElement===main)main.insertBefore(head,first);
  }
  if(key==='research')researchSheet(main);
- if(sheet.overview(route)&&!main.querySelector('.lh-deep')){
+ if(key!=='research'&&sheet.overview(route)&&!main.querySelector('.lh-deep')){
   const list=views(key,main).filter(v=>!v.current&&v.route!=='#'+route);
   if(list.length){
    const deep=document.createElement('section');deep.className='lh-deep';deep.setAttribute('aria-labelledby','lh-deep-title');

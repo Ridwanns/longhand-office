@@ -13,7 +13,7 @@ const best=list=>list.filter(x=>Number.isFinite(x.m1)).sort((a,b)=>b.m1-a.m1);
 
 const CONFIG={
   markets:()=>{const K=window.MARKETS;if(!K)return null;const ten=K.ust.latest.find(p=>p[0]==='10 Yr');
-    const tile=(list,label)=>{const b=best(list);return b.length?`Best month: ${b[0].name} ${pc(b[0].m1)} (${b[0].date}). Weakest: ${b.at(-1).name} ${pc(b.at(-1).m1)} (${b.at(-1).date}).`:label||'Unavailable'};
+    const tile=(list,label)=>{const b=best(list);return b.length?`Best 1M return · ${b[0].name} ${pc(b[0].m1)} (${b[0].date}). Worst 1M return · ${b.at(-1).name} ${pc(b.at(-1).m1)} (${b.at(-1).date}).`:label||'Unavailable'};
     return {overview:['indices'],views:[
       {id:'us',t:'US stocks & ETFs',fig:`${K.us.length}`,unit:'in the published list',line:tile(K.us,'')},
       {id:'idx',t:'Indonesia',fig:`${K.idx.length}`,unit:'IDX stocks',line:tile(K.idx,'')},
@@ -58,14 +58,13 @@ function init(){
   const secsOf=id=>id==='overview'?[lead,page==='markets'&&main.querySelector('[data-breadth]'),...cfg.overview.map(i=>$('#'+i))].filter(Boolean):[$('#'+id),...((cfg.views.find(v=>v.id===id)||{}).also||[]).map(i=>$('#'+i))].filter(Boolean);
   // deep-analysis chooser, placed after the overview sections
   const deep=document.createElement('section');deep.className='msec deep';deep.id='deep';
-  deep.innerHTML=`<div class="deep-head"><div><div class="kicker">Deep analysis</div><h2>Choose what to study next</h2></div><p>Each view opens on its own. The back button returns here.</p></div>
-    <div class="tiles">${cfg.views.map((v,i)=>`<button class="tile${page==='markets'?' cc-panel':''}" type="button" data-view="${v.id}"><span class="tn">${String(i+1).padStart(2,'0')}</span><span class="tt">${esc(v.t)}</span>
+  deep.innerHTML=`<div class="deep-head"><div><div class="kicker">Deep analysis</div><h2>${page==='markets'?'Market desks':page==='portfolio'?'Portfolio tools':page==='records'?'Sources & backups':'More views'}</h2></div></div>
+    <div class="tiles">${cfg.views.map((v,i)=>`<button class="tile cc-panel" type="button" data-view="${v.id}"><span class="tn">${String(i+1).padStart(2,'0')}</span><span class="tt">${esc(v.t)}</span>
       ${v.fig?`<span class="tf"><b>${esc(v.fig)}</b>${v.unit?`<small>${esc(v.unit)}</small>`:''}</span>`:'<span class="tf"></span>'}<span class="tl">${esc(v.line||'')}</span><span class="go">Open →</span></button>`).join('')}</div>`;
   const lastOv=secsOf('overview').at(-1);lastOv.after(deep);
   main.style.position='relative';
   nav.innerHTML=`<button type="button" class="back" data-view="overview" hidden>← Overview</button><div class="seg" role="tablist" aria-label="Views">${[{id:'overview',t:'Overview'},...cfg.views].map(v=>`<button role="tab" data-view="${v.id}">${esc(v.t)}</button>`).join('')}</div>`;
   if(page==='markets'){
-    deep.querySelector('.deep-head p').textContent='Select Overview to return to the index schedule.';
     for(const [id,label] of [['us','US & ETFs'],['bonds','Bonds']]){
       const tab=nav.querySelector(`[role=tab][data-view="${id}"]`);
       tab.setAttribute('aria-label',tab.textContent);
