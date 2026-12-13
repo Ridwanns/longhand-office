@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ADVANCED_VERSION,normalizedAdvancedSource,advancedFeatures,fitAdvancedForecast,fitStumps,fitGarch,garchFilter,fitRegime,bootstrapScenarios,scenarioDisplayPaths,analyzeAdvanced} from '../advanced-math.js';
+import {dampedAR,dampedReplay,ADVANCED_VERSION,normalizedAdvancedSource,advancedFeatures,fitAdvancedForecast,fitStumps,fitGarch,garchFilter,fitRegime,bootstrapScenarios,scenarioDisplayPaths,analyzeAdvanced} from '../advanced-math.js';
 import {advancedHash,validateAdvancedStudy} from '../advanced-storage.js';
 const near=(a,b,t=1e-10)=>assert.ok(Math.abs(a-b)<=t*Math.max(1,Math.abs(a),Math.abs(b)),`${a} != ${b}`);
 export function advancedFixture(count=700,flat=false,ohlc=false){const rows=[];let d=new Date('2019-01-02T00:00:00Z'),p=100;while(rows.length<count){if(![0,6].includes(d.getUTCDay())){const i=rows.length;if(!flat)p*=Math.exp(.0002+.009*Math.sin(i*.37)+.004*Math.cos(i*.13));const row={date:d.toISOString().slice(0,10),price:p};if(ohlc)row.ohlc={open:p*.995,high:p*(1.01+.002*Math.sin(i*.17)),low:p*.985,close:p};rows.push(row);}d.setUTCDate(d.getUTCDate()+1);}return {ticker:'TEST',market:'US',currency:'USD',basis:'adjusted',cutoff:rows.at(-1).date,provider:'SYNTHETIC TEST ONLY — NOT MARKET DATA',retrievedAt:'2026-10-01T00:00:00Z',rows};}
@@ -26,4 +26,44 @@ test('GARCH rejects missing shocks and nonfinite conditional variance',()=>{
  const p={omega:.00001,alpha:.1,beta:.8,backcast:.0002};
  for(const r of [[],[.1,null],[NaN],[1e300,.1]])assert.throws(()=>garchFilter(r,p));
  assert.throws(()=>garchFilter([.1,.2],{...p,omega:Infinity}));
+});
+
+test('Damped AR has fixed shrinkage, capped persistence and no future inputs',()=>{
+ const p=[1,Math.exp(.1),Math.exp(.3),0];
+ const result=dampedAR(p,2,5);
+ near(result.phi,.25);
+ near(result.prediction,.2*.25*(1-.25**5)/.75);
+ assert.deepEqual(result,dampedAR(p.slice(0,3),2,5));
+ near(dampedAR([1,Math.exp(.1),Math.exp(.08)],2,20).phi,-.1);
+ assert.equal(dampedAR([100,100,100],2,20).prediction,0);
+ assert.throws(()=>dampedAR([1,0,2],2,5));
+ assert.throws(()=>dampedAR([1,1,1],2,1));
+});
+
+test('The candidate scores the saved dates without changing the original study',()=>{
+ const before=JSON.stringify(studyResult);
+ for(const f of studyResult.forecasts){
+  const view=dampedReplay(fixture.rows,f),base=f.models.find(m=>m.name==='Zero');
+  near(view.zeroRMSE,base.rmse);
+  assert.equal(view.count,base.count);
+  near(view.improvement,1-view.rmse/base.rmse);
+  const altered=structuredClone(f);
+  altered.rows[0].target++;
+  assert.throws(()=>dampedReplay(fixture.rows,altered));
+ }
+ assert.equal(JSON.stringify(studyResult),before);
+ assert.equal(dampedReplay([],{rows:[]}),null);
+ const rows=Array.from({length:8},(_,i)=>({date:String(i),price:50}));
+ const score=dampedReplay(rows,{horizon:5,rows:[{origin:2,target:7,date:'2',targetDate:'7',actual:0}]});
+ assert.equal(score.improvement,null);
+ assert.equal(score.rmse,0);
+});
+
+test('Damped AR ignores observations outside the trailing 756-return window',()=>{
+ const p=Array.from({length:800},(_,i)=>100+Math.sin(i*.15));
+ const a=dampedAR(p,799,5);
+ p[42]=1;
+ assert.deepEqual(dampedAR(p,799,5),a);
+ p[43]=1;
+ assert.notDeepEqual(dampedAR(p,799,5),a);
 });

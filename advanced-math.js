@@ -32,9 +32,9 @@ function linear(X,y,penalty=10){
 }
 export function fitStumps(X,y){
  const k=X[0].length,bins=32,rounds=80,rate=.05,l2=10,minLeaf=40,intercept=mean(y),pred=Array(y.length).fill(intercept),sorted=Array.from({length:k},(_,j)=>X.map((_,i)=>i).sort((a,b)=>X[a][j]-X[b][j]||a-b)),cuts=sorted.map((ids,j)=>{const values=[...new Set(Array.from({length:bins-1},(_,i)=>X[ids[Math.floor((i+1)*ids.length/bins)]][j]))];let n=0;return values.map(cut=>{while(n<ids.length&&X[ids[n]][j]<=cut)n++;return {cut,count:n};});});
- const stumps=[];
+ const stumps=[],prefix=new Float64Array(X.length+1);
  for(let iter=0;iter<rounds;iter++){const residual=y.map((v,i)=>v-pred[i]),total=sum(residual);let best=null,bestScore=0;
-  for(let j=0;j<k;j++){const prefix=[0];for(const i of sorted[j])prefix.push(prefix.at(-1)+residual[i]);for(const {cut,count} of cuts[j]){const left=prefix[count],rightCount=X.length-count;if(count<minLeaf||rightCount<minLeaf)continue;const right=total-left,score=left*left/(count+l2)+right*right/(rightCount+l2);if(score>bestScore){bestScore=score;best={j,cut,left:rate*left/(count+l2),right:rate*right/(rightCount+l2)};}}}
+  for(let j=0;j<k;j++){let partial=0,pos=0;for(const i of sorted[j]){partial+=residual[i];prefix[++pos]=partial;}for(const {cut,count} of cuts[j]){const left=prefix[count],rightCount=X.length-count;if(count<minLeaf||rightCount<minLeaf)continue;const right=total-left,score=left*left/(count+l2)+right*right/(rightCount+l2);if(score>bestScore){bestScore=score;best={j,cut,left:rate*left/(count+l2),right:rate*right/(rightCount+l2)};}}}
   if(!best)break;stumps.push(best);for(let i=0;i<X.length;i++)pred[i]+=X[i][best.j]<=best.cut?best.left:best.right;
  }
  return {predict:x=>intercept+sum(stumps.map(s=>x[s.j]<=s.cut?s.left:s.right)),parameters:{intercept,rounds:stumps.length,learningRate:rate,bins,minLeaf,l2,stumps}};
@@ -45,7 +45,47 @@ export function fitAdvancedForecast(prices,features,origin,h,minimum){
  const predictions={Ridge:ridge.predict(features[origin]),OLS:ols?.predict(features[origin])??null,KNN50:mean(nearest.map(v=>y[v.i])),Boosting:boost.predict(features[origin]),AR1:ar,Mean:mean(y),Zero:0};
  need(Object.values(predictions).every(v=>v===null||finite(v)),'Forecast overflow.');return {predictions,audit:{origin,lastTrainingTarget:retained.at(-1)+h,firstTrainingOrigin:retained[0],labels:retained.length},parameters:{ridge:ridge.parameters,ols:ols?.parameters??null,boosting:boost.parameters,ar:{phi,intercept}}};
 }
-function forecastSuite(prices,dates,stage){
+// Experimental candidate. No future rows are inspected, even for scale estimation.
+export function dampedAR(prices,origin,horizon){
+ need(Number.isInteger(origin)&&origin>=2&&origin<prices.length&&[5,20].includes(horizon),'Invalid damped AR origin or horizon.');
+ let last,xy=0,xx=0;
+ for(let i=Math.max(1,origin-755);i<=origin;i++){
+  need(finite(prices[i])&&prices[i]>0&&finite(prices[i-1])&&prices[i-1]>0,'Missing AR observation.');
+  const r=Math.log(prices[i]/prices[i-1]);
+  need(finite(r),'Invalid log return.');
+  if(last!==undefined){xy+=last*r;xx+=last*last;}
+  last=r;
+ }
+ const phi=xx?Math.max(-.25,Math.min(.25,.5*xy/xx)):0;
+ let prediction=0;
+ for(let i=0;i<horizon;i++){last*=phi;prediction+=last;}
+ return {phi,prediction};
+}
+
+// Supplemental comparison for existing archived studies. Keep saved predictions and
+// hashes untouched. A missing outcome cannot be silently dropped from the baseline.
+export function dampedReplay(sourceRows,forecast){
+ if(!forecast?.rows?.length)return null;
+ const rows=sourceRows.slice(-3000),prices=rows.map(r=>r.price),h=forecast.horizon;
+ let squared=0,zero=0,absolute=0,last=-1;
+ for(const row of forecast.rows){
+  const o=row.origin,t=row.target;
+  need(o>=last&&t===o+h&&rows[o]?.date===row.date&&rows[t]?.date===row.targetDate,'Unmatched forecast dates.');
+  const actual=Math.log(prices[t]/prices[o]);
+  need(finite(actual)&&Math.abs(actual-row.actual)<1e-10,'Invalid forecast outcome.');
+  const error=dampedAR(prices,o,h).prediction-actual;
+  squared+=error*error;
+  absolute+=Math.abs(error);
+  zero+=actual*actual;
+  last=t;
+ }
+ const count=forecast.rows.length;
+ return {count,rmse:Math.sqrt(squared/count),mae:absolute/count,zeroRMSE:Math.sqrt(zero/count),
+  improvement:zero>0?1-Math.sqrt(squared/zero):null,
+  prediction:dampedAR(prices,prices.length-1,h).prediction};
+}
+
+export function forecastSuite(prices,dates,stage=()=>{}){
  const features=advancedFeatures(prices),minimum=prices.length<1200?252:756,out=[];
  for(const h of [5,20]){stage('Return models · '+h+' sessions');const first=Math.max(200+minimum-1+h,prices.length-1-40*h),rows=[],errors=Object.fromEntries(['Ridge','OLS','KNN50','Boosting','AR1','Mean','Zero'].map(k=>[k,[]]));
   for(let o=first;o+h<prices.length;o+=h){const fit=fitAdvancedForecast(prices,features,o,h,minimum),actual=Math.log(prices[o+h]/prices[o]),intervals={};for(const [k,p]of Object.entries(fit.predictions)){intervals[k]=p!==null&&errors[k].length>=30?{lower:p+quantile(errors[k],.05),upper:p+quantile(errors[k],.95),calibrationErrors:errors[k].length}:null;if(p!==null)errors[k].push(actual-p);}rows.push({origin:o,date:dates[o],target:o+h,targetDate:dates[o+h],actual,predictions:fit.predictions,intervals,audit:fit.audit});}
