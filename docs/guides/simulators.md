@@ -37,3 +37,17 @@ Sesi liga harian, klasemen dan liga privat diperiksa pada halaman publik saja. L
 - Ekuitas = kas + saham × penutupan. Drawdown terburuk adalah minimum ekuitas dibagi puncak berjalan dikurangi satu. Pembanding adalah perubahan harga penutupan tanpa biaya sejak awal replay.
 - Keranjang hipotetis memakai saham fraksional, tanpa biaya dan tanpa penyeimbangan ulang. Indeks dimulai dari 100. Setiap komponen adalah bobot awal dalam persen dikali rasio harga terhadap harga pertama. Kontribusi dalam poin persentase = 100 × perubahan komponen dibagi indeks pada awal jendela. Kontribusi menjumlah ke return jendela sebelum pembulatan. Pemulihan berarti kembali ke puncak lama pada penutupan.
 - Entry timing membeli unit indeks keranjang yang sama pada sesi pertama lalu setiap N sesi sebelum penutupan akhir. Dana dibagi rata di seluruh tanggal pembelian. Kas yang menunggu tidak berbunga. Harga akhir hanya dipakai untuk penilaian.
+## Audit kelayakan 14 Desember 2026
+
+Jalankan `node scripts/audit-simulator-history.mjs` dari root proyek untuk memeriksa `.pages-data`, atau `node scripts/audit-simulator-history.mjs dist/office/data` untuk memeriksa build. Keluaran JSON berisi ringkasan dan daftar penolakan per ticker, tanggal, nilai OHLC yang gagal dan alasan. Perintah ini tidak mengubah data publikasi. Setiap riwayat yang diterima juga melewati uji transaksi satu saham tanpa biaya pada open terakhir dan penilaian pada close sesi itu.
+
+Pada snapshot `2026-12-13T10:01:31.508Z`, sebanyak 702 instrumen US dan 795 IDX lolos dari 1.551 riwayat. Cakupan ini mencakup instrumen yang disediakan manifest, termasuk ETF. Seluruh 54 penolakan dibiarkan tetap berlaku.
+
+| Temuan | Instrumen |
+| --- | --- |
+| IDX dengan kurang dari 350 sesi lengkap | BACH, BLOG, BUAT, CDIA, CHEK, COIN, EMAS, EMMI, JECX, JELI, MERI, PJHB, PMUI, PRDL, RANS, RLCO, SUPA, WBSA |
+| US dengan kurang dari 350 sesi lengkap | AIPO, ANT, BSP, HONA, MDLN, SKHY, SPCX, SUNB, VYLR |
+| Close di luar low–high, 30 bar IDX | AMIN, BAYU, BISI, BRNA, BSIM, BTON, BUAH, BUKK, CLAY, DMND, GEMA, GOLD, INAI, INCI, INPC, INPP, JECC, JIHD, JSPT, LFLO, PGJO, PTSP, ROCK, SAFE, TRST, UNSP |
+| Open di luar low–high, satu bar US | SHEL, 24 Januari 2023 |
+
+Ambang 350 berasal dari `scripts/select-pages-cutoff.mjs`. Sesi lengkap belum tentu memenuhi seluruh syarat model. BAYU memiliki dua bar yang tidak konsisten dan PGJO empat. Audit ini memeriksa konsistensi internal snapshot. Penyebab perbedaan harga dengan catatan bursa masih perlu dikonfirmasi secara independen.

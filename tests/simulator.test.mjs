@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {historyBars,paperAccount,investedStart,advance,stressStudy,entryStudy} from '../simulator-math.js';
+import {barIssue,historyBars,paperAccount,investedStart,advance,stressStudy,entryStudy} from '../simulator-math.js';
 
 const row=(rawClose,i)=>({date:'2025-01-0'+(i+1),open:rawClose,low:rawClose,high:rawClose,rawClose,complete:true});
 const prev=row(100,0),bar={...row(105,1),open:102,low:95,high:108};
@@ -64,4 +64,18 @@ test('manual window retains worst dates while recalculating attribution',()=>{
  assert.equal(s.worstEnd,2);assert.equal(s.end,3);close(s.change,155/90-1);
  close(s.contributions.reduce((sum,c)=>sum+c.impact,0),s.change);
  assert.throws(()=>stressStudy([a,b],3,2,1));
+});
+test('report the failing price and date without repairing the published bar',()=>{
+ const entry={ticker:'ABC',market:'US',currency:'USD',modelCutoff:bar.date};
+ const source={metadata:{...entry,provider:'yahoo'},rows:[prev,{...bar,rawClose:109}]};
+ assert.throws(()=>historyBars(entry,source),/ABC · 2025-01-02 · Close outside high\/low/);
+ assert.equal(source.rows[1].rawClose,109);
+ assert.throws(()=>historyBars({...entry,modelCutoff:null},source),/2 completed sessions/);
+ assert.equal(barIssue(bar,prev),null);
+ assert.equal(barIssue({...bar,open:94}),'Open outside high/low');
+ assert.equal(barIssue({...bar,low:109}),'Low exceeds high');
+ assert.equal(barIssue({...bar,low:0}),'Missing or nonpositive price');
+ assert.equal(barIssue({...bar,complete:false}),'Incomplete session');
+ assert.equal(barIssue({...bar,date:'2025-02-30'}),'Invalid session date');
+ assert.equal(barIssue(bar,bar),'Duplicate or unordered session');
 });

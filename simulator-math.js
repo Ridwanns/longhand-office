@@ -4,18 +4,28 @@ function requireValue(ok,message){if(!ok)throw Error(message);}
 function validDay(date){
  return /^\d{4}-\d\d-\d\d$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().startsWith(date);
 }
-function validBar(b){
- return validDay(b.date)&&[b.open,b.high,b.low,b.rawClose].every(positive)&&
-  b.low<=Math.min(b.open,b.rawClose)&&b.high>=Math.max(b.open,b.rawClose)&&b.complete===true;
+export function barIssue(b,previous){
+ if(!validDay(b.date))return 'Invalid session date';
+ if(previous&&previous.date>=b.date)return 'Duplicate or unordered session';
+ if(b.complete!==true)return 'Incomplete session';
+ if(![b.open,b.high,b.low,b.rawClose].every(positive))return 'Missing or nonpositive price';
+ if(b.low>b.high)return 'Low exceeds high';
+ if(b.open<b.low||b.open>b.high)return 'Open outside high/low';
+ if(b.rawClose<b.low||b.rawClose>b.high)return 'Close outside high/low';
+ return null;
 }
+const validBar=b=>barIssue(b)===null;
 export function historyBars(entry,{metadata,rows}){
  const {market,ticker,currency,modelCutoff}=entry;
- requireValue(validDay(modelCutoff),'Unavailable · no published model cutoff');
+ requireValue(validDay(modelCutoff),'Unavailable · '+ticker+' has no published model cutoff. '+rows.filter(b=>b.complete===true).length+' completed sessions. The model requires at least 350 usable observations.');
  requireValue(metadata.market===market&&metadata.ticker===ticker&&
   metadata.currency===currency&&currency===({US:'USD',IDX:'IDR'})[market]&&metadata.provider==='yahoo','Unavailable · source mismatch');
  const bars=rows.filter(b=>b.complete===true&&b.date<=modelCutoff);
- requireValue(bars.length>1&&bars.at(-1).date===modelCutoff&&bars.every((b,i)=>validBar(b)&&(!i||b.date>bars[i-1].date)),
-  'Unavailable · incomplete or inconsistent OHLC history for '+ticker);
+ requireValue(bars.length>1&&bars.at(-1).date===modelCutoff,'Unavailable · incomplete history at cutoff for '+ticker);
+ for(const [i,b] of bars.entries()){
+  const issue=barIssue(b,bars[i-1]);
+  if(issue)throw Error('Unavailable · '+ticker+' · '+b.date+' · '+issue);
+ }
  return bars;
 }
 export function paperAccount(capital,bps){
