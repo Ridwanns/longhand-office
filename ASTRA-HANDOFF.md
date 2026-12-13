@@ -5,7 +5,7 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | ASTRA 01 selesai. **ASTRA 02 siap mengambil giliran**. Claude menunggu penyerahan berikutnya. |
+| Giliran | **ASTRA 01 aktif** atas permintaan pemilik. Lingkup motion ilustrasi dan peta, CSS, JS terkait dan tes browser. ASTRA 02 menunggu. Claude standby. |
 | Commit aplikasi terakhir | `0cef12667924a38b7fd16d884022ca858ca019ab` · simulators |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada edit aplikasi ASTRA 01 di luar commit. Tiga lokasi lokal milik pengguna di bawah tetap dilindungi. |
