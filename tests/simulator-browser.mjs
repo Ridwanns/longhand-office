@@ -1,0 +1,64 @@
+export async function run(original,base='http://127.0.0.1:4175/office/'){
+ const p=await original.context().browser().newPage({viewport:{width:1440,height:970},colorScheme:'dark',reducedMotion:'reduce'});
+ const checks=[],errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ const check=(name,pass)=>{if(!pass)throw Error(name);checks.push(name);};
+ const sim=p.locator('.sim'),click=id=>sim.locator('[data-sim="'+id+'"]').click();
+ const field=name=>sim.locator('[name="'+name+'"]');
+ const ready=()=>sim.locator('[data-plot] svg').waitFor({timeout:9000});
+ const clock=()=>sim.locator('[data-clock]').textContent();
+ async function widths(section){
+  for(const width of [1440,1024,768,390,320]){
+   await p.setViewportSize({width,height:950});
+   await p.waitForTimeout(130);
+   check(section+' width '+width,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.sim').getBoundingClientRect().right<=innerWidth+1));
+  }
+  await p.setViewportSize({width:1440,height:970});
+ }
+ try{
+  await p.goto(base+'#quant/section/simulators');
+  await ready();await widths('Replay');
+  const date=await clock();
+  const data=await p.evaluate(async()=>await (await fetch('./data/history/US-AAPL.json')).json());
+  const next=data.rows[data.rows.findIndex(b=>b.date===date)+1];
+  await click('queue');
+  check('No future close on ticket',!(await sim.innerText()).includes(next.date));
+  await click('cancel');await click('queue');await click('step');
+  check('Next open',await clock()===next.date&&(await sim.locator('[data-log]').innerText()).includes(next.open.toLocaleString('en-US',{maximumFractionDigits:2})));
+  await click('restart');check('Restart',await clock()===date);
+  await click('position');check('Invested',await field('side').inputValue()==='Sell');
+  await click('max');await click('queue');await click('up');
+  check('Exit and call',/Sell .*Filled/.test(await sim.locator('[data-log]').innerText()));
+  await field('speed').selectOption('8');await click('play');
+  await p.waitForFunction(d=>document.querySelector('[data-clock]').textContent!==d,next.date);
+  await click('play');
+  const stopped=await clock();await p.waitForTimeout(340);check('Pause',await clock()===stopped);
+  await sim.locator('[data-exchange]').selectOption('IDX');await ready();
+  check('IDX local', (await sim.innerText()).includes('IDR'));
+  await click('risk');await ready();await widths('Stress');
+  check('IDX pair',await sim.locator('[data-sim=replay-BBRI]').isVisible());
+  await field('weights').fill('60,30');await click('load');
+  await sim.getByText(/Weights must total/).waitFor({timeout:5000});
+  check('Invalid weights clear old study',await sim.locator('svg').count()===0);
+  await field('weights').fill('70,30');await click('load');await ready();
+  await field('stride').selectOption('5');
+  const worst=(await sim.locator('[data-impact] p').first().textContent()).split(' → ');
+  await field('scrub').focus();
+  await field('scrub').press(worst[0]===await sim.locator('svg text').nth(5).textContent()?'End':'Home');
+  check('Window drag recalculates dates',!(await sim.locator('[data-impact] p').first().textContent()).startsWith(worst[0]));
+  await click('worst');
+  await click('replay-BBRI');check('Linked replay starts on worst window',await clock()===worst[0]);
+  for(let i=0;i<5;i++)await click('step');
+  check('Stops on window end',(await clock()).includes(worst[1])&&await sim.locator('[data-sim=step]').isDisabled());
+  await click('risk');await ready();await click('equal');await ready();
+  await click('timing');await ready();await widths('Timing');
+  check('Allocation retained',await field('weights').inputValue()==='50, 50');
+  const download=p.waitForEvent('download');await click('export');
+  check('Export', (await download).suggestedFilename()==='longhand-IDX-timing.json');
+  await sim.locator('a').click();await p.locator('.wb-header a[href="#quant/section/simulators"]').first().click();
+  await ready();check('Tools round trip',await sim.isVisible());
+  check('No inline style',await sim.locator('[style]').count()===0);
+  check('No errors '+errors.join(', '),!errors.length);
+  return {checks};
+ }catch(e){throw Error(e.message+' after '+checks.at(-1)+' '+errors.join(' '));}finally{await p.close();}
+}

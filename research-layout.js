@@ -18,7 +18,7 @@ export const runFromRoute=route=>route.startsWith('quant/run/')?route.split('/')
 export function viewForJump(key){
  if(key==='predictions')return 'validation';
  if(['valuation'].includes(key))return 'valuation';
- if(['calculator','research','reference'].includes(key))return 'tools';
+ if(['calculator','research','reference','simulators'].includes(key))return 'tools';
  if(['models','advanced','valuations','tickers','manual'].includes(key))return 'saved';
  if(['ticker','summary','brief-valuation','brief-risk','brief-actions','comparison'].includes(key))return 'overview';
  return 'models';

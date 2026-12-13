@@ -21,6 +21,7 @@ export const WORKSPACE_PAGES=[
  {id:'theses',group:'Research Lab',label:'Investment theses',route:'#theses',icon:'thesis',aliases:'thesis theses argument evidence research'},
  {id:'library',group:'Research Lab',label:'Research Library',route:'#library',icon:'library',aliases:'reports published library research'},
  {id:'saved',group:'Research Lab',label:'Saved studies',route:'#quant/section/models',icon:'records',section:'models',aliases:'saved studies archive analyses core history'},
+ {id:'simulators',group:'Research Lab',label:'Simulators',route:'#quant/section/simulators',icon:'quant',finderOnly:true,aliases:'market replay trading stress test portfolio'},
  {id:'tools',group:'Research Lab',label:'Advanced tools',route:'#quant/section/research',icon:'quant',section:'research',aliases:'advanced tools options Greeks implied volatility bond calculator portfolio risk'},
  {id:'paper',group:'Portfolio',label:'Paper portfolios',route:'#portfolios',icon:'portfolio',aliases:'paper portfolio portfolios simulation holdings positions transactions performance TWR MWR FX daily closing valuation'},
  {id:'real',group:'Portfolio',label:'Real portfolios',route:'#portfolios/real',icon:'real',aliases:'real actual investment portfolio holdings positions transactions performance TWR MWR FX daily closing valuation'},

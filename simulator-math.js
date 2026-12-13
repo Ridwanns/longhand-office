@@ -1,0 +1,102 @@
+// Paper account. Every step consumes exactly one new completed daily bar.
+const positive=x=>Number.isFinite(x)&&x>0;
+function requireValue(ok,message){if(!ok)throw Error(message);}
+function validDay(date){
+ return /^\d{4}-\d\d-\d\d$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().startsWith(date);
+}
+function validBar(b){
+ return validDay(b.date)&&[b.open,b.high,b.low,b.rawClose].every(positive)&&
+  b.low<=Math.min(b.open,b.rawClose)&&b.high>=Math.max(b.open,b.rawClose)&&b.complete===true;
+}
+export function historyBars(entry,{metadata,rows}){
+ const {market,ticker,currency,modelCutoff}=entry;
+ requireValue(validDay(modelCutoff),'Unavailable · no published model cutoff');
+ requireValue(metadata.market===market&&metadata.ticker===ticker&&
+  metadata.currency===currency&&currency===({US:'USD',IDX:'IDR'})[market]&&metadata.provider==='yahoo','Unavailable · source mismatch');
+ const bars=rows.filter(b=>b.complete===true&&b.date<=modelCutoff);
+ requireValue(bars.length>1&&bars.at(-1).date===modelCutoff&&bars.every((b,i)=>validBar(b)&&(!i||b.date>bars[i-1].date)),
+  'Unavailable · incomplete or inconsistent OHLC history for '+ticker);
+ return bars;
+}
+export function paperAccount(capital,bps){
+ requireValue(positive(capital)&&capital<=1e15&&Number.isFinite(bps)&&bps>=0&&bps<10000,'Check starting cash and fee.');
+ return {capital,bps,cash:capital,shares:0,fees:0,peak:capital,equity:capital,drawdown:0};
+}
+export function investedStart(account,bar){
+ requireValue(validBar(bar),'Unavailable · starting close');
+ const shares=Math.floor(account.capital/bar.rawClose);
+ requireValue(shares>0,'Increase paper cash to cover one share.');
+ return {...account,shares,cash:account.capital-shares*bar.rawClose};
+}
+export function advance(account,previous,bar,order){
+ requireValue(validBar(previous)&&validBar(bar)&&bar.date>previous.date,'Unavailable · invalid session');
+ let {cash,shares,fees,peak,drawdown}=account;
+ let event=null;
+ if(order){
+  const {side,type,qty,price}=order,buy=side==='Buy',market=type==='Market';
+  requireValue((buy||side==='Sell')&&Number.isSafeInteger(qty)&&qty>0&&
+   (market||(['Limit','Stop'].includes(type)&&positive(price))),'Check order type, shares and trigger.');
+  // Limit buy or stop sell crosses down. Give the open on gaps.
+  const down=(type==='Limit')===buy;
+  const fill=market?bar.open:down?(bar.low<=price?Math.min(bar.open,price):null):
+   (bar.high>=price?Math.max(bar.open,price):null);
+  const amount=qty*fill,fee=amount*account.bps/10000;
+  const status=fill===null?'Expired':buy&&amount+fee>cash?'Insufficient cash':!buy&&qty>shares?'Insufficient shares':'Filled';
+  event={...order,placed:previous.date,date:bar.date,status};
+  if(status==='Filled'){
+   cash+=buy?-(amount+fee):amount-fee;
+   shares+=buy?qty:-qty;
+   fees+=fee;
+   Object.assign(event,{fill,fee});
+  }
+ }
+ const equity=cash+shares*bar.rawClose;
+ peak=Math.max(peak,equity);
+ drawdown=Math.min(drawdown,equity/peak-1);
+ return {account:{...account,cash,shares,fees,equity,peak,drawdown},event};
+}
+
+// Fractional buy-and-hold, initial weights drift. Price returns exclude dividends.
+export function stressStudy(assets,length,horizon,selectedEnd=null){
+ requireValue(assets.length>=1&&assets.length<=6&&new Set(assets.map(a=>a.ticker)).size===assets.length&&
+  assets.every(a=>positive(a.weight)&&a.market===assets[0].market)&&
+  Math.abs(assets.reduce((s,a)=>s+a.weight,0)-100)<1e-8,'Choose distinct shares in one market. Weights must total 100%.');
+ requireValue(Number.isInteger(length)&&Number.isInteger(horizon)&&length>=horizon&&horizon>0,'Check study length.');
+ const spans=assets.map(a=>a.bars.slice(-length-1));
+ requireValue(spans.every(rows=>rows.length===length+1&&rows.every((b,i)=>validBar(b)&&b.date===spans[0][i].date&&(!i||b.date>rows[i-1].date))),
+  'Unavailable · need matching sessions. Try a shorter history or another share.');
+ const path=spans[0].map(({date},i)=>{
+  const legs=spans.map((rows,j)=>assets[j].weight*rows[i].rawClose/rows[0].rawClose);
+  return {date,legs,value:legs.reduce((a,b)=>a+b,0)};
+ });
+ let peak=0,from=0,to=0,drop=0,end=horizon,worst=Infinity;
+ for(let i=1;i<path.length;i++){
+  if(path[i].value>path[peak].value)peak=i;
+  const d=path[i].value/path[peak].value-1;
+  if(d<drop){drop=d;from=peak;to=i;}
+  if(i<horizon)continue;
+  const change=path[i].value/path[i-horizon].value-1;
+  if(change<worst){worst=change;end=i;}
+ }
+ const worstEnd=end;
+ if(selectedEnd!==null){
+  requireValue(Number.isInteger(selectedEnd)&&selectedEnd>=horizon&&selectedEnd<=length,'Unavailable · window outside history');
+  end=selectedEnd;
+ }
+ const start=end-horizon;
+ const change=path[end].value/path[start].value-1;
+ const contributions=assets.map(({ticker},j)=>({ticker,impact:(path[end].legs[j]-path[start].legs[j])/path[start].value}));
+ const recovery=drop<0?path.find((p,i)=>i>to&&p.value>=path[from].value)?.date:null;
+ return {path,start,end,worstEnd,worst,change,from,to,drop,recovery,contributions};
+}
+
+// Equal cash instalments at the first close and then every stride observations.
+export function entryStudy(path,stride){
+ requireValue(Number.isInteger(stride)&&stride>0&&path.length>=2&&path.every(p=>positive(p.value)),'Unavailable');
+ const count=Math.ceil((path.length-1)/stride);
+ let units=0,paid=0;
+ return path.map(({date,value},i)=>{
+  if(i<path.length-1&&i%stride===0){units+=1/(count*value);paid++;}
+  return {date,invested:paid/count,gradual:units*value+(count-paid)/count-1,immediate:value/path[0].value-1};
+ });
+}

@@ -1,0 +1,68 @@
+html:root body main#main #lab-tools.sim-open>:not(.sim),
+html:root body main#main #lab-tools:not(.sim-open)>.sim{display:none!important}
+html:root body main#main.cc .sim{
+ display:block;min-width:0;margin:12px auto 32px;line-height:1.45;
+ color:var(--cc-ink);font:400 14px/1.5 var(--lh-body);font-variant-numeric:tabular-nums;
+ & *{min-width:0;box-sizing:border-box}
+ & :is(h2,h3){margin:0 auto 0 0;font:450 clamp(26px,2.7vw,44px)/1.15 var(--lh-title)!important;letter-spacing:-.035em}
+ & h3{font-size:24px!important}
+ & [data-price]{font:500 17px var(--lh-mono);color:var(--cc-brass);letter-spacing:0}
+ & :is(small,label,summary,footer,p,a){font:450 13px/1.5 var(--lh-body);color:var(--cc-ink2);text-transform:none;letter-spacing:0}
+ & label{display:grid;gap:5px;flex:1 1 116px}
+ & label.sim-grow{flex-grow:2}
+ & :is(input,select,button){
+  width:auto;height:auto;min-height:39px;max-width:100%;padding:9px 13px;
+  background:var(--cc-panel-2);border:1px solid var(--cc-edge);border-radius:8px;
+  font:500 14px/1.25 var(--lh-body);letter-spacing:0;text-transform:none;color:var(--cc-ink)
+ }
+ & :is(select,input){width:100%}
+ & :is(select,input):focus-visible,& button:focus-visible{outline:2px solid var(--cc-brass);outline-offset:2px}
+ & button:disabled{opacity:.5;cursor:default}
+ & button:is(:hover,[aria-pressed=true]),& :is([data-sim=step],[data-sim=queue],[data-sim=load]){
+  color:var(--cc-ink);background:color-mix(in srgb,var(--cc-brass) 18%,transparent);border-color:var(--cc-brass)
+ }
+ & .sim-row,& footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+ & .sim-row>select{width:auto}
+ & [data-tabs]{margin:18px 0}
+ & [data-tabs] button:not(:hover,[aria-pressed=true]){background:transparent;border-color:transparent}
+ & [data-tabs] select, & footer button{margin-left:auto}
+ & [data-setup] .sim-row{align-items:end;margin-bottom:18px}
+ & .sim-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(268px,27%);gap:clamp(14px,2vw,32px);margin-bottom:20px}
+ & .sim-grid>*{background:linear-gradient(130deg,var(--lh-frost),var(--lh-wash));padding:clamp(12px,1.55vw,26px);border-radius:var(--cc-r)}
+ & .sim-pair,& [data-stats]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 8px;margin:16px 0}
+ & [data-stats]{grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));margin-bottom:0}
+ & strong{display:block;font:500 clamp(15px,1.25vw,21px)/1.6 var(--lh-mono);overflow-wrap:anywhere}
+ & .sim-pos{color:var(--gain)}
+ & .sim-neg{color:var(--loss)}
+ & [data-sim=queue]{width:100%}
+ & [data-pending]{padding:8px 0 20px;color:var(--cc-ink2)}
+ & [data-plot] svg{display:block;width:100%;height:auto;touch-action:pan-y;color:var(--cc-ink2);cursor:crosshair}
+ & [data-plot] text{fill:currentColor;font:11px var(--lh-mono)}
+ & output,& [data-log]{display:block;font:12px/1.75 var(--lh-mono);white-space:pre-wrap;margin:12px 0;color:var(--cc-ink2)}
+ & [data-log]{max-height:230px;overflow:auto}
+ & [data-impact] b{margin-right:auto}
+ & [role=status]{color:var(--cc-brass)}
+ & details{padding:8px 0;background:none;border:0}
+ & summary{cursor:pointer}
+ @media(max-width:1050px){& .sim-grid{grid-template-columns:minmax(0,1fr)}}
+ @media(max-width:560px){
+  & [data-tabs] select,& footer button{margin-left:0}
+  & :is(input,select,button){padding:8px;font-size:13px}
+  & [data-stats]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ }
+ @media(prefers-reduced-motion:no-preference){
+  & .sim-grid>*{animation:sim-enter .32s ease-out both}
+  & .sim-grid aside{animation-delay:.08s}
+ }
+}
+@keyframes sim-enter{from{opacity:0;transform:translateY(6px)}}
+html:root body main#main.cc .research-lab:has(#lab-tools.sim-open) .lab-context{display:none!important}
+html:root body main#main.cc .sim{
+ scroll-margin-top:125px;
+ & h2{scroll-margin-top:125px}
+ & .sim-grid .sim-row>label{flex:0 1 150px}
+ & [data-stats]{grid-template-columns:repeat(4,minmax(0,1fr))}
+ @media(max-width:680px){& [data-stats]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+}
+html:root body main#main.cc .sim .sim-grid .sim-row>label.sim-scrub{flex:1 1 160px}
+html:root body main#main.cc .sim input[type=range]{padding:0;min-height:24px;accent-color:var(--cc-brass);cursor:ew-resize}

@@ -242,7 +242,7 @@ export function mountWorkbench(panel){
  const host=document.createElement('section');
  host.className='wb';host.setAttribute('aria-label','Interactive calculations');
  panel.prepend(host);
- host.innerHTML=`<div class="wb-header"><h2 tabindex="-1">Model workbench</h2><a href="#library">Research desk ↗</a>
+ host.innerHTML=`<div class="wb-header"><h2 tabindex="-1">Model workbench</h2><a href="#quant/section/simulators">Simulators ↗</a><a href="#library">Research desk ↗</a>
  <select aria-label="Calculator" data-wb-id>${choices(studies)}</select>${button('Reset','data-reset')}</div>
  <div class="wb-body"><div><div class="wb-assets">${assetControls}<div data-symbols></div>
  <label data-weight>Allocation<select name="mode"><option value="equal">Equal weight</option><option value="weight">Weights %</option><option value="cash">Amounts</option></select></label>

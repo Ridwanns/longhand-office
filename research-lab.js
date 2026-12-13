@@ -1,3 +1,4 @@
+import {mountSimulator} from './simulator-ui.js';
 import {mountWorkbench} from './lab-workbench.js';
 import {studyDestination,studyThesisSeed} from './workflow-continuity.js';
 import {mountMarketDataLab,selectedMarketSource} from './market-data-ui.js';
@@ -24,10 +25,16 @@ export function showResearchView(view,{push=false,focus=false}={}){
  root.querySelector('#research-view-menu').value=view;
  const locationLabel=document.querySelector('#office-location');if(locationLabel)locationLabel.textContent=RESEARCH_VIEWS[view];
  if(view==='valuation')root.querySelector('[data-atlas-view=automatic]')?.click();
- if(view==='tools'&&root.querySelector('#atlas-calculator').hidden&&root.querySelector('#atlas-reference').hidden)root.querySelector('[data-atlas-view=calculator]')?.click();
- if(view==='tools'&&!panel('tools').querySelector('.wb'))mountWorkbench(panel('tools'));
+ const simulate=view==='tools'&&location.hash.endsWith('/section/simulators');
+ panel('tools').classList.toggle('sim-open',simulate);
+ if(simulate){
+  if(!panel('tools').querySelector('.sim'))mountSimulator(panel('tools'));
+  if(locationLabel)locationLabel.textContent='Simulators';
+ }else panel('tools').querySelector('.sim')?.dispatchEvent(new Event('pause'));
+ if(!simulate&&view==='tools'&&root.querySelector('#atlas-calculator').hidden&&root.querySelector('#atlas-reference').hidden)root.querySelector('[data-atlas-view=calculator]')?.click();
+ if(!simulate&&view==='tools'&&!panel('tools').querySelector('.wb'))mountWorkbench(panel('tools'));
  if(view==='saved')readSavedResearch();
- if(focus){const title=panel(view).querySelector('.wb h2,.lab-section-title');title.focus({preventScroll:true});title.scrollIntoView({block:'start',behavior:'auto'});}
+ if(focus){const title=panel(view).querySelector(simulate?'.sim h2':'.wb h2,.lab-section-title');title.focus({preventScroll:true});title.scrollIntoView({block:'start',behavior:'auto'});}
  drawContext();
  if(previous!==view&&view==='models')root.querySelector('#advanced-view')?.dispatchEvent(new Event('change',{bubbles:true}));
 }

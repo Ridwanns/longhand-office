@@ -1,0 +1,39 @@
+# Simulators di Longhand Office
+
+Buka Research Lab → Advanced tools → Simulators, atau cari “Simulators” di pencarian Office. Rute langsungnya `#quant/section/simulators`. Hasil sesi hanya ada di halaman ini. Ekspor JSON sebelum mengganti pengaturan, berpindah mode, atau menutup halaman. File ekspor adalah catatan analisis, tanpa fungsi impor kembali.
+
+## Cara mencoba
+
+1. Di Market replay, pilih US atau IDX lalu ketik ticker tanpa akhiran bursa. Isi modal dan biaya per sisi dalam basis poin. Nilai awal adalah asumsi latihan yang bisa diganti. Tanpa tanggal, halaman membuka hingga 63 sesi sebelum penutupan terakhir. Random start memilih titik awal lain dari riwayat yang tersedia.
+2. Pilih saham utuh, jenis order, lalu Queue order. Next session membuka satu bar baru. Play berhenti saat order selesai, di bar terakhir, atau jika halaman ditinggalkan. Higher dan Lower mencatat tebakan lalu membuka satu bar. Harga yang sama dikeluarkan dari skor.
+3. Di Portfolio stress, masukkan sampai enam ticker satu pasar dan persentase sesuai urutan. Contoh yang bisa dicoba adalah AAPL, MSFT di US atau BBCA, BBRI di IDX. Tentukan panjang studi dan jendela. Geser penanda waktu untuk memeriksa periode lain. Worst window mengembalikan periode dengan imbal hasil terendah.
+4. Replay di samping ticker membuka rentang yang disorot untuk satu saham. Restart invested mengubah modal menjadi jumlah saham utuh maksimal pada penutupan pertama tanpa biaya awal. Sisanya tetap tunai. Uji keputusan keluar dan masuk lagi. Periode terburuk dipilih secara retrospektif sehingga hasil ini tidak mengukur kemampuan prediksi di luar sampel.
+5. Entry timing mempertahankan keranjang dari Portfolio stress. Bandingkan pembelian sekaligus dan bertahap dengan jumlah uang awal sama. Geser kursor pada grafik untuk membaca nilai kedua strategi per tanggal.
+
+## Tinjauan Andra Markets
+
+Tinjauan antarmuka publik [Simulators](https://andramarkets.com/simulators/) pada 13 Desember 2026. Catatan berikut membedakan mekanisme referensi dan fitur yang tersedia di Longhand.
+
+| Simulator | Interaksi yang diperiksa | Keputusan di Longhand |
+| --- | --- | --- |
+| [Trading Simulator](https://andramarkets.com/simulators/trading-simulator/) | Sesi intraday, kontrol waktu, tiket order, biaya dan margin. Halaman menjelaskan bahwa sebagian kedalaman dan transaksi pasar disimulasikan. | Candle harian asli, antrean satu order, biaya yang dapat diubah, log, ekspor. Tanpa order book sintetis atau margin. |
+| [Trade the History](https://andramarkets.com/simulators/trade-the-history/) | Satu periode tersembunyi, kendali per bar, garis atau candle. | Tanggal eksplisit atau titik awal acak. Pilihan panjang grafik tidak mengubah posisi. |
+| [Panic Test](https://andramarkets.com/simulators/panic-test/) | Memegang saham sejak puncak, keluar dan masuk kembali selama kejatuhan. | Mulai dengan posisi terisi, ukur drawdown dan selisih terhadap hold. Rentang bisa dipilih dari stress test. |
+| [Name the crash](https://andramarkets.com/simulators/name-the-crash/) | Mengenali peristiwa dari bentuk penurunan tanpa tanggal. | Tanggal puncak, lembah dan pemulihan dapat diperiksa. Tanpa kuis nama peristiwa. |
+| [Your fund](https://andramarkets.com/simulators/your-fund/) | Pengaturan dana, transaksi, portofolio, laporan, ekspor dan impor. | Akun satu saham dan studi keranjang terpisah. Tanpa short, penyimpanan dana permanen atau eksekusi broker. |
+| [Guess the Fed](https://andramarkets.com/simulators/guess-the-fed/) | Membaca inflasi, pengangguran, bunga kebijakan dan yield sebelum memilih keputusan. | Belum tersedia. Riwayat saham tidak cukup untuk merekonstruksi informasi yang diketahui saat rapat. |
+| [Portfolio Builder](https://andramarkets.com/simulators/portfolio-builder/) | Alokasi saham, obligasi dan kas selama dekade tersamar dengan pilihan rebalancing dan pembanding. | Bobot saham lokal pilihan pengguna, pembanding bobot setara lewat Run equal weights, atribusi per jendela. |
+| [Recession call](https://andramarkets.com/simulators/recession-call/) | Membaca kurva yield, indikator Sahm dan klaim pengangguran sebelum menebak resesi. | Belum tersedia. Dibutuhkan arsip rilis sesuai tanggal dan label resesi terverifikasi. |
+| [Higher or lower](https://andramarkets.com/simulators/higher-or-lower/) | Membandingkan kinerja dua perusahaan dalam setahun. | Latihan arah penutupan satu sesi berikutnya, dengan hasil per tanggal. |
+| [Lump sum or drip](https://andramarkets.com/simulators/lump-sum-or-drip/) | Memilih waktu investasi lalu melihat dua jalur historis. | Kedua jalur dihitung dari saham pilihan dan jadwal investasi berdasarkan sesi. |
+
+Sesi liga harian, klasemen dan liga privat diperiksa pada halaman publik saja. Longhand tidak membuat akun, menerbitkan skor atau mengirim order.
+
+## Sumber dan batas perhitungan
+
+- `data/manifest.json` menunjuk ke `data/history/{market}-{ticker}.json`. Metadata Yahoo Finance, identitas saham, mata uang, tanggal batas model, urutan tanggal dan OHLC diperiksa. Hanya bar lengkap sampai batas model yang dipakai. Data historis berasal dari build Office. Tidak ada streaming, penambalan sesi kosong atau konversi valuta. Tanggal yang benar-benar hilang dari semua sumber tidak dapat dideteksi tanpa kalender bursa independen.
+- Angka harga mengikuti `rawClose` yang diterbitkan. Dividen dan penyesuaian tambahan tidak ditambahkan. Snapshot saat ini dapat memuat revisi historis dan bias seleksi emiten. Dalam replay, data diunduh ke browser, sementara grafik dan transaksi hanya menggunakan sesi yang sudah dibuka. Ini bukan pengujian buta terhadap pengguna yang membuka data mentah.
+- Market memakai open berikutnya. Buy limit dan sell stop tersentuh bila low mencapai harga pemicu atau lebih rendah. Sell limit dan buy stop memakai high. Jika open sudah melewati pemicu, transaksi memakai open. Biaya = nilai transaksi × bp / 10.000. Order berlaku selama satu bar. Semua saham dianggap dapat terisi sekaligus jika kas atau posisi cukup. Tidak ada simulasi lot, antrean, likuiditas, pajak, slippage atau urutan intraday.
+- Ekuitas = kas + saham × penutupan. Drawdown terburuk adalah minimum ekuitas dibagi puncak berjalan dikurangi satu. Pembanding adalah perubahan harga penutupan tanpa biaya sejak awal replay.
+- Keranjang hipotetis memakai saham fraksional, tanpa biaya dan tanpa penyeimbangan ulang. Indeks dimulai dari 100. Setiap komponen adalah bobot awal dalam persen dikali rasio harga terhadap harga pertama. Kontribusi dalam poin persentase = 100 × perubahan komponen dibagi indeks pada awal jendela. Kontribusi menjumlah ke return jendela sebelum pembulatan. Pemulihan berarti kembali ke puncak lama pada penutupan.
+- Entry timing membeli unit indeks keranjang yang sama pada sesi pertama lalu setiap N sesi sebelum penutupan akhir. Dana dibagi rata di seluruh tanggal pembelian. Kas yang menunggu tidak berbunga. Harga akhir hanya dipakai untuk penilaian.
