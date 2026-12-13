@@ -13,7 +13,12 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto(base+'#overview');
   await motion('[data-global-dots] .cc-trace','office-route');
-  await motion('[data-global-dots] .active','office-locate');
+  const trace=page.locator('.cc-trace').first();
+  assert.equal(await trace.evaluate(e=>getComputedStyle(e).animationIterationCount),'infinite');
+  await page.locator('[data-map-pause]').click();
+  assert.equal(await trace.evaluate(e=>getComputedStyle(e).animationPlayState),'paused');
+  await page.locator('[data-map-pause]').click();
+  assert.equal(await trace.evaluate(e=>getComputedStyle(e).animationPlayState),'running');
   await page.locator('[data-global-country]').selectOption('IDN');
   await motion('[data-country="IDN"].active','office-locate');
   await motion('.cc-index-tape>div','office-read');

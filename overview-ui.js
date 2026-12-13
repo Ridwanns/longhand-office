@@ -32,10 +32,13 @@ export function overviewAllocation(group,asOf){
 export function commandCenterPage(asOf){return `<div class="command-center desk cc">
 <header class="cc-bar"><div class="cc-crumb"><span>Sheet 01</span><i aria-hidden="true">/</i><strong>Command Center</strong></div><span class="cc-chip"><b class="cc-live" aria-hidden="true"></b>Dated quotes</span><span class="cc-bar-date" data-cc-bar-date>${labelDate(asOf)}</span><nav class="cc-bar-links" aria-label="Command Center shortcuts"><a class="desk-callout" href="#markets">Markets</a><a class="desk-callout" href="#quant">Research Lab</a><a class="desk-callout" href="#portfolios">Portfolios</a><a class="desk-callout" href="#records">Records</a></nav></header>
 <div class="cc-grid">
-<section class="cc-panel cc-hero" aria-labelledby="cc-hero-title"><header class="command-heading desk-hero cc-hero-copy"><p class="desk-kicker" id="cc-hero-title">Overview · <span data-desk-close>${labelDate(asOf)}</span></p><h1 data-desk-headline>Global macro</h1><p class="desk-dek" data-desk-dek>Reading published closes…</p>
-<div class="desk-seg cc-switch" role="group" aria-label="Featured market">${tabs(OVERVIEW_MARKETS.map(s=>[s.category+':'+s.symbol,esc(s.label)]),featured,'data-desk-feature-key')}</div></header><div class="cc-map">${consoleMapMarkup()}</div><div class="cc-map-key"><label>Equity indices <select data-global-country aria-label="Indices by country"><option>Unavailable</option></select></label><span class="cc-map-credit">Yahoo Finance · index points · may be delayed</span></div><div class="cc-index-tape" data-global-value aria-live="polite">Unavailable</div></section>
+<section class="cc-panel cc-hero" aria-labelledby="cc-hero-title"><header class="command-heading desk-hero cc-hero-copy"><p class="desk-kicker" id="cc-hero-title"><span data-desk-close>${labelDate(asOf)}</span></p><h1 data-desk-headline>Global macro</h1></header>
+<div class="cc-map">${consoleMapMarkup()}
+<div class="cc-map-tools"><label title="Indices by country"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><select data-global-country aria-label="Indices by country"><option value="">Choose a country</option></select></label>
+<button type="button" data-map-pause aria-label="Pause routes" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/><path d="M8 5l10 7-10 7Z"/></svg></button></div></div>
+<div class="cc-map-key" hidden><strong data-global-name></strong><span class="cc-map-credit">Yahoo Finance · index points · may be delayed</span><button type="button" data-map-close aria-label="Close indices">×</button></div><div class="cc-index-tape" data-global-value aria-live="polite" hidden></div></section>
 <section class="cc-tiles" aria-label="Headline markets" data-cc-tiles>${OVERVIEW_MARKETS.map(s=>`<article class="cc-panel cc-tile"><header><h2>${esc(s.label)}</h2></header><p class="cc-tile-last">—</p><p class="cc-tile-meta">Reading published closes…</p></article>`).join('')}</section>
-<section class="desk-feature cc-panel" aria-labelledby="desk-feature-title"><header class="desk-feature-head"><div class="desk-feature-title"><p class="desk-kicker" data-desk-feature-kicker>Featured · daily closes</p><h2 id="desk-feature-title" data-desk-feature-name>Market</h2></div><div class="desk-stat"><small>Last close</small><b data-desk-feature-last>—</b></div><div class="desk-stat"><small data-desk-feature-window-label>Change</small><b data-desk-feature-change>—</b></div><div class="desk-stat"><small>From window high</small><b data-desk-feature-high>—</b></div><div class="desk-seg" role="group" aria-label="Featured chart window">${tabs(FEATURE_WINDOWS,featureSessions,'data-desk-feature-window')}</div></header><div class="desk-feature-chart" data-desk-feature-chart></div><p class="desk-readout" data-desk-readout aria-live="polite">Point at the chart to read a date. Choose a market in the schedule to feature it here.</p></section>
+<section class="desk-feature cc-panel" aria-labelledby="desk-feature-title"><div class="cc-feature-tools"><div class="desk-seg cc-switch" role="group" aria-label="Featured market">${tabs(OVERVIEW_MARKETS.map(s=>[s.category+':'+s.symbol,esc(s.label)]),featured,'data-desk-feature-key')}</div><p class="desk-dek" data-desk-dek>Reading published closes…</p></div><header class="desk-feature-head"><div class="desk-feature-title"><p class="desk-kicker" data-desk-feature-kicker>Featured · daily closes</p><h2 id="desk-feature-title" data-desk-feature-name>Market</h2></div><div class="desk-stat"><small>Last close</small><b data-desk-feature-last>—</b></div><div class="desk-stat"><small data-desk-feature-window-label>Change</small><b data-desk-feature-change>—</b></div><div class="desk-stat"><small>From window high</small><b data-desk-feature-high>—</b></div><div class="desk-seg" role="group" aria-label="Featured chart window">${tabs(FEATURE_WINDOWS,featureSessions,'data-desk-feature-window')}</div></header><div class="desk-feature-chart" data-desk-feature-chart></div><p class="desk-readout" data-desk-readout aria-live="polite">Point at the chart to read a date. Choose a market in the schedule to feature it here.</p></section>
 <section class="cc-panel cc-matrix" aria-labelledby="cc-matrix-title" data-cc-matrix><header class="cc-panel-head"><p class="desk-kicker" id="cc-matrix-title">Market sessions</p><span class="cc-chip cc-chip-quiet" data-cc-matrix-range>—</span></header><div class="cc-matrix-body"><p class="command-empty">Reading published closes…</p></div></section>
 <section class="desk-schedule cc-panel" aria-labelledby="desk-schedule-title"><header class="desk-schedule-head"><h2 class="desk-kicker" id="desk-schedule-title">Market schedule</h2><a class="desk-go" href="#data-sources">Sources · <span data-desk-data-date></span> ↗</a><div class="desk-seg" role="group" aria-label="Schedule window">${tabs(SCHEDULE_WINDOWS,windowSessions,'data-desk-window')}</div></header><div class="desk-table-wrap"><table class="desk-table"><thead><tr><th scope="col">Market</th><th scope="col">Last</th><th scope="col">1D</th><th scope="col" data-desk-window-label>${SCHEDULE_WINDOWS.find(w=>w[0]===windowSessions)[1]}</th><th scope="col" class="desk-spark-col">Daily closes</th><th scope="col" class="desk-range-col">52-wk range</th></tr></thead><tbody data-command-prices role="status"><tr><td colspan="6">Reading published prices…</td></tr></tbody></table></div><p class="desk-asof" data-desk-asof>Daily closes, completed sessions only. Not real time.</p></section>
 <article class="desk-card cc-panel cc-rates" data-desk-rates><p class="desk-kicker">Rates · US Treasury par yields · <span data-desk-ust-date>—</span></p><h2 data-desk-ust-head>Reading the Treasury curve…</h2><div class="desk-spread"><b data-desk-spread>—</b><span>10-year minus 2-year</span></div><div class="desk-curve-box" data-desk-curve></div></article>
@@ -229,6 +232,8 @@ export async function mountCommandCenter(data,asOf){
 }
 
 function showCoverage(root,countries){
+ const pause=root.querySelector('[data-map-pause]');
+ pause.onclick=()=>pause.setAttribute('aria-pressed',String(pause.getAttribute('aria-pressed')!=='true'));
  const nodes=coverageNodes(countries);
  if(!nodes.length)return;
  const layer=root.querySelector('[data-global-dots]'),select=root.querySelector('[data-global-country]'),output=root.querySelector('[data-global-value]');
@@ -241,11 +246,25 @@ function showCoverage(root,countries){
   const d=`M${a.x} ${a.y} Q${(a.x+b.x)/2} ${Math.min(a.y,b.y)-lift} ${b.x} ${b.y}`;
   return `<g><path d="${d}"/><path class="cc-trace" aria-hidden="true" pathLength="1" d="${d}"/></g>`;
  }));
- layer.innerHTML=links.join('')+nodes.map(n=>`<circle cx="${n.x}" cy="${n.y}" r="4" data-country="${n.id}"><title>${esc(n.name)}</title></circle>`).join('');
- select.replaceChildren(...nodes.map(n=>new Option(n.name,n.id)));
+ const key=root.querySelector('.cc-map-key'),name=key.querySelector('[data-global-name]');
+ const land=new Map(nodes.map(n=>[n.id,root.querySelector('#cc-land-'+n.id)]));
+ const targets=nodes.filter(n=>land.get(n.id)).map(n=>`<use href="#cc-land-${n.id}" transform="translate(${n.x<500?-500:500} 0)" data-economy="${n.id}"/>`);
+ layer.innerHTML=targets.join('')+links.join('')+nodes.map(n=>`<circle cx="${n.x}" cy="${n.y}" r="4" data-country="${n.id}"><title>${esc(n.name)}</title></circle>`).join('');
+ select.replaceChildren(new Option('World',''),...nodes.map(n=>new Option(n.name,n.id)));
  let rows=[];
  function choose(id,interactive=true){
-  const n=byId.get(id);if(!n)return;
+  const n=byId.get(id);
+  key.hidden=output.hidden=!n;
+  const previous=layer.querySelector('circle.active');
+  if(previous)land.get(previous.dataset.country)?.setAttribute('fill','url(#cc-dot)');
+  if(!n){
+   previous?.classList.remove('active');
+   select.value='';
+   output.replaceChildren();
+   return;
+  }
+  name.textContent=n.name;
+  land.get(id)?.setAttribute('fill','url(#cc-dot-hi)');
   output.classList.toggle('cc-reveal',interactive);
   select.value=id;
   const selected=rows.filter(row=>row.country===id);
@@ -253,8 +272,13 @@ function showCoverage(root,countries){
   for(const dot of layer.querySelectorAll('circle'))dot.classList.toggle('active',dot.dataset.country===id);
  }
  select.onchange=()=>choose(select.value);
- layer.onclick=e=>choose(e.target.dataset.country);
- choose(byId.has('USA')?'USA':nodes[0].id);
+ layer.onclick=e=>{
+  const id=e.target.dataset.country||e.target.dataset.economy;
+  if(id)choose(id===select.value?'':id);
+ };
+ const close=()=>{choose('');select.focus({preventScroll:true});};
+ key.querySelector('[data-map-close]').onclick=close;
+ root.querySelector('.cc-hero').onkeydown=e=>{if(e.key==='Escape'&&select.value)close()};
  let pending=false;
  async function refresh(){
   if(!root.isConnected){clearInterval(timer);document.removeEventListener('visibilitychange',refresh);return;}
@@ -275,7 +299,7 @@ function showCoverage(root,countries){
   finally{pending=false;}
   if(root.isConnected){
    for(const dot of layer.querySelectorAll('circle'))dot.classList.toggle('no-index',!rows.some(r=>r.country===dot.dataset.country));
-   choose(select.value,false);
+   if(select.value)choose(select.value,false);
   }
  }
  const timer=setInterval(refresh,60000);

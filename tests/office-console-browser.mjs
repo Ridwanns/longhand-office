@@ -16,12 +16,16 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
     check('No model renders',await page.locator('[data-desk-viewer],[data-desk-crop]').count()===0);
     check('No currency or city overlays',await page.locator('.cc-node-tag,.cc-arc-tag,.cc-mobile-fx').count()===0);
     const country=page.locator('[data-global-country]'),indices=page.locator('[data-global-value]');
+    check('Map opens without quotes',await indices.isHidden()&&await country.inputValue()==='');
+    await page.locator('[data-global-dots] [data-country="USA"]').click();
     await indices.locator('strong').first().waitFor();
     check('US indices',await indices.innerText().then(s=>['S&P 500','Nasdaq Composite','Dow Jones','Russell 2000'].every(label=>s.includes(label))));
     await country.selectOption('IDN');
     check('Indonesia indices',await indices.innerText().then(s=>s.includes('IHSG')&&s.includes('LQ45')&&!s.includes('Nasdaq')));
     await country.selectOption('SGP');
     check('Singapore index',await indices.innerText().then(s=>s.includes('Straits Times')));
+    await page.locator('[data-map-close]').click();
+    check('World restored',await indices.isHidden()&&await country.inputValue()==='');
     await country.selectOption('USA');
     const buttons=page.locator('.cc-switch [data-desk-feature-key]');
     assert.equal(await buttons.count(),4);

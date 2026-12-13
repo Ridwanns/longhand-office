@@ -40,10 +40,10 @@ html:root .lh-sheet.cc .lh-sheet-foot{padding:12px 0 30px;line-height:1.6}
 
 /* Global focus. The map remains geographic when switching to a non-index instrument. */
 html:root .cc .cc-hero-copy{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0 14px}
-html:root .cc .cc-hero-copy .desk-dek{margin:0 0 8px;padding:0;text-align:right;font:400 12px/1.5 var(--lh-body)}
-.cc-hero-copy .desk-dek span{display:block}
-html:root .cc .cc-hero-copy .desk-dek b{font:500 21px/1.4 var(--lh-mono);letter-spacing:-.035em}
-.cc-hero-copy .desk-dek strong{font:500 12px/1.4 var(--lh-mono);white-space:nowrap;margin-left:5px}
+html:root .cc .cc-feature-tools .desk-dek{margin:0 0 8px;padding:0;text-align:right;font:400 12px/1.5 var(--lh-body)}
+.cc-feature-tools .desk-dek span{display:block}
+html:root .cc .cc-feature-tools .desk-dek b{font:500 21px/1.4 var(--lh-mono);letter-spacing:-.035em}
+.cc-feature-tools .desk-dek strong{font:500 12px/1.4 var(--lh-mono);white-space:nowrap;margin-left:5px}
 html:root .cc .cc-switch{grid-column:1/-1;margin:6px 0 8px;width:fit-content;max-width:100%}
 html:root .cc .cc-switch button{font:500 12px/1.4 var(--lh-body);padding:7px 12px}
 html:root .cc .cc-map{margin-top:-8px}
@@ -59,11 +59,11 @@ html:root .lh-sheet-macro.cc{
  --atlas-2:color-mix(in srgb,var(--cc-brass) 62%,var(--cc-panel));
  --atlas-3:var(--cc-brass)
 }
-html:root .lh-sheet-macro.cc #top{padding:0 0 var(--cc-gap)!important;grid-template-columns:minmax(0,8fr) minmax(340px,4fr)}
+html:root .lh-sheet-macro.cc #top{padding:0 0 var(--cc-gap)!important;grid-template-columns:minmax(0,1fr) clamp(340px,26vw,420px)}
 html:root .lh-sheet-macro.cc #top[hidden]{display:none!important}
 html:root .lh-sheet-macro.cc #top>*{min-width:0}
-html:root .lh-sheet-macro.cc .atlas-lead{padding:20px}
-html:root .lh-sheet-macro.cc #dek{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0;gap:12px;max-width:none}
+html:root .lh-sheet-macro.cc .atlas-lead{padding:14px}
+html:root .lh-sheet-macro.cc #dek{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0;gap:6px 12px;max-width:none}
 .cc #dek>div{border-top:1px solid var(--cc-edge);padding-top:10px}
 .cc #dek :is(small,span){display:block;color:var(--cc-ink2);font:400 12px/1.45 var(--lh-body)}
 html:root .lh-sheet-macro.cc #dek b{font:500 24px/1.4 var(--lh-mono);letter-spacing:-.04em;color:var(--cc-ink)}
@@ -137,7 +137,7 @@ html:root body main#main.cc .lh-sec-head{margin:12px 0}
  html:root .lh-sheet-portfolio.cc .mtabs button:nth-child(even){border-left:1px solid var(--cc-edge)}
  html:root .lh-sheet-portfolio.cc .mtabs button:nth-child(odd){border-left:0}
  html:root .cc .cc-hero-copy{grid-template-columns:1fr;gap:5px}
- html:root .cc .cc-hero-copy .desk-dek{text-align:left}
+ html:root .cc .cc-feature-tools .desk-dek{text-align:left}
  html:root .lh-sheet-macro.cc .atlas-lead{padding:14px}
  html:root .lh-sheet-macro.cc #indseg{width:100%;display:grid;grid-template-columns:1fr 1fr}
  html:root .lh-sheet-macro.cc #indseg button:nth-child(n+3){border-top:1px solid var(--cc-edge)}
@@ -165,9 +165,9 @@ html:root body main#main.cc .lh-sec-head{margin:12px 0}
 /* Keep city labels legible when the SVG has less than half its natural width. */
 .cc .cc-mobile-fx{display:none}
 html:root .cc .cc-tile-meta{display:flex;gap:3px 7px;flex-wrap:wrap}
-html:root .cc .cc-hero-copy .desk-dek span{color:var(--cc-ink2)}
-html:root .cc .cc-hero-copy .desk-dek .up{color:var(--gain)}
-html:root .cc .cc-hero-copy .desk-dek .dn{color:var(--loss)}
+html:root .cc .cc-feature-tools .desk-dek span{color:var(--cc-ink2)}
+html:root .cc .cc-feature-tools .desk-dek .up{color:var(--gain)}
+html:root .cc .cc-feature-tools .desk-dek .dn{color:var(--loss)}
 html:root .cc :is(.cc-switch,.cc-switch button){letter-spacing:0;text-transform:none}
 html:root .cc .cc-switch button:focus-visible{outline:2px solid var(--cc-brass);outline-offset:-3px}
 html:root body main#main.cc .lab-context{padding:12px 16px;margin-bottom:12px}
@@ -349,10 +349,10 @@ html:root .cc [data-global-dots] path.cc-trace{
  html:root .cc{--office-snap:cubic-bezier(.2,0,0,1)}
  ::view-transition-group(office-active-workspace){animation-duration:340ms;animation-timing-function:cubic-bezier(.2,0,0,1)}
  html:root .cc [data-global-dots] path.cc-trace{
-  animation:office-route 1.55s ease-in-out .55s 2
+  animation:office-route 2.4s ease-in-out -.4s infinite
  }
- html:root .cc [data-global-dots] g:nth-child(3n+2) .cc-trace{animation-delay:.88s}
- html:root .cc [data-global-dots] g:nth-child(3n) .cc-trace{animation-delay:1.21s}
+ html:root .cc [data-global-dots] g:nth-child(3n+2) .cc-trace{animation-delay:-1.2s}
+ html:root .cc [data-global-dots] g:nth-child(3n) .cc-trace{animation-delay:-2s}
  html:root .cc [data-global-dots] circle{transition:r .22s var(--office-snap),stroke .15s}
  html:root .cc [data-global-dots] circle.active,
  html:root .lh-sheet-macro.cc #countries .ctry.sel{animation:office-locate .62s var(--cc-ease)}
@@ -384,4 +384,52 @@ html:root .cc [data-global-dots] path.cc-trace{
 @media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
  html:root .cc :is(button.tile,.cc-tile):hover{translate:0 -3px;border-color:var(--cc-brass)}
  html:root .cc :is(.mk-row,.wr,.ixr,#rows .row,.census .crow):not(.sel):hover{background-color:var(--cc-brass-soft)}
+}
+
+/* World view stays free of quotes until a country is requested. */
+html:root .cc .cc-hero{grid-column:1/-1}
+html:root .cc .cc-hero .cc-hero-copy{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0!important}
+html:root .cc .cc-hero .cc-map{flex:none;width:100%}
+html:root .cc .cc-hero [hidden]{display:none!important}
+html:root .cc [data-global-dots] use{opacity:0;pointer-events:fill;cursor:pointer}
+html:root .cc [data-global-dots] path.cc-trace{stroke-width:2.2;filter:drop-shadow(0 0 3px var(--cc-brass))}
+html:root .cc .cc-map:has([data-map-pause][aria-pressed=true]) path.cc-trace{animation-play-state:paused}
+.cc-map-tools{position:absolute;right:10px;bottom:10px;display:flex;gap:5px}
+html:root .cc :is(.cc-map-tools label,.cc-map-tools button,[data-map-close]){
+ position:relative;display:grid;place-items:center;width:34px;height:34px;min-height:0;padding:0;
+ background:var(--cc-panel);border:1px solid var(--cc-edge-hi);border-radius:50%;color:var(--cc-ink2);cursor:pointer
+}
+.cc-map-tools svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7}
+html:root .cc .cc-map-tools select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+html:root .cc .cc-map-tools :is(label,button):is(:hover,:focus-within){color:var(--cc-brass);border-color:currentColor}
+.cc-map-tools [aria-pressed=false] path:last-child,.cc-map-tools [aria-pressed=true] path:first-child{display:none}
+html:root .cc .cc-map-key strong{font:500 16px var(--lh-body);color:var(--cc-ink)}
+html:root .cc .cc-map-key [data-map-close]{font:20px var(--lh-body)}
+html:root .cc .cc-feature-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;border-bottom:1px solid var(--cc-edge);padding-bottom:8px;margin-bottom:12px}
+html:root .cc .cc-feature-tools .desk-dek{margin:0}
+@media(min-width:701px){
+ html:root .cc .cc-tiles{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ html:root .cc [data-global-dots] path:not(.cc-trace){stroke-width:2.3;stroke-dasharray:1 7}
+ html:root .cc [data-global-dots] path.cc-trace{stroke-width:4}
+ html:root .cc [data-global-dots] circle{r:6px}
+ html:root .cc [data-global-dots] circle:is(.active,:hover){r:9px}
+ html:root .cc .cc-map-tools{position:relative;justify-content:flex-end;right:0;bottom:0;padding:2px 8px 6px}
+ html:root .cc .cc-hero .cc-map{aspect-ratio:auto}
+ html:root .cc .cc-map-plot{height:auto}
+ html:root .cc .cc-map-key .cc-map-credit{order:3;width:100%}
+ html:root .cc .cc-map-key [data-map-close]{margin-left:auto}
+}
+@media(prefers-reduced-motion:reduce){
+ html:root .cc .cc-map-tools [data-map-pause]{display:none}
+ html:root .cc [data-global-dots] path:not(.cc-trace){filter:drop-shadow(0 0 2px var(--cc-brass))}
+}
+@media(min-width:960px){
+ html:root .lh-sheet-macro.cc .atlas-lead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
+ html:root .lh-sheet-macro.cc .atlas-lead>:not(#headline,#indseg){grid-column:1/-1}
+ html:root .lh-sheet-macro.cc #indseg{grid-area:2/2}
+ html:root body main#main .lh-sheet-macro.cc #headline{grid-area:2/1;font-size:clamp(28px,2.6vw,42px)!important;margin:5px 0!important}
+ html:root .lh-sheet-macro.cc .legend{margin:4px 0}
+ html:root .lh-sheet-macro.cc .mapcard{margin-top:4px}
 }
