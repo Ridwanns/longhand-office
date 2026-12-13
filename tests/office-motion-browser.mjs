@@ -82,7 +82,23 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   assert.equal(await art.isVisible(),false);
   await motion('[data-country="IDN"].active','none');
   await page.emulateMedia({reducedMotion:'no-preference'});
+  async function roomMotion(name){
+   const scene=page.locator('.lh-room-art canvas');
+   await scene.waitFor({state:'visible'});
+   await scene.scrollIntoViewIfNeeded();
+   assert.equal(await scene.count(),1);
+   const capture=()=>scene.evaluate(c=>c.toDataURL());
+   await page.waitForFunction(v=>document.querySelector('.lh-room-art canvas')?.toDataURL()!==v,await capture(),{timeout:4200});
+   await art.click();
+   await page.waitForTimeout(100);
+   const paused=await capture();
+   await page.waitForTimeout(180);
+   assert.equal(await capture(),paused,name+' pause');
+   await art.click();
+   checks.push(name+' has one animated, pausable scene');
+  }
   await page.goto(base+'#macro');
+  await roomMotion('Macro');
   await motion('#countries','office-arrive');
   await page.locator('#indseg [data-i="cpi"]').click();
   await motion('#dek>div','office-read');
@@ -99,15 +115,29 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await motion('#countries .sel','none');
   await motion('.lh-contour path','none');
   await motion('#dossier .ind','none');
+  for(const [index,view] of ['rates','tools'].entries()){
+   await page.locator('#mtabs [role=tab][data-view='+view+']').click();
+   await page.setViewportSize({width:index?390:1024,height:850});
+   await page.waitForTimeout(350);
+   const fixed=page.locator('#'+view+' .lh-room-art canvas');
+   await fixed.waitFor({state:'visible',timeout:3000});
+   const before=await fixed.evaluate(c=>c.toDataURL());
+   await page.waitForTimeout(140);
+   assert.equal(await fixed.evaluate(c=>c.toDataURL()),before);
+   checks.push(view+' retains static artwork on resize');
+  }
+  await page.setViewportSize({width:1280,height:800});
   for(const [route,selector] of Object.entries({markets:'.lh-sheet-markets .tiles>.tile',quant:'.quant-head',portfolios:'.pgroups>.pg',records:'.tally>div','market/us':'#market-board'})){
    await page.emulateMedia({reducedMotion:'no-preference'});
    await page.goto(base+'#'+route);
    await motion(selector,'office-arrive');
+   if(route!=='records')await roomMotion(route);
    const engraving={markets:'lh-tide',quant:'lh-spin',portfolios:'lh-spin',records:'lh-lift'}[route];
    if(engraving)await motion('.lh-wire',engraving);
    if(route==='markets'){
     await page.locator('#mtabs [role=tab][data-view=bonds]').click();
     await motion('#bonds .pc .cv','office-read');
+    await roomMotion('Bonds');
    }
    await page.emulateMedia({reducedMotion:'reduce'});
    if(engraving)await motion('.lh-wire','none');

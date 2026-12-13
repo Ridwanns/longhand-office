@@ -726,3 +726,117 @@ html:root body main#main .command-center .lh-links a:is(:hover,:focus-visible) s
  html:root body main#main .command-center .lh-directory .lh-engraving{width:100%}
  .lh-sculpture{max-width:410px;justify-self:center}
 }
+
+/* Room frontispieces. The map and its controls stay on their own grid rows. */
+html:root body main#main [data-artwork]:has(.lh-room-art canvas)>.lh-engraving{opacity:0!important;pointer-events:none}
+.lh-room-art{width:100%;height:100%;min-width:0}
+.lh-room-art canvas{display:block;width:100%;height:100%;mask-image:radial-gradient(ellipse 53% 56%,#000 81%,transparent)}
+html:root body main#main .lh-illustrated[data-artwork]{
+ --art-width:clamp(185px,30%,410px);padding-right:var(--art-width)!important;min-height:clamp(136px,12vw,190px)
+}
+html:root body main#main .lh-illustrated[data-artwork]>.lh-room-art{
+ position:absolute;inset:0 0 0 auto;width:var(--art-width)
+}
+html:root body main#main .lh-illustrated[data-artwork]>.lh-art-toggle{right:0;top:0;bottom:auto}
+html:root body main#main .lh-sheet-markets .lead-sec[data-artwork]>.lh-room-art{
+ top:12px;right:2%;height:clamp(100px,9vw,146px);width:48%
+}
+html:root body main#main .lh-sheet-markets .lead-sec[data-artwork] :is(h1,.dek,.kicker){max-width:51%}
+html:root body main#main .lh-sheet-macro.cc #top .atlas-lead>.lh-room-art{
+ grid-area:1/1;justify-self:end;width:clamp(110px,16vw,270px);height:clamp(74px,7vw,105px)
+}
+html:root body main#main .lh-sheet-macro.cc #headline{padding-right:clamp(110px,16vw,270px)}
+/* Group related work through whitespace and headings. Keep inputs and chart keys intact. */
+html:root body main#main .research-lab [data-lab-pane]>:is(section,article,.cc-panel,#stock-comparison,.ticker-desk),
+html:root body main#main .lh-sheet-portfolio.cc :is(.pgroups,.pg,.pg.on,.lh-embedded>section,.lh-embedded>.empty-state),
+html:root body main#main .lh-sheet-macro.cc :is(.ind,.wdi,.cychip,.duo>.glass),
+html:root body main#main .lh-sheet-markets.cc :is(.mk-facts>*,.pc,.tile,.tiles,.mk-facts){
+ background:none!important;box-shadow:none!important;border-color:transparent!important;border-radius:0!important
+}
+html:root body main#main .lh-sheet-portfolio .pg.on .kicker::before{content:"●";margin-right:.55em}
+html:root body main#main .research-lab [data-lab-pane="overview"]{column-gap:clamp(16px,5vw,88px)}
+html:root body main#main .research-lab [data-lab-pane="overview"]>:is(.ticker-desk,#ticker-summary,#stock-comparison){padding-inline:0!important}
+html:root body main#main .lh-sheet-portfolio .pgroups{gap:clamp(16px,4vw,64px)}
+html:root body main#main .lh-sheet-portfolio .pgroups .pg{padding-inline:0}
+@media(max-width:760px){
+ html:root body main#main .lh-illustrated[data-artwork]{--art-width:31%;min-height:125px}
+ html:root body main#main .lh-illustrated[data-artwork]>.lh-room-art{top:24px;height:calc(100% - 24px);max-height:130px}
+ html:root body main#main .lh-illustrated[data-artwork] h1{font-size:clamp(28px,7.7vw,38px)!important}
+ html:root body main#main .lh-sheet-markets .lead-sec[data-artwork]>.lh-room-art{width:37%;height:80px;right:0;top:34px}
+ html:root body main#main .lh-sheet-markets .lead-sec[data-artwork] :is(h1,.dek){max-width:63%}
+ html:root body main#main .lh-sheet-markets .lead-sec[data-artwork] .kicker{max-width:100%}
+ html:root body main#main .lh-sheet-macro.cc #top .atlas-lead>.lh-room-art{width:23%;height:65px}
+ html:root body main#main .lh-sheet-macro.cc #headline{padding-right:23%;font-size:clamp(23px,7vw,32px)!important}
+ html:root body main#main .quant-head[data-artwork] .desk-mode{flex-wrap:wrap}
+}
+
+
+html:root body main#main .lh-sheet .sec-head .lh-detail-art{
+ position:relative;flex:1 1 auto;min-width:0;--detail-art:clamp(110px,16vw,230px);
+ padding-right:var(--detail-art);min-height:80px
+}
+.lh-detail-art>.lh-room-art{position:absolute;right:0;top:0;width:var(--detail-art);height:80px}
+html:root body main#main .lh-detail-art>.lh-art-toggle{top:0;right:0;bottom:auto}
+html:root body main#main .market-console :is(.market-page-heading,.market-workspace,.market-terminal>div,.official-rates,.treasury-curve,.treasury-history,.macro-monitor,.macro-desk-header,.macro-data-chart,.macro-panel,.macro-card,.market-tabs,.market-chart,.watchlist-panel){
+ background:transparent!important;border-color:transparent!important;border-radius:0!important;box-shadow:none!important
+}
+html:root body main#main .market-console .market-terminal{column-gap:clamp(16px,3vw,56px)}
+html:root body main#main .market-console .macro-page-title[data-artwork]{flex:1;--art-width:30%;min-height:106px}
+html:root body main#main .market-console .macro-page-title[data-artwork] h1{font-size:clamp(26px,3.7vw,54px)!important}
+@media(max-width:760px){
+ html:root body main#main .lh-sheet .sec-head .lh-detail-art{--detail-art:23%;min-height:88px;width:100%}
+ .lh-detail-art>.lh-room-art{top:28px;height:60px}
+ html:root body main#main .market-console .macro-page-title[data-artwork]{width:100%}
+}
+
+
+/* One continuous plate under the masthead, the desk tabs and the title. */
+html:root body:has(.cc){
+ position:relative;isolation:isolate;
+ background:
+ radial-gradient(ellipse 57% 390px at 75% 80px,var(--cc-glow),transparent),
+ radial-gradient(ellipse 42% 570px at 8% 460px,var(--cc-edge),transparent),
+ var(--cc-ground)!important
+}
+html:root body:has(.cc)::before{
+ content:"";position:absolute;pointer-events:none;z-index:-1;inset:0 0 auto;
+ height:clamp(390px,36vw,700px);background:var(--cc-brass);opacity:.46;
+ mask:linear-gradient(#000 25%,transparent 90%),url("office-sky.svg") center top/cover no-repeat;
+ mask-composite:intersect;
+}
+html:root body:has(.cc) main#main,
+html:root body:has(.cc) .market-console .market-terminal,
+html:root body:has(.cc) .market-console .atlas-layout :is(.atlas-detail,.atlas-map-stage:not(:fullscreen),.atlas-detail>div){
+ background:transparent!important;box-shadow:none!important;border-color:transparent!important
+}
+html:root body .cc::before{
+ background:
+ radial-gradient(circle at 19px 31px,var(--lh-star) .65px,transparent 1.1px) 0 0/109px 97px,
+ radial-gradient(circle at 94px 55px,var(--lh-star) .8px,transparent 1.3px) 0 0/211px 179px
+}
+html:root body:has(.cc) header.office-topbar,
+html:root body:has(.cc) main#main .lh-sheet.cc #mtabs{
+ background:color-mix(in srgb,var(--cc-ground) 43%,transparent)!important;
+ backdrop-filter:blur(13px);border:0;box-shadow:none
+}
+html:root body:has(.cc) header.office-topbar .office-context,
+html:root body:has(.cc) main#main .lh-sheet.cc #mtabs .seg{
+ background:none!important;border:0;box-shadow:none
+}
+@media(max-width:960px){
+ html:root body:has(.cc)::before{mask-position:center,65% top;opacity:.32}
+ html:root body:has(.cc) main#main .lh-sheet.cc #mtabs{background:none!important;backdrop-filter:none}
+}
+@media(prefers-reduced-transparency:no-preference){
+ html:root body:has(.cc):not([data-office-scrolled]) header.office-topbar,
+ html:root body:has(.cc):not([data-office-scrolled]) main#main .lh-sheet.cc #mtabs,
+ html:root body[data-sheet=research]:not([data-office-scrolled]) main#main.cc nav.research-views{
+  background:none!important;backdrop-filter:none
+ }
+}
+@media(prefers-reduced-transparency:reduce){
+ html:root body:has(.cc) header.office-topbar,html:root body:has(.cc) main#main .lh-sheet.cc #mtabs{
+  background:var(--cc-ground)!important;backdrop-filter:none
+ }
+ html:root body:has(.cc)::before{display:none}
+}

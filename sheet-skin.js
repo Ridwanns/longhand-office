@@ -68,7 +68,13 @@ function researchSheet(main){
   }
  });
 }
+// At the top, the masthead shares the sky. Frost it only when text scrolls underneath.
+function frostMasthead(){
+ document.body.toggleAttribute('data-office-scrolled',window.scrollY>8);
+}
+if(typeof window!=='undefined')window.addEventListener('scroll',frostMasthead,{passive:true});
 export function applySheetSkin(route){
+ frostMasthead();
  const main=document.querySelector('main#main');let key=Object.keys(SHEETS).find(k=>SHEETS[k].match(route));
  // a page that is a full ported sheet (Records) already carries the design
  if(main?.querySelector('.lh-sheet'))key=undefined;
@@ -165,8 +171,40 @@ function artworkControl(parent){
  sync();
  parent.append(button);
 }
+function roomArt(head,room){
+ const frame=document.createElement('div');
+ frame.className='lh-room-art';
+ frame.setAttribute('aria-hidden','true');
+ head.dataset.artwork=room;
+ head.append(frame);
+ mountSwarm(head,room);
+ // Sheets hide their overview when a detail opens. Move the same canvas and
+ // pause control, so a sheet never keeps a renderer per tab.
+ const sheet=head.closest('.lh-sheet'),tabs=sheet?.querySelector('#mtabs');
+ if(!tabs)return;
+ const control=head.querySelector('.lh-art-toggle'),home=control.parentElement;
+ function place(){
+  const id=tabs.querySelector('[role=tab][aria-selected=true]')?.dataset.view;
+  const title=id&&id!=='overview'&&sheet.querySelector('#'+CSS.escape(id)+' .sec-head>div:first-child');
+  const dest=title||head;
+  if(frame.parentElement===dest)return;
+  frame.parentElement?.classList.remove('lh-detail-art');
+  if(title)title.classList.add('lh-detail-art');
+  dest.append(frame);
+  (title||home).append(control);
+ }
+ const observer=new MutationObserver(place);
+ // Rates and Tools replace their entire title on resize.
+ for(const section of sheet.querySelectorAll('#rates .panel,#tools .panel'))observer.observe(section,{childList:true});
+ observer.observe(tabs,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-selected']});
+ place();
+}
 function mountIllustrations(main,route,key){
- artworkControl(main.querySelector('.lh-sheet-macro .mapcard'));
+ const atlas=main.querySelector('.lh-sheet-macro .atlas-lead');
+ if(atlas&&!atlas.querySelector('.lh-room-art')){
+  artworkControl(atlas.querySelector('.mapcard'));
+  roomArt(atlas,'Macro');
+ }
  const grid=main.querySelector('.command-center .cc-grid');
  if(grid&&!grid.querySelector('.lh-directory')){
   const nav=document.createElement('nav');
@@ -186,12 +224,15 @@ function mountIllustrations(main,route,key){
    nav.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   };
  }
- const head=main.querySelector('.lh-sheet:not(.lh-sheet-macro) .lead-sec,.quant-head,.page-heading');
+ const head=main.querySelector('.lh-sheet:not(.lh-sheet-macro) .lead-sec,.quant-head,.macro-page-title,.page-heading');
  if(!head||route==='library'||head.querySelector('.lh-engraving'))return;
- const motif=route.startsWith('market')?'markets':key==='research'?'research':route.startsWith('portfolio')?'portfolio':'records';
+ const motif=route.startsWith('market')?'markets':key==='research'?'research':route.startsWith('portfolio')||head.closest('.lh-sheet-portfolio')?'portfolio':'records';
  head.classList.add('lh-illustrated');
  head.insertAdjacentHTML('beforeend',engraving(motif));
  artworkControl(head);
+ const room=head.matches('.macro-page-title')?'Macro':motif==='markets'?'Markets':key==='research'?(/\/(tools|research|simulators)$/.test(route)?'Tools':'Research'):
+  key==='portfolio'||motif==='portfolio'?'Portfolio':null;
+ if(room)roomArt(head,room);
 }
 
 // One link per published report. Grouping is categorical, not a measure of performance.

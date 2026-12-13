@@ -9,6 +9,7 @@ export function versionMacroAssets(input){
  const entries=Object.entries(input).sort(([a],[b])=>a.localeCompare(b)),version=createHash('sha256').update(JSON.stringify({importPolicy:macroModules.source,entries})).digest('hex').slice(0,16),assets={};
  for(const [file,source]of entries){let text=source;if(file.endsWith('.js'))text=text.replace(macroModules,(_,quote,url)=>quote+url+'?office='+version+quote);
   if(file==='index.html'){if(!text.includes('src="app.js"')&&!text.includes('src="secure-bootstrap.js"'))throw Error('Pages entrypoint changed before macro asset versioning.');text=text.replace('src="secure-bootstrap.js"','src="secure-bootstrap.js?office='+version+'"').replace('src="app.js"','src="app.js?office='+version+'"').replace('src="browser-controls.js"','src="browser-controls.js?office='+version+'"').replace('src="theme.js"','src="theme.js?office='+version+'"').replace(/href="([^"?]+\.css)"/g,(_,url)=>'href="'+url+'?office='+version+'"').replace(/href="((?:office-swarm|quill-points|lab-(?:workbench|scenarios)|simulator-(?:ui|math|evidence))\.js)"/g,(_,url)=>'href="'+url+'?office='+version+'"').replace('</head>','<meta name="office-macro-assets" content="'+version+'"></head>');}
+  if(file==='office-console.css')text=text.replace('office-sky.svg','office-sky.svg?office='+version);
   assets[file]=text;
  }
  return {version,assets};

@@ -5,7 +5,7 @@ const tau=2*Math.PI;
 export function particleShapes(){
  const xyz=atob(quill),count=xyz.length/3;
  const points=()=>new Float32Array(xyz.length);
- const Research=points(),Markets=points(),Tools=points(),Workspace=points();
+ const Research=points(),Markets=points(),Tools=points(),Workspace=points(),Macro=points(),Portfolio=points();
  for(let i=0;i<count;i++){
   const j=i*3;
   for(let k=0;k<3;k++)Research[j+k]=(xyz.charCodeAt(j+k)-128)/126;
@@ -25,17 +25,29 @@ export function particleShapes(){
   Workspace[j]=q+.5*depth;
   Workspace[j+1]=.45*t-.52*depth+.22*q+.1*Math.cos(5*q+t);
   Workspace[j+2]=depth-.28*q;
+  // Latitude rings on a tilted axis, with a separate equatorial orbit.
+  const orbit=i%29<3,latitude=orbit?0:Math.PI*(Math.floor(i/218)/28-.5);
+  const radius=orbit ? .98 : .64*Math.cos(latitude);
+  const gx=radius*Math.cos(a),gy=orbit?0:.64*Math.sin(latitude);
+  Macro[j]=gx*.94-gy*.34;
+  Macro[j+1]=gy*.94+gx*.34;
+  Macro[j+2]=radius*Math.sin(a);
+  // A half twist exposes the inside edge of the band.
+  const band=(v-.5)*.39,loop=.69+band*Math.cos(a/2);
+  Portfolio[j]=loop*Math.cos(a);
+  Portfolio[j+1]=.72*loop*Math.sin(a)+band*Math.sin(a/2)+.18*Math.cos(a);
+  Portfolio[j+2]=.56*loop*Math.sin(a);
  }
- return {Research,Markets,Tools,Workspace};
+ return {Research,Markets,Tools,Workspace,Macro,Portfolio};
 }
 
-export function mountSwarm(nav){
- const frame=nav.querySelector('.lh-sculpture'),canvas=document.createElement('canvas');
+export function mountSwarm(nav,room){
+ const frame=nav.querySelector(room?'.lh-room-art':'.lh-sculpture'),canvas=document.createElement('canvas');
  const ctx=canvas.getContext('2d',{alpha:true});
  if(!ctx)return;
  const shapes=particleShapes(),count=shapes.Research.length/3;
- const current=shapes.Research.slice(),origin=current.slice();
- let target=shapes.Research,progress=0,elapsed=0,tick=0,id=0,seen=false,disposed=false;
+ const current=shapes[room||"Research"].slice(),origin=current.slice();
+ let target=current.slice(),progress=1,elapsed=0,tick=0,id=0,seen=false,disposed=false;
  let w=0,h=0,pixel=1,brass,ink,tilt=0,pitch=0;
  let pointer=null;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -43,8 +55,10 @@ export function mountSwarm(nav){
  const colors=()=>{
   const style=getComputedStyle(frame);
   brass=style.getPropertyValue('--cc-brass').trim();
-  ink=getComputedStyle(nav.querySelector('.lh-links a')).color;
+  ink=getComputedStyle(nav.querySelector(room?'h1':'.lh-links a')).color;
  };
+ const stretch=room==='Markets'?1.7:1;
+ const unit=()=>Math.min(w*.46/stretch,h*(room==='Markets' ? .65 : .58));
  function draw(dt){
   if(!w||!h)return;
   const still=reduce.matches;
@@ -55,9 +69,9 @@ export function mountSwarm(nav){
   pitch+=((pointer?.y||0)*.33-pitch)*settle;
   const yaw=tilt+.24*Math.sin(elapsed*.68),angle=pitch+.22*Math.cos(elapsed*.52);
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(angle),sx=Math.sin(angle);
-  const scale=Math.min(w*.477,h*.58);
+  const scale=unit();
   ctx.clearRect(0,0,w,h);
-  const small=w<300;
+  const small=room?w<170:w<300;
   for(let layer=0;layer<4;layer++){
    ctx.fillStyle=layer===3?ink:brass;
    ctx.globalAlpha=[.33,.62,.93,.76][layer];
@@ -74,6 +88,7 @@ export function mountSwarm(nav){
      const float=.055*(1+Math.sin(seed+elapsed*1.5));
      x+=float*Math.cos(seed);y+=float*Math.sin(seed);
     }
+    if(room==='Markets')y+=.082*Math.sin(4*x+elapsed*1.65+z);
     const depth=z*cy-x*sy,rotY=y*cx-depth*sx,rotZ=depth*cx+y*sx;
     const perspective=3.6/(3.6-rotZ);
     let px=(x*cy+z*sy)*perspective,py=rotY*perspective;
@@ -85,7 +100,7 @@ export function mountSwarm(nav){
      }
     }
     const size=(.004*scale+.48)*perspective*(i%13===0?1.65:1);
-    ctx.rect(w*.5+px*scale,h*.5-py*scale,size,size);
+    ctx.rect(w*.5+px*scale*stretch,h*.5-py*scale,size,size);
    }
    ctx.fill();
   }
@@ -137,14 +152,14 @@ export function mountSwarm(nav){
  size.observe(frame);visible.observe(frame);
  theme.observe(document.body,{attributes:true,attributeFilter:['class']});
  theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
- topics.observe(nav.querySelector('.lh-topics'),{attributes:true,subtree:true,attributeFilter:['aria-pressed']});
+ if(!room)topics.observe(nav.querySelector('.lh-topics'),{attributes:true,subtree:true,attributeFilter:['aria-pressed']});
  detach.observe(document.querySelector('#main'),{childList:true,subtree:true});
  document.addEventListener('visibilitychange',sync,options);
  reduce.addEventListener('change',sync,options);
  canvas.addEventListener('pointermove',e=>{
   if(paused())return;
-  const box=canvas.getBoundingClientRect(),scale=Math.min(w*.477,h*.58);
-  pointer={x:(e.clientX-box.left-w/2)/scale,y:(h/2-e.clientY+box.top)/scale};
+  const box=canvas.getBoundingClientRect(),scale=unit();
+  pointer={x:(e.clientX-box.left-w/2)/(scale*stretch),y:(h/2-e.clientY+box.top)/scale};
  },options);
  canvas.addEventListener('pointerleave',()=>{pointer=null;},options);
 }
