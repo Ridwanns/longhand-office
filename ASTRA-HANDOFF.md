@@ -1,0 +1,96 @@
+# Longhand Office · Serah terima pengembangan
+
+## Status 13 Desember 2026
+
+| Bidang | Status |
+| --- | --- |
+| Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
+| Giliran | ASTRA 01 selesai. **ASTRA 02 siap mengambil giliran**. Claude menunggu penyerahan berikutnya. |
+| Commit aplikasi terakhir | `0cef12667924a38b7fd16d884022ca858ca019ab` · simulators |
+| HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
+| Pekerjaan aplikasi setengah jadi | Tidak ada edit aplikasi ASTRA 01 di luar commit. Tiga lokasi lokal milik pengguna di bawah tetap dilindungi. |
+| Langkah pertama ASTRA 02 | Verifikasi checkout dan sumber data, reproduksi tes simulator, lalu audit 54 riwayat yang ditolak sebelum memperluas cakupan. |
+
+Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
+
+## Protokol ASTRA 01, ASTRA 02 dan Claude
+
+Satu penulis aktif per giliran. Ini koordinasi manual melalui GitHub. Tidak ada perpindahan akun otomatis ketika kuota habis. Catatan lokal yang belum di-push tidak terlihat di komputer lain.
+
+1. Baca permintaan terbaru pemilik. Jalankan `git status --short --branch`, `git fetch origin`, `git log -5 --oneline` dan `git show origin/codex/global-office-console:ASTRA-HANDOFF.md`. Periksa siapa pemegang giliran sebelum mengedit.
+2. Untuk checkout baru gunakan `git clone --branch codex/global-office-console https://github.com/Ridwanns/longhand-office.git`. Untuk branch lokal yang sudah sesuai, periksa divergensi dengan `git rev-list --left-right --count HEAD...origin/codex/global-office-console`. Jika hanya tertinggal dan perubahan lokal aman, gunakan `git pull --ff-only origin codex/global-office-console`. Jika divergen, telaah kedua sisi dahulu. Jangan gunakan force push, reset hard, clean, atau stash otomatis.
+3. Saat mengambil giliran, ubah tabel status dengan nama, lingkup, berkas aktif dan waktu. Commit dan push perubahan status terlebih dahulu. Bila push ditolak, fetch dan baca ulang status sebelum melanjutkan. Jangan menjalankan dua sesi edit pada checkout yang sama.
+4. Selesaikan satu lingkup teruji per commit. Stage hanya path tugas. Periksa `git diff --cached --check` dan `git diff --cached --stat`. Push ke branch bersama dengan `git push origin HEAD:refs/heads/codex/global-office-console`. Cocokkan HEAD dengan `git ls-remote origin refs/heads/codex/global-office-console`.
+5. Perbarui dokumen ini tiap milestone dan sebelum pergantian. Tulis commit aplikasi, tes beserta kegagalan, data dan tanggalnya, file aktif, hambatan, serta satu langkah konkret berikutnya. Serahkan giliran secara eksplisit dan push. Jika sesi terputus, periksa status lokal dan remote sebelum mengambil alih sesuai arahan pemilik.
+
+### Perubahan lokal yang dilindungi
+
+- `tests/macro-outlook-browser.mjs` dan `tests/native-prices-browser.mjs` sudah dimodifikasi pengguna.
+- `design/screens/` merupakan folder lokal yang belum dilacak.
+- Jangan edit, stage, pulihkan, hapus, atau sertakan ketiganya dalam commit. Hindari `git add .` dan `git commit -a`. Checkout baru di GitHub tidak memuat perubahan lokal ini.
+- Jangan unggah database, vault, kredensial, ekspor pribadi, isi `.tools/`, `.pages-data/`, `dist/` atau keluaran validasi lokal. Jangan melakukan transaksi riil atau menerbitkan perubahan produksi tanpa instruksi pemilik.
+
+## Progres yang sudah masuk Git
+
+| Commit | Hasil |
+| --- | --- |
+| `cd81b1c`, `75e41ce` | Overview Command Center dan penanganan publikasi yang gagal di branch dasar Claude. |
+| `04618f9`, `eaad55b` | Markets memakai panel console, breadth bertanggal, grafik dan navigasi responsif. |
+| `1cfd730`, `a2fb613` | Tipografi dan panel lintas ruang, Overview global, penghapusan tampilan Blender di kartu, perbaikan periode grafik dan yield. |
+| `6cabcc0`, `1607aae` | GDP bertanggal, harga sumber, indeks per negara, penutupan bursa, audit risiko dan prediksi US/IDX. |
+| `c0a828b`, `0e9ed33` | Protokol dan replay Damped AR terhadap baseline pada semesta publikasi. Model tetap eksperimental. |
+| `5b278af`, `325dcb4`, `c821404` | Motion, reduced motion, peta satu baris penuh, rute menyala, detail indeks saat dipilih, Macro Atlas dan navigasi. |
+| `ba36ea1` | Research desk, Model workbench, skenario portofolio, replay siklus global, panduan riset untuk Idan. |
+| `0cef126` | Market replay, paper order, stress portofolio, jadwal investasi dan ekspor JSON US/IDX. |
+
+## Arsitektur dan aturan implementasi
+
+- Aplikasi browser memakai modul JavaScript dan hash route. Mulai dari `index.html`, `app.js`, `workspace-navigation.js`, `workspace-shell.js` dan `sheet-skin.js`. Pertahankan hook data, class dan ID yang dipakai tes. Cari selektor terkait di `tests/` sebelum memindahkan UI.
+- Overview memakai `overview-console.js`, `overview-ui.js` dan `overview-console.css`. Macro memakai `sheet-macro-*.js`. Markets memakai `sheet-markets-*.js`. Pertahankan tema terang dan gelap, token --cc-*, aksen brass, hijau untuk kenaikan dan merah untuk penurunan. Kurangi garis dekoratif. Animasi masuk hanya opacity dan posisi, hormati reduced motion, jangan tween nilai.
+- CSP Pages melarang atribut style inline. Gunakan CSSOM untuk posisi dinamis, atribut presentasi SVG untuk fill pada use. Daftarkan modul dan stylesheet baru di `index.html`, `scripts/serve.mjs`, `scripts/build-pages.mjs` dan `scripts/pages-asset-version.mjs`. Periksa impor dan preload versi produksi.
+- Research Lab memakai `research-layout.js` dan `research-lab.js`. Workbench di `#quant/view/tools` memakai `lab-workbench.js`, `lab-scenarios.js`, `research-math.js`. Simulator berada di panel Tools melalui `#quant/section/simulators`. Logika murni di `simulator-math.js`, interaksi di `simulator-ui.js`, tampilan di `simulator.css`.
+- Sumber simulator adalah `data/manifest.json` dan `data/history/{market}-{ticker}.json` pada hasil Pages. Validasi identitas, cutoff, tanggal dan OHLC lengkap. Replay memakai rawClose tanpa dividen. Order satu bar baru dieksekusi sesi berikutnya. Stress memakai saham fraksional buy-and-hold dengan tanggal identik. Pisahkan USD dan IDR. Jangan mengisi data kosong, merekayasa transaksi pasar atau menyebut snapshot harian sebagai streaming. Tampilkan Unavailable beserta alasan.
+- Inti kuantitatif ada di `quant-math.js`, `advanced-math.js` dan `pages/browser-worker.js`. Lihat [audit inti](docs/market-replay-2026-12-11.md), [protokol](docs/advanced-replay-protocol.md) dan [hasil model lanjutan](docs/advanced-replay-2026-12-11.md). Damped AR menurunkan RMSE terhadap prediksi nol di tiga dari empat kelompok. AS 20 sesi lebih buruk. Hasil retrospektif ini tidak membuktikan keuntungan trading. Jangan mengganti baseline atau memilih parameter berdasarkan holdout lama.
+
+## Menjalankan dan memverifikasi
+
+Lingkungan terakhir memakai Node 24. Checkout Git tidak menyertakan snapshot data. Jika `.pages-data/manifest.json` belum tersedia, ikuti tahap persiapan data di [workflow Pages](.github/workflows/pages.yml) dan [panduan Pages](docs/guides/GITHUB_PAGES.md). Gunakan snapshot lokal yang ada bila sesuai. Catat tanggal dan hash baru jika meregenerasi. Jangan memicu deploy untuk tes lokal.
+
+```sh
+node --test tests/*.test.mjs
+node scripts/build-pages.mjs
+node scripts/preview-office.mjs
+```
+
+Jika server sudah aktif, gunakan kembali [preview simulator lokal](http://127.0.0.1:4175/office/#quant/section/simulators). Alamat loopback hanya berlaku pada mesin server. Dengan Playwright dan Chrome tersedia, jalankan dari terminal kedua di root repo.
+
+```js
+// Simpan sementara sebagai .mjs lokal di root atau jalankan lewat node --input-type=module
+import { chromium } from 'playwright'
+const browser = await chromium.launch({ channel: 'chrome' })
+try {
+  const page = await browser.newPage()
+  for (const name of ['simulator', 'lab-workbench']) {
+    const { run } = await import('./tests/' + name + '-browser.mjs')
+    const result = await run(page, 'http://127.0.0.1:4175/office/')
+    console.log(name, result.checks.length)
+  }
+} finally {
+  await browser.close()
+}
+```
+
+### Hasil verifikasi terakhir
+
+- Pengujian aplikasi pada 13 Desember 2026. Node 854/854, build Pages berhasil, versi `0b401f279b86db38`, 1.551 riwayat. Playwright simulator 32/32 dan lab-workbench 66/66. Layout 1440, 1024, 768, 390 dan 320 px. Inspeksi visual tema terang dan gelap.
+- Validasi snapshot simulator dan uji beli pada open terakhir lolos untuk 702 instrumen US serta 795 IDX. Dari 54 penolakan, 27 tanpa modelCutoff dan 27 gagal validasi riwayat. Angka ini terikat snapshot. Tes beli tunggal tidak membuktikan akurasi semua strategi.
+- Belum ada verifikasi ulang seluruh suite browser pada commit terakhir. Pemilik melaporkan kegagalan lama di main pada simple-office, web-office, workspace-shell, phase1-navigation, web-safety dan continuity. Bandingkan gejala dengan main sebelum menyimpulkan regresi.
+
+## Antrean berikutnya
+
+1. **ASTRA 02 — kualitas data.** Buat audit yang dapat dijalankan ulang dari manifest memakai historyBars. Kelompokkan 54 penolakan menurut ticker dan penyebab. Periksa sumber asli, jangan melonggarkan validasi agar angka cakupan naik. Tambah uji regresi untuk masalah yang terkonfirmasi.
+2. **Quant dan simulasi.** Periksa kalender sesi, aksi korporasi, biaya, lot IDX, penanganan gap, bias seleksi dan kebocoran masa depan. Bandingkan hasil dengan perhitungan independen. Tetapkan hipotesis dan periode baru sebelum menjalankan evaluasi berikutnya. Jangan menjanjikan kemenangan atas baseline.
+3. **Cakupan fitur.** Simulator sekarang memakai bar harian dan akun trading satu saham. Stress mendukung sampai enam saham dalam satu pasar. Portofolio trading multi-aset persisten, impor sesi, feed intraday terverifikasi, kuis Fed/resesi berbasis riwayat rilis, dan liga belum tersedia. Tinjau kebutuhan serta sumber data sebelum implementasi. Belum ada migrasi cloud atau aktivasi agen bisnis.
+4. **Polesan dan regresi.** Verifikasi ulang navigasi antar-ruang, peta, siklus, grafik Markets, kedua tema dan lima lebar layar pada checkout bersih. Dokumentasikan hasil dan serahkan giliran. Pertahankan identitas Longhand saat merujuk ke Andra Markets.
+
+Panduan tambahan tersedia untuk [simulator](docs/guides/simulators.md), [workbench](docs/guides/research-workbench.md) dan [riset Idan](docs/guides/prompt-riset-idan.md). Prompt Idan ditujukan untuk riset bisnis dan terpisah dari giliran pengembangan.
