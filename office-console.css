@@ -327,3 +327,61 @@ html:root .cc [data-global-dots] circle.active{fill:var(--cc-brass)}
  html:root .cc .cc-index-tape{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 12px 16px}
  html:root .cc .cc-map-key{justify-content:flex-start;padding:8px 12px}
 }
+
+/* Shared motion. Charts enter as complete observations, never from a zero baseline. */
+@keyframes office-arrive{
+ from{opacity:0;translate:0 10px}
+ to{opacity:1;translate:0 0}
+}
+@keyframes office-read{from{opacity:.45}to{opacity:1}}
+@keyframes office-route{
+ 0%{stroke-dashoffset:.12;opacity:0}
+ 18%,74%{opacity:1}
+ 100%{stroke-dashoffset:-1;opacity:0}
+}
+@keyframes office-locate{
+ from{stroke:var(--cc-brass);stroke-width:10;stroke-opacity:.25}
+}
+html:root .cc [data-global-dots] path.cc-trace{
+ opacity:0;stroke-width:2.6;stroke-dasharray:.105 1.1
+}
+@media (prefers-reduced-motion:no-preference){
+ html:root .cc{--office-snap:cubic-bezier(.2,0,0,1)}
+ ::view-transition-group(office-active-workspace){animation-duration:340ms;animation-timing-function:cubic-bezier(.2,0,0,1)}
+ html:root .cc [data-global-dots] path.cc-trace{
+  animation:office-route 1.55s ease-in-out .55s 2
+ }
+ html:root .cc [data-global-dots] g:nth-child(3n+2) .cc-trace{animation-delay:.88s}
+ html:root .cc [data-global-dots] g:nth-child(3n) .cc-trace{animation-delay:1.21s}
+ html:root .cc [data-global-dots] circle{transition:r .22s var(--office-snap),stroke .15s}
+ html:root .cc [data-global-dots] circle.active,
+ html:root .lh-sheet-macro.cc #countries .ctry.sel{animation:office-locate .62s var(--cc-ease)}
+ html:root .lh-sheet-macro.cc #countries{animation:office-arrive .48s .14s var(--cc-ease) backwards}
+ html:root .lh-sheet-macro.cc .ctry{transition:stroke .14s,stroke-width .14s}
+ html:root .lh-sheet-macro.cc #map:not(.drag,.noanim) #world{transition:transform .56s var(--cc-ease)}
+ html:root .cc :is(.cc-reveal>div,#dek>div,[data-desk-feature-chart] svg,.pc .cv,.plot-series,.treasury-curve){
+  animation:office-read .14s ease-out backwards
+ }
+ html:root .cc :is(#dossier,.pgroups>.pg,.tally>div,.tiles>.tile,.cc-tile-bars,.quant-head),
+ html:root .market-console :is(.market-page-heading,#market-board){
+  animation:office-arrive .42s var(--cc-ease) backwards
+ }
+ html:root .cc :is(#dossier,#market-board){animation-delay:.1s}
+ html:root .cc :is(.pgroups,.tally,.tiles)>:nth-child(2){animation-delay:.055s}
+ html:root .cc :is(.pgroups,.tally,.tiles)>:nth-child(3){animation-delay:.11s}
+ html:root .cc :is(.pgroups,.tally,.tiles)>:nth-child(n+4){animation-delay:.165s}
+ html:root .cc .cc-tile-bars{animation-delay:.24s}
+ html:root .cc .cc-tile:nth-child(2) .cc-tile-bars{animation-delay:.31s}
+ html:root .cc .cc-tile:nth-child(3) .cc-tile-bars{animation-delay:.38s}
+ html:root .cc .cc-tile:nth-child(4) .cc-tile-bars{animation-delay:.45s}
+ html:root .cc :is(.seg,.desk-seg,.zoom,.ticker-entry,.coverage-list) button,
+ html:root .cc :is(button.tile,.cc-tile,.pg,.mk-row,.wr,.ixr,#rows .row,.census .crow){
+  transition:background-color .14s,color .14s,border-color .14s,translate .22s var(--office-snap),scale .18s var(--office-snap)
+ }
+ html:root .cc :is(.seg,.desk-seg,.zoom,.ticker-entry,.coverage-list) button:enabled:active{scale:.96}
+ html:root .cc button.tile:active{scale:.985}
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
+ html:root .cc :is(button.tile,.cc-tile):hover{translate:0 -3px;border-color:var(--cc-brass)}
+ html:root .cc :is(.mk-row,.wr,.ixr,#rows .row,.census .crow):not(.sel):hover{background-color:var(--cc-brass-soft)}
+}

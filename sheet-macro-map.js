@@ -170,6 +170,7 @@ function dossier(iso){
 }
 
 function select(iso,focus){
+  $('#dossier').classList.toggle('cc-reveal',focus&&iso!==SEL);
   SEL=iso;for(const [i,p] of Object.entries(paths))p.classList.toggle('sel',i===iso);
   svg.classList.add('dim');$$('#rows .row').forEach(r=>r.classList.toggle('sel',r.dataset.iso===iso));
   if(focus)focusCountry(iso);dossier(iso);if(window.setCycle)window.setCycle(iso);
@@ -179,8 +180,12 @@ window.selectEconomy=select;
 function setK(k){K=k;$$('#indseg button').forEach(b=>{b.classList.toggle('on',b.dataset.i===k);b.setAttribute('aria-pressed',String(b.dataset.i===k))});paint();headline();schedule()}
 $$('#indseg button').forEach(b=>b.onclick=()=>setK(b.dataset.i));
 $('#find').oninput=schedule;
-const themeWatch=new MutationObserver(()=>{if(!svg.isConnected){themeWatch.disconnect();return}if(SEL)dossier(SEL)});themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-let rz;listen(window,'resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(svg.isConnected)dossier(SEL)},150)});
+function redrawDossier(){
+  $('#dossier').classList.remove('cc-reveal');
+  dossier(SEL);
+}
+const themeWatch=new MutationObserver(()=>{if(!svg.isConnected){themeWatch.disconnect();return}if(SEL)redrawDossier()});themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+let rz;listen(window,'resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(svg.isConnected)redrawDossier()},150)});
 
 setK('gdp');
 // in the Office the URL hash is the route; a country is chosen on the map, the schedule or the comparison table

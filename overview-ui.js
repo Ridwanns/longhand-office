@@ -238,13 +238,15 @@ function showCoverage(root,countries){
   const a=byId.get(route[i]),b=byId.get(id);
   if(!a||!b||Math.abs(a.x-b.x)>440)return '';
   const lift=Math.min(70,Math.abs(a.x-b.x)*.3);
-  return `<path d="M${a.x} ${a.y} Q${(a.x+b.x)/2} ${Math.min(a.y,b.y)-lift} ${b.x} ${b.y}"/>`;
+  const d=`M${a.x} ${a.y} Q${(a.x+b.x)/2} ${Math.min(a.y,b.y)-lift} ${b.x} ${b.y}`;
+  return `<g><path d="${d}"/><path class="cc-trace" aria-hidden="true" pathLength="1" d="${d}"/></g>`;
  }));
  layer.innerHTML=links.join('')+nodes.map(n=>`<circle cx="${n.x}" cy="${n.y}" r="4" data-country="${n.id}"><title>${esc(n.name)}</title></circle>`).join('');
  select.replaceChildren(...nodes.map(n=>new Option(n.name,n.id)));
  let rows=[];
- function choose(id){
+ function choose(id,interactive=true){
   const n=byId.get(id);if(!n)return;
+  output.classList.toggle('cc-reveal',interactive);
   select.value=id;
   const selected=rows.filter(row=>row.country===id);
   output.innerHTML=selected.map(row=>`<div><a href="https://finance.yahoo.com/quote/${encodeURIComponent(row.symbol)}/" target="_blank" rel="noopener noreferrer">${esc(row.name)}</a><strong>${num(row.price,2)}</strong><small title="${esc(row.observedAt)}">${labelDate(row.date)}${row.retained?' · retained':''}</small></div>`).join('')||'Unavailable';
@@ -273,7 +275,7 @@ function showCoverage(root,countries){
   finally{pending=false;}
   if(root.isConnected){
    for(const dot of layer.querySelectorAll('circle'))dot.classList.toggle('no-index',!rows.some(r=>r.country===dot.dataset.country));
-   choose(select.value);
+   choose(select.value,false);
   }
  }
  const timer=setInterval(refresh,60000);
