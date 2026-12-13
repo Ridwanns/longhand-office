@@ -5,7 +5,7 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 selesai** · audit sumber simulator. Codex berikutnya dapat mengambil giliran atas arahan pemilik. Claude standby. |
+| Giliran | **ASTRA 01 aktif** · simplifikasi Overview, artwork swarm dan tes tata letak. ASTRA 02 dan Claude standby. |
 | Commit aplikasi terakhir | `6a81e4694468fc6437dfdf968fe2b73901e4a50a` · rekonsiliasi simulator |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada edit aplikasi ASTRA 01 di luar commit. Tiga lokasi lokal milik pengguna di bawah tetap dilindungi. |
