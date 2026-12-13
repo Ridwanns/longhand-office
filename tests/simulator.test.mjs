@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {barIssue,historyBars,paperAccount,investedStart,advance,stressStudy,entryStudy} from '../simulator-math.js';
+import {reviewBar} from '../simulator-evidence.js';
+import {simulationHistory,barIssue,historyBars,paperAccount,investedStart,advance,stressStudy,entryStudy} from '../simulator-math.js';
 
-const row=(rawClose,i)=>({date:'2025-01-0'+(i+1),open:rawClose,low:rawClose,high:rawClose,rawClose,complete:true});
+const row=(rawClose,i)=>({date:'2025-01-0'+(i+1),open:rawClose,low:rawClose,high:rawClose,rawClose,volume:100,complete:true});
 const prev=row(100,0),bar={...row(105,1),open:102,low:95,high:108};
 const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+' vs '+expected);
 const account=paperAccount(1000,10);
@@ -78,4 +79,53 @@ test('report the failing price and date without repairing the published bar',()=
  assert.equal(barIssue({...bar,complete:false}),'Incomplete session');
  assert.equal(barIssue({...bar,date:'2025-02-30'}),'Invalid session date');
  assert.equal(barIssue(bar,bar),'Duplicate or unordered session');
+});
+
+test('replay permits short completed data without inventing a model cutoff',()=>{
+ const entry={market:'US',ticker:'NEW',currency:'USD',modelCutoff:null,modelObservations:0,rows:2,latestCompletedUsable:true,latestCompleted:bar.date,lastUsableClose:bar.date};
+ const source={metadata:{...entry,provider:'yahoo'},rows:[prev,bar]};
+ assert.equal(simulationHistory(entry,source).short,true);
+ assert.equal(entry.modelCutoff,null);
+ assert.throws(()=>historyBars(entry,source));
+ for(const patch of [{latestCompletedUsable:false},{lastUsableClose:prev.date},{modelObservations:1},{rows:3},{market:'IDX'}]){
+  assert.throws(()=>simulationHistory({...entry,...patch},source));
+ }
+ assert.throws(()=>simulationHistory({...entry,rows:350},{...source,rows:Array(350).fill(bar)}));
+});
+test('only matching published bars receive dated, reversible corrections',()=>{
+ const metadata={market:'IDX',ticker:'AMIN'};
+ const raw=Object.freeze({date:'2022-12-30',open:106,high:108,low:106,rawClose:105,complete:true});
+ const fixed=reviewBar(metadata,raw);
+ assert.equal(fixed.low,105);
+ assert.deepEqual(fixed.review.original,{low:106});
+ assert.equal(barIssue(fixed),null);
+ assert.equal(raw.low,106);
+ assert.equal(reviewBar(metadata,{...raw,high:109}).low,106);
+ assert.equal(reviewBar({...metadata,market:'US'},raw),raw);
+ assert.equal(reviewBar(metadata,{...raw,date:'2022-12-29'}).low,106);
+ assert.equal(reviewBar(metadata,fixed),fixed);
+});
+test('split basis must match the archived price scale',()=>{
+ const raw={date:'2022-12-30',open:440,high:442.5,low:440,rawClose:445,timestamp:1672365600};
+ const id={ticker:'BUAH',market:'IDX'};
+ assert.equal(reviewBar(id,raw),raw);
+ const split={date:1761098400,numerator:2,denominator:1};
+ assert.equal(reviewBar({...id,corporateActions:{splits:{split}}},raw).high,445);
+});
+test('Nasdaq correction changes price-only replay, retaining the original source',()=>{
+ const entry={market:'US',ticker:'SPCX',currency:'USD',modelCutoff:'2026-06-16'};
+ const raw={date:'2026-06-16',open:200.50999450683594,high:225.63999938964844,low:199.97999572753906,rawClose:211.38999938964844,volume:195401600,complete:true};
+ const result=simulationHistory(entry,{metadata:{...entry,provider:'yahoo'},rows:[prev,raw]});
+ assert.equal(result.bars[1].rawClose,201.80);
+ assert.equal(result.bars[1].low,195.13);
+ assert.equal(result.bars[1].volume,322149300);
+ assert.equal(result.bars[1].adjustedClose,null);
+ assert.equal(result.reviews[0].original.rawClose,raw.rawClose);
+});
+test('a price mark without trading volume does not fill a paper order',()=>{
+ for(const volume of [null,undefined,0,1]){
+  const result=advance(account,prev,{...bar,volume},order());
+  assert.equal(result.event.fill,undefined);
+  assert.deepEqual(result.account,account);
+ }
 });

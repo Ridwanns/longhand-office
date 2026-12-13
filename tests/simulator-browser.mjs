@@ -25,6 +25,9 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   check('No future close on ticket',!(await sim.innerText()).includes(next.date));
   await click('cancel');await click('queue');await click('step');
   check('Next open',await clock()===next.date&&(await sim.locator('[data-log]').innerText()).includes(next.open.toLocaleString('en-US',{maximumFractionDigits:2})));
+  await field('chart').selectOption('Paper vs hold');
+  check('Account and hold chart',await sim.locator('[data-plot] polyline').count()===2&&(await sim.locator('output').innerText()).includes('Paper'));
+  await field('chart').selectOption('Close');
   await click('restart');check('Restart',await clock()===date);
   await click('position');check('Invested',await field('side').inputValue()==='Sell');
   await click('max');await click('queue');await click('up');
@@ -55,7 +58,13 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   check('Allocation retained',await field('weights').inputValue()==='50, 50');
   const download=p.waitForEvent('download');await click('export');
   check('Export', (await download).suggestedFilename()==='longhand-IDX-timing.json');
-  await sim.locator('a').click();await p.locator('.wb-header a[href="#quant/section/simulators"]').first().click();
+  await sim.locator('[data-case]').selectOption('US/SPCX/2026-06-15');
+  await ready();
+  check('Case selects market and ticker',await field('ticker').inputValue()==='SPCX'&&await sim.locator('[data-exchange]').inputValue()==='US');
+  check('Case starts before review',await clock()==='2026-06-15'&&await sim.locator('[data-audit]').isHidden());
+  await click('step');
+  check('Next observed price', (await clock()).startsWith('2026-06-16'));
+  await sim.locator('a[href="#quant/view/tools"]').click();await p.locator('.wb-header a[href="#quant/section/simulators"]').first().click();
   await ready();check('Tools round trip',await sim.isVisible());
   check('No inline style',await sim.locator('[style]').count()===0);
   check('No errors '+errors.join(', '),!errors.length);

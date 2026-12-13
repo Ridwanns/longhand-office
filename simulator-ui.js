@@ -1,4 +1,4 @@
-import {historyBars,paperAccount,investedStart,advance,stressStudy,entryStudy} from './simulator-math.js';
+import {simulationHistory,paperAccount,investedStart,advance,stressStudy,entryStudy} from './simulator-math.js';
 
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=x=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:2}):'Unavailable';
@@ -13,7 +13,7 @@ async function published(file){
 }
 
 // All paths use only the visible observations. No synthetic intermediate bars.
-function plot(host,rows,{candles=false,highlight,events=[],second=false}={}){
+function plot(host,rows,{candles=false,highlight,events=[],second=false,performance=false}={}){
  const w=Math.max(208,host.clientWidth),h=w<430?218:284,right=w-66;
  const values=rows.flatMap(r=>candles?[r.high,r.low]:second?[r.value,r.other]:[r.value]);
  const lo=Math.min(...values),hi=Math.max(...values);
@@ -38,7 +38,8 @@ function plot(host,rows,{candles=false,highlight,events=[],second=false}={}){
  function inspect(i){
   const r=rows[i];
   guide.setAttribute('transform','translate('+x(i)+' 0)');
-  out.textContent=r.date+'    '+(r.rawClose?`O ${num(r.open)}   H ${num(r.high)}   L ${num(r.low)}   C ${num(r.rawClose)}   Vol ${num(r.volume)}`:
+  out.textContent=r.date+'    '+(r.rawClose?`O ${num(r.open)}   H ${num(r.high)}   L ${num(r.low)}   C ${num(r.rawClose)}   Vol ${num(r.volume)}${!(r.volume>0)?' · No fills':r.review?' · Reviewed':''}`:
+   performance?`Paper ${pct(r.value/100)}   Hold ${pct(r.other/100)}`:
    second?`All at once ${pct(r.immediate)}   In stages ${pct(r.gradual)}`:`Index ${num(r.value)}`);
  }
  host.onpointermove=e=>inspect(Math.min(rows.length-1,Math.max(0,Math.round((e.clientX-host.getBoundingClientRect().left-8)/(right-8)*(rows.length-1)))));
@@ -52,10 +53,17 @@ export async function mountSimulator(panel){
  panel.prepend(host);
  host.innerHTML=`<div class="sim-row"><h2 tabindex="-1">Simulators</h2><a href="#quant/view/tools">Model workbench ↗</a></div>
  <div class="sim-row" data-tabs>${button('trade','Market replay')}${button('risk','Portfolio stress')}${button('timing','Entry timing')}
+ <select aria-label="Replay case" data-case>
+  <option value="">Replay a case…</option>
+  <option value="US/SPCX/2026-06-15">SPCX · First week</option>
+  <option value="US/SHEL/2023-01-23">SHEL · Opening price</option>
+  <option value="IDX/BUAH/2022-12-29">BUAH · Split basis</option>
+  <option value="IDX/CDIA/2025-07-16">CDIA · Trading volume</option>
+ </select>
  <select aria-label="Market" data-exchange><option>US</option><option>IDX</option></select></div>
  <div data-setup></div><div role="status">Loading published sessions…</div><div data-desk></div>`;
  const q=s=>host.querySelector(s),desk=q('[data-desk]'),status=q('[role=status]'),setup=q('[data-setup]');
- let catalogue,mode='trade',market='US',assets,capital,bps,account,at,start,end,events,pending,calls,timer,version=0,study,timing,invested=false,stressEnd=null;
+ let returns=[],catalogue,mode='trade',market='US',assets,capital,bps,account,at,start,end,events,pending,calls,timer,version=0,study,timing,invested=false,stressEnd=null;
  const currency=()=>market==='US'?'USD':'IDR';
  const trade=()=>mode==='trade';
  const field=name=>q('[name="'+name+'"]');
@@ -97,7 +105,7 @@ export async function mountSimulator(panel){
     const entry=catalogue.find(e=>e.market===market&&e.ticker===ticker);
     if(!entry||!/^history\/[\w.-]+\.json$/.test(entry.file))throw Error('Unavailable · check the market and ticker.');
     const source=await published(entry.file);
-    return {ticker,market:entry.market,weight:weights[i],bars:historyBars(entry,source),hash:source.metadata.sourceHash};
+    return {ticker,market:entry.market,weight:weights[i],...simulationHistory(entry,source),hash:source.metadata.sourceHash};
    }));
    if(ticket!==version)return;
    assets=result;note('');
@@ -113,17 +121,33 @@ export async function mountSimulator(panel){
   }catch(e){if(ticket===version){desk.replaceChildren();note(e.message.startsWith('Failed')?'Unavailable · history fetch failed':e.message);}}
  }
 
- const source=()=>`<footer>Yahoo Finance · ${market} / ${currency()} · completed daily OHLC · published closes, excluding dividends. ${button('export','Export session ↓')}</footer>`;
+ function visibleReviews(asset){
+  return asset.reviews.filter(r=>!trade()||r.date<=bars()[at].date);
+ }
+ function showEvidence(){
+  const audit=q('[data-audit]');
+  const rows=assets.flatMap(asset=>visibleReviews(asset).map(r=>({...r,ticker:asset.ticker})));
+  audit.hidden=!rows.length;
+  audit.querySelector('summary').textContent='Source review · '+rows.length+(rows.length===1?' session':' sessions');
+  audit.querySelector('div').innerHTML=rows.map(r=>{
+   const changes=Object.entries(r.changes).map(([field,value])=>`${field==='rawClose'?'close':field} ${num(r.original[field])} → ${num(value)}`).join(' · ');
+   return `<p><b>${esc(r.ticker)}</b>　${esc(r.date)}　${changes}　<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source)} ↗</a></p>`;
+  }).join('');
+ }
+ const source=()=>`${assets.filter(a=>a.short).map(a=>`<p>${esc(a.ticker)} · Short history from ${a.bars[0].date}. Replay and descriptive studies only. Forecast unavailable.</p>`).join('')}
+ <details data-audit hidden><summary></summary><div></div></details>
+ <footer>Yahoo Finance · ${market} / ${currency()} · daily prices, excluding dividends. Reviewed changes are listed separately. ${button('export','Export session ↓')}</footer>`;
  function restart(){
   pause();note('');
   account=paperAccount(capital,bps);
   if(invested)account=investedStart(account,bars()[start]);
+  returns=[];
   at=start;events=[];pending=null;calls=[];
   desk.innerHTML=`<div class="sim-grid"><div>
    <div class="sim-row"><h3>${esc(assets[0].ticker)} <span data-price></span></h3>
-   <select aria-label="Chart" name="chart">${options(['Candles','Close'])}</select>
+   <select aria-label="Chart" name="chart">${options(['Candles','Close','Paper vs hold'])}</select>
    <select aria-label="Chart sessions" name="window">${options([42,21,84])}</select></div>
-   <div data-plot></div><div class="sim-row">${button('restart','↺ Restart')}${button('play','Play')}
+   <small data-key hidden><b>━ Paper return</b>　━ Buy & hold　·　% since start</small><div data-plot></div><div data-session-note></div><div class="sim-row">${button('restart','↺ Restart')}${button('play','Play')}
    <select aria-label="Sessions per second" name="speed"><option value="1">1×</option><option value="3">3×</option><option value="8">8×</option></select>
    ${button('step','Next session →')}<small data-clock></small></div>
    <div data-stats></div></div>
@@ -139,11 +163,14 @@ export async function mountSimulator(panel){
    </aside></div>
    <div class="sim-row">${button('position',invested?'Restart in cash':'Restart invested')}<small>${stressEnd?'Historical stress window through '+stressEnd+' · selected in hindsight. ':''}${invested?'Starting position valued at the opening session’s close, no entry fee.':'Starting in cash. Restart invested to practise selling through a decline.'}</small></div>
    <h3>Session log</h3><div data-log></div>
-   <details><summary>Execution assumptions</summary><p>Cash only, whole shares. No lot, queue, liquidity, tax, slippage or exchange checks. Fees apply on each fill. Buy and hold compares closing prices from the replay start without fees. Drawdown uses closing equity. These are historical simulations. Settings reset the session.</p></details>${source()}`;
+   <details><summary>Execution assumptions</summary><p>Cash only, whole shares. Fills require positive reported volume and cannot exceed it. No queue, lot, tax or slippage model. Fees apply on each fill. Buy and hold compares closing prices from the replay start without fees. Drawdown uses closing equity. These are historical simulations. Settings reset the session.</p></details>${source()}`;
   drawReplay();
  }
  function drawReplay(){
   const bar=bars()[at],done=at===end,ret=account.equity/capital-1,hold=bar.rawClose/bars()[start].rawClose-1;
+  if(returns.length===at-start)returns.push({date:bar.date,value:ret*100,other:hold*100});
+  showEvidence();
+  q('[data-session-note]').textContent=[bar.review?'Reviewed with '+bar.review.source+' · see Source review below':'',bar.volume>0?'':'No reported volume · orders unavailable for this session'].filter(Boolean).join(' · ');
   q('[data-price]').textContent=num(bar.rawClose)+' '+currency();
   q('[data-clock]').textContent=bar.date+(done?' · Complete':'');
   q('[data-stats]').innerHTML=metric('Equity',num(account.equity))+metric('Paper return',pct(ret),ret)+metric('Buy & hold',pct(hold),hold)+metric('Max drawdown',pct(account.drawdown),account.drawdown)+metric('Cash',num(account.cash))+metric('Shares',num(account.shares))+metric('Fees',num(account.fees))+metric('vs hold',num(100*(ret-hold))+' pp',ret-hold);
@@ -177,6 +204,7 @@ export async function mountSimulator(panel){
    <label>${mode==='risk'?'Rolling sessions':'Invest every N sessions'}<select name="stride">${options([21,1,5,63])}</select></label>
    </div><div data-plot></div>${mode==='risk'?`<div class="sim-row"><label class="sim-scrub">Move the window<input type="range" name="scrub"></label>${button('worst','Worst window')}</div>`:''}<div data-stats></div></div><aside data-impact></aside></div>
    <p>${assets.map(a=>esc(a.ticker)+' '+a.weight+'%').join('　')} · fractional buy & hold, no fees or rebalancing. ${mode==='risk'?'Drag to inspect any shaded period. The worst window is selected after the fact.':'Each instalment buys the same basket of units at its current price. Idle cash earns zero.'}</p>${source()}`;
+  showEvidence();
   calculate();
  }
  function calculate(selectedEnd=null){
@@ -203,13 +231,18 @@ export async function mountSimulator(panel){
  function redraw(){
   const canvas=q('[data-plot]');
   if(!canvas||!assets||!canvas.clientWidth)return;
-  if(trade())plot(canvas,bars().slice(Math.max(0,at+1-Number(field('window').value)),at+1).map(r=>({...r,value:r.rawClose})),{candles:field('chart').value==='Candles',events});
+  if(trade())q('[data-key]').hidden=field('chart').value!=='Paper vs hold';
+  if(trade()&&field('chart').value==='Paper vs hold'){
+   canvas.onpointermove=canvas.onpointerleave=null;
+   if(returns.length<2){canvas.textContent='Advance one session to compare paper equity with buy and hold.';return;}
+   plot(canvas,returns.slice(-Number(field('window').value)),{second:true,performance:true});
+  }else if(trade())plot(canvas,bars().slice(Math.max(0,at+1-Number(field('window').value)),at+1).map(r=>({...r,value:r.rawClose})),{candles:field('chart').value==='Candles',events});
   else if(study&&mode==='risk')plot(canvas,study.path,{highlight:[study.start,study.end]});
   else if(study)plot(canvas,timing.map(r=>({...r,value:100*r.immediate,other:100*r.gradual})),{second:true});
  }
  function exportSession(){
-  const data={mode,market,sources:assets.map(({ticker,weight,hash})=>({ticker,weight,hash})),
-   ...(trade()?{invested,stressEnd,start:bars()[start].date,asOf:bars()[at].date,account,pending,events,calls}:
+  const data={mode,market,sources:assets.map(a=>({ticker:a.ticker,weight:a.weight,hash:a.hash,short:a.short,reviews:visibleReviews(a)})),
+   ...(trade()?{invested,stressEnd,start:bars()[start].date,asOf:bars()[at].date,account,pending,events,calls,returns}:
     {stride:+field('stride').value,study,timing:mode==='timing'?timing:undefined})};
   const link=document.createElement('a');
   link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
@@ -227,6 +260,13 @@ export async function mountSimulator(panel){
  });
  host.addEventListener('change',e=>{
   const el=e.target;
+  if(el.matches('[data-case]')&&el.value){
+   const [exchange,ticker,date]=el.value.split('/');
+   mode='trade';market=exchange;q('[data-exchange]').value=market;
+   configure(null,false);el.value='';
+   field('ticker').value=ticker;field('date').value=date;
+   load();return;
+  }
   if(el.matches('[data-exchange]')){market=el.value;configure();}
   if(el.name==='type')field('price').disabled=el.value==='Market';
   if(el.name==='chart'||el.name==='window')redraw();

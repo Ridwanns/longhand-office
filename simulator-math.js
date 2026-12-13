@@ -1,3 +1,5 @@
+import {reviewBar} from './simulator-evidence.js';
+
 // Paper account. Every step consumes exactly one new completed daily bar.
 const positive=x=>Number.isFinite(x)&&x>0;
 function requireValue(ok,message){if(!ok)throw Error(message);}
@@ -15,18 +17,37 @@ export function barIssue(b,previous){
  return null;
 }
 const validBar=b=>barIssue(b)===null;
-export function historyBars(entry,{metadata,rows}){
- const {market,ticker,currency,modelCutoff}=entry;
- requireValue(validDay(modelCutoff),'Unavailable · '+ticker+' has no published model cutoff. '+rows.filter(b=>b.complete===true).length+' completed sessions. The model requires at least 350 usable observations.');
+export function historyBars(entry,source){
+ return checkedBars(entry,source,entry.modelCutoff);
+}
+function checkedBars(entry,{metadata,rows},cutoff){
+ const {market,ticker,currency}=entry;
+ requireValue(validDay(cutoff),'Unavailable · '+ticker+' has no published model cutoff. '+rows.filter(b=>b.complete===true).length+' completed sessions. The model requires at least 350 usable observations.');
  requireValue(metadata.market===market&&metadata.ticker===ticker&&
   metadata.currency===currency&&currency===({US:'USD',IDX:'IDR'})[market]&&metadata.provider==='yahoo','Unavailable · source mismatch');
- const bars=rows.filter(b=>b.complete===true&&b.date<=modelCutoff);
- requireValue(bars.length>1&&bars.at(-1).date===modelCutoff,'Unavailable · incomplete history at cutoff for '+ticker);
+ const bars=rows.filter(b=>b.complete===true&&b.date<=cutoff);
+ requireValue(bars.length>1&&bars.at(-1).date===cutoff,'Unavailable · incomplete history at cutoff for '+ticker);
  for(const [i,b] of bars.entries()){
   const issue=barIssue(b,bars[i-1]);
   if(issue)throw Error('Unavailable · '+ticker+' · '+b.date+' · '+issue);
  }
  return bars;
+}
+// Replay needs two observed sessions. Forecast eligibility remains a separate contract.
+export function simulationHistory(entry,source){
+ const {metadata,rows}=source;
+ const short=entry.modelCutoff===null&&entry.modelObservations===0&&entry.rows===rows.length&&
+  rows.length>=2&&rows.length<350&&entry.latestCompletedUsable===true&&entry.latestCompleted===entry.lastUsableClose&&
+  rows.filter(b=>b.complete===true).at(-1)?.date===entry.latestCompleted;
+ const cutoff=short?entry.latestCompleted:entry.modelCutoff;
+ const reviewed=rows.map(b=>{
+  const checked=reviewBar(metadata,b);
+  // The simulator is price-only. A corrected close must not inherit a stale adjusted series.
+  if(checked.review?.changes.rawClose!=null)return {...checked,adjustedClose:null};
+  return checked;
+ });
+ const bars=checkedBars(entry,{metadata,rows:reviewed},cutoff);
+ return {bars,short,reviews:bars.filter(b=>b.review).map(b=>b.review)};
 }
 export function paperAccount(capital,bps){
  requireValue(positive(capital)&&capital<=1e15&&Number.isFinite(bps)&&bps>=0&&bps<10000,'Check starting cash and fee.');
@@ -51,7 +72,7 @@ export function advance(account,previous,bar,order){
   const fill=market?bar.open:down?(bar.low<=price?Math.min(bar.open,price):null):
    (bar.high>=price?Math.max(bar.open,price):null);
   const amount=qty*fill,fee=amount*account.bps/10000;
-  const status=fill===null?'Expired':buy&&amount+fee>cash?'Insufficient cash':!buy&&qty>shares?'Insufficient shares':'Filled';
+  const status=!positive(bar.volume)?'Unavailable · no reported volume':qty>bar.volume?'Exceeds session volume':fill===null?'Expired':buy&&amount+fee>cash?'Insufficient cash':!buy&&qty>shares?'Insufficient shares':'Filled';
   event={...order,placed:previous.date,date:bar.date,status};
   if(status==='Filled'){
    cash+=buy?-(amount+fee):amount-fee;

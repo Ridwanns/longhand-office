@@ -66,3 +66,10 @@ html:root body main#main.cc .sim{
 }
 html:root body main#main.cc .sim .sim-grid .sim-row>label.sim-scrub{flex:1 1 160px}
 html:root body main#main.cc .sim input[type=range]{padding:0;min-height:24px;accent-color:var(--cc-brass);cursor:ew-resize}
+html:root body main#main.cc .sim [data-key] b,
+html:root body main#main.cc .sim [data-audit] a{color:var(--cc-brass)}
+html:root body main#main.cc .sim [data-audit] p{overflow-wrap:anywhere}
+html:root body main#main.cc .sim [data-audit] a{text-decoration:underline;text-underline-offset:3px}
+html:root body main#main.cc .sim [hidden]{display:none!important}
+html:root body main#main.cc .sim [data-tabs] [data-exchange]{margin-left:0}
+html:root body main#main.cc .sim [data-session-note]{color:var(--cc-brass);font:500 13px/1.5 var(--lh-body)}

@@ -2,6 +2,8 @@
 
 Buka Research Lab → Advanced tools → Simulators, atau cari “Simulators” di pencarian Office. Rute langsungnya `#quant/section/simulators`. Hasil sesi hanya ada di halaman ini. Ekspor JSON sebelum mengganti pengaturan, berpindah mode, atau menutup halaman. File ekspor adalah catatan analisis, tanpa fungsi impor kembali.
 
+Pilih **Replay a case** untuk membuka salah satu dari empat contoh historis. Gunakan Next session untuk membuka sesi berikutnya. **Source review** menampilkan harga awal, koreksi dan tautan sumber setelah tanggal terkait terbuka. **Paper vs hold** membandingkan kedua jalur sejak titik mulai dengan grafik yang hanya memperlihatkan sesi yang telah terbuka.
+
 ## Cara mencoba
 
 1. Di Market replay, pilih US atau IDX lalu ketik ticker tanpa akhiran bursa. Isi modal dan biaya per sisi dalam basis poin. Nilai awal adalah asumsi latihan yang bisa diganti. Tanpa tanggal, halaman membuka hingga 63 sesi sebelum penutupan terakhir. Random start memilih titik awal lain dari riwayat yang tersedia.
@@ -31,9 +33,9 @@ Sesi liga harian, klasemen dan liga privat diperiksa pada halaman publik saja. L
 
 ## Sumber dan batas perhitungan
 
-- `data/manifest.json` menunjuk ke `data/history/{market}-{ticker}.json`. Metadata Yahoo Finance, identitas saham, mata uang, tanggal batas model, urutan tanggal dan OHLC diperiksa. Hanya bar lengkap sampai batas model yang dipakai. Data historis berasal dari build Office. Tidak ada streaming, penambalan sesi kosong atau konversi valuta. Tanggal yang benar-benar hilang dari semua sumber tidak dapat dideteksi tanpa kalender bursa independen.
-- Angka harga mengikuti `rawClose` yang diterbitkan. Dividen dan penyesuaian tambahan tidak ditambahkan. Snapshot saat ini dapat memuat revisi historis dan bias seleksi emiten. Dalam replay, data diunduh ke browser, sementara grafik dan transaksi hanya menggunakan sesi yang sudah dibuka. Ini bukan pengujian buta terhadap pengguna yang membuka data mentah.
-- Market memakai open berikutnya. Buy limit dan sell stop tersentuh bila low mencapai harga pemicu atau lebih rendah. Sell limit dan buy stop memakai high. Jika open sudah melewati pemicu, transaksi memakai open. Biaya = nilai transaksi × bp / 10.000. Order berlaku selama satu bar. Semua saham dianggap dapat terisi sekaligus jika kas atau posisi cukup. Tidak ada simulasi lot, antrean, likuiditas, pajak, slippage atau urutan intraday.
+- `data/manifest.json` menunjuk ke `data/history/{market}-{ticker}.json`. Metadata Yahoo Finance, identitas saham, mata uang, tanggal batas model, urutan tanggal dan OHLC diperiksa. Untuk studi biasa, hanya bar lengkap sampai batas model yang dipakai. Riwayat pendek tanpa cutoff dapat diputar sampai sesi lengkap terakhir yang terverifikasi. Data historis berasal dari build Office. Tidak ada streaming, penambalan sesi kosong atau konversi valuta. Tanggal yang benar-benar hilang dari semua sumber tidak dapat dideteksi tanpa kalender bursa independen.
+- Harga mengikuti `rawClose` dan [koreksi yang terverifikasi khusus simulator](../simulator-review-2026-12-14.md). Dividen dan penyesuaian tambahan tidak ditambahkan. Snapshot saat ini dapat memuat revisi historis dan bias seleksi emiten. Dalam replay, data diunduh ke browser, sementara grafik dan transaksi hanya menggunakan sesi yang sudah dibuka. Ini bukan pengujian buta terhadap pengguna yang membuka data mentah.
+- Market memakai open berikutnya. Buy limit dan sell stop tersentuh bila low mencapai harga pemicu atau lebih rendah. Sell limit dan buy stop memakai high. Jika open sudah melewati pemicu, transaksi memakai open. Biaya = nilai transaksi × bp / 10.000. Order berlaku selama satu bar. Semua saham dianggap dapat terisi sekaligus jika kas atau posisi cukup, volume sesi positif dan jumlah order tidak melampaui volume. Tidak ada simulasi lot, antrean, likuiditas, pajak, slippage atau urutan intraday.
 - Ekuitas = kas + saham × penutupan. Drawdown terburuk adalah minimum ekuitas dibagi puncak berjalan dikurangi satu. Pembanding adalah perubahan harga penutupan tanpa biaya sejak awal replay.
 - Keranjang hipotetis memakai saham fraksional, tanpa biaya dan tanpa penyeimbangan ulang. Indeks dimulai dari 100. Setiap komponen adalah bobot awal dalam persen dikali rasio harga terhadap harga pertama. Kontribusi dalam poin persentase = 100 × perubahan komponen dibagi indeks pada awal jendela. Kontribusi menjumlah ke return jendela sebelum pembulatan. Pemulihan berarti kembali ke puncak lama pada penutupan.
 - Entry timing membeli unit indeks keranjang yang sama pada sesi pertama lalu setiap N sesi sebelum penutupan akhir. Dana dibagi rata di seluruh tanggal pembelian. Kas yang menunggu tidak berbunga. Harga akhir hanya dipakai untuk penilaian.
@@ -41,7 +43,7 @@ Sesi liga harian, klasemen dan liga privat diperiksa pada halaman publik saja. L
 
 Jalankan `node scripts/audit-simulator-history.mjs` dari root proyek untuk memeriksa `.pages-data`, atau `node scripts/audit-simulator-history.mjs dist/office/data` untuk memeriksa build. Keluaran JSON berisi ringkasan dan daftar penolakan per ticker, tanggal, nilai OHLC yang gagal dan alasan. Perintah ini tidak mengubah data publikasi. Setiap riwayat yang diterima juga melewati uji transaksi satu saham tanpa biaya pada open terakhir dan penilaian pada close sesi itu.
 
-Pada snapshot `2026-12-13T10:01:31.508Z`, sebanyak 702 instrumen US dan 795 IDX lolos dari 1.551 riwayat. Cakupan ini mencakup instrumen yang disediakan manifest, termasuk ETF. Seluruh 54 penolakan dibiarkan tetap berlaku.
+Pada snapshot `2026-12-13T10:01:31.508Z`, sebanyak 702 instrumen US dan 795 IDX lolos dari 1.551 riwayat. Cakupan ini mencakup instrumen yang disediakan manifest, termasuk ETF. Ini hasil pemeriksaan mentah. Dengan `--reviewed`, 54 riwayat tersebut dapat dibuka di simulator. Syarat eligibilitas prediksi tetap sama.
 
 | Temuan | Instrumen |
 | --- | --- |
@@ -50,4 +52,4 @@ Pada snapshot `2026-12-13T10:01:31.508Z`, sebanyak 702 instrumen US dan 795 IDX 
 | Close di luar low–high, 30 bar IDX | AMIN, BAYU, BISI, BRNA, BSIM, BTON, BUAH, BUKK, CLAY, DMND, GEMA, GOLD, INAI, INCI, INPC, INPP, JECC, JIHD, JSPT, LFLO, PGJO, PTSP, ROCK, SAFE, TRST, UNSP |
 | Open di luar low–high, satu bar US | SHEL, 24 Januari 2023 |
 
-Ambang 350 berasal dari `scripts/select-pages-cutoff.mjs`. Sesi lengkap belum tentu memenuhi seluruh syarat model. BAYU memiliki dua bar yang tidak konsisten dan PGJO empat. Audit ini memeriksa konsistensi internal snapshot. Penyebab perbedaan harga dengan catatan bursa masih perlu dikonfirmasi secara independen.
+Ambang 350 berasal dari `scripts/select-pages-cutoff.mjs`. Sesi lengkap belum tentu memenuhi seluruh syarat model. BAYU memiliki dua bar yang tidak konsisten dan PGJO empat. Audit ini memeriksa konsistensi internal snapshot. Lihat [hasil pembandingan independen](../simulator-review-2026-12-14.md) untuk pengecualian per tanggal.
