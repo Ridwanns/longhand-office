@@ -1,15 +1,15 @@
 # Longhand Office · Serah terima pengembangan
 
-## Status 13 Desember 2026
+## Status 14 Desember 2026
 
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif** atas permintaan pemilik. Lingkup motion ilustrasi dan peta, CSS, JS terkait dan tes browser. ASTRA 02 menunggu. Claude standby. |
-| Commit aplikasi terakhir | `0cef12667924a38b7fd16d884022ca858ca019ab` · simulators |
+| Giliran | **ASTRA 01 selesai** dengan motion dan audit simulator yang diambil alih dari antrean ASTRA 02. Codex berikutnya dapat mengambil giliran atas arahan pemilik. Claude standby. |
+| Commit aplikasi terakhir | `abc2eb580fe582b30000a285c118b138224b4b3e` · titik putar ilustrasi |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada edit aplikasi ASTRA 01 di luar commit. Tiga lokasi lokal milik pengguna di bawah tetap dilindungi. |
-| Langkah pertama ASTRA 02 | Verifikasi checkout dan sumber data, reproduksi tes simulator, lalu audit 54 riwayat yang ditolak sebelum memperluas cakupan. |
+| Langkah berikutnya | Bandingkan 31 bar yang gagal dengan sumber independen dan dokumentasikan bukti per tanggal. Instruksi tambahan di akun lain belum tercatat di GitHub. |
 
 Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
 
@@ -42,6 +42,8 @@ Satu penulis aktif per giliran. Ini koordinasi manual melalui GitHub. Tidak ada 
 | `5b278af`, `325dcb4`, `c821404` | Motion, reduced motion, peta satu baris penuh, rute menyala, detail indeks saat dipilih, Macro Atlas dan navigasi. |
 | `ba36ea1` | Research desk, Model workbench, skenario portofolio, replay siklus global, panduan riset untuk Idan. |
 | `0cef126` | Market replay, paper order, stress portofolio, jadwal investasi dan ekspor JSON US/IDX. |
+| `7944a10`, `abc2eb5` | Ilustrasi bergerak di Overview, Markets, Research Lab, Portfolio dan Records. Kontur Macro mengikuti negara yang dipilih. Jeda lintas ruang, reduced motion dan uji titik putar. |
+| `bfdf0a7` | Audit sumber simulator yang dapat diulang dan alasan penolakan per tanggal di UI. |
 
 ## Arsitektur dan aturan implementasi
 
@@ -82,13 +84,13 @@ try {
 
 ### Hasil verifikasi terakhir
 
-- Pengujian aplikasi pada 13 Desember 2026. Node 854/854, build Pages berhasil, versi `0b401f279b86db38`, 1.551 riwayat. Playwright simulator 32/32 dan lab-workbench 66/66. Layout 1440, 1024, 768, 390 dan 320 px. Inspeksi visual tema terang dan gelap.
+- Pengujian aplikasi pada 14 Desember 2026. Node 855/855, build Pages berhasil, versi `6a98ebd4c3f528a0`, 1.551 riwayat. Playwright office-motion 41/41, office-atlas 17/17, simulator 32/32 dan lab-workbench 66/66. Layout 1440, 1024, 768, 390 dan 320 px. Inspeksi visual tema terang dan gelap.
 - Validasi snapshot simulator dan uji beli pada open terakhir lolos untuk 702 instrumen US serta 795 IDX. Dari 54 penolakan, 27 tanpa modelCutoff dan 27 gagal validasi riwayat. Angka ini terikat snapshot. Tes beli tunggal tidak membuktikan akurasi semua strategi.
 - Belum ada verifikasi ulang seluruh suite browser pada commit terakhir. Pemilik melaporkan kegagalan lama di main pada simple-office, web-office, workspace-shell, phase1-navigation, web-safety dan continuity. Bandingkan gejala dengan main sebelum menyimpulkan regresi.
 
 ## Antrean berikutnya
 
-1. **ASTRA 02 — kualitas data.** Buat audit yang dapat dijalankan ulang dari manifest memakai historyBars. Kelompokkan 54 penolakan menurut ticker dan penyebab. Periksa sumber asli, jangan melonggarkan validasi agar angka cakupan naik. Tambah uji regresi untuk masalah yang terkonfirmasi.
+1. **Kualitas data.** Audit internal selesai. Jalankan `node scripts/audit-simulator-history.mjs` untuk mereproduksi. Lihat [daftar per ticker](docs/guides/simulators.md). 27 riwayat memiliki kurang dari 350 sesi. 30 close IDX dan satu open US berada di luar rentang. Periksa sumber independen sebelum mempertimbangkan koreksi apa pun. Jangan melonggarkan validasi.
 2. **Quant dan simulasi.** Periksa kalender sesi, aksi korporasi, biaya, lot IDX, penanganan gap, bias seleksi dan kebocoran masa depan. Bandingkan hasil dengan perhitungan independen. Tetapkan hipotesis dan periode baru sebelum menjalankan evaluasi berikutnya. Jangan menjanjikan kemenangan atas baseline.
 3. **Cakupan fitur.** Simulator sekarang memakai bar harian dan akun trading satu saham. Stress mendukung sampai enam saham dalam satu pasar. Portofolio trading multi-aset persisten, impor sesi, feed intraday terverifikasi, kuis Fed/resesi berbasis riwayat rilis, dan liga belum tersedia. Tinjau kebutuhan serta sumber data sebelum implementasi. Belum ada migrasi cloud atau aktivasi agen bisnis.
 4. **Polesan dan regresi.** Verifikasi ulang navigasi antar-ruang, peta, siklus, grafik Markets, kedua tema dan lima lebar layar pada checkout bersih. Dokumentasikan hasil dan serahkan giliran. Pertahankan identitas Longhand saat merujuk ke Andra Markets.
