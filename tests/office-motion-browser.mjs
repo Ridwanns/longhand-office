@@ -17,6 +17,23 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  try{
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto(base+'#overview');
+  await motion('.lh-office-wire','lh-spin');
+  await motion('.lh-satellite','lh-track');
+  const art=page.locator('.lh-art-toggle').first();
+  const satellite=page.locator('.lh-satellite').first();
+  const offset=()=>satellite.evaluate(el=>getComputedStyle(el).strokeDashoffset);
+  await satellite.scrollIntoViewIfNeeded();
+  await page.waitForFunction(initial=>getComputedStyle(document.querySelector('.lh-satellite')).strokeDashoffset!==initial,await offset(),{timeout:4000});
+  await art.click();
+  await page.waitForTimeout(100);
+  const frozen=await offset();
+  await page.waitForTimeout(180);
+  assert.equal(await offset(),frozen);
+  await page.locator('.lh-topics button').filter({hasText:'Markets'}).click();
+  assert.equal(await page.locator('.lh-runners path').first().evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
+  await art.click();
+  await motion('.lh-runners path','lh-track');
+  checks.push('Satellite travels, pause survives a topic change');
   await motion('[data-global-dots] .cc-trace','office-route');
   const trace=page.locator('.cc-trace').first();
   assert.equal(await trace.evaluate(e=>getComputedStyle(e).animationIterationCount),'infinite');
@@ -29,6 +46,8 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await motion('.cc-index-tape>div','office-read');
   await page.emulateMedia({reducedMotion:'reduce'});
   await motion('.cc-trace','none');
+  await motion('.lh-markets-wire','none');
+  assert.equal(await art.isVisible(),false);
   await motion('[data-country="IDN"].active','none');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto(base+'#macro');
@@ -38,18 +57,28 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await page.locator('#rows [data-iso="USA"]').click();
   await motion('#countries .sel[data-iso="USA"]','office-locate');
   await motion('#dossier .ind','office-read');
+  await motion('.lh-contour path','lh-track');
+  assert.equal(await page.locator('.lh-contour path').getAttribute('d'),await page.locator('#countries .sel').getAttribute('d'));
+  await art.click();
+  assert.equal(await page.locator('.lh-contour path').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
+  await art.click();
+  checks.push('Contour follows selected country and can pause');
   await page.emulateMedia({reducedMotion:'reduce'});
   await motion('#countries .sel','none');
+  await motion('.lh-contour path','none');
   await motion('#dossier .ind','none');
   for(const [route,selector] of Object.entries({markets:'.lh-sheet-markets .tiles>.tile',quant:'.quant-head',portfolios:'.pgroups>.pg',records:'.tally>div','market/us':'#market-board'})){
    await page.emulateMedia({reducedMotion:'no-preference'});
    await page.goto(base+'#'+route);
    await motion(selector,'office-arrive');
+   const engraving={markets:'lh-tide',quant:'lh-spin',portfolios:'lh-spin',records:'lh-lift'}[route];
+   if(engraving)await motion('.lh-wire',engraving);
    if(route==='markets'){
     await page.locator('#mtabs [role=tab][data-view=bonds]').click();
     await motion('#bonds .pc .cv','office-read');
    }
    await page.emulateMedia({reducedMotion:'reduce'});
+   if(engraving)await motion('.lh-wire','none');
    if(route==='markets')await motion('#bonds .pc .cv','none');
    await motion(selector,'none');
   }

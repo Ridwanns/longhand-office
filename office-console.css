@@ -550,14 +550,11 @@ html:root body #page-finder-results.office-directory{display:block;columns:3 210
 html:root body #page-finder-results.office-directory :is(a,button){min-height:32px;font-size:13px;padding:7px 8px;border:0}
 html:root body #page-finder-results.office-directory svg{width:15px;height:15px}
 @media(prefers-reduced-motion:no-preference){
- .lh-wire{animation:lh-orbit 1.6s var(--cc-ease,ease-out) backwards}
  .lh-links a{animation:office-read .14s ease-out}
- @keyframes lh-orbit{from{opacity:0;transform:rotate(-22deg)}}
 }
 @media(max-width:960px){
  html:root body main#main .lh-sheet-macro.cc #mtabs .seg{flex-wrap:nowrap}
- html:root .cc .lh-directory{grid-template-columns:1fr 1.35fr;padding:18px 1%;gap:14px}
- html:root .cc .lh-directory .lh-engraving{display:none}
+ html:root .cc .lh-directory{grid-template-columns:1fr minmax(0,.85fr) 1.35fr;padding:18px 1%;gap:14px}
 }
 @media(max-width:700px){
  html:root body main#main .lh-illustrated{padding-right:0!important;min-height:0}
@@ -565,7 +562,7 @@ html:root body #page-finder-results.office-directory svg{width:15px;height:15px}
  html:root body main#main .lh-sheet.cc .seg button{font-size:12px}
  html:root .cc .lh-directory{grid-template-columns:minmax(0,1fr);position:relative;isolation:isolate}
  html:root .cc .lh-topics button{display:inline-block;margin-right:14px;font-size:24px}
- html:root .cc .lh-directory .lh-engraving{display:block;position:absolute;right:0;width:65%;opacity:.14;z-index:-1}
+ html:root .cc .lh-directory .lh-engraving{display:block;position:static;width:min(64%,240px);justify-self:center;opacity:.95}
  html:root .cc input:is([type=search],[type=text]){font-size:16px}
 }
 html:root body main#main .lh-sheet-markets .lead-sec.lh-illustrated{padding-right:16px!important}
@@ -613,4 +610,51 @@ html:root .cc .publication-points a:focus-visible,html:root .cc .lh-methods butt
 html:root .cc .publication-atlas .publication-points a:after{display:none}
 @media(max-width:700px){
  html:root .lh-sheet-macro.cc .mapcard:fullscreen #map{max-height:calc(100dvh - 110px);width:min(100vw,calc(200dvh - 220px))}
+}
+
+/* The pen stays fixed. Only the instrument around it moves. */
+html:root .cc .lh-directory{position:relative}
+html:root body main#main .lh-art-toggle{
+ display:none;position:absolute;right:4px;bottom:4px;z-index:2;align-items:center;justify-content:center;
+ width:32px;height:32px;min-width:0;min-height:0;padding:0;background:transparent;
+ color:var(--cc-ink2);border:0;border-radius:50%;cursor:pointer
+}
+html:root body main#main .lh-art-toggle:is(:hover,:focus-visible){background:var(--cc-panel-2);color:var(--cc-brass)}
+html:root body main#main .lh-art-toggle svg{width:18px;height:18px}
+html:root body main#main .lh-art-toggle path:last-child,
+html:root body.lh-still main#main .lh-art-toggle path:first-child{display:none}
+html:root body.lh-still main#main .lh-art-toggle path:last-child{display:block}
+html:root body main#main .mapcard>.lh-art-toggle{top:10px;left:10px;right:auto;bottom:auto;background:var(--cc-panel-2)}
+html:root body main#main .lead-sec>.lh-art-toggle{top:4px;right:4px;bottom:auto}
+html:root body main#main .lh-sheet-markets .lead-sec>.lh-art-toggle{right:25%}
+.lh-runners,.lh-contour{display:none;pointer-events:none}
+.lh-engraving .lh-satellite{stroke-dashoffset:.09}
+@keyframes lh-spin{to{transform:rotate(1turn)}}
+@keyframes lh-track{to{stroke-dashoffset:-1}}
+@keyframes lh-tide{from{transform:skewY(-5deg)}to{transform:skewY(5deg)}}
+@keyframes lh-lift{from{transform:translateY(8px)}to{transform:translateY(-8px)}}
+@media(prefers-reduced-motion:no-preference){
+ html:root body main#main .lh-art-toggle{display:inline-flex}
+ .lh-engraving :is(.lh-wire,.lh-dial){transform-box:view-box;transform-origin:center}
+ .lh-office-wire{animation:lh-spin 40s linear infinite}
+ .lh-research-wire{animation:lh-spin 29s linear reverse infinite}
+ .lh-portfolio-wire{animation:lh-spin 48s linear infinite}
+ .lh-dial{animation:lh-spin 90s linear reverse infinite}
+ .lh-engraving .lh-satellite{stroke-dashoffset:0;animation:lh-track 9s linear -2s infinite}
+ .lh-runners{display:inline;stroke:var(--cc-ink);opacity:.78}
+ .lh-runners path{stroke-dasharray:.105 .895;animation:lh-track 4.2s linear infinite}
+ .lh-runners path:nth-child(2){animation-delay:-1.4s}
+ .lh-runners path:nth-child(3){animation-delay:-2.8s}
+ .lh-markets-wire,.lh-markets-wire+.lh-runners{animation:lh-tide 3.6s ease-in-out infinite alternate}
+ .lh-records-wire,.lh-records-wire+.lh-runners{animation:lh-lift 2.7s ease-in-out infinite alternate}
+ .lh-contour{display:inline;fill:none;stroke:var(--cc-brass);stroke-linecap:round;stroke-width:3.5}
+ .lh-contour>*{vector-effect:non-scaling-stroke;stroke-dasharray:.06 .44;animation:lh-track 6s linear infinite}
+ body.lh-still :is(.lh-engraving *,.lh-contour>*){animation-play-state:paused}
+}
+@media(max-width:700px){
+ html:root body main#main .lh-directory>.lh-art-toggle{bottom:auto;top:8px}
+ html:root body main#main .lead-sec.lh-illustrated>.kicker{padding-right:36px}
+ html:root body main#main .lh-sheet-markets .lead-sec.lh-illustrated>.lh-engraving{opacity:.74;max-width:29%;top:24px}
+ html:root body main#main .lh-sheet-markets .lead-sec>.lh-art-toggle{top:0;right:0}
+ html:root body main#main .quant-head.lh-illustrated>.lh-engraving{opacity:.55;max-width:29%;top:38%}
 }

@@ -213,9 +213,21 @@ function dossier(iso){
   for(const k of ['gdp','cpi','policy','yield']){const s=document.getElementById('sp-'+iso+k);if(s)drawChart(s,c[k])}
 }
 
+// Separate outline preserves the indicator colour, stale hatching and pointer target.
+const contour=document.createElementNS(svg.namespaceURI,'g');
+contour.setAttribute('class','lh-contour');
+contour.setAttribute('aria-hidden','true');
+world.append(contour);
 function select(iso,focus){
   $('#dossier').classList.toggle('cc-reveal',focus&&iso!==SEL);
   SEL=iso;for(const [i,p] of Object.entries(paths))p.classList.toggle('sel',i===iso);
+  const outline=paths[iso]?.cloneNode(false);
+  contour.replaceChildren();
+  if(outline){
+   for(const attr of ['style','class','data-iso','id'])outline.removeAttribute(attr);
+   outline.setAttribute('pathLength','1');
+   contour.append(outline);
+  }
   svg.classList.add('dim');$$('#rows .row').forEach(r=>r.classList.toggle('sel',r.dataset.iso===iso));
   if(focus)focusCountry(iso);dossier(iso);if(window.setCycle)window.setCycle(iso);
   updateReading();

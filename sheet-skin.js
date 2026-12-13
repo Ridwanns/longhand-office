@@ -110,14 +110,24 @@ export function engraving(motif){
   if(motif==='records')return `<path d="M-194 ${i*2-53} l156 -84 232 84 -156 84Z"/>`;
   return `<ellipse rx="${r.toFixed(2)}" ry="${(30+18*Math.sin(2*t)).toFixed(2)}" transform="rotate(${(i*180/54).toFixed(2)}) translate(39 0)"/>`;
  }).join('');
- const etched=`<g class="lh-wire" stroke-width=".8">${lines}</g>`;
+ const kind=['markets','portfolio','research','records'].includes(motif)?motif:'office';
+ const etched=`<g class="lh-wire lh-${kind}-wire" stroke-width=".8">${lines}</g>`;
  const frame='<svg class="lh-engraving" viewBox="-220 -172 440 344" aria-hidden="true" fill="none" stroke="currentColor">';
- if(motif==='markets'||motif==='records')return frame+etched+'</svg>';
+ // Trace the actual curves in the engraving, independently of the price charts.
+ if(kind==='markets'||kind==='records'){
+  const highlights=Array.from({length:3},(_,i)=>{
+   const y=(i-1)*40;
+   const d=kind==='markets'?`M-204 ${y} C-124 ${-240+y*2} -104 ${210-y} 0 ${-y} S122 ${-170+y*3} 204 ${y}`:
+    `M-194 ${y+1} l156 -84 232 84 -156 84Z`;
+   return `<path d="${d}" pathLength="1"/>`;
+  }).join('');
+  return `${frame}${etched}<g class="lh-runners" stroke-width="3" stroke-linecap="round">${highlights}</g></svg>`;
+ }
  const ticks=Array.from({length:120},(_,i)=>`<path d="M0 -156v${i%10?3:10}" transform="rotate(${i*3})"/>`).join('');
  return `${frame}
- <g opacity=".4" stroke-width=".8"><circle r="161"/><circle r="143"/>${ticks}</g>
+ <g class="lh-dial" opacity=".55" stroke-width=".8"><circle r="161"/><circle r="143"/>${ticks}</g>
  ${etched}
- <g transform="rotate(-23)"><ellipse rx="224" ry="71" stroke-width=".7"/><circle cx="191" cy="-37" r="4" fill="currentColor"/></g>
+ <g transform="rotate(-23)"><ellipse rx="224" ry="71" stroke-width=".7"/><ellipse class="lh-satellite" rx="224" ry="71" pathLength="1" stroke-width="8" stroke-linecap="round" stroke-dasharray=".001 .999"/></g>
  <path d="M0 -33L15 6 7 18H-7L-15 6Z M0 -33V0M-7 24H7" stroke-width="2"/><circle r="3" fill="currentColor"/>
  </svg>`;
 }
@@ -135,7 +145,27 @@ export function directoryLinks(group){
   return `<a data-office-destination="${id}" href="${esc(page.route)}">${esc(page.label)}<span aria-hidden="true">↗</span></a>`;
  }).join('');
 }
+// One preference for decorative artwork across rooms. Map routes keep their own switch.
+function artworkControl(parent){
+ if(!parent||parent.querySelector('.lh-art-toggle'))return;
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='lh-art-toggle';
+ button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" fill="none"><path d="M9 5v14M15 5v14"/><path d="M7 5l11 7-11 7Z"/></svg>';
+ function sync(){
+  const paused=document.body.classList.contains('lh-still');
+  button.setAttribute('aria-label',button.title=paused?'Resume artwork':'Pause artwork');
+ }
+ button.onclick=event=>{
+  event.stopPropagation();
+  document.body.classList.toggle('lh-still');
+  sync();
+ };
+ sync();
+ parent.append(button);
+}
 function mountIllustrations(main,route,key){
+ artworkControl(main.querySelector('.lh-sheet-macro .mapcard'));
  const grid=main.querySelector('.command-center .cc-grid');
  if(grid&&!grid.querySelector('.lh-directory')){
   const nav=document.createElement('nav');
@@ -143,17 +173,19 @@ function mountIllustrations(main,route,key){
   nav.innerHTML=`<div class="lh-topics"><p class="desk-kicker">Explore Longhand</p>${DIRECTORY.map(([group])=>`<button type="button" aria-pressed="${group==='Research'}">${group}</button>`).join('')}</div>${engraving('office')}<div class="lh-links" aria-live="polite">${directoryLinks('Research')}</div>`;
   nav.onclick=e=>{
    const topic=e.target.closest('button');if(!topic||topic.getAttribute('aria-pressed')==='true')return;
-   nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===topic)));
+   nav.querySelectorAll('.lh-topics button').forEach(b=>b.setAttribute('aria-pressed',String(b===topic)));
    nav.querySelector('.lh-links').innerHTML=directoryLinks(topic.textContent);
    nav.querySelector('svg').outerHTML=engraving(({Markets:'markets',Research:'office',Tools:'research',Workspace:'records'})[topic.textContent]);
   };
   grid.querySelector('.cc-tiles').after(nav);
+  artworkControl(nav);
  }
  const head=main.querySelector('.lh-sheet:not(.lh-sheet-macro) .lead-sec,.quant-head,.page-heading');
  if(!head||route==='library'||head.querySelector('.lh-engraving'))return;
  const motif=route.startsWith('market')?'markets':key==='research'?'research':route.startsWith('portfolio')?'portfolio':'records';
  head.classList.add('lh-illustrated');
  head.insertAdjacentHTML('beforeend',engraving(motif));
+ artworkControl(head);
 }
 
 // One link per published report. Grouping is categorical, not a measure of performance.
