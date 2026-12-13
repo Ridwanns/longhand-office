@@ -17,6 +17,14 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  try{
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto(base+'#overview');
+  await page.locator('.lh-explore').click();
+  const canvas=page.locator('.lh-sculpture canvas');
+  const capture=()=>canvas.evaluate(c=>c.toDataURL());
+  const changes=async previous=>page.waitForFunction(value=>document.querySelector('.lh-sculpture canvas')?.toDataURL()!==value,previous,{timeout:4000});
+  await canvas.waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.querySelector('.lh-sculpture canvas')?.width>300);
+  await changes(await capture());
+  checks.push('Explore reveals a live swarm');
   await motion('.lh-office-wire','lh-spin');
   await motion('.lh-satellite','lh-track');
   for(const layer of ['.lh-office-wire','.lh-dial']){
@@ -36,13 +44,21 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await page.waitForFunction(initial=>getComputedStyle(document.querySelector('.lh-satellite')).strokeDashoffset!==initial,await offset(),{timeout:4000});
   await art.click();
   await page.waitForTimeout(100);
-  const frozen=await offset();
+  const frozen=await offset(),frozenCanvas=await capture();
   await page.waitForTimeout(180);
   assert.equal(await offset(),frozen);
+  assert.equal(await capture(),frozenCanvas);
+  checks.push('Pause freezes the swarm');
   await page.locator('.lh-topics button').filter({hasText:'Markets'}).click();
+  await changes(frozenCanvas);
+  const stationary=await capture();
+  await page.waitForTimeout(120);
+  assert.equal(await capture(),stationary);
+  checks.push('Topic switch shows a static sculpture while paused');
   assert.equal(await page.locator('.lh-runners path').first().evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
   await art.click();
   await motion('.lh-runners path','lh-track');
+  await changes(stationary);
   checks.push('Satellite travels, pause survives a topic change');
   await motion('[data-global-dots] .cc-trace','office-route');
   const trace=page.locator('.cc-trace').first();
@@ -57,6 +73,12 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await page.emulateMedia({reducedMotion:'reduce'});
   await motion('.cc-trace','none');
   await motion('.lh-markets-wire','none');
+  await canvas.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(230);
+  const reduced=await capture();
+  await page.waitForTimeout(160);
+  assert.equal(await capture(),reduced);
+  checks.push('Reduced motion keeps artwork still');
   assert.equal(await art.isVisible(),false);
   await motion('[data-country="IDN"].active','none');
   await page.emulateMedia({reducedMotion:'no-preference'});

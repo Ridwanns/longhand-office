@@ -37,3 +37,18 @@ test('Publication points match only the supplied reports, with dates and escaped
  assert.match(result,/Update · Unavailable/);
  assert.doesNotMatch(result,/<img>|style=/);
 });
+
+test('All four particle sculptures share the same finite point topology',async()=>{
+ const {particleShapes}=await import('../office-swarm.js');
+ const shapes=particleShapes();
+ assert.deepEqual(Object.keys(shapes),['Research','Markets','Tools','Workspace']);
+ for(const p of Object.values(shapes)){
+  assert.equal(p.length,6322*3);
+  assert.ok(p.every(v=>Number.isFinite(v)&&Math.abs(v)<=1.1));
+  for(let axis=0;axis<3;axis++){
+   const values=p.filter((_,i)=>i%3===axis);
+   assert.ok(Math.max(...values)-Math.min(...values)>.12);
+  }
+ }
+ assert.notDeepEqual(shapes.Research,shapes.Tools);
+});

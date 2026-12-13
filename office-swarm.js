@@ -1,0 +1,150 @@
+import {quill} from './quill-points.js';
+
+// Coordinates in model space. All artwork is decorative and independent of observations.
+const tau=2*Math.PI;
+export function particleShapes(){
+ const xyz=atob(quill),count=xyz.length/3;
+ const points=()=>new Float32Array(xyz.length);
+ const Research=points(),Markets=points(),Tools=points(),Workspace=points();
+ for(let i=0;i<count;i++){
+  const j=i*3;
+  for(let k=0;k<3;k++)Research[j+k]=(xyz.charCodeAt(j+k)-128)/126;
+  const u=i%109/108,v=Math.floor(i/109)/57;
+  // Pleated wave with a curling edge.
+  const x=(u-.5)*1.8;
+  Markets[j]=x;
+  Markets[j+1]=.32*Math.sin(x*5+v*1.8)+.38*(v-.5)+.08*Math.sin(10*x);
+  Markets[j+2]=(v-.5)*.92;
+  // A trefoil winds around three intersecting planes.
+  const a=tau*((i%218)/218),b=tau*Math.floor(i/218)/29,r=.48+.20*Math.cos(3*a)+.065*Math.cos(b);
+  Tools[j]=r*Math.cos(2*a);
+  Tools[j+1]=r*Math.sin(2*a);
+  Tools[j+2]=.26*Math.sin(3*a)+.084*Math.sin(b);
+  // A stack of loose folios. Each sheet has two long edges and a curved spine.
+  const q=x*.68,t=(i%7)/6-.5,depth=(Math.floor(i/109)%13)/12-.5;
+  Workspace[j]=q+.5*depth;
+  Workspace[j+1]=.45*t-.52*depth+.22*q+.1*Math.cos(5*q+t);
+  Workspace[j+2]=depth-.28*q;
+ }
+ return {Research,Markets,Tools,Workspace};
+}
+
+export function mountSwarm(nav){
+ const frame=nav.querySelector('.lh-sculpture'),canvas=document.createElement('canvas');
+ const ctx=canvas.getContext('2d',{alpha:true});
+ if(!ctx)return;
+ const shapes=particleShapes(),count=shapes.Research.length/3;
+ const current=shapes.Research.slice(),origin=current.slice();
+ let target=shapes.Research,progress=0,elapsed=0,tick=0,id=0,seen=false,disposed=false;
+ let w=0,h=0,pixel=1,brass,ink,tilt=0,pitch=0;
+ let pointer=null;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const paused=()=>reduce.matches||document.body.classList.contains('lh-still');
+ const colors=()=>{
+  const style=getComputedStyle(frame);
+  brass=style.getPropertyValue('--cc-brass').trim();
+  ink=getComputedStyle(nav.querySelector('.lh-links a')).color;
+ };
+ function draw(dt){
+  if(!w||!h)return;
+  const still=reduce.matches;
+  elapsed+=dt;
+  progress=still?1:Math.min(1,progress+dt/1.18);
+  const settle=1-Math.exp(-dt*6);
+  tilt+=((pointer?.x||0)*.46-tilt)*settle;
+  pitch+=((pointer?.y||0)*.33-pitch)*settle;
+  const yaw=tilt+.24*Math.sin(elapsed*.68),angle=pitch+.22*Math.cos(elapsed*.52);
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(angle),sx=Math.sin(angle);
+  const scale=Math.min(w*.477,h*.58);
+  ctx.clearRect(0,0,w,h);
+  const small=w<300;
+  for(let layer=0;layer<4;layer++){
+   ctx.fillStyle=layer===3?ink:brass;
+   ctx.globalAlpha=[.33,.62,.93,.76][layer];
+   ctx.beginPath();
+   for(let i=layer;i<count;i+=small?8:4){
+    const j=i*3,seed=i*2.399963;
+    const t=Math.max(0,Math.min(1,(progress-.18*(i%41)/41)/.82)),ease=t*t*(3-2*t);
+    const scatter=.34*4*ease*(1-ease);
+    let x=origin[j]+(target[j]-origin[j])*ease+scatter*Math.sin(seed+elapsed*2);
+    let y=origin[j+1]+(target[j+1]-origin[j+1])*ease+scatter*Math.cos(seed*1.37+elapsed*2);
+    const z=origin[j+2]+(target[j+2]-origin[j+2])*ease+scatter*Math.sin(seed*3);
+    current[j]=x;current[j+1]=y;current[j+2]=z;
+    if(i%23===0){
+     const float=.055*(1+Math.sin(seed+elapsed*1.5));
+     x+=float*Math.cos(seed);y+=float*Math.sin(seed);
+    }
+    const depth=z*cy-x*sy,rotY=y*cx-depth*sx,rotZ=depth*cx+y*sx;
+    const perspective=3.6/(3.6-rotZ);
+    let px=(x*cy+z*sy)*perspective,py=rotY*perspective;
+    if(pointer){
+     const dx=px-pointer.x,dy=py-pointer.y,d2=dx*dx+dy*dy;
+     if(d2<.075){
+      const force=(1-d2/.075)**2;
+      px+=force*(dx*.95+dy*.66);py+=force*(dy*.95-dx*.66);
+     }
+    }
+    const size=(.004*scale+.48)*perspective*(i%13===0?1.65:1);
+    ctx.rect(w*.5+px*scale,h*.5-py*scale,size,size);
+   }
+   ctx.fill();
+  }
+ }
+ function loop(now){
+  id=0;
+  if(!nav.isConnected)return dispose();
+  if(!seen||document.hidden||paused())return;
+  if(!tick||now-tick>=1000/32){
+   draw(tick?Math.min(.06,(now-tick)/1000):0);tick=now;
+  }
+  id=requestAnimationFrame(loop);
+ }
+ function sync(){
+  cancelAnimationFrame(id);id=0;tick=0;
+  if(!nav.isConnected)return dispose();
+  if(!seen||document.hidden)return;
+  colors();
+  if(reduce.matches){pointer=null;tilt=pitch=0;elapsed=0;}
+  if(paused())draw(0);
+  else id=requestAnimationFrame(loop);
+ }
+ function resize(){
+  w=frame.clientWidth;h=frame.clientHeight;
+  pixel=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(w*pixel);canvas.height=Math.round(h*pixel);
+  ctx.setTransform(pixel,0,0,pixel,0,0);sync();
+ }
+ function change(){
+  const next=shapes[nav.querySelector('.lh-topics [aria-pressed=true]').textContent];
+  if(next===target)return;
+  origin.set(current);target=next;progress=paused()?1:0;sync();
+ }
+ if(paused())progress=1;
+ const listeners=new AbortController(),options={signal:listeners.signal};
+ const size=new ResizeObserver(resize);
+ const visible=new IntersectionObserver(entries=>{seen=entries.at(-1).isIntersecting;sync();});
+ const theme=new MutationObserver(sync);
+ const topics=new MutationObserver(change);
+ const detach=new MutationObserver(()=>{if(!nav.isConnected)dispose();});
+ function dispose(){
+  if(disposed)return;
+  disposed=true;cancelAnimationFrame(id);listeners.abort();
+  for(const observer of [size,visible,theme,topics,detach])observer.disconnect();
+  canvas.remove();
+ }
+ canvas.setAttribute('aria-hidden','true');
+ frame.append(canvas);
+ size.observe(frame);visible.observe(frame);
+ theme.observe(document.body,{attributes:true,attributeFilter:['class']});
+ theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ topics.observe(nav.querySelector('.lh-topics'),{attributes:true,subtree:true,attributeFilter:['aria-pressed']});
+ detach.observe(document.querySelector('#main'),{childList:true,subtree:true});
+ document.addEventListener('visibilitychange',sync,options);
+ reduce.addEventListener('change',sync,options);
+ canvas.addEventListener('pointermove',e=>{
+  if(paused())return;
+  const box=canvas.getBoundingClientRect(),scale=Math.min(w*.477,h*.58);
+  pointer={x:(e.clientX-box.left-w/2)/scale,y:(h/2-e.clientY+box.top)/scale};
+ },options);
+ canvas.addEventListener('pointerleave',()=>{pointer=null;},options);
+}

@@ -2,6 +2,7 @@
 // These pages hold the visitor's own records, kept in this browser, so their tools stay exactly as they are; this layer
 // only adds the sheet's presentation: the sheet label above the page heading, the heading first on the page, and the
 // "Deep analysis" chooser that lists the sheet's other views. Labels and routes come from the Office's own navigation.
+import {mountSwarm} from './office-swarm.js';
 import {mountEvidence} from './lab-workbench.js';
 import {WORKSPACE_PAGES} from './workspace-navigation.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -170,15 +171,20 @@ function mountIllustrations(main,route,key){
  if(grid&&!grid.querySelector('.lh-directory')){
   const nav=document.createElement('nav');
   nav.className='lh-directory';nav.setAttribute('aria-label','Explore Longhand');
-  nav.innerHTML=`<div class="lh-topics"><p class="desk-kicker">Explore Longhand</p>${DIRECTORY.map(([group])=>`<button type="button" aria-pressed="${group==='Research'}">${group}</button>`).join('')}</div>${engraving('office')}<div class="lh-links" aria-live="polite">${directoryLinks('Research')}</div>`;
+  nav.innerHTML=`<div class="lh-topics"><p class="desk-kicker">Explore Longhand</p>${DIRECTORY.map(([group])=>`<button type="button" aria-pressed="${group==='Research'}">${group}</button>`).join('')}</div><div class="lh-sculpture">${engraving('office')}</div><div class="lh-links" aria-live="polite">${directoryLinks('Research')}</div>`;
   nav.onclick=e=>{
    const topic=e.target.closest('button');if(!topic||topic.getAttribute('aria-pressed')==='true')return;
    nav.querySelectorAll('.lh-topics button').forEach(b=>b.setAttribute('aria-pressed',String(b===topic)));
    nav.querySelector('.lh-links').innerHTML=directoryLinks(topic.textContent);
-   nav.querySelector('svg').outerHTML=engraving(({Markets:'markets',Research:'office',Tools:'research',Workspace:'records'})[topic.textContent]);
+   nav.querySelector('.lh-engraving').outerHTML=engraving(({Markets:'markets',Research:'office',Tools:'research',Workspace:'records'})[topic.textContent]);
   };
   grid.querySelector('.cc-tiles').after(nav);
   artworkControl(nav);
+  mountSwarm(nav);
+  main.querySelector('.lh-explore').onclick=()=>{
+   nav.querySelector('.lh-topics [aria-pressed=true]').focus({preventScroll:true});
+   nav.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  };
  }
  const head=main.querySelector('.lh-sheet:not(.lh-sheet-macro) .lead-sec,.quant-head,.page-heading');
  if(!head||route==='library'||head.querySelector('.lh-engraving'))return;
