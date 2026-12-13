@@ -2,6 +2,7 @@
 // These pages hold the visitor's own records, kept in this browser, so their tools stay exactly as they are; this layer
 // only adds the sheet's presentation: the sheet label above the page heading, the heading first on the page, and the
 // "Deep analysis" chooser that lists the sheet's other views. Labels and routes come from the Office's own navigation.
+import {mountEvidence} from './lab-workbench.js';
 import {WORKSPACE_PAGES} from './workspace-navigation.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SHEETS={
@@ -71,6 +72,7 @@ export function applySheetSkin(route){
  // a page that is a full ported sheet (Records) already carries the design
  if(main?.querySelector('.lh-sheet'))key=undefined;
  if(main)mountIllustrations(main,route,key);
+ if(main&&route==='library')mountEvidence(main);
  main?.classList.toggle('cc',key==='research'||route==='library');
  document.body.dataset.sheet=key||'';if(!key||!main)return;
  const sheet=SHEETS[key],head=main.querySelector('.quant-head,.page-heading');

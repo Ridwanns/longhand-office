@@ -1,3 +1,4 @@
+import {MAP_COUNTRIES} from './macro-map-data.js';
 // Sheet 02 Macro: the detail sections. Ported from design/preview/macro-sections.js.
 // Sheet 02 Macro — renders every section of the original Office macro page from window.MACRO (+ window.COUNTRIES).
 export function mountMacroSections(listen){
@@ -89,7 +90,7 @@ function quadSVG(o){
   s+=`<text class="tick" x="${pad}" y="${S-pad+14}" text-anchor="start">${(-o.xr).toFixed(1)}</text><text class="tick" x="${cx}" y="${S-pad+14}" text-anchor="middle">0</text><text class="tick" x="${S-pad}" y="${S-pad+14}" text-anchor="end">${o.xr.toFixed(1)}</text>`;
   s+=`<text class="tick" x="${pad-4}" y="${pad+4}" text-anchor="end">${o.yr.toFixed(1)}</text><text class="tick" x="${pad-4}" y="${S-pad}" text-anchor="end">${(-o.yr).toFixed(1)}</text>`;
   s+=`<text class="tick" x="${S/2}" y="${S-6}" text-anchor="middle">Growth change (pp) →</text><text class="tick" transform="translate(10 ${S/2}) rotate(-90)" text-anchor="middle">Inflation change (pp) →</text>`;
-  if(o.path)s+=`<path class="path" d="${o.path.map((p,i)=>(i?'L':'M')+X(p[0])+' '+Y(p[1])).join('')}"/>`;
+  if(o.path)s+=`<path class="path" d="${o.path.map((p,i)=>(i&&p[2]===o.path[i-1][2]+1?'L':'M')+X(p[0])+' '+Y(p[1])).join('')}"/>`;
   for(const p of o.points)s+=p.annual?`<circle class="apt ${p.sel?'sel':''}" data-y="${p.label}" cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.sel?6:4.2}"><title>${p.label}: growth ${f2(p.x)} pp, inflation ${f2(p.y)} pp</title></circle>${p.sel||p.show?`<text class="yr" x="${X(p.x)+8}" y="${Y(p.y)-6}">${p.label}</text>`:''}`
     :`<circle class="pt" cx="${X(p.x)}" cy="${Y(p.y)}" r="7"/><text class="yr" x="${X(p.x)+11}" y="${Y(p.y)+4}">${esc(p.label)}</text>`;
   return `<svg class="quadchart" viewBox="0 0 ${S} ${S}">${s}</svg>`;
@@ -132,15 +133,96 @@ function board(){
   return `<div class="qboard" id="qboard"><div class="qb-axis y">Inflation rising ↑</div><div class="qb-grid">${cellB(3,'Growth slowing','inflation rising')}${cellB(2,'Growth accelerating','inflation rising')}${cellB(4,'Growth slowing','inflation easing')}${cellB(1,'Growth accelerating','inflation easing')}</div><div class="qb-axis x">Growth accelerating →</div>
     ${by.x.length?`<div class="qb-none"><small>Not enough comparable observations</small>${by.x.map(btn).join('')}</div>`:''}</div>`;
 }
+let archiveYear=null;
+function cycleWorld(){
+ const host=$('#cycle .cycle-world');
+ const all=Object.keys(CY).map(cyc).filter(Boolean);
+ const years=[...new Set(all.flatMap(k=>k.annual.map(row=>+row[0])))].sort((a,b)=>a-b);
+ const shapes=MAP_COUNTRIES.map(c=>`<path data-world-iso="${c.id}" d="${c.d}"/>`).join('');
+ host.innerHTML=`<div class="cycle-stage">
+  <div class="cycle-time"><button type="button" data-latest-cycle>Latest releases</button>
+  <button type="button" data-year-cycle>Annual WDI</button><button type="button" data-play-cycle>Play years</button>
+  <input type="range" aria-label="Annual cycle year" min="0" max="${Math.max(0,years.length-1)}"><output></output></div>
+  <svg viewBox="0 0 1000 475" aria-label="Growth and inflation quadrants by economy" role="group">${shapes}<circle cx="788.39" cy="246.25" r="3" data-world-iso="SGP"/></svg></div>
+  <div class="cycle-side"><div class="cycle-focus"></div><div class="cycle-counts"></div><div class="cycle-members"></div></div>`;
+ const play=host.querySelector('[data-play-cycle]');
+ let timer;
+ function stopPlayback(){
+  clearInterval(timer);timer=null;play.textContent='Play years';
+ }
+ play.disabled=years.length<2;
+ play.onclick=()=>{
+  if(timer){stopPlayback();return}
+  if(archiveYear===null||archiveYear===years.at(-1))archiveYear=years[0];
+  draw();play.textContent='Pause';
+  timer=setInterval(()=>{
+   if(!play.isConnected||host.closest('[hidden]')||document.hidden){stopPlayback();return}
+   const next=years[years.indexOf(archiveYear)+1];
+   if(next){archiveYear=next;draw()}
+   if(archiveYear===years.at(-1))stopPlayback();
+  },1350);
+ };
+ const latest=host.querySelector('[data-latest-cycle]'),archive=host.querySelector('[data-year-cycle]'),slider=host.querySelector('input');
+ archive.disabled=slider.disabled=!years.length;
+ let group=null;
+ function draw(){
+  const recent=archiveYear===null,points=new Map();
+  const by=[[],[],[],[],[]];
+  latest.setAttribute('aria-pressed',String(recent));
+  archive.setAttribute('aria-pressed',String(!recent));
+  slider.value=recent?years.length-1:years.indexOf(archiveYear);
+  slider.setAttribute('aria-valuetext',String(archiveYear??'Latest releases'));
+  host.querySelector('output').textContent=recent?'Mixed periods':archiveYear;
+  for(const k of all){
+   const row=k.annual.find(a=>+a[0]===archiveYear),l=k.latest;
+   const point=recent?!l.missing&&{q:l.quad,g:l.gdp.ch,c:l.cpi.ch,period:l.note}:row&&{q:row[3],g:row[1],c:row[2],period:'WDI · '+archiveYear+' vs '+(archiveYear-1)};
+   if(point&&Number.isFinite(point.g)&&Number.isFinite(point.c)){
+    points.set(k.iso,point);
+   }
+   by[points.get(k.iso)?.q||0].push(k);
+  }
+  for(const option of $('#cycEco').options){
+   const q=points.get(option.value)?.q;
+   option.textContent=CY[option.value].name+(q?' · Quad '+q:'');
+  }
+  for(const el of host.querySelectorAll('[data-world-iso]')){
+   const iso=el.dataset.worldIso,q=points.get(iso)?.q||0;
+   el.dataset.quad=q;
+   el.classList.toggle('chosen',iso===CYC);
+   el.classList.toggle('muted',group!==null&&q!==group);
+  }
+  const describe=iso=>{
+   const k=CY[iso],p=points.get(iso);
+   host.querySelector('.cycle-focus').innerHTML=`<h3>${esc(k?.name||iso)}</h3>`+
+    (p?`<p>${p.q?'Quad '+p.q+' · '+QTXT[p.q]:axisTxt}</p><b>GDP ${sp(p.g)} pp</b> · <b>CPI ${sp(p.c)} pp</b><p class="src">${esc(p.period||'Unavailable')}</p>`:'<p>Unavailable</p>');
+  };
+  describe(CYC);
+  host.querySelector('.cycle-counts').innerHTML=[1,2,3,4,0].map(q=>`<button type="button" aria-pressed="${group===q}" data-pick-q="${q}"><i data-quad="${q}"></i><span>${q?'Q'+q+' · '+QTXT[q]:'On an axis or unavailable'}</span><b>${by[q].length}</b></button>`).join('');
+  host.querySelector('.cycle-members').innerHTML=group===null?'':by[group].map(k=>`<button type="button" data-cycle-member="${k.iso}">${esc(k.name)}</button>`).join('');
+  host.onpointerover=e=>{const iso=e.target.dataset.worldIso;if(iso&&CY[iso])describe(iso)};
+  host.querySelector('svg').onpointerleave=()=>describe(CYC);
+  host.onclick=e=>{
+   const b=e.target.closest('[data-pick-q]');
+   if(b){const q=+b.dataset.pickQ;group=group===q?null:q;draw();host.querySelector('[data-pick-q="'+q+'"]').focus({preventScroll:true});return}
+   const iso=e.target.dataset.worldIso||e.target.dataset.cycleMember;
+   if(iso&&CY[iso]){window.selectEconomy?.(iso,false);if(CYC!==iso)setCycle(iso,true);else describe(iso)}
+  };
+ }
+ latest.onclick=()=>{stopPlayback();archiveYear=null;draw()};
+ archive.onclick=()=>{stopPlayback();archiveYear=archiveYear??years.at(-1);draw()};
+ slider.oninput=()=>{stopPlayback();archiveYear=years[+slider.value];draw()};
+ draw();
+}
 function cycle(){
   const el=$('#cycle .panel');if(!el)return;const K=cyc(CYC),R=K.regime,Lt=K.latest;
   if(annualSel<0||annualSel>=K.annual.length)annualSel=K.annual.length-1;
   const opts=Object.keys(CY).sort((a,b)=>CY[a].name.localeCompare(CY[b].name)).map(i=>{const q=latestQuad(i);return `<option value="${i}" ${i===CYC?'selected':''}>${esc(CY[i].name)}${q?' · Quad '+q:''}</option>`}).join('');
   const missing=(t,why)=>`<div class="kicker">${t} · ${esc(K.name)}</div><div data-css="font:500 15px var(--body);margin:4px 0 2px">Not enough comparable observations</div><div class="src">${esc(why)}. The annual archive below is a separate view.</div>`;
   const bx=Lt.missing?2:Math.max(2,Math.ceil(Math.max(Math.abs(Lt.gdp.ch),Math.abs(Lt.cpi.ch))*1.8));
-  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Cycle analysis</div><h2>Growth and inflation quad, every economy</h2><p>Where each economy sits on its latest releases. Pick one to see its quarter-aligned regime, annual path and history.</p></div>
+  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Cycle analysis</div><h2>Growth and inflation</h2><p>Compare releases or replay annual WDI changes. Pick one to see its quarter-aligned regime, annual path and history.</p></div>
     <label class="cyc-pick"><span>Economy</span><select id="cycEco">${opts}</select></label></div>
-  ${board()}
+  <div class="cycle-world"></div>
+  <details class="cycle-list"><summary>All economies by latest release</summary>${board()}</details>
   <div class="sub">${esc(K.name)} · regime, latest releases and annual archive</div>
   <div class="cyc">
     <div class="box regime">${R.missing?missing('Synchronized quarterly regime',R.missing):`<div class="kicker">Synchronized quarterly regime · ${esc(K.name)}</div><div class="q">${esc(R.label)} <em>${R.quad?'Quad '+R.quad:'On an axis'}</em></div><div class="src" data-css="font-size:13px;color:var(--ink2)">${esc(R.text)}</div>
@@ -171,13 +253,13 @@ function cycle(){
   $$('#cycle .seg[data-r]').forEach(sg=>{const cur=sg.dataset.r==='gdp'?gdpRange:cpiRange;sg.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.v===cur);b.onclick=()=>{sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(sg.dataset.r==='gdp')gdpRange=b.dataset.v;else cpiRange=b.dataset.v;histCharts()}})});
   $('#fullpath').onchange=e=>{showPath=e.target.checked;annual()};
   $('#cycEco').onchange=e=>{if(window.selectEconomy)window.selectEconomy(e.target.value,false);setCycle(e.target.value,true)};
-  annual();histCharts();
+  cycleWorld();annual();histCharts();
 }
 function annual(){
   const K=cyc(CYC),A=K.annual;
   if(!A.length){['annualChart','years','annualInfo','states','pathrow'].forEach(i=>$('#'+i).innerHTML='');$('#annualInfo').innerHTML='<div class="src">No World Bank WDI annual pair for this economy.</div>';return}
   const sel=A[annualSel],ax=Math.max(2,Math.ceil(Math.max(...A.map(a=>Math.abs(a[1])))*1.1)),ay=Math.max(1,Math.ceil(Math.max(...A.map(a=>Math.abs(a[2])))*1.1));
-  const path=showPath?A.map(a=>[a[1],a[2]]):annualSel>0?[[A[annualSel-1][1],A[annualSel-1][2]],[sel[1],sel[2]]]:null;
+  const path=showPath?A.map(a=>[a[1],a[2],+a[0]]):annualSel>0?A.slice(annualSel-1,annualSel+1).map(a=>[a[1],a[2],+a[0]]):null;
   $('#annualChart').innerHTML=quadSVG({xr:ax,yr:ay,active:sel[3],path,points:A.map((a,i)=>({x:a[1],y:a[2],label:a[0],annual:true,sel:i===annualSel,show:showPath&&(i===0||i===A.length-1)}))});
   $$('#annualChart .apt').forEach(c=>c.onclick=()=>{annualSel=A.findIndex(a=>String(a[0])===c.dataset.y);annual()});
   $('#years').innerHTML=A.map((a,i)=>`<button class="${i===annualSel?'on':''}" data-i="${i}">${a[0]}${i===A.length-1?' (latest)':''}</button>`).join('');

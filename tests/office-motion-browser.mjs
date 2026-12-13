@@ -5,6 +5,11 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  const motion=async(selector,name)=>{
   const target=page.locator(selector).first();
   await target.waitFor({state:'attached'});
+  // A chart can replace its SVG while the newly opened desk is sizing.
+  await page.waitForFunction(({selector,name})=>{
+   const el=document.querySelector(selector);
+   return el&&getComputedStyle(el).animationName.split(', ').includes(name);
+  },{selector,name},{timeout:3000});
   const names=await target.evaluate(el=>getComputedStyle(el).animationName.split(', '));
   assert.ok(names.includes(name),selector+' expected '+name+' got '+names);
   checks.push(selector+' '+name);

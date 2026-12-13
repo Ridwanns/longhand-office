@@ -1,3 +1,4 @@
+import {mountWorkbench} from './lab-workbench.js';
 import {studyDestination,studyThesisSeed} from './workflow-continuity.js';
 import {mountMarketDataLab,selectedMarketSource} from './market-data-ui.js';
 import {captureResearchAction} from './research-intent.js';
@@ -24,8 +25,9 @@ export function showResearchView(view,{push=false,focus=false}={}){
  const locationLabel=document.querySelector('#office-location');if(locationLabel)locationLabel.textContent=RESEARCH_VIEWS[view];
  if(view==='valuation')root.querySelector('[data-atlas-view=automatic]')?.click();
  if(view==='tools'&&root.querySelector('#atlas-calculator').hidden&&root.querySelector('#atlas-reference').hidden)root.querySelector('[data-atlas-view=calculator]')?.click();
+ if(view==='tools'&&!panel('tools').querySelector('.wb'))mountWorkbench(panel('tools'));
  if(view==='saved')readSavedResearch();
- if(focus){const title=panel(view).querySelector('.lab-section-title');title.focus({preventScroll:true});title.scrollIntoView({block:'start',behavior:'auto'});}
+ if(focus){const title=panel(view).querySelector('.wb h2,.lab-section-title');title.focus({preventScroll:true});title.scrollIntoView({block:'start',behavior:'auto'});}
  drawContext();
  if(previous!==view&&view==='models')root.querySelector('#advanced-view')?.dispatchEvent(new Event('change',{bubbles:true}));
 }
