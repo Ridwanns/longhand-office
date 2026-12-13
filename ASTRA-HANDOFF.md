@@ -5,8 +5,8 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif** · simplifikasi Overview, artwork swarm dan tes tata letak. ASTRA 02 dan Claude standby. |
-| Commit aplikasi terakhir | `6a81e4694468fc6437dfdf968fe2b73901e4a50a` · rekonsiliasi simulator |
+| Giliran | **ASTRA 01 selesai** · ASTRA 02 atau Claude dapat mengambil giliran sesuai arahan pemilik. |
+| Commit aplikasi terakhir | `9688b8e436a1922406cbb9a2715718d61eb386b2` · Overview dan animasi Explore |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada edit aplikasi ASTRA 01 di luar commit. Tiga lokasi lokal milik pengguna di bawah tetap dilindungi. |
 | Langkah berikutnya | Periksa revisi vendor pada publikasi berikutnya. Evaluasi dampak terhadap studi lain secara terpisah. |
@@ -45,6 +45,7 @@ Satu penulis aktif per giliran. Ini koordinasi manual melalui GitHub. Tidak ada 
 | `7944a10`, `abc2eb5` | Ilustrasi bergerak di Overview, Markets, Research Lab, Portfolio dan Records. Kontur Macro mengikuti negara yang dipilih. Jeda lintas ruang, reduced motion dan uji titik putar. |
 | `bfdf0a7` | Audit sumber simulator yang dapat diulang dan alasan penolakan per tanggal di UI. |
 | `6a81e46` | Koreksi 44 bar pada 36 instrumen melalui simulator-evidence.js, replay pendek, cek volume, empat studi kasus dan Paper vs hold. |
+| `9688b8e` | Overview lebih terbuka, tombol Explore, empat bentuk partikel interaktif dengan kontrol jeda dan reduced motion. Sumber Blender di design/blender/quill_swarm.py menghasilkan quill-points.js. office-swarm.js menggambar di Canvas. Tidak ada dependensi CDN. |
 
 ## Arsitektur dan aturan implementasi
 
@@ -85,6 +86,7 @@ try {
 
 ### Hasil verifikasi terakhir
 
+- 14 Desember 2026. Node 861/861, build Pages 5350486c1221b1d7. Playwright command-center 29, markets-console 60, office-console 121, office-motion 45, office-atlas 17, simulator 36 dan lab-workbench 66 lulus. Cek visual Explore terang, gelap dan ponsel. Data dan model tetap.
 - 14 Desember 2026. Node 860/860, build Pages ac85207448dce7e7, Playwright simulator 36/36 dan lab-workbench 66/66. Uji tambahan 54 ticker di browser tanpa pageerror. Sebelumnya pada abc2eb5 office-motion 41/41 dan office-atlas 17/17.
 - Snapshot 13 Desember. Mentah 702 US dan 795 IDX. Setelah koreksi, 712 US dan 839 IDX dapat diputar. 27 riwayat pendek tetap tidak layak forecast. Lima bar akhir tanpa volume gagal dieksekusi sesuai aturan. Publikasi mentah dan hasil model tidak diubah.
 - Belum ada verifikasi ulang seluruh suite browser pada commit terakhir. Pemilik melaporkan kegagalan lama di main pada simple-office, web-office, workspace-shell, phase1-navigation, web-safety dan continuity. Bandingkan gejala dengan main sebelum menyimpulkan regresi.
