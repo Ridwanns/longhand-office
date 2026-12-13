@@ -5,7 +5,7 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 selesai** · ASTRA 02 atau Claude dapat mengambil giliran sesuai arahan pemilik. |
+| Giliran | **ASTRA 01 aktif** · 14 Des 2026, swarm Macro, Markets, Research dan Portfolio. sheet-skin.js, office-swarm.js, office-console.css dan tes. |
 | Commit aplikasi terakhir | `9688b8e436a1922406cbb9a2715718d61eb386b2` · Overview dan animasi Explore |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada edit aplikasi ASTRA 01 di luar commit. Tiga lokasi lokal milik pengguna di bawah tetap dilindungi. |
