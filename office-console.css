@@ -59,7 +59,7 @@ html:root .lh-sheet-macro.cc{
  --atlas-2:color-mix(in srgb,var(--cc-brass) 62%,var(--cc-panel));
  --atlas-3:var(--cc-brass)
 }
-html:root .lh-sheet-macro.cc #top{padding:0 0 var(--cc-gap)!important;grid-template-columns:minmax(0,1fr) clamp(340px,26vw,420px)}
+html:root .lh-sheet-macro.cc #top{padding:0 0 var(--cc-gap)!important;grid-template-columns:minmax(0,1fr)}
 html:root .lh-sheet-macro.cc #top[hidden]{display:none!important}
 html:root .lh-sheet-macro.cc #top>*{min-width:0}
 html:root .lh-sheet-macro.cc .atlas-lead{padding:14px}
@@ -74,7 +74,7 @@ html:root .lh-sheet-macro.cc .map{background:radial-gradient(ellipse at center,v
 html:root .lh-sheet-macro.cc .dim .ctry:not(.sel){opacity:1}
 html:root .lh-sheet-macro.cc .ctry{stroke:var(--cc-edge);stroke-width:.6;transition:none}
 html:root .lh-sheet-macro.cc .ctry:is(.sel,:hover){stroke:var(--cc-ink);stroke-width:1.6}
-html:root .lh-sheet-macro.cc .dossier{position:sticky;overflow:auto;top:122px;scrollbar-color:var(--cc-edge-hi) transparent}
+html:root .lh-sheet-macro.cc .dossier{position:static;max-height:none;scroll-margin-top:130px}
 html:root .lh-sheet-macro.cc .dossier h2{font:450 34px/1.2 var(--lh-title)!important;letter-spacing:-.025em}
 html:root .lh-sheet-macro.cc .dossier .ind{border-color:var(--cc-edge)}
 html:root .lh-sheet-macro.cc .dossier .ind-val b{letter-spacing:-.025em}
@@ -159,7 +159,7 @@ html:root body main#main.cc .lh-sec-head{margin:12px 0}
 }
 @media(prefers-reduced-motion:no-preference){
  .cc :is(.atlas-lead,.lead-sec:not(.cc-panel),.ticker-desk.lh-detail){animation:mk-rise .55s var(--cc-ease) both}
- .cc :is(.atlas-lead+.duo,#ticker-summary,#stock-comparison){animation:mk-rise .55s .12s var(--cc-ease) both}
+ .cc :is(.dossier+.duo,#ticker-summary,#stock-comparison){animation:mk-rise .55s .12s var(--cc-ease) both}
 }
 
 /* Keep city labels legible when the SVG has less than half its natural width. */
@@ -425,11 +425,192 @@ html:root .cc .cc-feature-tools .desk-dek{margin:0}
  html:root .cc .cc-map-tools [data-map-pause]{display:none}
  html:root .cc [data-global-dots] path:not(.cc-trace){filter:drop-shadow(0 0 2px var(--cc-brass))}
 }
-@media(min-width:960px){
- html:root .lh-sheet-macro.cc .atlas-lead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
- html:root .lh-sheet-macro.cc .atlas-lead>:not(#headline,#indseg){grid-column:1/-1}
- html:root .lh-sheet-macro.cc #indseg{grid-area:2/2}
- html:root body main#main .lh-sheet-macro.cc #headline{grid-area:2/1;font-size:clamp(28px,2.6vw,42px)!important;margin:5px 0!important}
- html:root .lh-sheet-macro.cc .legend{margin:4px 0}
- html:root .lh-sheet-macro.cc .mapcard{margin-top:4px}
+/* Atlas. Use the whole sheet for the map and keep the country history in reading order. */
+html:root .lh-sheet-macro.cc #top>section{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--cc-gap)}
+html:root .lh-sheet-macro.cc #top .atlas-lead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;padding:0!important;background:none!important;box-shadow:none!important;border:0!important}
+html:root .lh-sheet-macro.cc .atlas-lead>.kicker{display:none}
+html:root .lh-sheet-macro.cc .atlas-lead>:not(#headline,#indseg){grid-column:1/-1}
+html:root body main#main .lh-sheet-macro.cc #headline{grid-area:1/1;font-size:clamp(32px,3vw,48px)!important;margin:5px 0!important}
+html:root .lh-sheet-macro.cc #indseg{grid-area:1/2}
+html:root .lh-sheet-macro.cc #legend{margin:6px 0 4px;gap:6px 16px;font-size:13px}
+html:root .lh-sheet-macro.cc .mapcard{margin:4px 0!important;background:transparent!important;border:0!important;overflow:hidden;isolation:isolate}
+html:root .lh-sheet-macro.cc #map{background:radial-gradient(ellipse at 52% 45%,var(--cc-brass-soft),transparent 70%);touch-action:pan-y}
+html:root .lh-sheet-macro.cc #map .grat{stroke-opacity:.45}
+html:root .lh-sheet-macro.cc #map .ctry.none{fill:color-mix(in srgb,var(--cc-ink) 17%,transparent)!important}
+html:root body main#main .lh-sheet-macro.cc #top .atlas-lead .mapcard:fullscreen{background:var(--cc-ground)!important;margin:0!important;display:grid;place-items:center;align-content:center;overflow:hidden}
+html:root .lh-sheet-macro.cc .mapcard:fullscreen #map{width:min(100vw,200vh);touch-action:none}
+html:root .lh-sheet-macro.cc .mapctl{display:flex;position:absolute;bottom:10px;right:10px;flex-direction:row;padding:0;gap:5px}
+html:root .lh-sheet-macro.cc .mapctl .iconbtn{border:none;border-radius:50%;width:40px;height:40px;background:var(--cc-panel-2)}
+html:root .lh-sheet-macro.cc .mapctl .iconbtn[hidden]{display:none}
+html:root .lh-sheet-macro.cc .mapctl .iconbtn:hover{color:var(--cc-brass)}
+html:root .lh-sheet-macro.cc .atlas-reading{position:absolute;left:8px;bottom:10px;text-align:left;padding:10px 13px;font:500 14px/1.45 var(--lh-body);background:var(--cc-panel-2);color:var(--cc-ink);border-radius:8px;border:0;cursor:pointer;max-width:calc(100% - 206px)}
+html:root .lh-sheet-macro.cc .atlas-reading:hover{color:var(--cc-brass)}
+html:root .lh-sheet-macro.cc #dek{margin:10px 0;gap:12px}
+html:root .lh-sheet-macro.cc #dek>div{border:0;padding:0}
+html:root .lh-sheet-macro.cc #dek b{display:block;font-size:clamp(21px,2vw,32px)}
+html:root .lh-sheet-macro.cc #dossier{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 22px;overflow:visible}
+html:root .lh-sheet-macro.cc #dossier>:not(.ind){grid-column:1/-1}
+html:root .lh-sheet-macro.cc #dossier .ind-head{flex-wrap:wrap;gap:4px 10px}
+html:root .lh-sheet-macro.cc #dossier .ind-val{gap:3px 12px}
+html:root .lh-sheet-macro.cc #dossier .ind{min-width:0}
+html:root .lh-sheet-macro.cc #dossier .src{overflow-wrap:anywhere;font-size:12px}
+html:root .lh-sheet-macro.cc #top .duo{margin-top:0!important;align-items:start!important}
+html:root .lh-sheet-macro.cc #rows{columns:3 228px;max-height:500px;overflow:auto}
+html:root .lh-sheet-macro.cc .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1150px){
+ html:root .lh-sheet-macro.cc #dossier,html:root .lh-sheet-macro.cc .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:881px){
+ html:root .lh-sheet-macro.cc #top .duo{grid-template-columns:minmax(0,1fr) clamp(330px,32vw,460px)}
+}
+@media(max-width:960px){
+ html:root .lh-sheet-macro.cc #mtabs .seg{display:flex;overflow-x:auto;width:100%;scrollbar-width:thin}
+ html:root .lh-sheet-macro.cc #mtabs .seg button{flex:none;white-space:nowrap;border:0;padding:6px 12px}
+ html:root .lh-sheet-macro.cc #top .atlas-lead{grid-template-columns:minmax(0,1fr)}
+ html:root .lh-sheet-macro.cc #indseg{grid-area:2/1;margin:6px 0}
+ html:root .lh-sheet-macro.cc #dossier{scroll-margin-top:70px}
+}
+@media(max-width:700px){
+ html:root .lh-sheet-macro.cc #map{aspect-ratio:1.1}
+ html:root .lh-sheet-macro.cc .mapcard{padding-bottom:50px}
+ html:root .lh-sheet-macro.cc .mapctl{position:relative;justify-content:center;bottom:auto;right:auto}
+ html:root .lh-sheet-macro.cc .atlas-reading{max-width:none;left:0;width:100%;padding:6px 3px;text-align:center;font-size:12px;bottom:0}
+ html:root .lh-sheet-macro.cc #legend{font-size:12px;gap:4px 9px}
+ html:root .lh-sheet-macro.cc #dek{gap:6px}
+ html:root .lh-sheet-macro.cc #dossier,html:root .lh-sheet-macro.cc .tiles{grid-template-columns:minmax(0,1fr)}
+ html:root .lh-sheet-macro.cc #find{font-size:16px;min-width:0}
+}
+
+/* Longhand's engraved sky. A continuous ground across rooms, with quieter surfaces under data. */
+html:root .cc{
+ --lh-frost:color-mix(in srgb,var(--cc-panel-2) 60%,transparent);
+ --lh-wash:color-mix(in srgb,var(--cc-panel) 56%,transparent);
+ --lh-star:color-mix(in srgb,var(--cc-ink) 19%,transparent);
+ --cc-shadow:none;--cc-r:12px;--cc-gap:16px;
+ --cc-ink3:var(--cc-ink2)
+}
+html:root .cc::before{
+ inset:0;height:auto;min-height:100vh;
+ background:
+ radial-gradient(ellipse 52% 440px at 75% 260px,var(--cc-brass-soft),transparent),
+ radial-gradient(ellipse 38% 650px at 8% 630px,var(--cc-edge),transparent),
+ radial-gradient(circle at 19px 31px,var(--lh-star) .65px,transparent 1.1px) 0 0/109px 97px,
+ radial-gradient(circle at 94px 55px,var(--lh-star) .8px,transparent 1.3px) 0 0/211px 179px,
+ radial-gradient(circle at 27px 21px,var(--cc-edge-hi) .55px,transparent 1px) 0 0/53px 67px;
+ mask:none
+}
+html:root body header.office-topbar{border-bottom:0;box-shadow:none;backdrop-filter:blur(22px)}
+html:root body header.office-topbar :is(.office-search,.theme-toggle,.office-icon-button){border-color:transparent;background:color-mix(in srgb,var(--app-ink) 5%,transparent);border-radius:10px}
+html:root body main#main .cc .cc-panel,
+html:root body main#main.cc #lab-overview>.cc-panel,
+html:root body main#main.cc .research-lab :is(.quant-custom,.lab-context,.ticker-summary,.brief-section,.lab-tool-links,.lh-sec-head),
+html:root body main#main .market-console :is(.market-workspace,.market-inline-snapshot,.market-page-heading,.market-terminal),
+html:root body main#main .lh-sheet.cc :is(.glass,.tile,.panel,.card,.chartcard){
+ border-color:transparent!important;box-shadow:none!important;
+ background:linear-gradient(125deg,var(--lh-frost),var(--lh-wash))!important
+}
+html:root body main#main .cc :is(.cc-panel.cc-hero,.cc-panel.cc-tile,.cc-panel.lead-sec,.cc-panel.atlas-lead,.mapcard.glass,.cc-panel.tile),
+html:root body main#main .cc .cc-grid .cc-tile:not(:hover){background:transparent!important;border:0!important}
+html:root body main#main .cc :is(button.tile,.cc-tile):hover{background:var(--lh-frost)!important}
+html:root .cc .cc-tile.is-selected h2{color:var(--cc-brass)}
+html:root .cc .cc-map{--cc-land:color-mix(in srgb,var(--cc-ink) 49%,transparent)}
+html:root .cc .cc-map-glow{opacity:.55}
+html:root .cc .cc-map-plot{filter:drop-shadow(0 0 6px var(--cc-brass-soft))}
+html:root body main#main .lh-sheet.cc .mtabs{border:0;background:color-mix(in srgb,var(--cc-ground) 76%,transparent)!important;backdrop-filter:blur(15px);z-index:9}
+html:root body main#main .cc :is(.seg,.desk-seg),html:root body main#main.cc .research-views{
+ border:0!important;box-shadow:none!important;background:transparent!important;gap:4px;flex-wrap:wrap
+}
+html:root body main#main .lh-sheet.cc :is(.seg,.desk-seg) button,html:root body main#main.cc .research-views a{
+ border:0!important;box-shadow:none;border-radius:8px;font-size:13px;color:var(--cc-ink2);letter-spacing:0
+}
+html:root body main#main .lh-sheet.cc .seg button.on,html:root body main#main.cc .research-views a:is([aria-current],.active){
+ background:var(--lh-frost)!important;color:var(--cc-ink)!important;box-shadow:inset 0 -2px var(--cc-brass)!important
+}
+html:root body main#main .lh-sheet.cc .seg button:hover{background:var(--cc-brass-soft)!important;color:var(--cc-ink)}
+html:root body main#main .lh-sheet.cc :is(.tile .tfoot,.tile .tf,.tile .tn,.tally>div,.pgroups,.pg,.tally,.sec-head,.ind,.wdi,.deep-head){border-color:transparent}
+html:root body main#main .lh-sheet.cc .tile .tt{font:550 19px/1.25 var(--lh-body);letter-spacing:-.025em}
+html:root .cc :is(.cc-tile,.tile) .tn{color:var(--cc-brass)}
+html:root .cc .lh-directory{grid-column:1/-1;display:grid;align-items:center;grid-template-columns:1fr minmax(0,1.4fr) 1fr;gap:24px;padding:35px 4%;margin:12px 0}
+.lh-engraving{display:block;pointer-events:none;width:100%;height:auto;color:var(--cc-brass,var(--app-muted));overflow:visible}
+.lh-wire{opacity:.8;transform-origin:center}
+.lh-illustrated{position:relative;isolation:isolate}
+html:root body main#main .lh-illustrated>.lh-engraving{position:absolute;right:2%;top:50%;translate:0 -50%;height:clamp(110px,13vw,185px);width:auto;max-width:32%;opacity:.72;z-index:-1}
+html:root body main#main .lh-illustrated{padding-right:26%!important;min-height:clamp(114px,13vw,185px)}
+html:root body main#main .lh-illustrated h1{font-size:clamp(38px,4.4vw,72px)!important;letter-spacing:-.045em}
+html:root .cc .lh-topics p{margin:0 0 14px}
+html:root .cc .lh-topics button{display:block;padding:5px 0;background:none;border:0;font:450 clamp(30px,3.4vw,55px)/1.13 var(--lh-title);letter-spacing:-.035em;color:var(--cc-ink2);cursor:pointer}
+html:root .cc .lh-topics button:is(:hover,[aria-pressed=true]){color:var(--cc-ink)}
+html:root .cc .lh-topics button[aria-pressed=true]::after{content:'·';color:var(--cc-brass);margin-left:.25em}
+html:root .cc .lh-links a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;font:500 clamp(15px,1.34vw,22px)/1.25 var(--lh-body);letter-spacing:-.018em;color:var(--cc-ink);text-decoration:none}
+html:root .cc .lh-links a:hover,.lh-links a span{color:var(--cc-brass)}
+html:root body #page-finder{width:min(910px,95vw);background:color-mix(in srgb,var(--app-paper) 92%,transparent);backdrop-filter:blur(32px);border:0;border-radius:18px;overflow:auto}
+html:root body #page-finder-results.office-directory{display:block;columns:3 210px;column-gap:24px;overflow:visible;max-height:none}
+#page-finder-results.office-directory section{break-inside:avoid;padding-bottom:16px}
+#page-finder-results.office-directory h3{font:500 19px var(--lh-title);margin:0 0 5px 9px}
+html:root body #page-finder-results.office-directory :is(a,button){min-height:32px;font-size:13px;padding:7px 8px;border:0}
+html:root body #page-finder-results.office-directory svg{width:15px;height:15px}
+@media(prefers-reduced-motion:no-preference){
+ .lh-wire{animation:lh-orbit 1.6s var(--cc-ease,ease-out) backwards}
+ .lh-links a{animation:office-read .14s ease-out}
+ @keyframes lh-orbit{from{opacity:0;transform:rotate(-22deg)}}
+}
+@media(max-width:960px){
+ html:root body main#main .lh-sheet-macro.cc #mtabs .seg{flex-wrap:nowrap}
+ html:root .cc .lh-directory{grid-template-columns:1fr 1.35fr;padding:18px 1%;gap:14px}
+ html:root .cc .lh-directory .lh-engraving{display:none}
+}
+@media(max-width:700px){
+ html:root body main#main .lh-illustrated{padding-right:0!important;min-height:0}
+ html:root body main#main .lh-illustrated>.lh-engraving{opacity:.18;right:0;max-width:40%}
+ html:root body main#main .lh-sheet.cc .seg button{font-size:12px}
+ html:root .cc .lh-directory{grid-template-columns:minmax(0,1fr);position:relative;isolation:isolate}
+ html:root .cc .lh-topics button{display:inline-block;margin-right:14px;font-size:24px}
+ html:root .cc .lh-directory .lh-engraving{display:block;position:absolute;right:0;width:65%;opacity:.14;z-index:-1}
+ html:root .cc input:is([type=search],[type=text]){font-size:16px}
+}
+html:root body main#main .lh-sheet-markets .lead-sec.lh-illustrated{padding-right:16px!important}
+html:root body main#main .lh-sheet-markets .lead-sec.lh-illustrated>.lh-engraving{top:9px;translate:none;height:93px;max-width:23%;opacity:.58}
+html:root body main#main .lh-sheet-markets .lead-sec.lh-illustrated .mk-facts{margin-top:22px}
+html:root body main#main .lh-sheet-macro.cc .cychip{border:0;background:var(--lh-frost)}
+html:root body main#main[data-room=library] .page-heading h1{font:450 clamp(38px,4vw,68px)/1.12 var(--lh-title);letter-spacing:-.04em}
+html:root body main#main[data-room=library] .library-toolbar{margin-top:18px}
+html:root body main#main[data-room=library] .report-list article{border-color:var(--cc-edge);padding:22px 0}
+html:root body main#main[data-room=library] .report-list h2{font:450 clamp(22px,2vw,32px)/1.24 var(--lh-title);letter-spacing:-.018em}
+html:root body main#main .publication-atlas{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:14px;
+ background:radial-gradient(ellipse,var(--cc-brass-soft),transparent 72%);text-align:center;margin:24px 0;padding:24px 0
+}
+.publication-atlas strong{font:500 18px var(--lh-body);color:var(--cc-ink)}
+.publication-points{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;margin:12px 0}
+html:root body main#main .publication-points a{
+ display:grid;place-items:center;position:relative;width:36px;height:36px;
+ background:linear-gradient(var(--cc-edge-hi),var(--cc-edge-hi)) center/100% 1px no-repeat
+}
+.publication-points a::before{
+ content:"";width:9px;height:9px;border-radius:50%;background:var(--cc-brass);
+ box-shadow:0 0 0 4px var(--cc-brass-soft),0 0 15px var(--cc-brass)
+}
+.publication-points a:is(:hover,:focus-visible)::before{box-shadow:0 0 0 8px var(--cc-glow),0 0 22px var(--cc-brass)}
+.publication-atlas output{grid-column:1/-1;min-height:2.8em;font:500 16px/1.4 var(--lh-body);color:var(--cc-ink)}
+html:root body main#main.cc .lh-methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;margin:10px 0 24px}
+html:root body main#main.cc .lh-methods button{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;padding:15px;
+ font:500 16px/1.35 var(--lh-body);text-align:left;background:var(--lh-frost);color:var(--cc-ink);border:0;border-radius:10px;cursor:pointer
+}
+html:root body main#main.cc .lh-methods button::after{content:"↗";color:var(--cc-brass)}
+html:root body main#main.cc .lh-methods button:hover{background:var(--cc-brass-soft)}
+@media(max-width:700px){
+ html:root body main#main .publication-atlas{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html:root body main#main .lh-sheet-markets .lead-sec.lh-illustrated>.lh-engraving{opacity:.27}
+}
+/* Keep the atlas legible in split-window layouts. */
+@media(min-width:701px) and (max-width:1100px){
+ html:root .lh-sheet-macro.cc #map{aspect-ratio:1.6}
+}
+html:root .lh-sheet-macro.cc #map:focus-visible{outline:2px solid var(--cc-brass);outline-offset:-3px}
+html:root .cc .lh-links a:focus-visible,html:root .cc .lh-topics button:focus-visible,
+html:root .cc .publication-points a:focus-visible,html:root .cc .lh-methods button:focus-visible{outline:2px solid var(--cc-brass);outline-offset:2px}
+html:root .cc .publication-atlas .publication-points a:after{display:none}
+@media(max-width:700px){
+ html:root .lh-sheet-macro.cc .mapcard:fullscreen #map{max-height:calc(100dvh - 110px);width:min(100vw,calc(200dvh - 220px))}
 }

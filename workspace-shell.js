@@ -28,7 +28,23 @@ export function mountWorkspaceDestination(route){
  });
 }
 function setMenu(open,restoreFocus=true){if(!sidebar||!menu)return;const expanded=mobile.matches&&open;document.body.classList.toggle('office-menu-open',expanded);menu.setAttribute('aria-expanded',String(expanded));sidebar.inert=mobile.matches&&!expanded;if(expanded){sidebar.setAttribute('role','dialog');sidebar.setAttribute('aria-modal','true');sidebar.querySelector('a[aria-current]')?.focus();}else{sidebar.removeAttribute('role');sidebar.removeAttribute('aria-modal');if(restoreFocus&&mobile.matches)menu.focus();}}
-function renderResults(){const pages=findDestinations(input.value);results.innerHTML=pages.map(p=>destinationLink(p).replace('</span>','<small>'+p.group+'</small></span>')).join('')||'<p>No matching page. Try “Valuation”, “Macro”, “Paper” or “Backup”.</p>';document.querySelector('#page-finder-status').textContent=pages.length+' destinations';}
+function renderResults(){
+ const pages=findDestinations(input.value),browse=!input.value.trim();
+ results.classList.toggle('office-directory',browse);
+ if(browse){
+  const groups=new Map();
+  for(const page of pages){
+   const name=['tools','calculators','reference','manual','valuation'].includes(page.id)?'Tools':page.group;
+   if(!groups.has(name))groups.set(name,[]);
+   groups.get(name).push(page);
+  }
+  results.innerHTML=[...groups].map(([name,items])=>`<section><h3>${name}</h3>${items.map(destinationLink).join('')}</section>`).join('');
+ }else{
+  results.innerHTML=pages.map(p=>destinationLink(p).replace('</span>','<small>'+p.group+'</small></span>')).join('')||'<p>No matching page. Try “Valuation”, “Macro”, “Paper” or “Backup”.</p>';
+ }
+ results.scrollTop=0;
+ document.querySelector('#page-finder-status').textContent=pages.length+' destinations';
+}
 function openFinder(){if(!finder||finder.open||document.querySelector('dialog[open]:not(#page-finder)'))return;setMenu(false,false);input.value='';renderResults();finder.showModal();input.focus();}
 document.addEventListener('click',e=>{
  if(e.target.closest('#office-menu'))setMenu(!document.body.classList.contains('office-menu-open'));

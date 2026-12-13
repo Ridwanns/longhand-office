@@ -57,7 +57,18 @@ export function mountResearchLab(route){
  const atlasTabs=root.querySelector('.atlas-tabs');atlasTabs.hidden=true;panel('tools').append(atlasTabs);move('#atlas-calculator','tools');move('#atlas-reference','tools');move('#research-desk','tools');
  root.querySelector('#lab-title-models').insertAdjacentHTML('afterend','<p data-lab-model-availability role="status">Choose an instrument or open a retained run.</p><details class="lab-model-coverage"><summary>Available methods and data requirements</summary><p>Core methods include AR(1), Ridge, Mean and Zero. Advanced methods cover return forecasts, volatility, market regimes, tail risk and scenarios.</p><p>OLS, KNN, Boosting, GARCH, EWMA and HMM remain available. HAR and Kalman beta require matching source data. Unavailable analyses explain what is missing.</p></details><div class="lab-model-controls"><button type="button" class="secondary" data-lab-jump="ticker">Choose an instrument</button></div>');
  panel('valuation').insertAdjacentHTML('afterbegin','<button type="button" class="secondary" data-lab-saved-kind="valuations">Saved valuation studies</button>');
- panel('tools').insertAdjacentHTML('afterbegin','<p class="quiet-note">Input-driven decision mathematics, options, fixed income and portfolio-risk studies. Atlas reference results remain historical. Opening them does not refit a model.</p><div class="lab-tool-links"><button type="button" class="secondary" data-lab-jump="calculator">Decision calculators</button><button type="button" class="secondary" data-lab-jump="research">Options, bonds & portfolio risk</button><button type="button" class="secondary" data-lab-jump="reference">Historical Atlas reference</button></div>');
+ const methods=root.querySelector('#research-form [name=method]');
+ if(methods){
+  const picker=document.createElement('div');
+  picker.className='lh-methods';
+  for(const option of methods.options){
+   const b=document.createElement('button');
+   b.type='button';b.dataset.studyMethod=option.value;b.textContent=option.text;
+   picker.append(b);
+  }
+  panel('tools').prepend(picker);
+ }
+ panel('tools').insertAdjacentHTML('afterbegin','<div class="lab-tool-links"><button type="button" class="secondary" data-lab-jump="calculator">Decision calculators</button><button type="button" class="secondary" data-lab-jump="research">Options, bonds & portfolio risk</button><button type="button" class="secondary" data-lab-jump="reference">Historical Atlas reference</button></div>');
  panel('thesis').insertAdjacentHTML('beforeend','<div data-lab-thesis></div><div class="lab-tool-links"><button type="button" class="primary" data-lab-thesis-write disabled>Review evidence & write thesis</button><a class="secondary" href="#theses">Open existing investment theses</a><a class="secondary" href="#library">Research Library</a></div><p class="quiet-note">The existing editor retains reports, assumptions, risks, invalidation conditions, reviews and revision history. Opening the editor saves nothing.</p>');
  panel('saved').insertAdjacentHTML('beforeend','<p class="quiet-note">One discovery index over existing archives. No databases are merged. Original inputs, sources, cutoffs, seeds and hashes stay in their original artifacts.</p><div class="lab-saved-controls"><label>Search retained research<input type="search" id="research-saved-query" placeholder="Ticker, study or method"></label><label>Archive<select id="research-saved-kind"><option value="">All research</option>'+Object.entries(labels).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label><button type="button" class="secondary" data-lab-saved-refresh>Refresh index</button></div><p data-lab-saved-status role="status"></p><div id="research-saved-index"></div><details class="lab-original-archives"><summary>Original archives & export controls</summary><div data-lab-original-archives></div></details>');
  const original=root.querySelector('[data-lab-original-archives]');for(const selector of ['#quant-archive','#advanced-archive','#manual-archive']){const el=root.querySelector(selector);if(el)original.append(el.closest('details'));}
@@ -135,6 +146,17 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('a[data-lab-view]');if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();showResearchView(a.dataset.labView,{push:true,focus:true});return;}
  const step=e.target.closest('[data-lab-view-next]');if(step){showResearchView(step.dataset.labViewNext,{push:true,focus:true});return;}
  const evidence=e.target.closest('[data-lab-use-kind],[data-lab-use-current]');if(evidence){useResearchEvidence(evidence);return;}
+ const method=e.target.closest('[data-study-method]');
+ if(method){
+  const choice=root.querySelector('#research-form [name=method]');
+  if(choice.value!==method.dataset.studyMethod){
+   choice.value=method.dataset.studyMethod;
+   choice.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  root.querySelector('[data-lab-jump=research]').click();
+  choice.focus({preventScroll:true});
+  return;
+ }
  const jump=e.target.closest('[data-lab-jump]');if(jump){const toolkit=root?.querySelector('#research-desk');if(toolkit)toolkit.open=jump.dataset.labJump==='research';root?.querySelector('[data-quant-jump="'+jump.dataset.labJump+'"]')?.click();return;}
  if(e.target.closest('[data-lab-thesis-write]')){root?.querySelector('[data-start-investment-flow]')?.click();return;}
  if(e.target.closest('[data-lab-saved-refresh]'))readSavedResearch();

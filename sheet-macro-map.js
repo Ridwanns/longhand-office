@@ -38,24 +38,68 @@ svg.querySelector('defs').insertAdjacentHTML('beforeend',`
   <rect width="3" height="3" fill="${b[2]}" fill-opacity=".5"/>
   <circle cx="1.5" cy="1.5" r="1.08" fill="${b[2]}"/>
  </pattern>`).join('')}`);
+const reading=$('.atlas-reading');
+ function updateReading(){
+  const item=C[SEL]?.[K];
+  reading.textContent=(names[SEL]||SEL)+' · '+IND[K].t+' · '+(has(SEL,K)?f2(item.v)+'% · '+item.per+(item.stale?' · outdated':''):'Unavailable')+' ↓';
+ }
+ reading.onclick=async()=>{
+  if(document.fullscreenElement===svg.parentElement)await document.exitFullscreen();
+  const panel=$('#dossier');
+  panel.tabIndex=-1;
+  panel.focus({preventScroll:true});
+  panel.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ };
 function paint(){
+  updateReading();
   for(const [iso,p] of Object.entries(paths)){if(has(iso,K)){p.style.fill=`url(#atlas-bin-${bin(K,C[iso][K].v)})`;p.classList.remove('none')}else{p.style.fill='url(#atlas-land)';p.classList.add('none')}}
   $('#hatches').innerHTML=Object.keys(paths).filter(i=>has(i,K)&&C[i][K].stale).map(i=>{const p=paths[i];return p.tagName==='circle'?`<circle class="hatch" cx="${p.getAttribute('cx')}" cy="${p.getAttribute('cy')}" r="2.6"/>`:`<path class="hatch" d="${p.getAttribute('d')}"/>`}).join('');
 }
 // zoom & pan: transform on <g>, eased by CSS
 let Z={s:1,x:0,y:0};
+ // The viewBox stays in map units. A tall viewport has extra space above and below it.
+ const fitAtlas=()=>{
+  if(!svg.clientWidth)return;
+  const s=Math.max(1,2*svg.clientHeight/svg.clientWidth);
+  const b=paths[SEL]?.getBBox();
+  const cx=b&&b.width<500?b.x+b.width/2:500;
+  setZ({s,x:500-cx*s,y:250-250*s},false);
+ };
+ const full=$('#zfull');
+ if(document.fullscreenEnabled&&svg.parentElement.requestFullscreen){
+  full.hidden=false;
+  full.onclick=async()=>{
+   try{
+    if(document.fullscreenElement===svg.parentElement)await document.exitFullscreen();
+    else await svg.parentElement.requestFullscreen();
+   }catch{full.hidden=true}
+  };
+  listen(document,'fullscreenchange',()=>{
+   full.setAttribute('aria-label',document.fullscreenElement?'Exit full screen':'Expand map');
+   fitAtlas();
+  });
+ }
 const clampZ=z=>{const s=Math.min(8,Math.max(1,z.s));return{s,x:Math.min(0,Math.max(1000-1000*s,z.x)),y:Math.min(0,Math.max(500-500*s,z.y))}};
-function setZ(z,anim=true){Z=clampZ(z);svg.classList.toggle('noanim',!anim);world.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`;
+function setZ(z,anim=true){Z=clampZ(z);svg.classList.toggle('noanim',!anim);
   world.style.transform=`matrix(${Z.s},0,0,${Z.s},${Z.x},${Z.y})`}
-const toMap=e=>{const r=svg.getBoundingClientRect();return[(e.clientX-r.left)/r.width*1000,(e.clientY-r.top)/r.height*500]};
+const toMap=e=>{
+  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  return [p.x,p.y];
+ };
 function zoomAt(mx,my,f,anim=true){const s=Math.min(8,Math.max(1,Z.s*f));const k=s/Z.s;setZ({s,x:mx-(mx-Z.x)*k,y:my-(my-Z.y)*k},anim)}
-svg.addEventListener('wheel',e=>{e.preventDefault();const[mx,my]=toMap(e);zoomAt(mx,my,Math.exp(-e.deltaY*0.0018),false)},{passive:false});
+svg.addEventListener('wheel',e=>{
+  // A map this large must leave ordinary page scrolling available.
+  if(!document.fullscreenElement&&!e.ctrlKey&&!e.metaKey)return;
+  e.preventDefault();
+  const [mx,my]=toMap(e);
+  zoomAt(mx,my,Math.exp(-e.deltaY*0.0018),false);
+},{passive:false});
 let drag=null,moved=0;
 // remember the country under the pointer at press; capture the pointer only once a real drag starts,
 // otherwise pointerup is retargeted to the <svg> and the click is lost
 svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,z:{...Z},iso:e.target.closest?.('[data-iso]')?.dataset.iso,id:e.pointerId,cap:false};moved=0});
 svg.addEventListener('pointermove',e=>{
-  if(drag){const r=svg.getBoundingClientRect(),dx=(e.clientX-drag.x)/r.width*1000,dy=(e.clientY-drag.y)/r.height*500;moved=Math.max(moved,Math.abs(dx)+Math.abs(dy));
+  if(drag){const scale=svg.getScreenCTM().a,dx=(e.clientX-drag.x)/scale,dy=(e.clientY-drag.y)/scale;moved=Math.max(moved,Math.abs(dx)+Math.abs(dy));
     if(moved>3){if(!drag.cap){svg.setPointerCapture(drag.id);drag.cap=true}svg.classList.add('drag');setZ({s:drag.z.s,x:drag.z.x+dx,y:drag.z.y+dy},false)}}
   tipMove(e)});
 svg.addEventListener('pointerup',e=>{svg.classList.remove('drag');const d=drag;drag=null;if(d&&moved<=3&&d.iso)select(d.iso,true)});
@@ -118,7 +162,7 @@ function schedule(){
   const R=ranked(K),q=$('#find').value.trim().toLowerCase(),lo=Math.min(0,...R.map(r=>r.v)),hi=Math.max(...R.map(r=>r.v));
   $('#schedk').textContent=`Schedule · ${R.length} economies · ${IND[K].t.toLowerCase()}`;
   $('#rows').innerHTML=R.map((r,i)=>q&&!r.name.toLowerCase().includes(q)?'':`<div class="row ${r.iso===SEL?'sel':''}" data-iso="${r.iso}"><span class="rk">${i+1}</span><span class="nm">${r.name}</span><span class="vl ${r.v<0?'dn':''}">${f2(r.v)}</span><span class="bar"><i class="${r.stale?'h':''}" data-css="left:${(Math.min(0,r.v)-lo)/(hi-lo)*100}%;width:${Math.max(1.5,Math.abs(r.v)/(hi-lo)*100)}%;background:${colour(K,r.v)}"></i></span></div>`).join('');
-  $$('#rows .row').forEach(el=>el.onclick=()=>select(el.dataset.iso,true));
+  $$('#rows .row').forEach(el=>el.onclick=()=>{select(el.dataset.iso,true);reading.click()});
 }
 
 /* ---------- dossier ---------- */
@@ -174,7 +218,7 @@ function select(iso,focus){
   SEL=iso;for(const [i,p] of Object.entries(paths))p.classList.toggle('sel',i===iso);
   svg.classList.add('dim');$$('#rows .row').forEach(r=>r.classList.toggle('sel',r.dataset.iso===iso));
   if(focus)focusCountry(iso);dossier(iso);if(window.setCycle)window.setCycle(iso);
-  if(innerWidth<1100&&focus)$('#dossier').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+  updateReading();
 }
 window.selectEconomy=select;
 function setK(k){K=k;$$('#indseg button').forEach(b=>{b.classList.toggle('on',b.dataset.i===k);b.setAttribute('aria-pressed',String(b.dataset.i===k))});paint();headline();schedule()}
@@ -187,7 +231,11 @@ function redrawDossier(){
 const themeWatch=new MutationObserver(()=>{if(!svg.isConnected){themeWatch.disconnect();return}if(SEL)redrawDossier()});themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 let rz;listen(window,'resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(svg.isConnected)redrawDossier()},150)});
 
-setK('gdp');
+const small=matchMedia('(max-width:1100px)');
+ listen(small,'change',fitAtlas);
+ listen(matchMedia('(max-width:700px)'),'change',fitAtlas);
+ fitAtlas();
+ setK('gdp');
 // in the Office the URL hash is the route; a country is chosen on the map, the schedule or the comparison table
 select('IDN',false);
 }

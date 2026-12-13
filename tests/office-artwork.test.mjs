@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {directoryLinks,engraving,publicationAtlas} from '../sheet-skin.js';
+import {WORKSPACE_PAGES} from '../workspace-navigation.js';
+
+test('Each office topic opens six existing destinations without synthetic routes',()=>{
+ const found=new Set();
+ for(const group of ['Research','Markets','Tools','Workspace']){
+  const links=[...directoryLinks(group).matchAll(/data-office-destination="([^"]+)" href="([^"]+)"/g)];
+  assert.equal(links.length,6);
+  for(const [,id,url] of links){
+   assert.equal(WORKSPACE_PAGES.find(p=>p.id===id)?.route,url);
+   found.add(id);
+  }
+ }
+ assert.equal(found.size,24);
+ assert.equal(directoryLinks('unknown'),'');
+});
+
+test('The engraving is decorative and does not include any data, script or inline styles',()=>{
+ const variants=['office','markets','research','portfolio','records'].map(engraving);
+ assert.equal(new Set(variants).size,5);
+ for(const svg of variants){
+  assert.match(svg,/aria-hidden="true"/);
+  assert.doesNotMatch(svg,/style=|<script|NaN|Infinity|<text/);
+ }
+});
+
+test('Publication points match only the supplied reports, with dates and escaped text',()=>{
+ const url=r=>'https://example.org/'+r.id;
+ const date=x=>x;
+ assert.equal(publicationAtlas([],url,date),'');
+ const result=publicationAtlas([{id:'a',title:'<img> "test"',category:'A & B',date:'2024-11-24'},{id:'b',category:'A & B',title:'Update'}],url,date);
+ assert.equal((result.match(/<a href=/g)||[]).length,2);
+ assert.equal((result.match(/<strong>A &amp; B/g)||[]).length,1);
+ assert.match(result,/&lt;img&gt; &quot;test&quot; · 2024-11-24/);
+ assert.match(result,/Update · Unavailable/);
+ assert.doesNotMatch(result,/<img>|style=/);
+});
