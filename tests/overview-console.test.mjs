@@ -57,3 +57,13 @@ test('the map markup has no inline styles and draws the land twice for the Pacif
  assert.ok(svg.includes('data-cc-node="IDN"')&&svg.includes('data-cc-node="USA"')&&svg.includes('data-cc-fx'));
  assert.ok(svg.includes('fill="url(#cc-dot-hi)"'),'the two economies are highlighted');
 });
+
+test('Global nodes require a dated, sourced GDP reading and known geometry',async()=>{
+ const {coverageNodes,MAP_VIEW}=await import('../overview-console.js');
+ const gdp={v:0,per:'2024-Q1',src:'TEST ONLY'};
+ const nodes=coverageNodes({USA:{name:'US',gdp},IDN:{name:'Indonesia',gdp:{...gdp,v:null}},JPN:{name:'Japan',gdp:{...gdp,per:''}},GBR:{name:'UK',gdp:{...gdp,src:''}},XYZ:{name:'Unknown',gdp}});
+ assert.deepEqual(nodes.map(n=>n.id),['USA']);
+ assert.equal(nodes[0].gdp.v,0);
+ assert.ok(nodes[0].x>650&&nodes[0].x<800,'Continental US, not an offshore island');
+ assert.ok(nodes[0].x>=MAP_VIEW.x&&nodes[0].x<=MAP_VIEW.x+MAP_VIEW.w);
+});

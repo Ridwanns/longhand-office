@@ -5,7 +5,8 @@ import {readNativePrices,selectNativePrice} from './native-prices.js';
 import {validatePublicQuote} from './public-quote-contract.js';
 import {marketComparisonChart,bindMarketComparison} from './overview-chart.js';
 import {SCHEDULE_WINDOWS,FEATURE_WINDOWS,scheduleRow,sparkGeometry,featureChart,shortDate,longDate,monthYear} from './overview-desk.js';
-import {consoleMapMarkup,tileBars,tileBarsSvg,sessionMatrix} from './overview-console.js';
+import {loadSheetData} from './sheet-host.js';
+import {coverageNodes,consoleMapMarkup,tileBars,tileBarsSvg,sessionMatrix} from './overview-console.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=(x,d=2)=>Number.isFinite(x)?new Intl.NumberFormat('en-GB',{maximumFractionDigits:d,minimumFractionDigits:d}).format(x):'Unavailable';
 const signed=(x,d=2)=>(x>0?'+':'')+num(x,d);
@@ -29,10 +30,10 @@ export function overviewAllocation(group,asOf){
  return `<section class="command-portfolio-pie" aria-label="Portfolio allocation"><div class="command-pie-visual"><svg viewBox="0 0 240 240" role="img" aria-label="Portfolio allocation in ${esc(group.currency)}, including cash"><title>Portfolio allocation · ${esc(group.currency)}</title>${slices}<circle class="command-pie-hole" cx="120" cy="120" r="70"/><text class="command-pie-label" x="120" y="108" text-anchor="middle">PORTFOLIO VALUE</text><text class="command-pie-total" x="120" y="135" text-anchor="middle">${num(group.nav)}</text><text class="command-pie-currency" x="120" y="154" text-anchor="middle">${esc(group.currency)}</text></svg></div><div class="command-pie-detail"><header><div><p class="eyebrow">YOUR ALLOCATION</p><h2>Portfolio composition</h2></div><a href="${groupRoute()}">View portfolio ↗</a></header><ul>${pieces.map((p,i)=>`<li><svg class="command-pie-dot" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill="${colors[i%colors.length]}"/></svg><strong>${esc(p.name)}</strong><span>${num(p.value)} <small>${esc(group.currency)}</small></span><b>${num(p.value/group.nav*100,1)}%</b></li>`).join('')}</ul><p class="command-pie-caption">${labelDate(asOf)} · Recorded values, including cash.</p></div></section>`;
 }
 export function commandCenterPage(asOf){return `<div class="command-center desk cc">
-<header class="cc-bar"><div class="cc-crumb"><span>Sheet 01</span><i aria-hidden="true">/</i><strong>Command Center</strong></div><span class="cc-chip"><b class="cc-live" aria-hidden="true"></b>Completed closes</span><span class="cc-bar-date" data-cc-bar-date>${labelDate(asOf)}</span><nav class="cc-bar-links" aria-label="Command Center shortcuts"><a class="desk-callout" href="#markets">Markets</a><a class="desk-callout" href="#quant">Research Lab</a><a class="desk-callout" href="#portfolios">Portfolios</a><a class="desk-callout" href="#records">Records</a></nav></header>
+<header class="cc-bar"><div class="cc-crumb"><span>Sheet 01</span><i aria-hidden="true">/</i><strong>Command Center</strong></div><span class="cc-chip"><b class="cc-live" aria-hidden="true"></b>Dated quotes</span><span class="cc-bar-date" data-cc-bar-date>${labelDate(asOf)}</span><nav class="cc-bar-links" aria-label="Command Center shortcuts"><a class="desk-callout" href="#markets">Markets</a><a class="desk-callout" href="#quant">Research Lab</a><a class="desk-callout" href="#portfolios">Portfolios</a><a class="desk-callout" href="#records">Records</a></nav></header>
 <div class="cc-grid">
 <section class="cc-panel cc-hero" aria-labelledby="cc-hero-title"><header class="command-heading desk-hero cc-hero-copy"><p class="desk-kicker" id="cc-hero-title">Overview · <span data-desk-close>${labelDate(asOf)}</span></p><h1 data-desk-headline>Global macro</h1><p class="desk-dek" data-desk-dek>Reading published closes…</p>
-<div class="desk-seg cc-switch" role="group" aria-label="Featured market">${tabs(OVERVIEW_MARKETS.map(s=>[s.category+':'+s.symbol,esc(s.label)]),featured,'data-desk-feature-key')}</div></header><div class="cc-map">${consoleMapMarkup()}</div><div class="cc-mobile-fx" data-mobile-fx></div><div class="cc-map-key"><span><i class="cc-key-node"></i>Exchange city</span><span><i class="cc-key-arc"></i>USD/IDR reference rate</span><span class="cc-map-credit">Natural Earth 1:110m</span></div></section>
+<div class="desk-seg cc-switch" role="group" aria-label="Featured market">${tabs(OVERVIEW_MARKETS.map(s=>[s.category+':'+s.symbol,esc(s.label)]),featured,'data-desk-feature-key')}</div></header><div class="cc-map">${consoleMapMarkup()}</div><div class="cc-mobile-fx" data-mobile-fx></div><div class="cc-map-key"><label>Real GDP growth <select data-global-country aria-label="GDP by economy"><option>Unavailable</option></select></label><output data-global-value>Unavailable</output><span class="cc-map-credit">Dotted links · coverage only</span></div></section>
 <section class="cc-tiles" aria-label="Headline markets" data-cc-tiles>${OVERVIEW_MARKETS.map(s=>`<article class="cc-panel cc-tile"><header><h2>${esc(s.label)}</h2></header><p class="cc-tile-last">—</p><p class="cc-tile-meta">Reading published closes…</p></article>`).join('')}</section>
 <section class="desk-feature cc-panel" aria-labelledby="desk-feature-title"><header class="desk-feature-head"><div class="desk-feature-title"><p class="desk-kicker" data-desk-feature-kicker>Featured · daily closes</p><h2 id="desk-feature-title" data-desk-feature-name>Market</h2></div><div class="desk-stat"><small>Last close</small><b data-desk-feature-last>—</b></div><div class="desk-stat"><small data-desk-feature-window-label>Change</small><b data-desk-feature-change>—</b></div><div class="desk-stat"><small>From window high</small><b data-desk-feature-high>—</b></div><div class="desk-seg" role="group" aria-label="Featured chart window">${tabs(FEATURE_WINDOWS,featureSessions,'data-desk-feature-window')}</div></header><div class="desk-feature-chart" data-desk-feature-chart></div><p class="desk-readout" data-desk-readout aria-live="polite">Point at the chart to read a date. Choose a market in the schedule to feature it here.</p></section>
 <section class="cc-panel cc-matrix" aria-labelledby="cc-matrix-title" data-cc-matrix><header class="cc-panel-head"><p class="desk-kicker" id="cc-matrix-title">Market sessions</p><span class="cc-chip cc-chip-quiet" data-cc-matrix-range>—</span></header><div class="cc-matrix-body"><p class="command-empty">Reading published closes…</p></div></section>
@@ -100,7 +101,7 @@ function renderConsole(root,quotes,history){
  if(tiles)tiles.innerHTML=OVERVIEW_MARKETS.map((spec,i)=>{const q=quotes[i]?.quote,head=`<header><h2><a href="${spec.route}">${esc(spec.label)}</a></h2>${q?`<span class="cc-unit">${esc(q.unit||'')}</span>`:''}</header>`;
   if(!q)return `<article class="cc-panel cc-tile is-empty">${head}<p class="cc-tile-last">Unavailable</p><p class="cc-tile-meta">No published price.</p></article>`;
   const session=overviewSession(q),bars=tileBars(history(i),32),chg=q.change?.percent;
-  return `<article class="cc-panel cc-tile" data-focus-market="${spec.category}:${spec.symbol}">${head}<p class="cc-tile-last">${num(q.price,q.price>=1000?0:2)}</p><p class="cc-tile-meta"><b class="${Number.isFinite(chg)?tone(chg):'flat'}">${Number.isFinite(chg)?pct(chg):'Change unavailable'}</b> <span>${labelDate(q.marketDate||q.timestamp)}</span>${session.intraday?' <span class="cc-intraday">Intraday</span>':''}</p>${bars?`<figure class="cc-tile-bars">${tileBarsSvg(bars)}<figcaption>${bars.bars.length} closes · ${shortDate(bars.first.date)} to ${shortDate(bars.last.date)}</figcaption></figure>`:''}</article>`;}).join('');
+  return `<article class="cc-panel cc-tile" data-focus-market="${spec.category}:${spec.symbol}">${head}<p class="cc-tile-last">${num(q.price,q.price>=1000?0:2)}</p><p class="cc-tile-meta"><b class="${Number.isFinite(chg)?tone(chg):'flat'}">${Number.isFinite(chg)?pct(chg):'Change unavailable'}</b> <span>${labelDate(q.marketDate||q.timestamp)}${q.priceKind==='source-snapshot'?' · '+esc(intradayTime(q)):''}</span>${session.intraday?' <span class="cc-intraday">Intraday</span>':''}</p>${bars?`<figure class="cc-tile-bars">${tileBarsSvg(bars)}<figcaption>${bars.bars.length} closes · ${shortDate(bars.first.date)} to ${shortDate(bars.last.date)}</figcaption></figure>`:''}</article>`;}).join('');
  // Map nodes: the headline index of each economy, with its session change.
  const node=(key,i)=>{const e=root.querySelector(`[data-cc-node="${key}"]`),q=quotes[i]?.quote;if(!e)return;const chg=q?.change?.percent;e.textContent=q?`${OVERVIEW_MARKETS[i].label} ${num(q.price,q.price>=1000?0:2)}${Number.isFinite(chg)?' '+pct(chg):''}`:`${OVERVIEW_MARKETS[i].label} unavailable`;const stamp=root.querySelector('[data-node-date="'+key+'"]');
  if(stamp)stamp.textContent=q?labelDate(q.marketDate||q.timestamp):'';
@@ -182,9 +183,9 @@ async function readFeed(){if(feedCache)return feedCache;if(!feedPromise)feedProm
 // Local edition only: while the Overview is open and visible, the four headline prices are re-read every minute through
 // the local server's own source read (/api/market/category/price). A quote replaces the shown one only when its source
 // time is newer (selectNativePrice), and every quote is validated first. Charts keep plotting completed closes only.
-// The Pages edition has no local server, so it never polls.
+// Pages rechecks validated price buckets. A check never changes a source timestamp.
 export const LIVE_PRICE_MS=60000;
-const localEdition=()=>typeof location!=='undefined'&&['127.0.0.1','localhost'].includes(location.hostname);
+const localEdition=()=>typeof location!=='undefined'&&['127.0.0.1','localhost'].includes(location.hostname)&&['4173','4174'].includes(location.port);
 let stopLive=null;
 export async function readLiveQuote(market,{fetcher=fetch}={}){
  const r=await fetcher('/api/market/category/price?category='+encodeURIComponent(market.category)+'&symbol='+encodeURIComponent(market.symbol),{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(15000)});
@@ -193,21 +194,21 @@ export async function readLiveQuote(market,{fetcher=fetch}={}){
  return {generatedAt:quote.retrievedAt,quotes:{[market.category+':'+market.symbol]:{quote}}};
 }
 function startLivePrices(root,own){
- stopLive?.();if(!localEdition())return;
+ stopLive?.();
  let busy=false;
  const tick=async()=>{
   if(!root.isConnected||own!==ticket){stop();return;}
   if(document.hidden||busy||!feedCache)return;busy=true;
   try{
    const current=root._quotes||feedCache.markets;
-   const next=await Promise.all(feedCache.markets.map(async(m,i)=>{try{return selectNativePrice(current[i],await readLiveQuote(m),m.category,m.symbol).item;}catch{return current[i];}}));
+   const next=await Promise.all(feedCache.markets.map(async(m,i)=>{try{return selectNativePrice(current[i],localEdition()?await readLiveQuote(m):await readNativePrices(m.category,m.symbol,true),m.category,m.symbol).item;}catch{return current[i];}}));
    if(root.isConnected&&own===ticket){root._quotes=next;root._liveAt=Date.now();renderMarkets(root,next);}
   }finally{busy=false;}
  };
  const onVisible=()=>{if(!document.hidden)tick();};
  const timer=setInterval(tick,LIVE_PRICE_MS);document.addEventListener('visibilitychange',onVisible);
  const stop=()=>{clearInterval(timer);document.removeEventListener('visibilitychange',onVisible);if(stopLive===stop)stopLive=null;};
- stopLive=stop;tick();
+ stopLive=stop;if(localEdition())tick();
 }
 export async function mountCommandCenter(data,asOf){
  const root=document.querySelector('.command-center');if(!root)return;const own=++ticket;
@@ -216,6 +217,9 @@ export async function mountCommandCenter(data,asOf){
  const sizing=new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(!root.isConnected){sizing.disconnect();return;}if(width===lastWidth)return;lastWidth=width;cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{if(root.isConnected&&feedCache)renderMarkets(root,root._quotes||feedCache.markets);});});sizing.observe(root.querySelector('[data-command-comparison]'));
  stopSizing=()=>{sizing.disconnect();cancelAnimationFrame(resizeFrame);};
  renderPrivate(root,data,asOf);
+ loadSheetData(['countries']).then(()=>{
+  if(root.isConnected&&own===ticket)showCoverage(root,window.COUNTRIES);
+ }).catch(()=>{ /* The GDP readout stays unavailable independently of market quotes. */ });
  root.querySelector('.cc-switch').addEventListener('keydown',event=>{
   const buttons=[...event.currentTarget.querySelectorAll('button')];
   const i=buttons.indexOf(event.target);
@@ -230,4 +234,30 @@ export async function mountCommandCenter(data,asOf){
  try{await readFeed();if(!root.isConnected||own!==ticket)return;renderMarkets(root,feedCache.markets);renderMacro(root);root.querySelector('[data-command-data-status]').textContent='Dated source snapshots. Market publication '+labelDate(feedCache.marketPublishedAt)+'.';
   const quotes=await Promise.all(feedCache.markets.map(async m=>selectNativePrice(m,await readNativePrices(m.category,m.symbol),m.category,m.symbol).item));if(root.isConnected&&own===ticket){root._quotes=quotes;renderMarkets(root,quotes);startLivePrices(root,own);}
  }catch{if(!root.isConnected)return;root.querySelectorAll('[data-desk-dek],[data-desk-feature-last],[data-desk-feature-change],[data-desk-feature-high],.cc-tile-last,[data-cc-matrix-range]').forEach(e=>e.textContent='Unavailable');root.querySelectorAll('.cc-tile .cc-tile-meta').forEach(e=>{e.textContent='Publication unavailable.';});root.querySelector('[data-cc-matrix] .cc-matrix-body').innerHTML='<p class="command-empty">Unavailable</p>';root.querySelector('[data-command-prices]').innerHTML='<p class="command-empty">Published market data unavailable. <a href="#market/us">Open Markets</a></p>';root.querySelector('[data-command-regime]').textContent='Macro publication unavailable. No regime inferred.';root.querySelector('[data-command-data-status]').textContent='Source publication could not be loaded. Your records remain available.';}
+}
+
+function showCoverage(root,countries){
+ const nodes=coverageNodes(countries);
+ if(!nodes.length)return;
+ const layer=root.querySelector('[data-global-dots]'),select=root.querySelector('[data-global-country]'),output=root.querySelector('[data-global-value]');
+ const byId=new Map(nodes.map(n=>[n.id,n]));
+ const routes=[['GBR','DEU','IND','CHN','JPN','CAN','USA','MEX'],['ZAF','IND','IDN','AUS','NZL','CHL','BRA'],['IDN','KOR','JPN'],['USA','COL','BRA']];
+ const links=routes.flatMap(route=>route.slice(1).map((id,i)=>{
+  const a=byId.get(route[i]),b=byId.get(id);
+  if(!a||!b||Math.abs(a.x-b.x)>440)return '';
+  const lift=Math.min(70,Math.abs(a.x-b.x)*.3);
+  return `<path d="M${a.x} ${a.y} Q${(a.x+b.x)/2} ${Math.min(a.y,b.y)-lift} ${b.x} ${b.y}"/>`;
+ }));
+ layer.innerHTML=links.join('')+nodes.map(n=>`<circle cx="${n.x}" cy="${n.y}" r="4" data-country="${n.id}"><title>${esc(n.name)} · ${esc(n.gdp.v)}% YoY · ${esc(n.gdp.per)}</title></circle>`).join('');
+ select.replaceChildren(...nodes.map(n=>new Option(n.name,n.id)));
+ function choose(id){
+  const n=byId.get(id);if(!n)return;
+  select.value=id;
+  output.textContent=n.gdp.v+'% YoY · '+n.gdp.per+(n.gdp.stale?' · outdated':'');
+  output.title=n.gdp.src;
+  for(const dot of layer.querySelectorAll('circle'))dot.classList.toggle('active',dot.dataset.country===id);
+ }
+ select.onchange=()=>choose(select.value);
+ layer.onclick=e=>choose(e.target.dataset.country);
+ choose(byId.has('USA')?'USA':nodes[0].id);
 }

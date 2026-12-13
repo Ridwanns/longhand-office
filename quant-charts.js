@@ -36,6 +36,8 @@ export function monteCarloFigure(model,samplePaths,{title='Monte Carlo paths',un
 }
 export function histogramFigure(bins,{title='Terminal distribution',unit='Price',paths,negativeFraction,width=920,renderWidth=width,color='var(--plot-blue)',note=''}={}){
  width=Math.max(240,Math.min(1600,renderWidth));
+ if(bins?.length&&Number.isFinite(bins[0]?.lower)&&bins.every(b=>b?.lower===bins[0].lower&&b.upper===b.lower&&Number.isSafeInteger(b.count)&&b.count>=0))
+  return '<p>Single terminal value · '+exact(bins[0].lower)+' · '+bins.reduce((n,b)=>n+b.count,0)+' simulated paths</p>';
  if(!bins?.length||bins.some(b=>!Number.isFinite(b.lower)||!Number.isFinite(b.upper)||b.lower>=b.upper||!Number.isInteger(b.count)||b.count<0))return '<p>Histogram unavailable.</p>';
  const left=48,right=width-18,top=24,bottom=252,h=310,low=bins[0].lower,high=bins.at(-1).upper,max=Math.max(1,...bins.map(b=>b.count)),ceiling=Math.ceil(max/4)*4,x=v=>left+(v-low)/(high-low)*(right-left),y=n=>bottom-n/ceiling*(bottom-top),font=11;
  const svg=Array.from({length:5},(_,i)=>{const n=ceiling*i/4;return `<line class="plot-grid" x1="${left}" x2="${right}" y1="${y(n)}" y2="${y(n)}"/><text x="${left-12}" y="${y(n)+4}" text-anchor="end" font-size="${font}">${n}</text>`;}).join('')+bins.map(b=>`<rect x="${x(b.lower)+.7}" y="${y(b.count)}" width="${Math.max(.5,x(b.upper)-x(b.lower)-1.4)}" height="${bottom-y(b.count)}" fill="${color}" opacity=".85"><title>${esc(exact(b.lower)+'–'+exact(b.upper)+': '+b.count+' paths')}</title></rect>`).join('')+Array.from({length:5},(_,i)=>{const v=low+(high-low)*i/4;return `<text x="${x(v)}" y="${bottom+28}" text-anchor="${i===0?'start':i===4?'end':'middle'}" font-size="${font}">${esc(axisNumber(v))}</text>`;}).join('');

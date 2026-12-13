@@ -21,3 +21,9 @@ test('separate versioned backup verifies hashes and independently recomputes alt
 test('350 price runs retain eligible risk models but withhold insufficient return labels',()=>{const r=analyzeAdvanced(advancedFixture(350),{horizon:5,seed:1});assert.ok(r.forecasts.every(f=>!f.available));assert.equal(r.simulation.paths,5000);assert.ok(Number.isFinite(r.volatility.current.garch));});
 
 test('Dense display replay matches every retained seeded path for both processes without changing the study',()=>{const prices=fixture.rows.map(r=>r.price),before=JSON.stringify(studyResult);for(const kind of ['blockBootstrap','zeroLogDrift']){const replay=scenarioDisplayPaths(prices,20,7,kind);assert.equal(replay.length,120);assert.deepEqual(replay.slice(0,12),studyResult.simulation.models[kind].selectedPaths);assert.deepEqual(scenarioDisplayPaths(prices,20,7,kind),replay);}assert.equal(JSON.stringify(studyResult),before);assert.throws(()=>scenarioDisplayPaths(prices,20,7,'invented'));});
+
+test('GARCH rejects missing shocks and nonfinite conditional variance',()=>{
+ const p={omega:.00001,alpha:.1,beta:.8,backcast:.0002};
+ for(const r of [[],[.1,null],[NaN],[1e300,.1]])assert.throws(()=>garchFilter(r,p));
+ assert.throws(()=>garchFilter([.1,.2],{...p,omega:Infinity}));
+});

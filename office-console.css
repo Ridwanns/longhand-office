@@ -296,3 +296,22 @@ html:root .market-console .market-inline-snapshot .plot-key-0::before{background
  html:root .market-console .market-tabs{display:flex;flex-wrap:nowrap;max-width:100%;overflow:auto;margin-bottom:12px}
  html:root .market-console .market-tabs a{white-space:nowrap}
 }
+html:root .source-strip{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:5px 12px;padding:10px 0;margin:6px 0;border-block:1px solid var(--cc-edge,var(--line));font:400 12px/1.5 var(--lh-body);color:var(--cc-ink2,var(--muted));overflow-wrap:anywhere}
+html:root .source-strip strong{font:500 13px/1.4 var(--lh-mono);color:var(--cc-brass,var(--ink))}
+html:root .cc .cc-tile-meta{flex-wrap:wrap}
+html:root .cc .cc-map{aspect-ratio:1000/382;mask-image:none;-webkit-mask-image:none}
+html:root .cc .cc-map-plot{overflow:hidden}
+html:root .cc .cc-map-key{align-items:center;gap:9px 15px;text-transform:none;letter-spacing:0;font-size:12px;min-width:0}
+html:root .cc .cc-map-key label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+html:root .cc .cc-map-key select{width:145px;max-width:100%;min-height:31px;padding:4px 6px;background:var(--cc-panel-2);color:var(--cc-ink);border:1px solid var(--cc-edge-hi);border-radius:5px;font:500 12px var(--lh-body)}
+html:root .cc .cc-map-key output{font:500 12px var(--lh-mono);color:var(--cc-ink)}
+html:root .cc [data-global-dots] path{stroke:var(--cc-brass);stroke-width:1.35;stroke-linecap:round;stroke-dasharray:1 5;fill:none;opacity:.8;pointer-events:none}
+html:root .cc [data-global-dots] circle{fill:var(--cc-brass);stroke:var(--cc-panel);stroke-width:1.2;cursor:pointer}
+html:root .cc [data-global-dots] circle:is(.active,:hover){stroke:var(--cc-ink);stroke-width:2;r:6px}
+html:root .cc .cc-map :is(.cc-node-tag,.cc-arc-tag){pointer-events:none}
+@media(max-width:700px){
+ html:root .cc .cc-map .cc-node-value,html:root .cc .cc-map .cc-arc-tag{display:none}
+ html:root .cc .cc-map .cc-node-city{font-size:23px;fill:var(--cc-ink);stroke:var(--cc-panel);stroke-width:5px;paint-order:stroke}
+ html:root .cc .cc-map-key .cc-map-credit{margin-left:0}
+ html:root .cc .cc-mobile-fx{display:block;text-align:center;font:500 12px var(--lh-mono);color:var(--cc-brass)}
+}

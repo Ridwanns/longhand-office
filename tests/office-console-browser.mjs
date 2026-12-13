@@ -15,6 +15,10 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    if(route==='overview'){
     check('No model renders',await page.locator('[data-desk-viewer],[data-desk-crop]').count()===0);
     check('Both exchange dates shown',await page.locator('[data-node-date]').evaluateAll(nodes=>nodes.length===2&&nodes.every(node=>node.textContent.trim())));
+    const country=page.locator('[data-global-country]');
+    await country.selectOption('IDN');
+    const series=await page.evaluate(()=>window.COUNTRIES.IDN.gdp);
+    check('Country selection matches published GDP and period',(await page.locator('[data-global-value]').textContent()).startsWith(series.v+'% YoY · '+series.per));
     const buttons=page.locator('.cc-switch [data-desk-feature-key]');
     assert.equal(await buttons.count(),4);
     await buttons.first().focus();

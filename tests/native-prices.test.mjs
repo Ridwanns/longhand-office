@@ -32,3 +32,24 @@ test('The local live read accepts only a validated quote for the asked instrumen
  await assert.rejects(readLiveQuote({category:'commodities',symbol:'SI=F'},{fetcher:ok}));
  await assert.rejects(readLiveQuote(market,{fetcher:async()=>({ok:false,status:502})}),/HTTP 502/);
 });
+
+test('Native reads coalesce while pending and retain the last source time on regressions and failures',async t=>{
+ const {readNativePrices}=await import('../native-prices.js');
+ const latest=projectNativePrice(raw(),'us','AAPL',at),bucket=nativePriceBucket('us','AAPL');
+ let requests=0;
+ t.mock.method(globalThis,'fetch',async()=>{
+  requests++;
+  if(requests===3)throw Error('Offline');
+  const quote=requests===1?latest:{...latest,timestamp:'2026-10-20T14:00:00.000Z'};
+  return new Response(JSON.stringify({...feed(quote),bucket}));
+ });
+ const read=()=>readNativePrices('us','AAPL',true);
+ await Promise.all([read(),read()]);
+ assert.equal(requests,1);
+ const old=await read();
+ assert.equal(old.quotes['us:AAPL'].quote.timestamp,latest.timestamp);
+ assert.match(old.quotes['us:AAPL'].error,/Retained/);
+ const unavailable=await read();
+ assert.match(unavailable.availabilityError,/unavailable/);
+ assert.equal(unavailable.quotes['us:AAPL'].quote.timestamp,latest.timestamp);
+});

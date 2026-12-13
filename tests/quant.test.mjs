@@ -37,3 +37,30 @@ test('missing latest completed close does not silently shift the analysis to an 
 test('same dataset/config yields identical analysis hash and parameters',()=>assert.equal(hash(analyze(ds,config)),hash(analyze(ds,config))));
 
 test('Core Monte Carlo display replay preserves retained paths, both horizons and immutable results',()=>{for(const h of [5,20]){const sim=simulate(prices,h,42),before=JSON.stringify(sim),paths=coreScenarioDisplayPaths(prices,h,42);assert.equal(paths.length,120);assert.deepEqual(paths.slice(0,12),sim.selectedPaths);assert.equal(JSON.stringify(sim),before);}assert.throws(()=>coreScenarioDisplayPaths(prices,20,0));});
+
+test('Risk estimates reject unsupported samples before fitting',()=>{
+ for(const series of [[1,2],[1,0,2],[1,null,2],[1,NaN,2],[1,Infinity,2]])assert.throws(()=>historical(series));
+ for(const h of [-1,0,.5,4])assert.throws(()=>historical([1,2,3,4],h));
+ for(const h of [0,-1,.1])assert.throws(()=>forecast(r,h));
+ for(const fit of [fitAR,fitRidge]){
+  assert.throws(()=>fit(r,r.length,5));
+  assert.throws(()=>fit([NaN,...r],250,5));
+  assert.deepEqual(fit([...r.slice(0,251),NaN],250,5),fit(r,250,5));
+ }
+});
+test('No duplicated, reversed, invalid or post-cutoff observations enter the core engine',()=>{
+ for(const date of [ds.observations[0].date,'2022-12-30','2023-02-29','2026-10-13']){
+  const sample=structuredClone(ds);sample.observations[1].date=date;
+  assert.throws(()=>analyze(sample,config),/date/);
+ }
+ const future=structuredClone(ds);future.observations.at(-1).date='2026-10-13';
+ assert.throws(()=>analyze(future,config),/post-cutoff/);
+});
+test('A flat sample produces no artificial price interval or dispersion',()=>{
+ const prices=Array(25).fill(42),s=simulate(prices,5,7,50);
+ assert.equal(s.dailySigma,0);
+ assert.ok(s.terminal.bins.every(b=>b.lower===42&&b.upper===42));
+ assert.equal(s.terminal.bins.reduce((n,b)=>n+b.count,0),50);
+ assert.throws(()=>simulate(prices,5,0));
+ assert.throws(()=>simulate(prices,5,1,0));
+});

@@ -1,3 +1,4 @@
+import {watchSourcePrice} from './native-prices.js';
 // Sheet 03 Markets: every desk, rendered from the published sheet data. Ported from design/preview/markets.js.
 // The watchlist chosen here only selects which instruments this sheet shows; it is kept in this browser.
 // Sheet 03 Markets — every desk of the original Office Markets page, rendered from window.MARKETS.
@@ -89,7 +90,7 @@ function desk(id,cfg){
     const x=cfg.items.find(i=>i.sym===sel),el=host.querySelector('[data-inst]');if(!x){el.innerHTML='<p class="src">Select an instrument.</p>';return}
     el.innerHTML=`<div class="ih"><div><div class="kicker">${esc(x.sym)}${x.exchange?' · '+esc(x.exchange):''} · ${esc(x.unit||'')}</div><h3>${esc(x.name)}</h3></div>
         <div class="ip"><b class="num">${nf(x.last,dec(x.last))}</b><span class="${x.d1>=0?'up':'dn'}">${pc(x.d1)}</span><small>Close ${dl(x.date)} · not real time</small></div></div>
-      <div class="stats">${[['1 month',pc(x.m1)],['3 months',pc(x.m3)],['1 year',pc(x.y1)],['52-week range',rangeBar(x)]].map(([k,v])=>`<div><small>${k}</small>${typeof v==='string'&&v.startsWith('<')?v:`<b class="num">${v}</b>`}</div>`).join('')}</div>
+      <div class="source-strip" data-latest></div><div class="stats">${[['1 month',pc(x.m1)],['3 months',pc(x.m3)],['1 year',pc(x.y1)],['52-week range',rangeBar(x)]].map(([k,v])=>`<div><small>${k}</small>${typeof v==='string'&&v.startsWith('<')?v:`<b class="num">${v}</b>`}</div>`).join('')}</div>
       ${cfg.actions?`<div class="acts"><a href="#quant/section/ticker" class="act">Research this instrument →</a><a href="#quant" class="act">Run models →</a><a href="#quant/section/valuation" class="act">Use for valuation →</a><span class="src">Opens in Research Lab</span></div>`:''}
       <div class="cbar"><div class="seg" data-r>${RANGES.map(([r])=>`<button data-v="${r}" class="${r===range?'on':''}">${r}</button>`).join('')}</div>
         <div class="seg" data-f>${['Daily','Weekly','Monthly'].map(f=>`<button data-v="${f}" class="${f===freq?'on':''}">${f}</button>`).join('')}</div>
@@ -97,6 +98,7 @@ function desk(id,cfg){
       <svg class="pc" data-c></svg><div class="ro" data-ro><span class="src">Point at the chart to inspect a close.</span></div><div class="src" data-note></div>
       <details class="more"><summary>Exact chart values<small data-cnt></small></summary><div class="obswrap" data-obs></div></details>
       <details class="more"><summary>Data details · source and provenance</summary><div data-dd class="dd"></div></details>`;
+    watchSourcePrice(el.querySelector('[data-latest]'),id==='bondetf'?'bonds':id,x.sym);
     let data;
     el.querySelectorAll('[data-r] button').forEach(b=>b.onclick=()=>{range=b.dataset.v;el.querySelectorAll('[data-r] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
     el.querySelectorAll('[data-f] button').forEach(b=>b.onclick=()=>{freq=b.dataset.v;el.querySelectorAll('[data-f] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
@@ -135,11 +137,16 @@ function indices(){
   host.innerHTML=`<div class="cc-panel mk-schedule"><div class="sec-head"><div><div class="kicker">Daily closes</div><h2>Global indices</h2><p>Select a row to change the chart.</p></div></div>
     <div class="ix"><div class="ixr head"><span>Index</span><span>Last</span><span>1D</span><span>1M</span><span>1Y</span><span>52-week range</span><span>30 sessions</span></div>
     ${K.indices.map(x=>`<div class="ixr" data-s="${esc(x.sym)}" tabindex="0" role="button"><span class="wn"><b>${esc(x.name)}</b><small>${esc(x.sym)} · ${esc(x.unit||'')} · ${dl(x.date)}</small></span><b class="num">${nf(x.last,dec(x.last))}</b><span class="num ${x.d1>=0?'up':'dn'}">${pc(x.d1)}</span><span class="num ${x.m1>=0?'up':'dn'}">${pc(x.m1)}</span><span class="num ${x.y1>=0?'up':'dn'}">${pc(x.y1)}</span>${rangeBar(x)}${spark(x.spark)}</div>`).join('')}</div>
-    </div><div class="ixchart cc-panel"><div class="ih"><div><div class="kicker" data-ixk></div><h3 data-ixn></h3></div><div class="mk-close" data-ix-close></div><div class="seg" data-ixr>${RANGES.map(([r])=>`<button data-v="${r}" class="${r==='1Y'?'on':''}">${r}</button>`).join('')}</div></div><svg class="pc" id="ixc"></svg><div class="ro" id="ixro"></div><p class="mk-range-note" data-index-range></p></div>`;
+    </div><div class="ixchart cc-panel"><div class="ih"><div><div class="kicker" data-ixk></div><h3 data-ixn></h3></div><div class="mk-close" data-ix-close></div><div class="seg" data-ixr>${RANGES.map(([r])=>`<button data-v="${r}" class="${r==='1Y'?'on':''}">${r}</button>`).join('')}</div></div><div class="source-strip" data-latest></div><svg class="pc" id="ixc"></svg><div class="ro" id="ixro"></div><p class="mk-range-note" data-index-range></p></div>`;
   let cur=K.indices[0],range='1Y';
   const draw=async()=>{
     if(!cur){host.querySelector('[data-ixn]').textContent='Unavailable';return}
     const selected=cur;
+    const latest=host.querySelector('[data-latest]');
+    if(latest.dataset.symbol!==selected.sym){
+     const slot=latest.cloneNode(false);latest.replaceWith(slot);slot.dataset.symbol=selected.sym;
+     watchSourcePrice(slot,'macro',selected.sym);
+    }
     let d;
     try{d=await load(selected.file)}catch{d=null}
     if(cur!==selected||!host.isConnected)return;
