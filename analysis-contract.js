@@ -1,12 +1,12 @@
-import {MODEL_VERSION} from './quant-math.js';
+import {MODEL_VERSION,PREVIOUS_MODEL_VERSION} from './quant-math.js';
 import {configFor,validId} from './quant-contract.js';
 const isDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 const finite=Number.isFinite,integer=Number.isSafeInteger,text=x=>typeof x==='string'&&x.length<=20000;
 const near=(a,b)=>finite(a)&&finite(b)&&Math.abs(a-b)<=1e-10*Math.max(1,Math.abs(a),Math.abs(b));
 export function validateAnalysis(r,hash){
  const bad=()=>{throw Error('Analysis backup is incomplete, incompatible, or its hashes do not match.');};
- if(!r||!validId(r.id)||r.status!=='completed'||!r.dataset||!r.results||r.results.modelVersion!==MODEL_VERSION||!integer(r.version)||r.version<1)bad();
- const config=configFor(r.config);if(hash(config)!==r.configHash||hash(r.config)!==r.configHash||hash(r.results)!==r.resultHash)bad();
+ if(!r||!validId(r.id)||r.status!=='completed'||!r.dataset||!r.results||![MODEL_VERSION,PREVIOUS_MODEL_VERSION].includes(r.results.modelVersion)||!integer(r.version)||r.version<1)bad();
+ const config=configFor(r.config);config.modelVersion=r.results.modelVersion;if(hash(config)!==r.configHash||hash(r.config)!==r.configHash||hash(r.results)!==r.resultHash)bad();
  const d=r.dataset,m=d.metadata,o=d.observations,v=r.results;
  if(config.historySource==='published-yahoo'&&m?.provider!=='yahoo')bad();
  if(!Array.isArray(o)||o.length<350||o.length>10000||hash(o)!==d.dataHash||!m||m.ticker!==config.ticker||m.requestedCutoff!==config.cutoff||m.basis!==config.basis||m.currency!==(config.market==='US'?'USD':'IDR')||!['EQUITY','ETF'].includes(m.instrumentType)||!text(m.listing)||!text(m.timezone)||!Array.isArray(m.omissions)||!Array.isArray(d.excludedSegment)||!text(m.source)||!text(m.priceDefinition)||!text(m.missingPolicy)||!integer(m.excludedSegmentRows)||m.excludedSegmentRows<0||!finite(Date.parse(m.retrievedAt)))bad();

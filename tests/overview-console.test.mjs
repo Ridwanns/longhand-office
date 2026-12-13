@@ -54,7 +54,7 @@ test('the map markup has no inline styles and draws the land twice for the Pacif
  const svg=consoleMapMarkup();
  assert.ok(!svg.includes('style='));
  assert.equal((svg.match(/<use href="#cc-world"/g)||[]).length,2);
- assert.ok(svg.includes('data-cc-node="IDN"')&&svg.includes('data-cc-node="USA"')&&svg.includes('data-cc-fx'));
+ assert.ok(svg.includes('data-global-dots')&&!svg.includes('cc-node-tag')&&!svg.includes('cc-arc-chip'));
  assert.ok(svg.includes('fill="url(#cc-dot-hi)"'),'the two economies are highlighted');
 });
 

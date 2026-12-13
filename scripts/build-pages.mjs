@@ -1,3 +1,4 @@
+import {prepareHistory} from '../quant-history.js';
 import {assertPatchedNode} from './node-security.mjs';
 assertPatchedNode();
 import {writeCoverageReport} from './data-coverage.mjs';
@@ -61,7 +62,7 @@ for(const name of ['complete-backup.js','market-data-ui.js','encrypted-backup.js
 }
 const input=path.join(root,'.pages-data'),manifest=JSON.parse(await readFile(path.join(input,'manifest.json'),'utf8'));if(manifest.format!=='longhand-public-market-data'||!Array.isArray(manifest.histories))throw Error('Generate public market data before building Pages.');
 manifest.codeHash=createHash('sha256').update(JSON.stringify(await Promise.all(['quant-math.js','quant-contract.js','quant-history.js','pages/browser-worker.js'].map(load)))).digest('hex');
-await mkdir(path.join(dest,'data','history'),{recursive:true});await writeFile(path.join(dest,'data','manifest.json'),JSON.stringify(manifest));await copyFile(path.join(input,'market.json'),path.join(dest,'data','market.json'));await copyFile(path.join(input,'fundamentals.json'),path.join(dest,'data','fundamentals.json'));
+await mkdir(path.join(dest,'data','history'),{recursive:true});await copyFile(path.join(input,'market.json'),path.join(dest,'data','market.json'));await copyFile(path.join(input,'fundamentals.json'),path.join(dest,'data','fundamentals.json'));
 const {validateFxHistory}=await import('../fx-history-contract.js');
 validateFxHistory(JSON.parse(await readFile(path.join(input,'fx-history.json'),'utf8')));
 await copyFile(path.join(input,'fx-history.json'),path.join(dest,'data','fx-history.json'));
@@ -89,7 +90,14 @@ const {validateSecFeed}=await import('../sec-fundamentals-contract.js');
 const secFile=path.join(input,'sec-fundamentals.json');
 validateSecFeed(JSON.parse(await readFile(secFile,'utf8')));
 await copyFile(secFile,path.join(dest,'data','sec-fundamentals.json'));
-for(const h of manifest.histories){if(!/^history\/(US|IDX)-[A-Z]{1,6}(-[A-Z])?\.json$/.test(h.file))throw Error('Invalid public history path');await copyFile(path.join(input,h.file),path.join(dest,'data',h.file));}
+for(const h of manifest.histories){if(!/^history\/(US|IDX)-[A-Z]{1,6}(-[A-Z])?\.json$/.test(h.file))throw Error('Invalid public history path');await copyFile(path.join(input,h.file),path.join(dest,'data',h.file));
+ // Recount the published cutoff under the current gap policy without changing it.
+ if(h.market==='IDX'&&h.modelCutoff){
+  const history=JSON.parse(await readFile(path.join(input,h.file),'utf8'));
+  h.modelObservations=prepareHistory(history.rows,{market:h.market,cutoff:h.modelCutoff,basis:'adjusted'},history.metadata).observations.length;
+ }
+}
+await writeFile(path.join(dest,'data','manifest.json'),JSON.stringify(manifest));
 const expected=new Set(manifest.histories.map(h=>path.basename(h.file)));for(const file of await readdir(path.join(dest,'data','history')))if(!expected.has(file)){if(!/^(US|IDX)-[A-Z]{1,6}(-[A-Z])?\.json$/.test(file))throw Error('Unexpected history in output: '+file);await unlink(path.join(dest,'data','history',file));}
 const {validateSourceIntegrity,validateIdxEvidence}=await import('../source-integrity.js');
 for(const [name,validator] of [['source-integrity',validateSourceIntegrity],['idx-primary',validateIdxEvidence]]){validator(JSON.parse(await readFile(path.join(input,name+'.json'),'utf8')));await copyFile(path.join(input,name+'.json'),path.join(dest,'data',name+'.json'));}
@@ -97,6 +105,7 @@ await writeCoverageReport(dest+'/data');
 // Ported design sheets: rebuild their data from this .pages-data with the design builders, then publish it as JSON.
 {const {buildSheetData}=await import('./sheet-data.mjs');await buildSheetData(root,input,path.join(dest,'sheet-data'));}
 const {writeOverviewSnapshot}=await import('./overview-data.mjs');
+await copyFile(path.join(root,'sources','world-indices.json'),path.join(dest,'data','world-indices.json'));
 await writeOverviewSnapshot(input,path.join(dest,'data','overview.json'));
 try{const feed=JSON.parse(await readFile(path.join(input,'native-prices.json'),'utf8'));const {writeNativePriceFiles}=await import('./native-prices-data.mjs');await writeNativePriceFiles(feed,dest+'/data');}catch(e){if(e.code!=='ENOENT')throw e;}
 const uiFiles=[...new Set([...files,...generated])].filter(f=>f==='index.html'||/\.(?:js|css)$/.test(f));

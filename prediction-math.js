@@ -1,3 +1,4 @@
+import {materialGap} from './quant-history.js';
 export const PREDICTION_VERSION='longhand-prospective-1.0.0';
 function validateOutcomeEvidence(e,p,checkedAt){if(!e||e.provider!=='Yahoo Finance'||!/^[a-f0-9]{64}$/.test(e.sourceHash)||e.sourceUrl!=='https://finance.yahoo.com/quote/'+p.ticker+(p.market==='IDX'?'.JK/':'/')||!Number.isFinite(Date.parse(e.retrievedAt))||!Number.isFinite(Date.parse(e.publishedAt))||Date.parse(e.retrievedAt)>Date.parse(e.publishedAt)+300000||Date.parse(e.publishedAt)>Date.parse(checkedAt)+300000)throw Error('Invalid retained outcome source provenance.');}
 const iso=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
@@ -24,7 +25,7 @@ export function predictionOutcome(p,history,checkedAt=new Date().toISOString()){
  if(!anchor||!Number.isFinite(anchor[priceKey])||Math.abs(anchor[priceKey]-p.basePrice)>p.basePrice*1e-8)throw Error('Recorded price basis changed or anchor is missing. Outcome withheld; inspect corporate-action revisions.');
  const future=rows.filter(r=>r.date>p.cutoff);if(future.length<p.horizon)return null;
  const selected=future.slice(0,p.horizon);let previous=p.cutoff;
- for(const r of selected){if(!iso(r.date)||r.date<=previous||Date.parse(r.date)-Date.parse(previous)>10*86400000||!Number.isFinite(r[priceKey])||r[priceKey]<=0)throw Error('Missing, unordered or invalid outcome observations.');previous=r.date;}
+ for(const r of selected){if(!iso(r.date)||r.date<=previous||materialGap(p.market,previous,r.date)||!Number.isFinite(r[priceKey])||r[priceKey]<=0)throw Error('Missing, unordered or invalid outcome observations.');previous=r.date;}
  const first=selected[0].date;if(first<clock.date||first===clock.date&&clock.minutes>=(p.market==='IDX'?540:570))throw Error('Registration was after the first outcome session began. No prospective score assigned.');
  const date=selected.at(-1).date;if(date>exchangeClock(checkedAt,p.market).date)throw Error('Future outcome data rejected.');
  const actual=Math.log(selected.at(-1)[priceKey]/p.basePrice),sign=v=>Math.abs(v)<=1e-12?0:Math.sign(v);

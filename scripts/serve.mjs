@@ -90,6 +90,10 @@ const server=http.createServer(async(req,res)=>{
     try{const body=await readFile(path.join(root,'.pages-data',url.pathname.slice(6)));res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(body);}catch{res.writeHead(404);return res.end('Public snapshot unavailable.');}
   }
   const name = url.pathname.slice(1) || 'index.html';
+  if(url.pathname==='/data/world-indices.json'){
+    try{const body=await readFile(path.join(root,'sources','world-indices.json'));res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(body);}
+    catch{res.writeHead(404);return res.end('Unavailable');}
+  }
   if(url.pathname==='/data/overview.json'){
     try{const body=await readLocalOverview();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(body);}catch{res.writeHead(404);return res.end('Public overview snapshot unavailable.');}
   }

@@ -1,3 +1,4 @@
+import {materialGap} from './quant-history.js';
 import {fitChartTypography} from './chart-typography.js';
 import {validateMarketHistories} from './market-history-contract.js';
 import {lineFigure} from './quant-charts.js';
@@ -10,7 +11,7 @@ export function idxBenchmarkContext(source,index){
  const cutoff=source.rows.at(-1)?.date;if(!cutoff||!date(source.cutoff)||cutoff>source.cutoff)throw Error('Retained stock cutoff is inconsistent.');
  const map=new Map(index.history.filter(r=>r.date<=cutoff).map(r=>[r.date,r.close])),rows=source.rows.filter(r=>map.has(r.date)).slice(-253).map(r=>({date:r.date,stock:r.price,index:map.get(r.date)}));
  if(rows.length<61)throw Error('At least 61 common observed closes are required; missing dates are not filled.');
- if(rows.some((r,i)=>i&&Date.parse(r.date)-Date.parse(rows[i-1].date)>10*86400000))throw Error('A long gap interrupts the common-date sample. No missing sessions are invented.');
+ if(rows.some((r,i)=>i&&materialGap('IDX',rows[i-1].date,r.date)))throw Error('A long gap interrupts the common-date sample. No missing sessions are invented.');
  const x=rows.slice(1).map((r,i)=>Math.log(r.index/rows[i].index)),y=rows.slice(1).map((r,i)=>Math.log(r.stock/rows[i].stock)),mean=a=>a.reduce((n,v)=>n+v,0)/a.length,xm=mean(x),ym=mean(y),xx=x.reduce((n,v)=>n+(v-xm)**2,0),yy=y.reduce((n,v)=>n+(v-ym)**2,0),xy=x.reduce((n,v,i)=>n+(v-xm)*(y[i]-ym),0),beta=xx>1e-16?xy/xx:null,correlation=xx>1e-16&&yy>1e-16?Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy))):null;
  return {ticker:source.ticker,currency:'IDR',basis:source.basis,benchmark:'^JKSE',cutoff,first:rows[0].date,last:rows.at(-1).date,observations:rows.length,returnIntervals:x.length,beta,correlation,stockReturn:rows.at(-1).stock/rows[0].stock-1,indexReturn:rows.at(-1).index/rows[0].index-1,rows:rows.map(r=>({date:r.date,stock:r.stock/rows[0].stock*100,index:r.index/rows[0].index*100}))};
 }

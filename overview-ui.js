@@ -33,7 +33,7 @@ export function commandCenterPage(asOf){return `<div class="command-center desk 
 <header class="cc-bar"><div class="cc-crumb"><span>Sheet 01</span><i aria-hidden="true">/</i><strong>Command Center</strong></div><span class="cc-chip"><b class="cc-live" aria-hidden="true"></b>Dated quotes</span><span class="cc-bar-date" data-cc-bar-date>${labelDate(asOf)}</span><nav class="cc-bar-links" aria-label="Command Center shortcuts"><a class="desk-callout" href="#markets">Markets</a><a class="desk-callout" href="#quant">Research Lab</a><a class="desk-callout" href="#portfolios">Portfolios</a><a class="desk-callout" href="#records">Records</a></nav></header>
 <div class="cc-grid">
 <section class="cc-panel cc-hero" aria-labelledby="cc-hero-title"><header class="command-heading desk-hero cc-hero-copy"><p class="desk-kicker" id="cc-hero-title">Overview · <span data-desk-close>${labelDate(asOf)}</span></p><h1 data-desk-headline>Global macro</h1><p class="desk-dek" data-desk-dek>Reading published closes…</p>
-<div class="desk-seg cc-switch" role="group" aria-label="Featured market">${tabs(OVERVIEW_MARKETS.map(s=>[s.category+':'+s.symbol,esc(s.label)]),featured,'data-desk-feature-key')}</div></header><div class="cc-map">${consoleMapMarkup()}</div><div class="cc-mobile-fx" data-mobile-fx></div><div class="cc-map-key"><label>Real GDP growth <select data-global-country aria-label="GDP by economy"><option>Unavailable</option></select></label><output data-global-value>Unavailable</output><span class="cc-map-credit">Dotted links · coverage only</span></div></section>
+<div class="desk-seg cc-switch" role="group" aria-label="Featured market">${tabs(OVERVIEW_MARKETS.map(s=>[s.category+':'+s.symbol,esc(s.label)]),featured,'data-desk-feature-key')}</div></header><div class="cc-map">${consoleMapMarkup()}</div><div class="cc-map-key"><label>Equity indices <select data-global-country aria-label="Indices by country"><option>Unavailable</option></select></label><span class="cc-map-credit">Yahoo Finance · index points · may be delayed</span></div><div class="cc-index-tape" data-global-value aria-live="polite">Unavailable</div></section>
 <section class="cc-tiles" aria-label="Headline markets" data-cc-tiles>${OVERVIEW_MARKETS.map(s=>`<article class="cc-panel cc-tile"><header><h2>${esc(s.label)}</h2></header><p class="cc-tile-last">—</p><p class="cc-tile-meta">Reading published closes…</p></article>`).join('')}</section>
 <section class="desk-feature cc-panel" aria-labelledby="desk-feature-title"><header class="desk-feature-head"><div class="desk-feature-title"><p class="desk-kicker" data-desk-feature-kicker>Featured · daily closes</p><h2 id="desk-feature-title" data-desk-feature-name>Market</h2></div><div class="desk-stat"><small>Last close</small><b data-desk-feature-last>—</b></div><div class="desk-stat"><small data-desk-feature-window-label>Change</small><b data-desk-feature-change>—</b></div><div class="desk-stat"><small>From window high</small><b data-desk-feature-high>—</b></div><div class="desk-seg" role="group" aria-label="Featured chart window">${tabs(FEATURE_WINDOWS,featureSessions,'data-desk-feature-window')}</div></header><div class="desk-feature-chart" data-desk-feature-chart></div><p class="desk-readout" data-desk-readout aria-live="polite">Point at the chart to read a date. Choose a market in the schedule to feature it here.</p></section>
 <section class="cc-panel cc-matrix" aria-labelledby="cc-matrix-title" data-cc-matrix><header class="cc-panel-head"><p class="desk-kicker" id="cc-matrix-title">Market sessions</p><span class="cc-chip cc-chip-quiet" data-cc-matrix-range>—</span></header><div class="cc-matrix-body"><p class="command-empty">Reading published closes…</p></div></section>
@@ -102,14 +102,6 @@ function renderConsole(root,quotes,history){
   if(!q)return `<article class="cc-panel cc-tile is-empty">${head}<p class="cc-tile-last">Unavailable</p><p class="cc-tile-meta">No published price.</p></article>`;
   const session=overviewSession(q),bars=tileBars(history(i),32),chg=q.change?.percent;
   return `<article class="cc-panel cc-tile" data-focus-market="${spec.category}:${spec.symbol}">${head}<p class="cc-tile-last">${num(q.price,q.price>=1000?0:2)}</p><p class="cc-tile-meta"><b class="${Number.isFinite(chg)?tone(chg):'flat'}">${Number.isFinite(chg)?pct(chg):'Change unavailable'}</b> <span>${labelDate(q.marketDate||q.timestamp)}${q.priceKind==='source-snapshot'?' · '+esc(intradayTime(q)):''}</span>${session.intraday?' <span class="cc-intraday">Intraday</span>':''}</p>${bars?`<figure class="cc-tile-bars">${tileBarsSvg(bars)}<figcaption>${bars.bars.length} closes · ${shortDate(bars.first.date)} to ${shortDate(bars.last.date)}</figcaption></figure>`:''}</article>`;}).join('');
- // Map nodes: the headline index of each economy, with its session change.
- const node=(key,i)=>{const e=root.querySelector(`[data-cc-node="${key}"]`),q=quotes[i]?.quote;if(!e)return;const chg=q?.change?.percent;e.textContent=q?`${OVERVIEW_MARKETS[i].label} ${num(q.price,q.price>=1000?0:2)}${Number.isFinite(chg)?' '+pct(chg):''}`:`${OVERVIEW_MARKETS[i].label} unavailable`;const stamp=root.querySelector('[data-node-date="'+key+'"]');
- if(stamp)stamp.textContent=q?labelDate(q.marketDate||q.timestamp):'';
- e.setAttribute('class','cc-node-value '+(Number.isFinite(chg)?tone(chg):'flat'));};
- node('IDN',0);node('USA',1);
- const fx=feedCache.context.find(c=>c.key==='USDIDR'),fxLabel=root.querySelector('[data-cc-fx]'),fxDate=root.querySelector('[data-cc-fx-date]');
- if(fxLabel){fxLabel.textContent=fx?'USD/IDR '+num(fx.value,0):'USD/IDR unavailable';fxDate.textContent=fx?labelDate(fx.date):'';
-  root.querySelector('[data-mobile-fx]').textContent=[fxLabel.textContent,fxDate.textContent].filter(Boolean).join(' · ');}
 }
 // The focus header, chart and session matrix all use the same completed history.
 function renderFocus(root,spec,history,d){
@@ -248,16 +240,43 @@ function showCoverage(root,countries){
   const lift=Math.min(70,Math.abs(a.x-b.x)*.3);
   return `<path d="M${a.x} ${a.y} Q${(a.x+b.x)/2} ${Math.min(a.y,b.y)-lift} ${b.x} ${b.y}"/>`;
  }));
- layer.innerHTML=links.join('')+nodes.map(n=>`<circle cx="${n.x}" cy="${n.y}" r="4" data-country="${n.id}"><title>${esc(n.name)} · ${esc(n.gdp.v)}% YoY · ${esc(n.gdp.per)}</title></circle>`).join('');
+ layer.innerHTML=links.join('')+nodes.map(n=>`<circle cx="${n.x}" cy="${n.y}" r="4" data-country="${n.id}"><title>${esc(n.name)}</title></circle>`).join('');
  select.replaceChildren(...nodes.map(n=>new Option(n.name,n.id)));
+ let rows=[];
  function choose(id){
   const n=byId.get(id);if(!n)return;
   select.value=id;
-  output.textContent=n.gdp.v+'% YoY · '+n.gdp.per+(n.gdp.stale?' · outdated':'');
-  output.title=n.gdp.src;
+  const selected=rows.filter(row=>row.country===id);
+  output.innerHTML=selected.map(row=>`<div><a href="https://finance.yahoo.com/quote/${encodeURIComponent(row.symbol)}/" target="_blank" rel="noopener noreferrer">${esc(row.name)}</a><strong>${num(row.price,2)}</strong><small title="${esc(row.observedAt)}">${labelDate(row.date)}${row.retained?' · retained':''}</small></div>`).join('')||'Unavailable';
   for(const dot of layer.querySelectorAll('circle'))dot.classList.toggle('active',dot.dataset.country===id);
  }
  select.onchange=()=>choose(select.value);
  layer.onclick=e=>choose(e.target.dataset.country);
  choose(byId.has('USA')?'USA':nodes[0].id);
+ let pending=false;
+ async function refresh(){
+  if(!root.isConnected){clearInterval(timer);document.removeEventListener('visibilitychange',refresh);return;}
+  if(document.hidden||pending)return;
+  pending=true;
+  try{
+   const response=await fetch(new URL('./data/world-indices.json',import.meta.url),{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(27000)});
+   if(!response.ok)throw Error('Publication unavailable');
+   const data=await response.json();
+   if(!Array.isArray(data)||data.length>200)throw Error('Invalid index data');
+   const valid=data.filter(r=>r&&byId.has(r.country)&&typeof r.name==='string'&&/^[A-Z0-9.^]+$/.test(r.symbol)&&
+    Number.isFinite(r.price)&&r.price>0&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&Number.isFinite(Date.parse(r.date))&&
+    Date.parse(r.observedAt)<=Date.parse(r.checkedAt)+300000&&Date.parse(r.checkedAt)<=Date.now()+300000);
+   const next=new Map(rows.map(r=>[r.symbol,{...r,retained:true}]));
+   for(const r of valid)if(!next.has(r.symbol)||r.observedAt>=next.get(r.symbol).observedAt)next.set(r.symbol,r);
+   rows=[...next.values()];
+  }catch{rows=rows.map(r=>({...r,retained:true}));}
+  finally{pending=false;}
+  if(root.isConnected){
+   for(const dot of layer.querySelectorAll('circle'))dot.classList.toggle('no-index',!rows.some(r=>r.country===dot.dataset.country));
+   choose(select.value);
+  }
+ }
+ const timer=setInterval(refresh,60000);
+ document.addEventListener('visibilitychange',refresh);
+ refresh();
 }

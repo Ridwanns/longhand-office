@@ -1,6 +1,7 @@
 // Local Pages preview. Only published instruments may reach the existing public price adapter.
 // Keep updates in memory, separate from published histories, research runs and private storage.
 import http from 'node:http';
+import {refreshIndices} from './world-indices.mjs';
 import {readFile,realpath} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -11,6 +12,7 @@ const root=await realpath(fileURLToPath(new URL('../dist/office/',import.meta.ur
 const load=async file=>JSON.parse(await readFile(path.join(root,'data',file),'utf8'));
 const catalogue=await load('market.json');
 const previous=validateNativePriceFeed(await load('native-prices.json'));
+let indices=await load('world-indices.json'),indexCheck=0,refresh;
 const pending=new Map(),recent=new Map();
 let timer,blockedUntil=0,running=false;
 async function flush(){
@@ -64,6 +66,13 @@ http.createServer(async(req,res)=>{
   if(!url.pathname.startsWith('/office/'))return fail(404);
   const name=decodeURIComponent(url.pathname.slice(8))||'index.html';
   const key=url.searchParams.get('instrument');
+  if(name==='data/world-indices.json'){
+   if(Date.now()-indexCheck>55000&&!refresh){
+    refresh=refreshIndices(indices).then(rows=>{indices=rows;indexCheck=Date.now();}).finally(()=>{refresh=null;});
+   }
+   await refresh;
+   return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(indices));
+  }
   if(key){
    const [category,symbol]=key.split(':');
    if(!Object.hasOwn(catalogue.quotes,key)||name!=='data/native-prices/'+nativePriceBucket(category,symbol)+'.json')return fail(404);

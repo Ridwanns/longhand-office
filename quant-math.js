@@ -1,5 +1,6 @@
 // Independent, dependency-free implementation. All returns are decimal log returns.
-export const MODEL_VERSION='longhand-core-1.0.0';
+export const PREVIOUS_MODEL_VERSION='longhand-core-1.0.0';
+export const MODEL_VERSION='longhand-core-1.0.1';
 export const MIN_OBSERVATIONS=350;
 export const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
 export const variance=a=>{if(a.length<2)return 0;const m=mean(a);return a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1);};
@@ -9,7 +10,7 @@ export function quantile(a,p){
 function checkPrices(prices){
  if(!Array.isArray(prices)||prices.length<3||!prices.every(p=>Number.isFinite(p)&&p>0))throw Error('Invalid price sample for return variance.');
 }
-export function historical(prices,horizon=1){
+export function historical(prices,horizon=1,legacy=false){
  checkPrices(prices);
  if(!Number.isInteger(horizon)||horizon<1||horizon>=prices.length)throw Error('Invalid risk horizon.');
  const returns=prices.slice(1).map((p,i)=>Math.log(p/prices[i])),mu=mean(returns),sigma=Math.sqrt(variance(returns));
@@ -17,8 +18,13 @@ export function historical(prices,horizon=1){
  const drawdowns=prices.map(p=>{peak=Math.max(peak,p);return p/peak-1;});
  const rolling=returns.map((_,i)=>i<19?null:Math.sqrt(variance(returns.slice(i-19,i+1)))*Math.sqrt(252));
  const ewma=returns.map(r=>{ew=.94*ew+.06*r*r;return Math.sqrt(ew*252);});
- const sums=[];for(let i=horizon;i<=returns.length;i++)sums.push(returns.slice(i-horizon,i).reduce((s,x)=>s+x,0));
- const losses=sums.map(r=>1-Math.exp(r)),threshold=quantile(losses,.95),tail=losses.filter(l=>l>=threshold);
+ // Direct price ratios keep tied losses together at the ES threshold. Reproduce the
+ // former log-sum arithmetic only when validating an archived v1.0.0 study.
+ const losses=[];
+ for(let i=horizon;i<prices.length;i++)losses.push(legacy
+  ?1-Math.exp(returns.slice(i-horizon,i).reduce((s,x)=>s+x,0))
+  :1-prices[i]/prices[i-horizon]);
+ const threshold=quantile(losses,.95),tail=losses.filter(l=>l>=threshold);
  return {returns,mean:mu,dailySigma:sigma,annualizedVolatility:sigma*Math.sqrt(252),annualization:252,drawdowns,maxDrawdown:Math.min(...drawdowns),rolling,rollingWindow:20,ewma,ewmaLambda:.94,risk:{confidence:.95,horizon,sampleSize:losses.length,var:threshold,expectedShortfall:mean(tail),tailCount:tail.length,sign:'Positive values mean loss; negative values mean a gain at this quantile.',method:'Overlapping historical observed-session simple losses; linear-interpolated 95th percentile, ES averages losses at or above it.'}};
 }
 function solve(A,b){A=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<b.length;i++){let pivot=i;for(let j=i+1;j<b.length;j++)if(Math.abs(A[j][i])>Math.abs(A[pivot][i]))pivot=j;[A[i],A[pivot]]=[A[pivot],A[i]];if(Math.abs(A[i][i])<1e-14)throw Error('Singular fit.');const d=A[i][i];A[i]=A[i].map(v=>v/d);for(let j=0;j<b.length;j++)if(j!==i){const f=A[j][i];A[j]=A[j].map((v,k)=>v-f*A[i][k]);}}return A.map(r=>r.at(-1));}
@@ -92,9 +98,9 @@ export function analyze(dataset,config,stage=()=>{}){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||
      i>0&&date<=dataset.observations[i-1].date||config.cutoff&&date>config.cutoff)throw Error('Invalid, unordered or post-cutoff observation date.');
  }
- stage('Historical risk');const hist=historical(prices,config.horizon);
+ stage('Historical risk');const legacy=config.modelVersion===PREVIOUS_MODEL_VERSION;const hist=historical(prices,config.horizon,legacy);
  if(hist.returns.some(r=>!Number.isFinite(r))||![hist.annualizedVolatility,hist.risk.var,hist.risk.expectedShortfall].every(Number.isFinite))throw Error('History produces non-finite returns or risk estimates. Inspect price scale and adjustment basis.');
  stage('Chronological model evaluation');const forecasts=[5,20].map(h=>forecast(hist.returns,h));
  stage('Seeded scenario simulation');const simulation=simulate(prices,config.horizon,config.seed);
- return {modelVersion:MODEL_VERSION,historical:hist,forecasts,simulation,observations:prices.length,trainPeriod:[dataset.observations[0].date,dataset.observations.at(-1).date],evaluationPeriods:forecasts.map(f=>({horizon:f.horizon,start:dataset.observations[f.firstEvaluationOrigin+1]?.date,end:dataset.observations[(f.lastEvaluationOrigin??0)+f.horizon+1]?.date??null})),parameters:{annualization:252,rollingWindow:20,ewmaLambda:.94,ridgeAlpha:1,minimumTrainingLabels:150,evaluationStart:'max(220, floor(return count * .6))',evaluationStep:'horizon; nonoverlapping target intervals',intervalMinErrors:20,varConfidence:.95,simulationPaths:1000}};
+ return {modelVersion:legacy?PREVIOUS_MODEL_VERSION:MODEL_VERSION,historical:hist,forecasts,simulation,observations:prices.length,trainPeriod:[dataset.observations[0].date,dataset.observations.at(-1).date],evaluationPeriods:forecasts.map(f=>({horizon:f.horizon,start:dataset.observations[f.firstEvaluationOrigin+1]?.date,end:dataset.observations[(f.lastEvaluationOrigin??0)+f.horizon+1]?.date??null})),parameters:{annualization:252,rollingWindow:20,ewmaLambda:.94,ridgeAlpha:1,minimumTrainingLabels:150,evaluationStart:'max(220, floor(return count * .6))',evaluationStep:'horizon; nonoverlapping target intervals',intervalMinErrors:20,varConfidence:.95,simulationPaths:1000}};
 }

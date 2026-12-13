@@ -14,11 +14,15 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await page.evaluate(()=>document.fonts.ready);
    if(route==='overview'){
     check('No model renders',await page.locator('[data-desk-viewer],[data-desk-crop]').count()===0);
-    check('Both exchange dates shown',await page.locator('[data-node-date]').evaluateAll(nodes=>nodes.length===2&&nodes.every(node=>node.textContent.trim())));
-    const country=page.locator('[data-global-country]');
+    check('No currency or city overlays',await page.locator('.cc-node-tag,.cc-arc-tag,.cc-mobile-fx').count()===0);
+    const country=page.locator('[data-global-country]'),indices=page.locator('[data-global-value]');
+    await indices.locator('strong').first().waitFor();
+    check('US indices',await indices.innerText().then(s=>['S&P 500','Nasdaq Composite','Dow Jones','Russell 2000'].every(label=>s.includes(label))));
     await country.selectOption('IDN');
-    const series=await page.evaluate(()=>window.COUNTRIES.IDN.gdp);
-    check('Country selection matches published GDP and period',(await page.locator('[data-global-value]').textContent()).startsWith(series.v+'% YoY · '+series.per));
+    check('Indonesia indices',await indices.innerText().then(s=>s.includes('IHSG')&&s.includes('LQ45')&&!s.includes('Nasdaq')));
+    await country.selectOption('SGP');
+    check('Singapore index',await indices.innerText().then(s=>s.includes('Straits Times')));
+    await country.selectOption('USA');
     const buttons=page.locator('.cc-switch [data-desk-feature-key]');
     assert.equal(await buttons.count(),4);
     await buttons.first().focus();

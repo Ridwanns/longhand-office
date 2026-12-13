@@ -315,3 +315,15 @@ html:root .cc .cc-map :is(.cc-node-tag,.cc-arc-tag){pointer-events:none}
  html:root .cc .cc-map-key .cc-map-credit{margin-left:0}
  html:root .cc .cc-mobile-fx{display:block;text-align:center;font:500 12px var(--lh-mono);color:var(--cc-brass)}
 }
+html:root .cc .cc-index-tape{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 18px 15px;color:var(--cc-ink2);font-size:13px}
+html:root .cc .cc-index-tape div{display:grid;grid-template-rows:1fr auto auto;gap:4px}
+html:root .cc .cc-index-tape a{font:500 12px/1.25 var(--lh-body);color:var(--cc-ink);align-self:end}
+html:root .cc .cc-index-tape a:hover{color:var(--cc-brass)}
+html:root .cc .cc-index-tape strong{font:500 clamp(16px,1.45vw,23px)/1.2 var(--lh-mono);letter-spacing:-.04em;color:var(--cc-ink)}
+html:root .cc .cc-index-tape small{font:400 11px/1.4 var(--lh-body)}
+html:root .cc [data-global-dots] circle.no-index{fill:var(--cc-ink3)}
+html:root .cc [data-global-dots] circle.active{fill:var(--cc-brass)}
+@media(max-width:700px){
+ html:root .cc .cc-index-tape{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 12px 16px}
+ html:root .cc .cc-map-key{justify-content:flex-start;padding:8px 12px}
+}
