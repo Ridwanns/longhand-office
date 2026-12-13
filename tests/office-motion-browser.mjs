@@ -19,6 +19,16 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await page.goto(base+'#overview');
   await motion('.lh-office-wire','lh-spin');
   await motion('.lh-satellite','lh-track');
+  for(const layer of ['.lh-office-wire','.lh-dial']){
+   const drift=await page.locator(layer).first().evaluate(el=>{
+    const animation=el.getAnimations()[0];
+    animation.currentTime=animation.effect.getTiming().duration/4;
+    const center=el.ownerSVGElement.getCTM(),pivot=el.getCTM();
+    return Math.hypot(center.e-pivot.e,center.f-pivot.f);
+   });
+   assert.ok(drift<.1,layer+' should turn around the pen');
+   checks.push(layer+' fixed pivot at quarter turn');
+  }
   const art=page.locator('.lh-art-toggle').first();
   const satellite=page.locator('.lh-satellite').first();
   const offset=()=>satellite.evaluate(el=>getComputedStyle(el).strokeDashoffset);

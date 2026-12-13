@@ -532,7 +532,7 @@ html:root body main#main .lh-sheet.cc .tile .tt{font:550 19px/1.25 var(--lh-body
 html:root .cc :is(.cc-tile,.tile) .tn{color:var(--cc-brass)}
 html:root .cc .lh-directory{grid-column:1/-1;display:grid;align-items:center;grid-template-columns:1fr minmax(0,1.4fr) 1fr;gap:24px;padding:35px 4%;margin:12px 0}
 .lh-engraving{display:block;pointer-events:none;width:100%;height:auto;color:var(--cc-brass,var(--app-muted));overflow:visible}
-.lh-wire{opacity:.8;transform-origin:center}
+.lh-wire{opacity:.8}
 .lh-illustrated{position:relative;isolation:isolate}
 html:root body main#main .lh-illustrated>.lh-engraving{position:absolute;right:2%;top:50%;translate:0 -50%;height:clamp(110px,13vw,185px);width:auto;max-width:32%;opacity:.72;z-index:-1}
 html:root body main#main .lh-illustrated{padding-right:26%!important;min-height:clamp(114px,13vw,185px)}
@@ -635,7 +635,8 @@ html:root body main#main .lh-sheet-markets .lead-sec>.lh-art-toggle{right:25%}
 @keyframes lh-lift{from{transform:translateY(8px)}to{transform:translateY(-8px)}}
 @media(prefers-reduced-motion:no-preference){
  html:root body main#main .lh-art-toggle{display:inline-flex}
- .lh-engraving :is(.lh-wire,.lh-dial){transform-box:view-box;transform-origin:center}
+ /* The viewBox is centred on SVG (0, 0). Percentage origins drift off the dial. */
+ .lh-engraving :is(.lh-wire,.lh-dial){transform-box:view-box;transform-origin:0 0}
  .lh-office-wire{animation:lh-spin 40s linear infinite}
  .lh-research-wire{animation:lh-spin 29s linear reverse infinite}
  .lh-portfolio-wire{animation:lh-spin 48s linear infinite}
