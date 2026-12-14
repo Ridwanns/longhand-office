@@ -128,3 +128,9 @@ Pada 390 px tanpa perlambatan, jeda maksimum Macro turun dari 176 ke 97 ms, Mark
 4. **Polesan dan regresi.** Verifikasi ulang navigasi antar-ruang, peta, siklus, grafik Markets, kedua tema dan lima lebar layar pada checkout bersih. Dokumentasikan hasil dan serahkan giliran. Pertahankan identitas Longhand saat merujuk ke Andra Markets.
 
 Panduan tambahan tersedia untuk [simulator](docs/guides/simulators.md), [workbench](docs/guides/research-workbench.md) dan [riset Idan](docs/guides/prompt-riset-idan.md). Prompt Idan ditujukan untuk riset bisnis dan terpisah dari giliran pengembangan.
+
+## Wave 02 · ASTRA 002 lokal · 14 Desember 2026
+- Basis GitHub 48b84c7. Push reservasi tanpa kredensial ditolak, cek ulang remote sebelum integrasi.
+- Tahap 1 memperbaiki tab asal saat reload ticker, penghentian observer dan timer Overview, render ledger Records sesuai kebutuhan serta transisi ruangan berat.
+- Pages 8 Desember, 1.549 riwayat. Ticker 35, office-maintenance 25 dan office-rooms 40 lulus. Profil awal beragam, scroll CPU 4× tidak selesai pada satu putaran. Ulangi setelah perubahan motion.
+- Berikutnya riwayat drawdown di simulator, tampilan dan pengukuran akhir.

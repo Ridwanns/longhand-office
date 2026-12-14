@@ -68,7 +68,7 @@ function renderPrivate(root,data,asOf){
  root.querySelector('[data-command-risk]').innerHTML=group?.positions?.length&&group.nav!==null?'<div class="command-allocation"><h3>Recorded allocation <span>'+esc(group.currency)+'</span></h3><ul>'+[...group.positions].sort((a,b)=>b.weight-a.weight).slice(0,4).map(p=>'<li><span>'+esc(p.symbol)+'</span><meter min="0" max="1" value="'+p.weight+'" aria-label="'+esc(p.symbol)+' weight"></meter><strong>'+num(p.weight*100,1)+'%</strong></li>').join('')+'</ul><p>Weights include recorded cash in NAV. Historical risk studies are in <a href="#quant/section/research">Research Lab</a>.</p></div>':'<p class="command-empty">'+(group?.complete&&group.positionCount===0?'Cash only. No open holdings.':group?'Allocation is available after all holdings are valued.':'Add '+modeLabel()+' records to see your allocation.')+' <a href="'+groupRoute()+'">Open portfolios ↗</a></p>';
  root.querySelector('[data-command-reviews]').innerHTML='<h3 class="command-small-heading">Next reviews</h3>'+(reviews.length?'<ul class="command-review-list">'+reviews.slice(0,3).map(r=>'<li><a href="'+esc(r.href)+'">'+esc(r.title)+'</a><span class="'+(r.due?'command-due':'')+'">'+(r.due?'Due ':'')+labelDate(r.reviewDate)+'</span></li>').join('')+'</ul>':'<p class="command-empty">No scheduled reviews. <a href="#decisions">Record a decision ↗</a></p>');
 }
-function renderMarkets(root,quotes){
+function renderMarkets(root,quotes,quotesOnly=false){
  const published=i=>feedCache.markets[i]?.quote,history=i=>published(i)?overviewSession(published(i)).history:[];
  root.querySelector('[data-desk-window-label]').textContent=SCHEDULE_WINDOWS.find(w=>w[0]===windowSessions)[1];
  root.querySelectorAll('[data-desk-window]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.deskWindow)===windowSessions)));
@@ -86,6 +86,11 @@ function renderMarkets(root,quotes){
  root.querySelector('[data-cc-bar-date]').textContent='History published '+labelDate(feedCache.marketPublishedAt);
  root.querySelector('[data-desk-asof]').textContent=`Published ${labelDate(feedCache.marketPublishedAt)}. Charts use completed sessions. “Last” may be intraday. Prices are delayed.`+(root._liveAt?` Last checked ${new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(root._liveAt)}.`:'');
  renderConsole(root,quotes,history);
+ // A native quote does not change the completed sessions or the curve.
+ if(quotesOnly){
+  root.querySelectorAll('[data-focus-market]').forEach(tile=>tile.classList.toggle('is-selected',tile.dataset.focusMarket===featured));
+  return;
+ }
  renderFeature(root);
  // The comparison plots closes, so a bar still trading at retrieval is left out.
  const series=feedCache.markets.filter(m=>m.quote).map(m=>({
@@ -213,13 +218,20 @@ function startLivePrices(root,own){
   try{
    const current=root._quotes||feedCache.markets;
    const next=await Promise.all(feedCache.markets.map(async(m,i)=>{try{return selectNativePrice(current[i],localEdition()?await readLiveQuote(m):await readNativePrices(m.category,m.symbol,true),m.category,m.symbol).item;}catch{return current[i];}}));
-   if(root.isConnected&&own===ticket){root._quotes=next;root._liveAt=Date.now();renderMarkets(root,next);}
+   if(root.isConnected&&own===ticket){root._quotes=next;root._liveAt=Date.now();renderMarkets(root,next,true);}
   }finally{busy=false;}
  };
  const onVisible=()=>{if(!document.hidden)tick();};
  const timer=setInterval(tick,LIVE_PRICE_MS);document.addEventListener('visibilitychange',onVisible);
  const stop=()=>{clearInterval(timer);document.removeEventListener('visibilitychange',onVisible);if(stopLive===stop)stopLive=null;};
  stopLive=stop;if(localEdition())tick();
+}
+// Do not retain charts, timers or a detached world map until the next minute.
+let stopCoverage=null;
+export function releaseCommandCenter(){
+ ++ticket;
+ stopSizing?.();stopSizing=null;
+ stopLive?.();stopCoverage?.();stopCoverage=null;
 }
 export async function mountCommandCenter(data,asOf){
  const root=document.querySelector('.command-center');if(!root)return;const own=++ticket;
@@ -246,7 +258,7 @@ export async function mountCommandCenter(data,asOf){
  root.addEventListener('click',e=>{const row=e.target.closest('[data-desk-row]');if(!row||e.target.closest('a,button')||!feedCache)return;featured=row.dataset.deskRow;renderFeature(root);});
  root.querySelector('[data-command-currency]').addEventListener('change',e=>{currencyChoice=e.target.value;renderPrivate(root,data,asOf);});
  try{await readFeed();if(!root.isConnected||own!==ticket)return;renderMarkets(root,feedCache.markets);renderMacro(root);root.querySelector('[data-command-data-status]').textContent='Dated source snapshots. Market publication '+labelDate(feedCache.marketPublishedAt)+'.';
-  const quotes=await Promise.all(feedCache.markets.map(async m=>selectNativePrice(m,await readNativePrices(m.category,m.symbol),m.category,m.symbol).item));if(root.isConnected&&own===ticket){root._quotes=quotes;if(quotes.some((q,i)=>q!==feedCache.markets[i]))renderMarkets(root,quotes);startLivePrices(root,own);}
+  const quotes=await Promise.all(feedCache.markets.map(async m=>selectNativePrice(m,await readNativePrices(m.category,m.symbol),m.category,m.symbol).item));if(root.isConnected&&own===ticket){root._quotes=quotes;if(quotes.some((q,i)=>q!==feedCache.markets[i]))renderMarkets(root,quotes,true);startLivePrices(root,own);}
  }catch{if(!root.isConnected)return;root.querySelectorAll('[data-desk-dek],[data-desk-feature-last],[data-desk-feature-change],[data-desk-feature-high],.cc-tile-last,[data-cc-matrix-range]').forEach(e=>e.textContent='Unavailable');root.querySelectorAll('.cc-tile .cc-tile-meta').forEach(e=>{e.textContent='Publication unavailable.';});root.querySelector('[data-cc-matrix] .cc-matrix-body').innerHTML='<p class="command-empty">Unavailable</p>';root.querySelector('[data-command-prices]').innerHTML='<p class="command-empty">Published market data unavailable. <a href="#market/us">Open Markets</a></p>';root.querySelector('[data-command-regime]').textContent='Macro publication unavailable. No regime inferred.';root.querySelector('[data-command-data-status]').textContent='Source publication could not be loaded. Your records remain available.';}
 }
 
@@ -266,7 +278,7 @@ function showCoverage(root,countries){
   return `<g><path d="${d}"/><path class="cc-trace" aria-hidden="true" pathLength="1" d="${d}"/></g>`;
  }));
  const key=root.querySelector('.cc-map-key'),name=key.querySelector('[data-global-name]');
- const land=new Map(nodes.map(n=>[n.id,root.querySelector('#cc-land-'+n.id)]));
+ const land=new Map([...root.querySelectorAll('.cc-land[id]')].map(path=>[path.id.slice(8),path]));
  const targets=nodes.filter(n=>land.get(n.id)).map(n=>`<use href="#cc-land-${n.id}" transform="translate(${n.x<500?-500:500} 0)" data-economy="${n.id}"/>`);
  layer.innerHTML=targets.join('')+links.join('')+nodes.map(n=>`<circle cx="${n.x}" cy="${n.y}" r="4" data-country="${n.id}"><title>${esc(n.name)}</title></circle>`).join('');
  select.replaceChildren(new Option('World',''),...nodes.map(n=>new Option(n.name,n.id)));
@@ -322,6 +334,7 @@ function showCoverage(root,countries){
   }
  }
  const timer=setInterval(refresh,60000);
+ stopCoverage=()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
  document.addEventListener('visibilitychange',refresh);
  refresh();
 }

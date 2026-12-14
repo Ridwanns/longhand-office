@@ -19,5 +19,5 @@ export async function mountRecordsSheet(){
  try{await loadSheetData(['records-sheet']);}
  catch{if(root.isConnected){const holder=root.parentElement.querySelector('.lh-live-holder');if(holder)holder.hidden=false;root.querySelector('.lead-sec .dek').textContent='The published coverage report could not be read. Your backup and vault tools are below.';}return;}
  if(!root.isConnected||own!==host)return;
- mountRecordsSections();placeLive(root);mountSheetViews(host.listen,'records');
+ const ensure=mountRecordsSections();placeLive(root);mountSheetViews(host.listen,'records',ensure);
 }

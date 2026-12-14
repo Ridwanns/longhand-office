@@ -1221,3 +1221,7 @@ html:root body main#main .lh-sheet.cc #mtabs[data-switcher] .seg button.on{
   display:block;color:var(--cc-ink2);font:500 13px/1.4 var(--lh-body)
  }
 }
+
+/* Hidden records do not host size-dependent charts. Keep their controls mounted. */
+html:root body main#main .lh-sheet-records .lh-sheet-body>section.view-off,
+html:root body main#main .lh-sheet-portfolio .lh-sheet-body>section.view-off:not(#performance){content-visibility:hidden}

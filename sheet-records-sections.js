@@ -22,7 +22,7 @@ function coverage(){
   $$('#coverage .crow[data-g]').forEach(row=>{
     row.onclick=()=>{
       state.area=row.dataset.g;state.show='attention';state.page=0;state.q='';
-      $('#lq').value='';
+      if($('#lq'))$('#lq').value='';
       ledger();
       const tab=$('#mtabs [role=tab][data-view=ledger]');
       if(tab)tab.click();
@@ -49,18 +49,22 @@ function publications(){
 const state={show:'attention',area:'All areas',q:'',page:0};
 const SHOW=[['attention','Needs attention'],['all','All listed records'],['Unavailable','Unavailable'],['Older acquisition','Older acquisition'],['Older observation','Older observation'],['Stock/ETF model inputs not ready','Stock/ETF model inputs not ready'],['Gap with another connected series','Gap with another connected series']];
 let searchTimer;
-function ledger(){
+function ledger(prepareOnly=false){
   clearTimeout(searchTimer);
   const el=$('#ledger .panel');const areas=['All areas',...Object.keys(D.areas).sort()];
+  if(prepareOnly){
+   el.innerHTML=head('Dataset ledger','Inspect individual series &amp; gaps.','Different providers remain separate; no provider values are combined.');
+   return;
+  }
   const pool=state.show==='all'?[...D.attention,...Object.values(D.healthy).flat()]:D.attention;
   let rows=pool.filter(r=>(state.show==='attention'||state.show==='all'||r.fl.includes(state.show))&&(state.area==='All areas'||r.g===state.area)&&(!state.q||(r.l+' '+r.s+' '+r.src+' '+r.m).toLowerCase().includes(state.q)));
   rows.sort((a,b)=>Number(a.av)-Number(b.av)||a.s.localeCompare(b.s)||a.l.localeCompare(b.l));
   const per=30,pages=Math.max(1,Math.ceil(rows.length/per));state.page=Math.min(state.page,pages-1);const view=rows.slice(state.page*per,state.page*per+per);
-  if(!el.querySelector('.lfilters'))el.innerHTML=head('Dataset ledger','Inspect individual series &amp; gaps.','Different providers remain separate; no provider values are combined.')+
+  if(!el.querySelector('.lfilters'))el.insertAdjacentHTML('beforeend',
   `<div class="lfilters"><label>Find a dataset<input id="lq" type="search" value="${esc(state.q)}" placeholder="Label, country, source"></label>
    <label>Show<select id="ls">${SHOW.map(([v,t])=>`<option value="${v}" ${v===state.show?'selected':''}>${t}</option>`).join('')}</select></label>
    <label>Area<select id="la">${areas.map(a=>`<option ${a===state.area?'selected':''}>${esc(a)}</option>`).join('')}</select></label></div>
-  <div data-ledger-results></div>`;
+  <div data-ledger-results></div>`);
   const query=el.querySelector('#lq'),show=el.querySelector('#ls'),area=el.querySelector('#la');
   show.value=state.show;
   area.value=state.area;
@@ -159,6 +163,7 @@ function tabs(){
   const secs=T.map(([,h])=>$(h));const spy=()=>{let cur=secs[0];for(const s of secs)if(s.getBoundingClientRect().top<170)cur=s;nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.h==='#'+cur.id))};/* scroll spy replaced by sheet-views.js */
   T.forEach(([,h],i)=>{const d=$(h+' .sec-head>div:first-child');if(!d||d.querySelector('.dbub'))return;const inner=d.innerHTML;d.innerHTML=`<span class="dbub" aria-label="Detail ${i+1} of sheet 06"><b>${i+1}</b><i>06</i></span><div class="ttl">${inner}</div>`;const k=d.querySelector('.kicker');if(k)k.textContent=`Detail ${i+1} · `+k.textContent});
 }
-function all(){coverage();publications();ledger();providers();inspect();official();backup();sync();vault();tabs()}
+function all(){coverage();publications();ledger(true);providers();inspect();official();backup();sync();vault();tabs()}
 all();
+return view=>{if(view==='ledger'&&!$('#lq'))ledger();};
 }
