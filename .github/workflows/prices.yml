@@ -1,144 +1,36 @@
-# A manually started, bounded night shift. Only dispatch the verified release.
-# The environment timer delays each dependent job without keeping a runner idle.
+# This branch only coordinates the two release workflows. No Pages or repository writes.
 name: Refresh native market prices
+run-name: Wave 02 cloud clock · ${{ github.actor }}
 on: workflow_dispatch
 permissions:
-  actions: write
   contents: read
+  actions: write
 concurrency:
   group: wave02-overnight
   cancel-in-progress: false
 jobs:
-  check:
-    if: github.repository == 'Ridwanns/longhand-office' && github.ref == 'refs/heads/codex/wave02-clock'
+  start:
+    if: github.repository == 'Ridwanns/longhand-office' && github.ref == 'refs/heads/codex/wave02-clock' && github.actor == github.repository_owner && vars.WAVE02_PUBLISH_PAUSED != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: &refresh
+    timeout-minutes: 4
+    steps: &cycle
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           sparse-checkout: scripts
-      - name: Check release identity and refresh only if due
+      - name: Verify pinned revisions and queue one successor
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_PROMPT_DISABLED: '1'
+        run: node scripts/wave02-refresh.mjs --next
+      - name: Dispatch only the due publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_PROMPT_DISABLED: '1'
         run: node scripts/wave02-refresh.mjs --dispatch
-  slot_01:
-    needs: check
+  tick:
+    if: github.repository == 'Ridwanns/longhand-office' && github.ref == 'refs/heads/codex/wave02-clock' && github.actor == 'github-actions[bot]' && vars.WAVE02_PUBLISH_PAUSED != 'true'
     environment: wave02-overnight
     runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_02:
-    needs: slot_01
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_03:
-    needs: slot_02
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_04:
-    needs: slot_03
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_05:
-    needs: slot_04
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_06:
-    needs: slot_05
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_07:
-    needs: slot_06
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_08:
-    needs: slot_07
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_09:
-    needs: slot_08
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_10:
-    needs: slot_09
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_11:
-    needs: slot_10
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_12:
-    needs: slot_11
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_13:
-    needs: slot_12
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_14:
-    needs: slot_13
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_15:
-    needs: slot_14
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_16:
-    needs: slot_15
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_17:
-    needs: slot_16
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_18:
-    needs: slot_17
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_19:
-    needs: slot_18
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
-  slot_20:
-    needs: slot_19
-    environment: wave02-overnight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps: *refresh
+    timeout-minutes: 4
+    steps: *cycle

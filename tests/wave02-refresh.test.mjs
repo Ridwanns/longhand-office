@@ -21,3 +21,13 @@ test('Rebuild expired releases and back off on failed full collections',()=>{
  assert.equal(next([failed]),'hold');
  assert.equal(next([failed,run(1,390)]),'prices.yml');
 });
+import {assertCycle} from '../scripts/wave02-refresh.mjs';
+test('Only the owner may bootstrap. Automation requires the wait timer and exact revision',()=>{
+ const cycle={head_branch:'codex/wave02-clock',head_sha:'release',event:'workflow_dispatch',run_attempt:1,
+  actor:{login:'github-actions[bot]'},created_at:new Date(now-30*60000).toISOString()};
+ const check=overrides=>assertCycle({...cycle,...overrides},'release',now);
+ assert.doesNotThrow(()=>check({}));
+ assert.doesNotThrow(()=>check({actor:{login:'Ridwanns'},created_at:new Date(now).toISOString()}));
+ for(const change of [{actor:{login:'other'}},{created_at:'bad'},{created_at:new Date(now-60000).toISOString()},
+  {run_attempt:2},{event:'push'},{head_sha:'new'},{head_branch:'main'}])assert.throws(()=>check(change));
+});
