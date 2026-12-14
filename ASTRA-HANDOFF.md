@@ -5,8 +5,8 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 14 Desember 2026 22.17 WIB**. Validasi CT=F, publikasi Wave 02 dan pembaruan harga Pages. |
-| Commit aplikasi terakhir | `5550df78738df1b9d9ceb3697d6de534f8eb1eb6` · Wave 02. Riwayat drawdown, navigasi, ticker dan motion. |
+| Giliran | **ASTRA 01 selesai · 14 Desember 2026**. Giliran dilepas untuk ASTRA 002 atau Claude. |
+| Commit aplikasi terakhir | `84b6cfaa7f622a082c10badcb41eca652de5966a` · Wave 02 publik, validasi CT=F dan masuk ke Overview. Pemicu desktop a7ca89b. |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
 | Langkah berikutnya | Fetch, periksa status dan reservasi. Ulangi profil scroll 1440 px dan navigasi Markets dengan trace paint dan GPU, lalu uji Records → Overview pada ponsel fisik. |
@@ -92,6 +92,14 @@ try {
   await browser.close()
 }
 ```
+
+### Rilis Wave 02 di GitHub Pages
+
+- [Longhand Office](https://ridwanns.github.io/longhand-office/) memakai branch rilis `codex/wave02-pages`, commit `84b6cfa`, antarmuka `0a436d5543192952`. Environment github-pages mengizinkan main dan branch rilis ini saja. Tidak ada merge ke main. Jangan mendorong commit pengembangan ke branch rilis.
+- [Publikasi penuh](https://github.com/Ridwanns/longhand-office/actions/runs/49320118117) 14 Desember 2026, 1.551 riwayat, 6.104/6.104 kasus model dan 8.423 entri harga diperiksa. [Rilis login](https://github.com/Ridwanns/longhand-office/actions/runs/49325467912) membuka #overview pada URL utama dan login vault baru. Tautan langsung dan reload biasa tetap bekerja. Playwright normal-entry 13/13 di lokal dan publik. Node 880/880 dan 229 cek Playwright lokal sebelum perubahan login. Enam ruang publik diperiksa di viewport 390 px.
+- [Refresh publik](https://github.com/Ridwanns/longhand-office/actions/runs/49325748401) diverifikasi 14 Desember 2026 22.46 WIB, 8.402 entri diperbarui, 1 dipertahankan dan 20 tidak tersedia. Waktu observasi sumber tetap terpisah dari waktu pengambilan.
+- Cotton No. 2 harus cocok dengan CT=F, FUTURE, NYB, USX (sen AS per pon). Jangan gunakan data lama NYM atau menebak harga bila tipe berubah. Jika sumber berubah lagi, periksa metadata serta spesifikasi ICE sebelum mengubah kontrak.
+- Jadwal GitHub default mengikuti main. Pemicu khusus Wave 02 ada di Codex desktop milik pengguna, tiap 30 menit saat perangkat dan aplikasi aktif. `node scripts/wave02-refresh.mjs` untuk cek saja. Opsi `--dispatch` memicu prices.yml atau pages.yml (penuh setelah enam jam atau artefak hilang). Pemicu terikat ke hash rilis dan main. Bila salah satunya berubah, periksa pemilik deployment dan perbarui pemicu beserta jadwal sebelum menjalankan kembali. GitHub main masih bisa memublikasikan versinya jika workflow lamanya kembali lulus. Pindahkan jadwal ke rilis default setelah pemilik mengizinkan integrasi. Jangan mengklaim harga real-time atau pembaruan 24 jam tanpa perangkat.
 
 ### Hasil verifikasi terakhir
 
