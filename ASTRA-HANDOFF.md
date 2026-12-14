@@ -5,11 +5,11 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif** · 14 Desember 2026 18.20 WIB, persiapan Wave 01, audit dan polesan navigasi di sheet-skin.js, office-console.css dan tes. Paket ASTRA 002 belum ditemukan. |
-| Commit aplikasi terakhir | `cbc5a873a46e9515632774d850b1580ccf4ace75` · latar Three.js interaktif |
+| Giliran | **ASTRA 01 selesai untuk navigasi** · Giliran dilepas. Integrasi paket Wave 01 ASTRA 002 masih tertunda. |
+| Commit aplikasi terakhir | `bd08c9e264571e93f056658f40b0e26e5173095a` · navigasi lembar desktop dan ponsel |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada edit aplikasi ASTRA 01 di luar commit. Tiga lokasi lokal milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Periksa revisi vendor pada publikasi berikutnya. Evaluasi dampak terhadap studi lain secara terpisah. |
+| Langkah berikutnya | Dapatkan paket Wave 01 dari ASTRA 002. Baca `ASTRA-01-MULAI-DI-SINI.txt` dan `ASTRA-HANDOFF.md` dari paket lalu bandingkan dengan HEAD terbaru. Kedua berkas versi paket belum tersedia di checkout atau lampiran saat audit. Jangan menimpa navigasi atau Three.js secara massal. |
 
 Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
 
@@ -48,6 +48,7 @@ Satu penulis aktif per giliran. Ini koordinasi manual melalui GitHub. Tidak ada 
 | `9688b8e` | Overview lebih terbuka, tombol Explore, empat bentuk partikel interaktif dengan kontrol jeda dan reduced motion. Sumber Blender di design/blender/quill_swarm.py menghasilkan quill-points.js. office-swarm.js menggambar di Canvas. Tidak ada dependensi CDN. |
 | `79db320` | Macro, Markets, Research Lab dan Portfolio memakai satu kanvas aktif per halaman. Navigasi transparan menjadi buram saat digulir. design/sky.mjs memakai Three.js 0.183.2 secara offline untuk menghasilkan office-sky.svg. SVG tetap menjadi cadangan. |
 | `cbc5a87` | office-sky.js memproyeksikan latar layar penuh melalui PerspectiveCamera Three.js dan Canvas 2D. Satu latar per dokumen, kontrol jeda mengikuti lh-still. design/three-runtime.mjs membangun three-camera.js secara lokal beserta lisensi. |
+| `bd08c9e` | Perbaikan independen sebelum integrasi Wave 01. Posisi tab mengikuti tinggi navbar. Pemilih bagian ringkas di Macro, Portfolio dan Records. Keyboard mendukung panah, Home dan End. Ilustrasi Records terpisah dari teks. |
 
 ## Arsitektur dan aturan implementasi
 
@@ -87,6 +88,9 @@ try {
 ```
 
 ### Hasil verifikasi terakhir
+
+- 14 Desember 2026. Node 863/863, Pages 707b16f9bcf6878b. Playwright command-center 29, markets-console 60, office-console 143, office-motion 56, office-atlas 17, simulator 36, lab-workbench 66 lulus. 265 pemeriksaan ukuran layar sebelum penyesuaian terakhir efek kaca. Sesudahnya tiga suite console dan pemeriksaan scroll kedua tema lulus. Tidak semua suite browser lama dijalankan.
+- Snapshot 2026-12-14T10:25:19.600Z. Audit offline mentah menerima 702 US dan 797 IDX, menolak 52. Dengan aturan reviewed yang sudah ada, 712 US dan 839 IDX diterima untuk replay, 25 riwayat pendek dan sesi akhir VOKS tanpa eksekusi. Tidak ada perubahan data atau pengambilan ulang pembanding.
 
 - 14 Desember 2026. Node 863/863, build Pages d119528530b8617d. Playwright office-motion 56, command-center 29, markets-console 60, office-console 121, office-atlas 17, simulator 36 dan lab-workbench 66 lulus. 220 pemeriksaan tata letak lulus. Latar tunggal terverifikasi di tujuh halaman. Data tetap.
 - 14 Desember 2026. Node 861/861, build Pages 2c068c8cb5734a03. Playwright office-motion 53, command-center 29, markets-console 60, office-console 121, office-atlas 17, simulator 36 dan lab-workbench 66 lulus. Cek lokal tambahan pada 220 kombinasi tab dan lebar 320 sampai 1440 px, tanpa overflow halaman. Kedua tema diperiksa. Tidak ada perubahan data atau model.
