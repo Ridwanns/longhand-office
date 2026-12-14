@@ -5,7 +5,7 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 selesai** · ASTRA 02 atau Claude dapat mengambil giliran sesuai arahan pemilik. |
+| Giliran | **ASTRA 01 aktif** · 14 Desember 2026 18.20 WIB, persiapan Wave 01, audit dan polesan navigasi di sheet-skin.js, office-console.css dan tes. Paket ASTRA 002 belum ditemukan. |
 | Commit aplikasi terakhir | `cbc5a873a46e9515632774d850b1580ccf4ace75` · latar Three.js interaktif |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada edit aplikasi ASTRA 01 di luar commit. Tiga lokasi lokal milik pengguna di bawah tetap dilindungi. |
