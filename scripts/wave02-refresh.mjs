@@ -1,4 +1,4 @@
-// Run from the desktop scheduler until the release moves to main.
+// Ignore this dispatch coordinator only. Actual publications still block duplicates.
 // Dry run by default. No credentials or market data are written locally.
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
@@ -29,7 +29,7 @@ export function nextRefresh({pages,prices,available,now}){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const current=ref=>api('commits/'+encodeURIComponent(ref)).sha;
  if(current(branch)!==revision||current('main')!==originalMain)throw Error('Release changed. Stop and review the new publication owner.');
- const result=nextRefresh({pages:runs('pages.yml'),prices:runs('prices.yml'),available:artifactAvailable,now:Date.now()});
+ const result=nextRefresh({pages:runs('pages.yml'),prices:runs('prices.yml').filter(r=>String(r.id)!==process.env.GITHUB_RUN_ID),available:artifactAvailable,now:Date.now()});
  console.log(result);
  if(result==='hold')throw Error('No verified artifact. Investigate the previous release failure.');
  if(process.argv.includes('--dispatch')&&['pages.yml','prices.yml'].includes(result)){
