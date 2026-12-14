@@ -5,11 +5,11 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif** · 14 Desember 2026 20.12 WIB. Integrasi Wave 01, sheet, simulator, grafik, navigasi, Three.js dan pengujian. |
-| Commit aplikasi terakhir | `bd08c9e264571e93f056658f40b0e26e5173095a` · navigasi lembar desktop dan ponsel |
+| Giliran | **ASTRA 01 selesai** · Wave 01 terintegrasi. Giliran dilepas untuk ASTRA 002 atau Claude sesuai arahan pemilik. |
+| Commit aplikasi terakhir | `1003869b95f9eb4ff8ebbf5cfdefc501dd997e98` · integrasi Wave 01 dan peralihan antarruang |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada edit aplikasi ASTRA 01 di luar commit. Tiga lokasi lokal milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Dapatkan paket Wave 01 dari ASTRA 002. Baca `ASTRA-01-MULAI-DI-SINI.txt` dan `ASTRA-HANDOFF.md` dari paket lalu bandingkan dengan HEAD terbaru. Kedua berkas versi paket belum tersedia di checkout atau lampiran saat audit. Jangan menimpa navigasi atau Three.js secara massal. |
+| Langkah berikutnya | Uji perangkat fisik dan kinerja animasi di ponsel. Ulangi audit ketika publikasi vendor berubah. Jangan terapkan ulang paket Wave 01. |
 
 Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
 
@@ -50,6 +50,12 @@ Satu penulis aktif per giliran. Ini koordinasi manual melalui GitHub. Tidak ada 
 | `cbc5a87` | office-sky.js memproyeksikan latar layar penuh melalui PerspectiveCamera Three.js dan Canvas 2D. Satu latar per dokumen, kontrol jeda mengikuti lh-still. design/three-runtime.mjs membangun three-camera.js secara lokal beserta lisensi. |
 | `bd08c9e` | Perbaikan independen sebelum integrasi Wave 01. Posisi tab mengikuti tinggi navbar. Pemilih bagian ringkas di Macro, Portfolio dan Records. Keyboard mendukung panah, Home dan End. Ilustrasi Records terpisah dari teks. |
 
+## Integrasi Wave 01 · 14 Desember 2026
+
+- Paket Longhand-ASTRA-01-Wave.zip diverifikasi melalui SHA-256 dan git bundle verify. Basis 55662d1, kepala paket 03de2bb, checkout bersama e36d01f sebelum reservasi. Commit 1003869 menyatukan perubahan aplikasi 777656e, 6b6f673, ba0f114, c50694c, de71fe5, f54981a dan 2085668. Patch alternatif tidak diterapkan.
+- Pertahankan satu penangan keyboard dan pemilih tab di sheet-skin.js. sheet-views.js menjaga fokus dan inert. Records memakai cakupan dari build aktif. Grafik perbandingan memisahkan jendela historis dari penutupan bersama terkini. Kamera Three.js berpindah sudut tanpa memulai ulang latar. Buku Records memakai partikel. Research Lab menata ulang nilai yang sama untuk layar sempit.
+- Simulator mendukung lot IDX 100 saham dan diagnostik biaya, inspeksi stres dengan median, hitungan rugi dan periode tanpa return harian ganda. Audit ASTRA 002 di docs/office-audit-2026-12-14.md mengacu pada snapshot 8 Desember. Hasil di bawah memakai snapshot lebih baru.
+
 ## Arsitektur dan aturan implementasi
 
 - Aplikasi browser memakai modul JavaScript dan hash route. Mulai dari `index.html`, `app.js`, `workspace-navigation.js`, `workspace-shell.js` dan `sheet-skin.js`. Pertahankan hook data, class dan ID yang dipakai tes. Cari selektor terkait di `tests/` sebelum memindahkan UI.
@@ -88,6 +94,10 @@ try {
 ```
 
 ### Hasil verifikasi terakhir
+
+- Wave 01, 14 Desember. Node 873/873. Pages b1ff1a2b83c6faff. Playwright 581/581 dalam 11 suite, office-rooms 40, office-motion 57, office-maintenance 25, office-console 143, office-atlas 17, markets-console 60, lab-workbench 66, simulator 43, stress-inspection 34, command-center 30 dan office-masthead 66. Tes motion mengambil nilai animasi saat SVG terpasang untuk menghindari penggantian elemen antarbacaan.
+- 540 pemeriksaan lebar pada dua tema sebelum polesan terakhir tabel perbandingan. Portofolio simulasi AAPL dan dua studi AAPL/NVDA diuji dalam konteks terisolasi. Tabel akhir diuji ulang pada 1440, 390 dan 320. Belum mengukur FPS ponsel fisik.
+- Manifest lokal 2026-12-14T10:25:19.600Z berisi 1.551 riwayat. Audit mentah menerima 702 US dan 797 IDX, menolak 52. Mode reviewed menerima 712 US dan 839 IDX untuk replay, termasuk 27 penolakan paket lama. 25 riwayat pendek, VOKS tidak dieksekusi pada sesi terakhir. Tidak mengubah snapshot atau mengunduh ulang vendor.
 
 - 14 Desember 2026. Node 863/863, Pages 707b16f9bcf6878b. Playwright command-center 29, markets-console 60, office-console 143, office-motion 56, office-atlas 17, simulator 36, lab-workbench 66 lulus. 265 pemeriksaan ukuran layar sebelum penyesuaian terakhir efek kaca. Sesudahnya tiga suite console dan pemeriksaan scroll kedua tema lulus. Tidak semua suite browser lama dijalankan.
 - Snapshot 2026-12-14T10:25:19.600Z. Audit offline mentah menerima 702 US dan 797 IDX, menolak 52. Dengan aturan reviewed yang sudah ada, 712 US dan 839 IDX diterima untuk replay, 25 riwayat pendek dan sesi akhir VOKS tanpa eksekusi. Tidak ada perubahan data atau pengambilan ulang pembanding.
