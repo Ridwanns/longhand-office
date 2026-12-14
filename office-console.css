@@ -1225,3 +1225,39 @@ html:root body main#main .lh-sheet.cc #mtabs[data-switcher] .seg button.on{
 /* Hidden records do not host size-dependent charts. Keep their controls mounted. */
 html:root body main#main .lh-sheet-records .lh-sheet-body>section.view-off,
 html:root body main#main .lh-sheet-portfolio .lh-sheet-body>section.view-off:not(#performance){content-visibility:hidden}
+
+/* A country preview never displaces the pinned result or either map control. */
+html:root body main#main .cc .cc-country-hint{
+ position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:12px;
+ color:var(--cc-brass);font:550 14px var(--lh-body);white-space:nowrap;pointer-events:none;
+ text-shadow:0 1px 5px var(--cc-panel)
+}
+html:root body main#main .cc .cc-country-hint[hidden]{display:none}
+html:root body main#main .cc .cc-land.cc-preview{fill:url(#cc-dot-hi)}
+@media(max-width:600px){
+ html:root body main#main .cc .cc-country-hint{max-width:49vw;white-space:normal;text-align:right}
+}
+
+/* A common baseline for the masthead, maps and research desks. */
+@media(min-width:1001px){
+ html:root body header.office-topbar #office-navigation :is(.office-primary,.office-secondary)>a[aria-current]{
+  background:none;box-shadow:none;border-radius:0;
+  text-decoration:underline;text-decoration-color:var(--nav-gold);text-decoration-thickness:1.5px;text-underline-offset:10px
+ }
+ html:root body main#main .lh-sheet.cc :is(.lead-sec,.atlas-lead) h1,
+ html:root body main#main.cc .research-lab .quant-head h1{
+  font:440 clamp(42px,3.75vw,64px)/1.07 var(--lh-title)!important;letter-spacing:-.045em
+ }
+ html:root body main#main .lh-sheet.cc .lead-sec[data-artwork] .dek{
+  font:400 15px/1.5 var(--lh-body);max-width:64ch;text-wrap:pretty
+ }
+ html:root body main#main.cc .research-lab .quant-head .desk-mode{
+  justify-content:flex-start;gap:8px;margin:16px 0 4px
+ }
+}
+html:root body main#main .command-center .cc-tile .cc-tile-meta{
+ font-size:12px;line-height:1.55;text-wrap:pretty;color:var(--cc-ink2)
+}
+html:root body main#main .lh-sheet.cc :is(.pgroups .pg,.tally>div) :is(p,small){
+ font:450 13px/1.55 var(--lh-body);text-wrap:pretty;color:var(--cc-ink2)
+}

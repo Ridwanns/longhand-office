@@ -92,3 +92,17 @@ html:root body main#main.cc .sim{
  }
 }
 html:root body main#main.cc .sim [data-provenance] p{overflow-wrap:anywhere}
+
+html:root body main#main.cc .sim .sim-depth{
+ margin-top:28px;
+ & svg{display:block;width:100%;height:90px;margin:18px 0 6px;border-top:1px solid var(--cc-edge)}
+ & polygon{fill:var(--loss);opacity:.14}
+ & polyline{fill:none;stroke:var(--loss);stroke-width:1.35;stroke-linejoin:round}
+ & .sim-dates{display:flex;justify-content:space-between;margin-bottom:12px}
+ & details{background:none;border:0;border-top:1px solid var(--cc-edge);padding:0;margin:0;border-radius:0}
+ & summary{cursor:pointer;padding:10px 0;font:500 13px var(--lh-mono);color:var(--cc-ink)}
+ & summary:hover,& details[open] summary{color:var(--cc-brass)}
+ & summary strong{float:right;color:var(--loss)}
+ & details p{line-height:1.75;margin:0 0 12px}
+ &>small{display:block;margin-top:12px}
+}

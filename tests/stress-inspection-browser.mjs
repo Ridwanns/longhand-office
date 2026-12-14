@@ -18,6 +18,12 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await rows.nth(1).click();
    check(market+' window linked',await rows.nth(1).locator('span').textContent()===await s.locator('[data-impact] p').first().textContent());
    check(market+' selected receives focus',await rows.nth(1).evaluate(e=>e===document.activeElement&&e.getAttribute('aria-pressed')==='true'));
+   const panel=s.locator('.sim-depth'),firstLoss=panel.locator('details').first();
+   check(market+' full-sample drawdown matches peak-to-trough metric',await firstLoss.locator('strong').innerText()===await s.locator('[data-stats] strong').nth(1).innerText());
+   await firstLoss.locator('summary').press('Enter');
+   check(market+' keyboard collapse',!await firstLoss.locator('p').isVisible());
+   await firstLoss.locator('summary').press('Enter');
+   check(market+' recovery disclosure',await firstLoss.locator('p').isVisible()&&/sessions since peak/.test(await firstLoss.innerText()));
    await chart.press('Home');
    const first=await output.textContent();
    await chart.press('ArrowRight');

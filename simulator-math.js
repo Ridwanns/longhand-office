@@ -170,3 +170,29 @@ export function entryStudy(path,stride){
   return {date,invested:paid/count,gradual:units*value+(count-paid)/count-1,immediate:value/path[0].value-1};
  });
 }
+
+// Observed price path only. A tie resets the peak clock, not the low clock.
+export function drawdownHistory(path){
+ requireValue(Array.isArray(path)&&path.length>=2&&path.every((p,i)=>p&&validDay(p.date)&&positive(p.value)&&(!i||path[i-1].date<p.date)),
+  'Unavailable · need ordered, positive portfolio closes.');
+ const depths=[],events=[];
+ let peak=0,active=null;
+ for(const [i,p] of path.entries()){
+  if(p.value>=path[peak].value){
+   if(active)active.recovery=i;
+   active=null;
+   peak=i;
+  }
+  const depth=p.value/path[peak].value-1;
+  depths.push(depth);
+  if(depth<0&&!active){
+   active={peak,trough:i,recovery:null};
+   events.push(active);
+  }
+  if(active&&p.value<path[active.trough].value)active.trough=i;
+ }
+ return {depths,events:events.map(({peak,trough,recovery})=>({
+  peak,trough,recovery,depth:depths[trough],duration:(recovery??path.length-1)-peak,
+  rebound:path[peak].value/path[trough].value-1
+ }))};
+}

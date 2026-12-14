@@ -1,4 +1,27 @@
-import {simulationHistory,paperAccount,orderShares,investedStart,advance,stressStudy,entryStudy} from './simulator-math.js';
+import {drawdownHistory,simulationHistory,paperAccount,orderShares,investedStart,advance,stressStudy,entryStudy} from './simulator-math.js';
+
+function recoveryPanel(path){
+ const {depths,events}=drawdownHistory(path);
+ const last=path.at(-1).date;
+ const ranked=events.sort((a,b)=>a.depth-b.depth||a.peak-b.peak);
+ if(!ranked.length)return '<h3>Drawdown history</h3><p>No decline below a previous closing high in this sample.</p>';
+ const worst=ranked[0].depth;
+ const points=depths.map((v,i)=>i+','+(100*v/worst).toFixed(2)).join(' ');
+ const open=ranked.find(row=>row.recovery===null);
+ const rows=ranked.slice(0,3);
+ if(open&&!rows.includes(open))rows.push(open);
+ return `<h3>Drawdown history</h3>
+ <p>Below the running high · ${depths.filter(v=>v<0).length} of ${path.length-1} sessions</p>
+ <svg viewBox="0 0 ${path.length-1} 100" preserveAspectRatio="none" role="img" aria-label="Drawdown from zero to ${pct(worst)}. Deepest decline on ${path[ranked[0].trough].date}.">
+ <polygon points="${points} ${path.length-1},0"/><polyline points="${points}" vector-effect="non-scaling-stroke"/></svg>
+ <div class="sim-dates"><small>${path[0].date}</small><small>${last}</small></div>
+ ${rows.map(({peak,trough,recovery,depth,rebound,duration},i)=>`<details ${i===0?'open':''}>
+ <summary>${path[trough].date} <strong>${pct(depth)}</strong></summary>
+ <p>Peak ${path[peak].date} · ${trough-peak} sessions to low<br>
+ ${recovery===null?'Not recovered by '+last:'Recovered '+path[recovery].date} · ${duration} sessions since peak<br>
+ Gain needed at low · ${pct(rebound)}</p></details>`).join('')}
+ <small>Deepest three declines plus any open decline. Measured from the latest matching high across the full sample, independent of the rolling window.</small>`;
+}
 
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=x=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:2}):'Unavailable';
@@ -244,7 +267,7 @@ export async function mountSimulator(panel){
   desk.innerHTML=`<div class="sim-grid"><div><div class="sim-row">
    <h3>${mode==='risk'?'Portfolio · base 100':'Price return · %'}</h3>
    <label>${mode==='risk'?'Rolling sessions':'Invest every N sessions'}<select name="stride">${options([21,1,5,63])}</select></label>
-   </div><div data-plot></div>${mode==='risk'?`<div class="sim-row"><label class="sim-scrub">Move the window<input type="range" name="scrub"></label>${button('worst','Worst window')}</div>`:''}<div data-stats></div>${mode==='risk'?'<div data-periods></div>':''}</div><aside data-impact></aside></div>
+   </div><div data-plot></div>${mode==='risk'?`<div class="sim-row"><label class="sim-scrub">Move the window<input type="range" name="scrub"></label>${button('worst','Worst window')}</div>`:''}<div data-stats></div>${mode==='risk'?'<div data-periods></div>':''}</div><aside><div data-impact></div>${mode==='risk'?'<div class="sim-depth"></div>':''}</aside></div>
    <p>${assets.map(a=>esc(a.ticker)+' '+a.weight+'%').join('　')} · fractional buy & hold, no fees or rebalancing. ${mode==='risk'?'Drag to inspect any shaded period. The worst window is selected after the fact.':'Each instalment buys the same basket of units at its current price. Idle cash earns zero.'}</p>${source()}`;
   showEvidence();
   calculate();
@@ -255,6 +278,8 @@ export async function mountSimulator(panel){
   const {path,worst,start:s,end:e,drop,from,to,recovery,contributions}=study;
   const impact=q('[data-impact]'),stats=q('[data-stats]');
   if(mode==='risk'){
+   const depth=q('.sim-depth');
+   if(!depth.hasChildNodes())depth.innerHTML=recoveryPanel(path);
    const periods=q('[data-periods]');
    if(periods.dataset.stride!==String(stride)){
     periods.dataset.stride=String(stride);

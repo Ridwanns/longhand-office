@@ -182,8 +182,13 @@ async function treasury(){
     <svg class="pc" id="yh"></svg><div class="ro" id="yhro"></div><div class="src" id="yhn"></div>
     <details class="more"><summary>Source and recent observations</summary><p class="src" data-css="padding-bottom:10px">U.S. Department of the Treasury, daily par yield curve rates · <a href="${esc(U.source)}" target="_blank" rel="noopener noreferrer">source</a> · ${esc(U.unit)} · ${U.n.toLocaleString('en-US')} daily observations since ${U.first} · retrieved ${esc(U.retrieved.slice(0,10))}. Blank maturities were not published on that date.</p></details>`;
   // curve
+  let curveSize;
   function drawCurve(){
   const svg=host.querySelector('#curve');if(!svg.clientWidth)return;
+  // Tab switches also dispatch resize. Preserve the current curve and its focus.
+  const size=svg.clientWidth+'x'+svg.clientHeight;
+  if(curveSize===size)return;
+  curveSize=size;
   const W=svg.clientWidth,H=svg.clientHeight,L=47,R=W-22,T=14,B=H-26,all=[...U.latest,...U.m1.pts,...U.y1.pts].map(p=>p[2]),mn=Math.min(...all)-.1,mx=Math.max(...all)+.1,X=y=>L+Math.sqrt(y/30)*(R-L),Y=v=>B-(B-T)*(v-mn)/(mx-mn);
   let s='';for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;s+=`<line class="g" x1="${L}" x2="${R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-6}" y="${Y(v)+3}" text-anchor="end">${v.toFixed(2)}%</text>`}
   const labels=W<350?['3 Mo','5 Yr','10 Yr','30 Yr']:W<520?['3 Mo','2 Yr','5 Yr','10 Yr','20 Yr','30 Yr']:['3 Mo','1 Yr','2 Yr','5 Yr','10 Yr','20 Yr','30 Yr'];

@@ -134,3 +134,5 @@ Panduan tambahan tersedia untuk [simulator](docs/guides/simulators.md), [workben
 - Tahap 1 memperbaiki tab asal saat reload ticker, penghentian observer dan timer Overview, render ledger Records sesuai kebutuhan serta transisi ruangan berat.
 - Pages 8 Desember, 1.549 riwayat. Ticker 35, office-maintenance 25 dan office-rooms 40 lulus. Profil awal beragam, scroll CPU 4× tidak selesai pada satu putaran. Ulangi setelah perubahan motion.
 - Berikutnya riwayat drawdown di simulator, tampilan dan pengukuran akhir.
+- Tahap 2 sesudah f50f896 menambahkan drawdown dan pemulihan di simulator, hover peta tanpa mengubah pilihan, respons scroll swarm, hierarki tajuk dan cache sesi. Kurva Treasury kini mempertahankan elemen saat ukuran tidak berubah.
+- Build 95c0c3668a23fa1b, 876 tes Node lulus. Simulator 43, stress-inspection 40, office-motion 59, lab-workbench 66 dan masthead 66 lulus. Sembilan rute × dua tema × lima lebar tanpa overflow halaman. Lanjutkan pemeriksaan paket dan status GitHub.

@@ -68,14 +68,22 @@ function renderPrivate(root,data,asOf){
  root.querySelector('[data-command-risk]').innerHTML=group?.positions?.length&&group.nav!==null?'<div class="command-allocation"><h3>Recorded allocation <span>'+esc(group.currency)+'</span></h3><ul>'+[...group.positions].sort((a,b)=>b.weight-a.weight).slice(0,4).map(p=>'<li><span>'+esc(p.symbol)+'</span><meter min="0" max="1" value="'+p.weight+'" aria-label="'+esc(p.symbol)+' weight"></meter><strong>'+num(p.weight*100,1)+'%</strong></li>').join('')+'</ul><p>Weights include recorded cash in NAV. Historical risk studies are in <a href="#quant/section/research">Research Lab</a>.</p></div>':'<p class="command-empty">'+(group?.complete&&group.positionCount===0?'Cash only. No open holdings.':group?'Allocation is available after all holdings are valued.':'Add '+modeLabel()+' records to see your allocation.')+' <a href="'+groupRoute()+'">Open portfolios ↗</a></p>';
  root.querySelector('[data-command-reviews]').innerHTML='<h3 class="command-small-heading">Next reviews</h3>'+(reviews.length?'<ul class="command-review-list">'+reviews.slice(0,3).map(r=>'<li><a href="'+esc(r.href)+'">'+esc(r.title)+'</a><span class="'+(r.due?'command-due':'')+'">'+(r.due?'Due ':'')+labelDate(r.reviewDate)+'</span></li>').join('')+'</ul>':'<p class="command-empty">No scheduled reviews. <a href="#decisions">Record a decision ↗</a></p>');
 }
+// Published snapshots are immutable. A new quote object always gets a fresh
+// exchange-clock check, while tiles and the matrix can share the same result.
+const sessions=new WeakMap();
+function sessionFor(quote){
+ if(!quote)return overviewSession(quote);
+ if(!sessions.has(quote))sessions.set(quote,overviewSession(quote));
+ return sessions.get(quote);
+}
 function renderMarkets(root,quotes,quotesOnly=false){
- const published=i=>feedCache.markets[i]?.quote,history=i=>published(i)?overviewSession(published(i)).history:[];
+ const published=i=>feedCache.markets[i]?.quote,history=i=>published(i)?sessionFor(published(i)).history:[];
  root.querySelector('[data-desk-window-label]').textContent=SCHEDULE_WINDOWS.find(w=>w[0]===windowSessions)[1];
  root.querySelectorAll('[data-desk-window]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.deskWindow)===windowSessions)));
  const body=root.querySelector('[data-command-prices]');body.classList.toggle('desk-enter',!body.dataset.filled);body.dataset.filled='1';
  body.innerHTML=OVERVIEW_MARKETS.map((spec,i)=>{const item=quotes[i],q=item?.quote,key=spec.category+':'+spec.symbol,name=`<th scope="row"><a class="desk-market" href="${spec.route}">${esc(spec.label)}</a><span class="desk-unit">${esc(q?.unit||'')}</span></th>`;
   if(!q)return `<tr class="command-market-card desk-unavailable">${name}<td colspan="5">Unavailable</td></tr>`;
-  const stale=Date.now()-Date.parse(q.timestamp)>7*86400000,session=overviewSession(q),row=scheduleRow(history(i),windowSessions),spark=row&&sparkGeometry(row.spark,120,32),d=decimals(spec);
+  const stale=Date.now()-Date.parse(q.timestamp)>7*86400000,session=sessionFor(q),row=scheduleRow(history(i),windowSessions),spark=row&&sparkGeometry(row.spark,120,32),d=decimals(spec);
   return `<tr class="command-market-card${key===featured?' is-featured':''}" data-desk-row="${key}">${name}<td class="desk-last-cell"><strong class="desk-last">${num(q.price,q.price>=1000?0:2)}</strong><time datetime="${esc(q.timestamp)}">${labelDate(q.marketDate||q.timestamp)}${session.intraday?' · '+esc(('Intraday '+intradayTime(q)).trim().replaceAll(' ',' ')):''}${stale?' · Older observation':''}</time></td><td class="desk-chg ${q.change?tone(q.change.percent):''}">${q.change?`${pct(q.change.percent)}<small>vs ${shortDate(q.change.referenceDate)}</small>`:'<small>Change unavailable</small>'}</td><td class="desk-chg ${row?tone(row.windowChange):''}">${row?pct(row.windowChange)+(row.windowComplete?'':'<small>since '+shortDate(row.windowStart.date)+'</small>'):'—'}</td><td class="desk-spark-col">${spark?`<button type="button" class="desk-spark" data-desk-feature-key="${key}" aria-pressed="${key===featured}" aria-label="Feature ${esc(spec.label)}: closes ${longDate(row.windowStart.date)} to ${longDate(row.last.date)}"><svg viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><path class="desk-spark-line ${tone(row.windowChange)}" d="${spark.d}"/><circle class="desk-spark-dot ${tone(row.windowChange)}" cx="${spark.end.x}" cy="${spark.end.y.toFixed(1)}" r="2.4"/></svg></button>`:''}</td><td class="desk-range-col">${row?`<div class="desk-rbar" data-desk-position="${row.position.toFixed(4)}" title="Range of the last ${row.rangeSessions} completed sessions"><i></i></div><div class="desk-rlab"><span>${num(row.low.close,d)}</span><span>${num(row.high.close,d)}</span></div>`:''}</td></tr>`;}).join('');
  // CSP-safe positioning: the range marker is placed through the CSSOM, never an inline style attribute.
  root.querySelectorAll('[data-desk-position]').forEach(bar=>{bar.querySelector('i').style.left=`calc(${(Number(bar.dataset.deskPosition)*100).toFixed(1)}% - 1px)`;});
@@ -95,7 +103,7 @@ function renderMarkets(root,quotes,quotesOnly=false){
  // The comparison plots closes, so a bar still trading at retrieval is left out.
  const series=feedCache.markets.filter(m=>m.quote).map(m=>({
   key:m.category+':'+m.symbol,label:OVERVIEW_MARKETS.find(s=>s.category===m.category&&s.symbol===m.symbol).label,
-  observations:overviewSession(m.quote).history
+  observations:sessionFor(m.quote).history
  }));
  const result=comparisonWindow(series,range);
  const target=root.querySelector('[data-command-comparison]');
@@ -124,7 +132,7 @@ function renderConsole(root,quotes,history){
  const tiles=root.querySelector('[data-cc-tiles]');
  if(tiles)tiles.innerHTML=OVERVIEW_MARKETS.map((spec,i)=>{const q=quotes[i]?.quote,head=`<header><h2><a href="${spec.route}">${esc(spec.label)}</a></h2>${q?`<span class="cc-unit">${esc(q.unit||'')}</span>`:''}</header>`;
   if(!q)return `<article class="cc-panel cc-tile is-empty">${head}<p class="cc-tile-last">Unavailable</p><p class="cc-tile-meta">No published price.</p></article>`;
-  const session=overviewSession(q),bars=tileBars(history(i),32),chg=q.change?.percent;
+  const session=sessionFor(q),bars=tileBars(history(i),32),chg=q.change?.percent;
   return `<article class="cc-panel cc-tile" data-focus-market="${spec.category}:${spec.symbol}">${head}<p class="cc-tile-last">${num(q.price,q.price>=1000?0:2)}</p><p class="cc-tile-meta"><b class="${Number.isFinite(chg)?tone(chg):'flat'}">${Number.isFinite(chg)?pct(chg):'Change unavailable'}</b> <span>Quote · ${labelDate(q.marketDate||q.timestamp)}${q.priceKind==='source-snapshot'?' · '+esc(intradayTime(q)):''}</span>${session.intraday?' <span class="cc-intraday">Intraday</span>':''}</p>${bars?`<figure class="cc-tile-bars">${tileBarsSvg(bars)}<figcaption>${bars.bars.length} closes · ${shortDate(bars.first.date)} to ${shortDate(bars.last.date)}</figcaption></figure>`:''}</article>`;}).join('');
 }
 // The focus header, chart and session matrix all use the same completed history.
@@ -148,7 +156,7 @@ function renderFeature(root){
  root.querySelectorAll('[data-desk-row]').forEach(r=>r.classList.toggle('is-featured',r.dataset.deskRow===featured));
  root.querySelectorAll('[data-focus-market]').forEach(tile=>tile.classList.toggle('is-selected',tile.dataset.focusMarket===featured));
  root.querySelector('[data-desk-feature-name]').textContent=spec.label;
- const history=q?overviewSession(q).history:[];
+ const history=q?sessionFor(q).history:[];
  renderFocus(root,spec,history,d);
  root.querySelector('[data-desk-readout]').textContent='Point at the chart for the dated close.';
  const chart=q&&featureChart(history,featureSessions,target.clientWidth||900,{decimals:d,label:spec.label});
@@ -302,8 +310,31 @@ function showCoverage(root,countries){
   output.innerHTML=selected.map(row=>`<div><a href="https://finance.yahoo.com/quote/${encodeURIComponent(row.symbol)}/" target="_blank" rel="noopener noreferrer">${esc(row.name)}</a><strong>${num(row.price,2)}</strong><small title="${esc(row.observedAt)}">${labelDate(row.date)}${row.retained?' · retained':''}</small></div>`).join('')||'Unavailable';
   for(const dot of layer.querySelectorAll('circle'))dot.classList.toggle('active',dot.dataset.country===id);
  }
+ // Hover previews a country without replacing the pinned selection or its quotes.
+ let preview;
+ const hint=document.createElement('span');
+ hint.className='cc-country-hint';
+ hint.hidden=true;
+ hint.setAttribute('aria-hidden','true');
+ root.querySelector('.cc-map-tools').prepend(hint);
+ function peek(id){
+  if(preview===id)return;
+  land.get(preview)?.classList.remove('cc-preview');
+  preview=id;
+  const node=byId.get(id);
+  hint.hidden=!node;
+  if(node){
+   hint.textContent=node.name;
+   land.get(id)?.classList.add('cc-preview');
+  }
+ }
+ layer.onpointerover=e=>{
+  if(e.pointerType==='mouse')peek(e.target.dataset.country||e.target.dataset.economy);
+ };
+ layer.onpointerleave=()=>peek();
  select.onchange=()=>choose(select.value);
  layer.onclick=e=>{
+  peek();
   const id=e.target.dataset.country||e.target.dataset.economy;
   if(id)choose(id===select.value?'':id);
  };

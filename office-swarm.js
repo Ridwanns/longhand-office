@@ -72,7 +72,9 @@ export function mountSwarm(nav,room){
   if(morphing&&progress===1)current.set(target);
   const settle=1-Math.exp(-dt*6);
   tilt+=((pointer?.x||0)*.46-tilt)*settle;
-  pitch+=((pointer?.y||0)*.33-pitch)*settle;
+  // Let the sculpture turn as the reader leaves the masthead, on its existing clock.
+  const turn=still?0:Math.min(1,Math.max(0,window.scrollY)/(2*h));
+  pitch+=((pointer?.y||0)*.33+turn*(room==='Markets'?-.22:.32)-pitch)*settle;
   const yaw=tilt+.24*Math.sin(elapsed*.68),angle=pitch+.22*Math.cos(elapsed*.52);
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(angle),sx=Math.sin(angle);
   const scale=unit();
@@ -179,5 +181,8 @@ export function mountSwarm(nav,room){
   const box=canvas.getBoundingClientRect(),scale=unit();
   pointer={x:(e.clientX-box.left-w/2)/(scale*stretch),y:(h/2-e.clientY+box.top)/scale};
  },options);
- canvas.addEventListener('pointerleave',()=>{pointer=null;},options);
+ const release=()=>{pointer=null;};
+ canvas.addEventListener('pointerleave',release,options);
+ canvas.addEventListener('pointercancel',release,options);
+ canvas.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')release();},options);
 }
