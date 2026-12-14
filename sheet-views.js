@@ -3,7 +3,7 @@
 // Shared sheet views: each sheet opens on an overview (its lead section plus a "Deep analysis" chooser),
 // and every other section opens on its own. Used by Markets, Research Lab, Portfolio and Records.
 // Hidden views stay laid out off-screen at full width, so their charts keep the right size.
-export function mountSheetViews(listen,page){
+export function mountSheetViews(listen,page,ensureDesk){
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pc=v=>v==null||!Number.isFinite(v)?'—':(v>=0?'+':'−')+Math.abs(v).toFixed(2)+'%';
@@ -80,6 +80,7 @@ function init(){
     const origin=document.activeElement?.closest('.lh-sheet-body > section');
     if((origin&&!on.has(origin))||(v==='overview'&&document.activeElement===nav.querySelector('.back')))active?.focus({preventScroll:true});
     for(const s of $$('.lh-sheet-body > section')){const vis=on.has(s);s.inert=!vis;s.classList.toggle('view-off',!vis);s.setAttribute('aria-hidden',String(!vis));if(vis&&prev!==null&&prev!==v){s.classList.remove('lh-enter');void s.offsetWidth;s.classList.add('lh-enter')}}
+    ensureDesk?.(v);
     $$('#mtabs button[data-view]').forEach(b=>{const o=b.dataset.view===v;b.classList.toggle('on',o);if(b.getAttribute('role')==='tab'){b.setAttribute('aria-selected',o);b.tabIndex=o?0:-1}});
     const back=nav.querySelector('.back');if(back)back.hidden=v==='overview';
     if(scroll&&prev!==null)window.scrollTo({top:0,behavior:'auto'});
@@ -93,5 +94,5 @@ function init(){
 // wait until the sheet has rendered every section (some sheets build asynchronously), then take over the tab bar
 function whenReady(){const t0=Date.now();const ids=$$('.lh-sheet-body > section[id]').map(s=>s.id);
   const tick=()=>{const done=ids.every(id=>$('#'+id+' .sec-head'))&&$('#mtabs .seg');if(done||Date.now()-t0>4000){init();if(window.lhLiquid)window.lhLiquid()}else setTimeout(tick,40)};tick()}
-whenReady();
+if(ensureDesk)init();else whenReady();
 }

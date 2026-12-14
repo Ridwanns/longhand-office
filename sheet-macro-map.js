@@ -172,8 +172,8 @@ function chart(id,k,ind){
   const h=ind.hist||[];if(h.length<2)return `<div class="src">No history series in the snapshot.</div>`;
   return `<svg class="spark" id="sp-${id}" data-k="${k}"></svg><div class="ro" id="ro-${id}"></div><div class="src">History: ${ind.histSrc} (${ind.histId}) · ${h.length} observations since ${h[0][0]}${ind.v!=null&&ind.per?` · ● latest: ${ind.src}, ${ind.per}`:''}</div>`;
 }
-function drawChart(el,ind){
-  const h=ind.hist,W=Math.max(240,el.clientWidth),H=88,L=2,R=W-44,T=8,B=H-16;el.setAttribute('viewBox',`0 0 ${W} ${H}`);
+function drawChart(el,ind,width){
+  const h=ind.hist,W=Math.max(240,width),H=88,L=2,R=W-44,T=8,B=H-16;el.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const latestNewer=ind.per&&Number.isFinite(ind.v)&&(ind.per.slice(0,7).replace(/-Q(\d)/,(m,q)=>'-'+String((q-1)*3+1).padStart(2,'0'))>h.at(-1)[0]);
   const vals=h.map(p=>p[1]).concat(latestNewer?[ind.v]:[]),mn=Math.min(...vals,0>Math.min(...vals)?0:Infinity),mx=Math.max(...vals),pad=(mx-mn)*.1||1,lo=mn-pad,hi=mx+pad;
   const n=h.length+(latestNewer?1:0),X=i=>L+(R-L)*i/(n-1),Y=v=>B-(B-T)*(v-lo)/(hi-lo);
@@ -210,7 +210,13 @@ function dossier(iso){
     html+=`<div class="wdi">${cell('Unemployment',W.unemployment,'%')}${cell('Current account',W.currentAccount,'% GDP')}${cell('Reserves',W.reserves,' bn USD')}</div><div class="src" data-css="margin-top:6px">Annual structure: World Bank WDI</div>`}
   if(window.cycleChip)html+=window.cycleChip(iso);
   el.innerHTML=html;
-  for(const k of ['gdp','cpi','policy','yield']){const s=document.getElementById('sp-'+iso+k);if(s)drawChart(s,c[k])}
+  // Measure together before any SVG writes invalidate layout.
+  const charts=[];
+  for(const k of ['gdp','cpi','policy','yield']){
+    const s=document.getElementById('sp-'+iso+k);
+    if(s)charts.push([s,c[k],s.clientWidth]);
+  }
+  for(const chart of charts)drawChart(...chart);
 }
 
 // Separate outline preserves the indicator colour, stale hatching and pointer target.

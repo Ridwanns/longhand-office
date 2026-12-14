@@ -43,13 +43,15 @@ export function particleShapes(){
  return {Research,Markets,Tools,Workspace,Macro,Portfolio};
 }
 
+// Share immutable XYZ buffers. Only the Explore morph needs mutable copies.
+let models;
 export function mountSwarm(nav,room){
  const frame=nav.querySelector(room?'.lh-room-art':'.lh-sculpture'),canvas=document.createElement('canvas');
  const ctx=canvas.getContext('2d',{alpha:true});
  if(!ctx)return;
- const shapes=particleShapes(),count=shapes.Research.length/3;
- const current=shapes[room||"Research"].slice(),origin=current.slice();
- let target=current.slice(),progress=1,elapsed=0,tick=0,id=0,seen=false,disposed=false;
+ const shapes=models??=particleShapes(),count=shapes.Research.length/3;
+ const current=room?null:shapes.Research.slice(),origin=current?.slice();
+ let target=shapes[room||'Research'],progress=1,elapsed=0,tick=0,id=0,seen=false,disposed=false;
  let w=0,h=0,pixel=1,brass,ink,tilt=0,pitch=0;
  let pointer=null;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -65,7 +67,9 @@ export function mountSwarm(nav,room){
   if(!w||!h)return;
   const still=reduce.matches;
   elapsed+=dt;
+  const morphing=progress<1;
   progress=still?1:Math.min(1,progress+dt/1.18);
+  if(morphing&&progress===1)current.set(target);
   const settle=1-Math.exp(-dt*6);
   tilt+=((pointer?.x||0)*.46-tilt)*settle;
   pitch+=((pointer?.y||0)*.33-pitch)*settle;
@@ -80,12 +84,15 @@ export function mountSwarm(nav,room){
    ctx.beginPath();
    for(let i=layer;i<count;i+=small?8:4){
     const j=i*3,seed=i*2.399963;
-    const t=Math.max(0,Math.min(1,(progress-.18*(i%41)/41)/.82)),ease=t*t*(3-2*t);
-    const scatter=.34*4*ease*(1-ease);
-    let x=origin[j]+(target[j]-origin[j])*ease+scatter*Math.sin(seed+elapsed*2);
-    let y=origin[j+1]+(target[j+1]-origin[j+1])*ease+scatter*Math.cos(seed*1.37+elapsed*2);
-    const z=origin[j+2]+(target[j+2]-origin[j+2])*ease+scatter*Math.sin(seed*3);
-    current[j]=x;current[j+1]=y;current[j+2]=z;
+    let x=target[j],y=target[j+1],z=target[j+2];
+    if(progress<1){
+     const t=Math.max(0,Math.min(1,(progress-.18*(i%41)/41)/.82)),ease=t*t*(3-2*t);
+     const scatter=.34*4*ease*(1-ease);
+     x=origin[j]+(x-origin[j])*ease+scatter*Math.sin(seed+elapsed*2);
+     y=origin[j+1]+(y-origin[j+1])*ease+scatter*Math.cos(seed*1.37+elapsed*2);
+     z=origin[j+2]+(z-origin[j+2])*ease+scatter*Math.sin(seed*3);
+     current[j]=x;current[j+1]=y;current[j+2]=z;
+    }
     if(i%23===0){
      const float=.055*(1+Math.sin(seed+elapsed*1.5));
      x+=float*Math.cos(seed);y+=float*Math.sin(seed);
@@ -131,7 +138,9 @@ export function mountSwarm(nav,room){
   else id=requestAnimationFrame(loop);
  }
  function resize(){
-  w=frame.clientWidth;h=frame.clientHeight;
+  const width=frame.clientWidth,height=frame.clientHeight;
+  if(w===width&&h===height&&pixel===Math.min(2,window.devicePixelRatio||1))return;
+  w=width;h=height;
   pixel=Math.min(2,window.devicePixelRatio||1);
   canvas.width=Math.round(w*pixel);canvas.height=Math.round(h*pixel);
   ctx.setTransform(pixel,0,0,pixel,0,0);sync();
@@ -139,7 +148,9 @@ export function mountSwarm(nav,room){
  function change(){
   const next=shapes[nav.querySelector('.lh-topics [aria-pressed=true]').textContent];
   if(next===target)return;
-  origin.set(current);target=next;progress=paused()?1:0;sync();
+  origin.set(current);target=next;progress=paused()?1:0;
+  if(progress===1)current.set(target);
+  sync();
  }
  if(paused())progress=1;
  const listeners=new AbortController(),options={signal:listeners.signal};

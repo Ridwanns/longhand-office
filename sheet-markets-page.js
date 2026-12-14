@@ -22,5 +22,6 @@ export async function mountMarketsSheet(){
  try{await loadSheetData(['markets-sheet']);}
  catch{if(root.isConnected)root.querySelector('#mk-dek').textContent='Unavailable · The published Markets sheet could not be read.';return;}
  if(!root.isConnected||own!==host)return;
- mountMarketsDesks(new URL('./sheet-data/',import.meta.url),host.listen);mountMarketsLead();mountSheetViews(host.listen,'markets');
+ const ensureDesk=mountMarketsDesks(new URL('./sheet-data/',import.meta.url),host.listen);
+ mountMarketsLead();mountSheetViews(host.listen,'markets',ensureDesk);
 }

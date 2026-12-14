@@ -74,6 +74,7 @@ function frostMasthead(){
  document.body.toggleAttribute('data-office-scrolled',window.scrollY>8);
 }
 if(typeof window!=='undefined'){
+ window.addEventListener('pageshow',frostMasthead);
  window.addEventListener('scroll',frostMasthead,{passive:true});
  // Some rooms add a second navigation row. Track it as fonts and breakpoints change.
  const header=document.querySelector('.office-topbar');
@@ -82,7 +83,6 @@ if(typeof window!=='undefined'){
  }).observe(header);
 }
 export function applySheetSkin(route){
- frostMasthead();
  const main=document.querySelector('main#main');let key=Object.keys(SHEETS).find(k=>SHEETS[k].match(route));
  // a page that is a full ported sheet (Records) already carries the design
  if(main?.querySelector('.lh-sheet'))key=undefined;
@@ -180,8 +180,9 @@ function mountSheetNavigation(nav){
  function edges(){
   const rail=active?.parentElement;
   if(!rail)return;
-  rail.classList.toggle('lh-more-left',rail.scrollLeft>1);
-  rail.classList.toggle('lh-more-right',rail.scrollLeft+rail.clientWidth<rail.scrollWidth-1);
+  const left=rail.scrollLeft,right=rail.scrollWidth-rail.clientWidth-left;
+  rail.classList.toggle('lh-more-left',left>1);
+  rail.classList.toggle('lh-more-right',right>1);
  }
  nav.addEventListener('scroll',edges,true);
  function reveal(){
@@ -264,8 +265,8 @@ function roomArt(head,room){
   (title||home).append(control);
  }
  const observer=new MutationObserver(place);
- // Rates and Tools replace their entire title on resize.
- for(const section of sheet.querySelectorAll('#rates .panel,#tools .panel'))observer.observe(section,{childList:true});
+ // Detail renderers replace titles on an economy change or resize.
+ for(const section of sheet.querySelectorAll('#cycle .panel,#rates .panel,#tools .panel'))observer.observe(section,{childList:true});
  observer.observe(tabs,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-selected']});
  place();
 }

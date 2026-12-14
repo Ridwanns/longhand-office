@@ -43,7 +43,9 @@ export function mountSky(){
  }));
  let w=0,h=0,x=0,y=0,aimX=0,aimY=0,scroll=0,time=0,last=0,raf=0;
  let bearing=skyBearing(location.hash),destination=bearing;
- let brass,ink;
+ let brass,ink,nextPaint=0,activeUntil=0;
+ const wake=()=>{activeUntil=performance.now()+650};
+ window.addEventListener('scroll',wake,{passive:true});
  // Cache the soft light on a small surface instead of shading the viewport each frame.
  const light=document.createElement('canvas');
  light.width=light.height=320;
@@ -117,7 +119,11 @@ export function mountSky(){
   raf=0;
   if(document.hidden||paused()||reduce.matches||opaque.matches||!canvas.isConnected)return;
   const dt=last?Math.min(.08,(now-last)/1000):0;
-  if(!last||dt>=.03){
+  // Keep the idle cadence. During direct interaction, use elapsed-time
+  // deadlines so 90/120/165 Hz displays don't quantize the rate to 30 Hz.
+  const interval=now<activeUntil?1000/60:1000/32;
+  if(!last||now+.6>=nextPaint){
+   nextPaint=(!last||now-nextPaint>interval?now:nextPaint)+interval;
    x=trackSky(x,aimX,dt);y=trackSky(y,aimY,dt);
    scroll=trackSky(scroll,Math.log1p(Math.max(0,window.scrollY)/h),dt);
    bearing=trackSky(bearing,destination,dt*.57);
@@ -143,19 +149,23 @@ export function mountSky(){
   if(!reduce.matches&&!paused())raf=requestAnimationFrame(frame);
  }
  function resize(){
-  w=Math.max(1,canvas.clientWidth);h=Math.max(1,canvas.clientHeight);
-  const ratio=Math.min(devicePixelRatio||1,1.5,Math.sqrt(2800000/(w*h)));
+  const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
+  const ratio=Math.min(devicePixelRatio||1,1.5,Math.sqrt(2800000/(width*height)));
+  if(w===width&&h===height&&canvas.width===Math.round(w*ratio)&&canvas.height===Math.round(h*ratio)){
+   sync();return;
+  }
+  w=width;h=height;
   canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
   ctx.setTransform(ratio,0,0,ratio,0,0);
   camera.aspect=w/h;camera.updateProjectionMatrix();sync();
  }
  window.addEventListener('hashchange',()=>{
-  destination=skyBearing(location.hash);
+  wake();destination=skyBearing(location.hash);
   if(reduce.matches)sync();
  });
  window.addEventListener('pointermove',e=>{
   if(e.pointerType==='touch'||paused()||reduce.matches)return;
-  aimX=2*e.clientX/w-1;aimY=2*e.clientY/h-1;
+  wake();aimX=2*e.clientX/w-1;aimY=2*e.clientY/h-1;
  },{passive:true});
  document.documentElement.addEventListener('pointerleave',()=>{aimX=aimY=0});
  document.addEventListener('visibilitychange',sync);

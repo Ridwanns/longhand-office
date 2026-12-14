@@ -218,26 +218,33 @@ function sources(){
     <p class="src" data-css="margin-top:8px">${esc(K.builtFrom)}. Quotes and eligible histories have different coverage. Adjusted closes are retrieval-vintage proxies; raw closes exclude dividends and can show split jumps.</p>`;
 }
 
-/* ---------- tabs + details ---------- */
-function tabs(){
-  const T=[['Indices','#indices'],['US stocks & ETFs','#us'],['Indonesia','#idx'],['Bonds','#bonds'],['Commodities','#commodities'],['Sources','#msources']];
-  const nav=$('#mtabs');nav.innerHTML=`<span class="kicker">Sheet 03 — details 1–${T.length}</span><div class="seg" role="tablist">${T.map(([t,h],i)=>`<button role="tab" data-h="${h}" class="${i?'':'on'}"><span class="dn">${i+1}</span>${t}</button>`).join('')}</div>`;
-  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=$(b.dataset.h);if(t)window.scrollTo({top:t.getBoundingClientRect().top+scrollY-118,behavior:'smooth'})});
-  const secs=T.map(([,h])=>$(h));const spy=()=>{let cur=secs[0];for(const s of secs)if(s.getBoundingClientRect().top<170)cur=s;nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.h==='#'+cur.id))};
-  /* scroll spy replaced by sheet-views.js */
-  T.forEach(([,h],i)=>{$$(h+' .sec-head>div:first-child').forEach((d,j)=>{if(d.querySelector('.dbub'))return;const inner=d.innerHTML;d.innerHTML=`<span class="dbub" aria-label="Detail ${i+1}${j?String.fromCharCode(97+j):''} of sheet 03"><b>${i+1}${j?String.fromCharCode(97+j):''}</b><i>03</i></span><div class="ttl">${inner}</div>`;const k=d.querySelector('.kicker');if(k)k.textContent=`Detail ${i+1}${j?String.fromCharCode(97+j):''} · `+k.textContent})});
-}
-
-const desks={};
-function all(){
-  indices();
-  desks.us=desk('us',{kicker:'Watchlist',title:'US stocks & ETFs',lede:'Daily closes · USD · Yahoo Finance',items:K.us,defaults:['AAPL','MSFT','NVDA','BRK-B'],addable:true,universe:K.us,addNote:'Add a symbol from the published US list.',stock:true,actions:true});
-  desks.idx=desk('idx',{kicker:'Watchlist',title:'Indonesian stocks',lede:'IDX daily closes · IDR. Local Flowless data stays separate.',items:K.idx,defaults:K.idxWatch,addable:true,universe:K.idx,addNote:'Quick picks: '+K.idxPicks.join(' · '),stock:true,actions:true});
-  treasury();
-  desks.bonds=desk('bondetf',{kicker:'Bond ETFs · separate from Treasury yields',title:'Bond ETFs',lede:'Exchange-traded bond funds priced in USD. ETF prices are not yields.',items:K.bonds,actions:true});
-  desks.cmd=desk('commodities',{kicker:'Watchlist',title:'Commodities',lede:'Continuous futures and other published series. Units vary by contract.',items:K.commodities,groups:['Energy','Metals','Agriculture','Livestock']});
-  sources();tabs();
-  // the instrument is chosen in its desk; the URL hash stays the Office route
-}
-all();
+// The overview needs only the index chart. Mount each desk at its first
+// visible width and retain its watchlist and range on subsequent visits.
+const order=['overview','us','idx','bonds','commodities','msources'];
+const build={
+ overview:indices,
+ us:()=>desk('us',{kicker:'Watchlist',title:'US stocks & ETFs',lede:'Daily closes · USD · Yahoo Finance',items:K.us,defaults:['AAPL','MSFT','NVDA','BRK-B'],addable:true,universe:K.us,addNote:'Add a symbol from the published US list.',stock:true,actions:true}),
+ idx:()=>desk('idx',{kicker:'Watchlist',title:'Indonesian stocks',lede:'IDX daily closes · IDR. Local Flowless data stays separate.',items:K.idx,defaults:K.idxWatch,addable:true,universe:K.idx,addNote:'Quick picks: '+K.idxPicks.join(' · '),stock:true,actions:true}),
+ bonds:()=>{treasury();desk('bondetf',{kicker:'Bond ETFs · separate from Treasury yields',title:'Bond ETFs',lede:'Exchange-traded bond funds priced in USD. ETF prices are not yields.',items:K.bonds,actions:true});},
+ commodities:()=>desk('commodities',{kicker:'Watchlist',title:'Commodities',lede:'Continuous futures and other published series. Units vary by contract.',items:K.commodities,groups:['Energy','Metals','Agriculture','Livestock']}),
+ msources:sources
+};
+const mounted=new Set();
+return function ensureDesk(view){
+ if(mounted.has(view))return;
+ build[view]();
+ mounted.add(view);
+ const number=order.indexOf(view)+1;
+ const section=view==='overview'?'indices':view;
+ $$('#'+section+' .sec-head>div:first-child').forEach((head,index)=>{
+  const detail=number+(index?String.fromCharCode(97+index):'');
+  const title=document.createElement('div');
+  title.className='ttl';
+  title.append(...head.childNodes);
+  const kicker=title.querySelector('.kicker');
+  if(kicker)kicker.textContent='Detail '+detail+' · '+kicker.textContent;
+  head.innerHTML='<span class="dbub" aria-label="Detail '+detail+' of sheet 03"><b>'+detail+'</b><i>03</i></span>';
+  head.append(title);
+ });
+};
 }

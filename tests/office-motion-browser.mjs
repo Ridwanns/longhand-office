@@ -132,6 +132,8 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await page.locator('#rows [data-iso="USA"]').click();
   await motion('#countries .sel[data-iso="USA"]','office-locate');
   await motion('#dossier .ind','office-read');
+  assert.equal(await page.locator('#cycle .cyc,#rates .sec-head,#tools .sec-head').count(),0);
+  checks.push('Selecting an economy defers hidden Macro charts');
   await motion('.lh-contour path','lh-track');
   assert.equal(await page.locator('.lh-contour path').getAttribute('d'),await page.locator('#countries .sel').getAttribute('d'));
   await art.click();
@@ -162,9 +164,15 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    const engraving={markets:'lh-tide',quant:'lh-spin',portfolios:'lh-spin',records:'lh-lift'}[route];
    if(engraving)await motion('.lh-wire',engraving);
    if(route==='markets'){
+    assert.equal(await page.locator('#bonds .pc').count(),0);
     await page.locator('#mtabs [role=tab][data-view=bonds]').click();
     await motion('#bonds .pc .cv','office-read');
     await roomMotion('Bonds');
+    const chart=await page.locator('#bonds .pc .cv').first().elementHandle();
+    await page.locator('#mtabs [role=tab][data-view=overview]').click();
+    await page.locator('#mtabs [role=tab][data-view=bonds]').click();
+    assert.ok(await chart.evaluate(el=>el===document.querySelector('#bonds .pc .cv')));
+    checks.push('Bonds builds once and retains its chart when reopened');
    }
    await page.emulateMedia({reducedMotion:'reduce'});
    if(engraving)await motion('.lh-wire','none');

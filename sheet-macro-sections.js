@@ -123,7 +123,7 @@ window.cycleChip=iso=>{const k=cyc(iso);if(!k)return '';const L=k.latest;
 function goCycle(iso){setCycle(iso,true);if(window.showView)window.showView('cycle')}
 listen(document,'click',e=>{const b=e.target.closest('[data-cyc]');if(!b)return;e.preventDefault();const iso=b.dataset.cyc;
   if(b.closest('#qboard')&&window.selectEconomy)window.selectEconomy(iso,false);goCycle(iso)});
-function setCycle(iso,force){if(!cyc(iso)||(iso===CYC&&!force&&$('#cycle .cyc')))return;CYC=iso;annualSel=-1;cycle()}
+function setCycle(iso,force){if(!cyc(iso)||(iso===CYC&&!force&&$('#cycle .cyc')))return;CYC=iso;annualSel=-1;if(VIEW==='cycle')cycle()}
 window.setCycle=setCycle;
 function board(){
   const isos=Object.keys(CY).sort((a,b)=>CY[a].name.localeCompare(CY[b].name)),by={1:[],2:[],3:[],4:[],x:[]};
@@ -429,8 +429,10 @@ function details(){ // number every section like a detail on a drawing sheet
     const inner=h.innerHTML;h.innerHTML=`<span class="dbub" aria-label="Detail ${i+2} of sheet 02"><b>${i+2}</b><i>02</i></span><div class="ttl">${inner}</div>`;
     const k=h.querySelector('.kicker');if(k)k.textContent=`Detail ${i+2} · `+k.textContent});
 }
-function all(){pulse();cycle();winds();rates();compare();region();tools();sources();details();tabs();showView('overview',{push:false,scroll:false});}
-all();
+// showView builds each detail with the current economy and visible chart width.
+tabs();
+showView('overview',{push:false,scroll:false});
 const owner=$('[data-sheet="macro"]');
-let rz;listen(window,'resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!owner.isConnected)return;histCharts();annual();rates();tools();details()},180)});
+let rz;listen(window,'resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!owner.isConnected)return;if(VIEW==='cycle'){histCharts();annual()}
+ else if(VIEW==='rates'||VIEW==='tools'){if(VIEW==='rates')rates();else tools();details()}},180)});
 }
