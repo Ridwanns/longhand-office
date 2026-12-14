@@ -7,7 +7,7 @@ import {HISTORY_INSTRUMENTS,validateMarketHistories} from '../market-history-con
 import {collectMarketHistories} from '../scripts/market-history-data.mjs';
 const fixture=()=>({format:'longhand-market-histories',version:1,publishedAt:'2026-10-19T18:00:00Z',entries:HISTORY_INSTRUMENTS.map(({category,symbol})=>{
  const spec=MARKET_CATEGORIES[category].instruments.find(i=>i.symbol===symbol);
- return {category,symbol,quote:{provider:'yahoo',symbol,currency:spec.currency,instrumentType:spec.type,unit:spec.unit,price:100,timestamp:'2026-10-19T12:00:00Z',retrievedAt:'2026-10-19T18:00:00Z',marketDate:'2026-10-19',realtimeVerified:false,delayMinutes:null,history:[{date:'2026-10-14',close:97},{date:'2026-10-15',close:98}],change:{referenceDate:'2026-10-15',referenceClose:98,value:2,percent:(100/98-1)*100}}};
+ return {category,symbol,quote:{provider:'yahoo',symbol,currency:spec.currency,instrumentType:spec.type,...(symbol==='CT=F'?{sourceExchange:'NYB',sourceInstrumentType:'FUTURE'}:{}),unit:spec.unit,price:100,timestamp:'2026-10-19T12:00:00Z',retrievedAt:'2026-10-19T18:00:00Z',marketDate:'2026-10-19',realtimeVerified:false,delayMinutes:null,history:[{date:'2026-10-14',close:97},{date:'2026-10-15',close:98}],change:{referenceDate:'2026-10-15',referenceClose:98,value:2,percent:(100/98-1)*100}}};
 })});
 test('Rate limits retry boundedly and retain every exact prior quote with its acquisition date',async()=>{
  const directory=await mkdtemp(path.join(os.tmpdir(),'longhand-history-')),prior=validateMarketHistories(fixture());let calls=0,waits=0;
