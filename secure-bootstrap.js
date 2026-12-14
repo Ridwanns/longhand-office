@@ -180,7 +180,11 @@ async function mountSessionControls(){
   // Normal browser storage is the default. Never overwrite an existing encrypted vault.
   if(info.exists){
    const button=document.createElement('button');button.type='button';button.textContent='Open saved vault';
-   button.addEventListener('click',()=>{sessionStorage.setItem('office.open-private-vault','1');location.reload();});
+   button.addEventListener('click',()=>{sessionStorage.setItem('office.open-private-vault','1');
+    // Start a fresh vault login at the top of Overview without rendering the old room.
+    history.replaceState(history.state,'','#overview');
+    history.scrollRestoration='manual';
+    location.reload();});
    sessionBar=document.createElement('div');sessionBar.id='secure-session-controls';sessionBar.append(button);
    (document.querySelector('.office-topbar')||document.body).append(sessionBar);
   }
@@ -228,6 +232,8 @@ async function startOffice(){
  if(window.top!==window.self){await showGate();return;}
  let openPrivate=false;
  try{openPrivate=sessionStorage.getItem('office.open-private-vault')==='1';sessionStorage.removeItem('office.open-private-vault');}catch{}
+ // Preserve explicit room links and ordinary reloads.
+ if(!location.hash)history.replaceState(history.state,'','#overview');
  if(openPrivate)await showGate();else await openWorkspace();
 }
 void startOffice();
