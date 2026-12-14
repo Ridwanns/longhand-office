@@ -43,7 +43,7 @@ const RESEARCH_DETAILS={
  tools:['Advanced tools','Research toolkit · options, fixed income and portfolio risk. Inputs are yours; nothing is inferred from a stock ticker.']};
 const RESEARCH_HEADLINE='Research Lab';
 function researchSheet(main){
- const head=main.querySelector('.quant-head'),h1=head?.querySelector('h1'),lede=head?.querySelector(':scope>p:last-child');
+ const head=main.querySelector('.quant-head'),h1=head?.querySelector('h1'),lede=head?.querySelector(':scope>p:last-of-type');
  if(h1)h1.textContent=RESEARCH_HEADLINE;
  if(lede)lede.classList.add('lh-skin-original');
  main.querySelectorAll('[data-lab-pane] > :is(.ticker-desk,.ticker-summary,.brief-section,.quant-custom,#atlas-desk,#prediction-desk)').forEach(el=>el.classList.add('cc-panel'));
@@ -73,13 +73,24 @@ function researchSheet(main){
 function frostMasthead(){
  document.body.toggleAttribute('data-office-scrolled',window.scrollY>8);
 }
-if(typeof window!=='undefined')window.addEventListener('scroll',frostMasthead,{passive:true});
+if(typeof window!=='undefined'){
+ window.addEventListener('scroll',frostMasthead,{passive:true});
+ // Some rooms add a second navigation row. Track it as fonts and breakpoints change.
+ const header=document.querySelector('.office-topbar');
+ if(header)new ResizeObserver(()=>{
+  document.body.style.setProperty('--lh-masthead-height',header.offsetHeight+'px');
+ }).observe(header);
+}
 export function applySheetSkin(route){
  frostMasthead();
  const main=document.querySelector('main#main');let key=Object.keys(SHEETS).find(k=>SHEETS[k].match(route));
  // a page that is a full ported sheet (Records) already carries the design
  if(main?.querySelector('.lh-sheet'))key=undefined;
- if(main)mountIllustrations(main,route,key);
+ if(main){
+  mountIllustrations(main,route,key);
+  const tabs=main.querySelector('.lh-sheet #mtabs');
+  if(tabs)mountSheetNavigation(tabs);
+ }
  if(main&&route==='library')mountEvidence(main);
  main?.classList.toggle('cc',key==='research'||route==='library');
  document.body.dataset.sheet=key||'';
@@ -156,6 +167,61 @@ export function directoryLinks(group){
   return `<a data-office-destination="${id}" href="${esc(page.route)}">${esc(page.label)}<span aria-hidden="true">↗</span></a>`;
  }).join('');
 }
+// Sheets hydrate their tab lists asynchronously. Keep one source of selection:
+// the same buttons handle pointer, keyboard, deep links and the compact menu.
+function mountSheetNavigation(nav){
+ if(nav.hasAttribute('data-switcher'))return;
+ nav.setAttribute('data-switcher','');
+ const jump=document.createElement('label');
+ jump.className='lh-view-jump';
+ jump.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6h12M3 12h9M3 18h7M14 14l4 4 4-4"/></svg><select aria-label="All sections"></select>';
+ const select=jump.querySelector('select');
+ let tabs=[],active;
+ function edges(){
+  const rail=active?.parentElement;
+  if(!rail)return;
+  rail.classList.toggle('lh-more-left',rail.scrollLeft>1);
+  rail.classList.toggle('lh-more-right',rail.scrollLeft+rail.clientWidth<rail.scrollWidth-1);
+ }
+ nav.addEventListener('scroll',edges,true);
+ function reveal(){
+  if(!active)return;
+  const rail=active.parentElement;
+  if(rail.scrollWidth<=rail.clientWidth)return edges();
+  const box=active.getBoundingClientRect(),bounds=rail.getBoundingClientRect();
+  if(box.left<bounds.left||box.right>bounds.right)
+   rail.scrollLeft+=box.left-bounds.left-(rail.clientWidth-box.width)/2;
+  edges();
+ }
+ function sync(){
+  const next=[...nav.querySelectorAll('[role=tab][data-view]')];
+  if(!next.length)return;
+  if(next.length!==tabs.length||next.some((el,i)=>el!==tabs[i])){
+   tabs=next;
+   select.replaceChildren(...tabs.map(tab=>new Option(tab.getAttribute('aria-label')||tab.textContent.trim(),tab.dataset.view)));
+   nav.append(jump);
+  }
+  active=tabs.find(t=>t.getAttribute('aria-selected')==='true')||tabs[0];
+  select.value=active.dataset.view;
+  for(const tab of tabs)tab.tabIndex=tab===active?0:-1;
+  reveal();
+ }
+ select.onchange=()=>tabs[select.selectedIndex]?.click();
+ nav.addEventListener('keydown',event=>{
+  const index=tabs.indexOf(event.target);
+  if(index<0||event.altKey||event.ctrlKey||event.metaKey)return;
+  const directions={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:tabs.length-1};
+  if(!Object.hasOwn(directions,event.key))return;
+  event.preventDefault();
+  const tab=tabs[(directions[event.key]+tabs.length)%tabs.length];
+  tab.focus({preventScroll:true});
+  tab.click();
+ });
+ new MutationObserver(sync).observe(nav,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-selected']});
+ new ResizeObserver(reveal).observe(nav);
+ sync();
+}
+
 // One preference for decorative artwork across rooms. Map routes keep their own switch.
 function artworkControl(parent){
  if(!parent||parent.querySelector('.lh-art-toggle'))return;
@@ -235,7 +301,7 @@ function mountIllustrations(main,route,key){
  head.insertAdjacentHTML('beforeend',engraving(motif));
  artworkControl(head);
  const room=head.matches('.macro-page-title')?'Macro':motif==='markets'?'Markets':key==='research'?(/\/(tools|research|simulators)$/.test(route)?'Tools':'Research'):
-  key==='portfolio'||motif==='portfolio'?'Portfolio':null;
+  key==='portfolio'||motif==='portfolio'?'Portfolio':head.closest('.lh-sheet-records')?'Workspace':null;
  if(room)roomArt(head,room);
 }
 

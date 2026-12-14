@@ -851,3 +851,65 @@ html:root body main#main>.lh-art-toggle{position:fixed;right:12px;bottom:12px;ba
 @media(prefers-reduced-transparency:reduce),print{
  html:root body>#office-sky{display:none}
 }
+
+/* One overview destination per sheet. On small screens the section picker
+   reaches the end of a long tab strip without repeated swipes. */
+html:root body main#main .lh-sheet.cc #mtabs[data-switcher]>.back,
+.lh-view-jump{display:none}
+html:root body main#main .lh-sheet.cc #mtabs[data-switcher] .seg button:focus-visible{
+ outline:2px solid var(--cc-brass);outline-offset:-3px
+}
+html:root body main#main .lh-sheet.cc #mtabs[data-switcher] .seg button.on{
+ background:none!important;box-shadow:inset 0 -2px var(--cc-brass)!important;border-radius:0
+}
+@media(max-width:960px){
+ html:root body main#main .lh-sheet.cc:not(.lh-sheet-markets) #mtabs[data-switcher]{
+  display:flex;align-items:center;gap:4px;overflow:visible;padding:0;margin-block:0 12px
+ }
+ html:root body main#main .lh-sheet.cc:not(.lh-sheet-markets) #mtabs[data-switcher] .seg{
+  display:flex;flex:1 1 auto;min-width:0;width:auto;overflow-x:auto;flex-wrap:nowrap;
+  scrollbar-width:none;overscroll-behavior-x:contain;gap:4px
+ }
+ html:root body main#main .lh-sheet.cc:not(.lh-sheet-markets) #mtabs[data-switcher] .seg button{
+  flex:none;white-space:nowrap;border:0;min-height:42px;font-size:13px;padding:6px 10px
+ }
+ html:root body main#main .lh-sheet.cc:not(.lh-sheet-markets) #mtabs .lh-view-jump{
+  display:grid;place-items:center;position:relative;flex:0 0 42px;height:42px;
+  margin:0;padding:0;color:var(--cc-brass)
+ }
+ html:root body main#main .lh-sheet.cc #mtabs .lh-view-jump select{
+  position:absolute;inset:0;opacity:0;width:100%;height:100%;min-width:0;margin:0;padding:0;font-size:16px;cursor:pointer
+ }
+ .lh-view-jump:focus-within{outline:2px solid currentColor;outline-offset:-2px}
+}
+@media(max-width:600px){
+ html:root body main#main .lh-sheet-records .lead-sec[data-artwork] h1{font-size:clamp(24px,6.8vw,34px)!important}
+ html:root body main#main .quant-head.lh-illustrated[data-artwork]{margin-bottom:8px}
+ html:root body main#main .quant-head.lh-illustrated[data-artwork] .desk-mode{gap:6px}
+}
+
+@media(min-width:961px){
+ html:root body main#main .lh-sheet.cc #mtabs[data-switcher],
+ html:root body[data-sheet=research] main#main.cc nav.research-views{
+  top:var(--lh-masthead-height,58px)
+ }
+ html:root body[data-office-scrolled] main#main .lh-sheet.cc #mtabs[data-switcher]{
+  background:color-mix(in srgb,var(--cc-ground) 85%,transparent)!important
+ }
+}
+@media(min-width:961px) and (prefers-reduced-transparency:no-preference){
+ html:root body[data-office-scrolled] main#main .lh-sheet.cc #mtabs[data-switcher]{
+  background:color-mix(in srgb,var(--cc-ground) 66%,transparent)!important;
+  -webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important
+ }
+}
+@media(min-width:961px) and (prefers-reduced-transparency:reduce){
+ html:root body[data-office-scrolled] main#main .lh-sheet.cc #mtabs[data-switcher]{background:var(--cc-ground)!important}
+}
+@media(max-width:960px){
+ #mtabs[data-switcher] .seg.lh-more-left{--lh-edge-left:transparent}
+ #mtabs[data-switcher] .seg.lh-more-right{--lh-edge-right:transparent}
+ #mtabs[data-switcher] .seg{
+  mask-image:linear-gradient(to right,var(--lh-edge-left,#000),#000 20px,#000 calc(100% - 20px),var(--lh-edge-right,#000))
+ }
+}

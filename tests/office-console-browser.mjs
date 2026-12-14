@@ -62,6 +62,36 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
     }
    }
   }
+  for(const route of ['macro','markets','portfolios','records']){
+   await page.setViewportSize({width:320,height:760});
+   await page.goto(base+'#'+route);
+   const tabs=page.locator('#mtabs [role=tab][data-view]');
+   const current=page.locator('#mtabs [role=tab][aria-selected=true]');
+   const first=tabs.first(),last=tabs.last();
+   await first.waitFor();
+   await first.press('End');
+   check(route+' End opens the last view',await last.getAttribute('aria-selected')==='true');
+   await last.press('ArrowRight');
+   check(route+' arrow wraps to overview',await first.getAttribute('aria-selected')==='true');
+   if(route!=='markets'){
+    const jump=page.locator('#mtabs select[aria-label="All sections"]');
+    await jump.selectOption(await last.getAttribute('data-view'));
+    check(route+' picker brings active tab into view',await current.evaluate(tab=>{
+     const box=tab.getBoundingClientRect(),rail=tab.parentElement.getBoundingClientRect();
+     return box.left>=rail.left-1&&box.right<=rail.right+1&&tab.tabIndex===0;
+    }));
+    await last.press('Home');
+    check(route+' picker reflects keyboard selection',await jump.inputValue()==='overview');
+   }
+   check(route+' one keyboard tab stop',await page.locator('#mtabs [role=tab][tabindex="0"]').count()===1);
+   await page.setViewportSize({width:1440,height:660});
+   await page.evaluate(()=>window.scrollTo(0,440));
+   await page.waitForFunction(()=>document.querySelector('#mtabs').getBoundingClientRect().top>=document.querySelector('.office-topbar').getBoundingClientRect().bottom-1,null,{timeout:3000});
+   check(route+' active tab remains clickable after scrolling',await current.evaluate(tab=>{
+    const r=tab.getBoundingClientRect();
+    return tab.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   }));
+  }
   await page.setViewportSize({width:1440,height:900});
   await page.goto(base+'#markets');
   await page.locator('#mtabs [role=tab][data-view=bonds]').click();
