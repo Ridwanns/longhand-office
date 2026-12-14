@@ -2,7 +2,7 @@
    world map as the lead, brass as the single accent (the nib green stays on gains, red ink on losses) and one staged
    load-in. Motion moves opacity and position only; values, axes and observations are never tweened.
    Loaded after overview-desk.css, whose table, chart and card internals it keeps. */
-html:root body:has(.cc),html:root .cc{
+html:root body:has(.cc,#office-sky),html:root .cc{
   --cc-ground:#f1efe9;--cc-panel:#fbfaf6;--cc-panel-2:#f6f4ee;--cc-edge:rgba(28,36,30,.11);--cc-edge-hi:rgba(28,36,30,.2);
   --cc-ink:var(--app-ink);--cc-ink2:var(--app-muted);--cc-ink3:color-mix(in srgb,var(--app-muted) 70%,var(--cc-panel));
   --cc-brass:#9a7330;--cc-brass-soft:rgba(154,115,48,.14);--cc-glow:rgba(154,115,48,.22);
@@ -13,7 +13,7 @@ html:root body:has(.cc),html:root .cc{
 }
 html:root .cc{
   max-width:1560px;gap:var(--cc-gap);position:relative;isolation:isolate}
-html:root[data-theme=dark] body:has(.cc),html:root[data-theme=dark] .cc{
+html:root[data-theme=dark] body:has(.cc,#office-sky),html:root[data-theme=dark] .cc{
   --cc-ground:#08090a;--cc-panel:#0f1112;--cc-panel-2:#131517;--cc-edge:rgba(255,255,255,.07);--cc-edge-hi:rgba(255,255,255,.14);
   --cc-ink:#ecebe6;--cc-ink2:#9a9d9f;--cc-ink3:#6b6f72;
   --cc-brass:#e0bb72;--cc-brass-soft:rgba(224,187,114,.12);--cc-glow:rgba(224,187,114,.2);

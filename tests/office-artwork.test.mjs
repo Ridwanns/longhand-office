@@ -52,3 +52,26 @@ test('All six particle sculptures share the same finite point topology',async()=
  }
  assert.notDeepEqual(shapes.Research,shapes.Tools);
 });
+
+test('The sky camera projects a ten-unit plane and keeps near stars in front',async()=>{
+ const {skyCamera}=await import('../office-sky.js');
+ const {Vector3}=await import('../three-camera.js');
+ for(const aspect of [16/9,1,390/844]){
+  const camera=skyCamera(aspect);
+  assert.ok(camera.isPerspectiveCamera);
+  const edge=new Vector3(5*aspect,5,0).project(camera);
+  assert.ok(Math.abs(edge.x-1)<1e-9&&Math.abs(edge.y-1)<1e-9);
+  assert.ok(new Vector3(1,0,1).project(camera).x>new Vector3(1,0,-1).project(camera).x);
+ }
+});
+
+test('Ambient tracking settles without overshoot at different refresh rates',async()=>{
+ const {trackSky}=await import('../office-sky.js');
+ for(const rate of [30,60,120]){
+  let x=-1;
+  for(let i=0;i<rate;i++)x=trackSky(x,1,1/rate);
+  assert.ok(x<1&&x>.98);
+  assert.ok(Math.abs(x-trackSky(-1,1,1))<1e-12);
+  assert.equal(trackSky(x,1,0),x);
+ }
+});

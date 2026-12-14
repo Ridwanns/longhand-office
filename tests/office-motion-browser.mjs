@@ -17,6 +17,20 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  try{
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto(base+'#overview');
+  const sky=page.locator('#office-sky');
+  await sky.waitFor({state:'visible'});
+  const skyFrame=()=>sky.evaluate(c=>c.toDataURL());
+  const skyNode=await sky.elementHandle();
+  assert.ok(await sky.evaluate(c=>{
+   const box=c.getBoundingClientRect();
+   return box.top===0&&box.left===0&&box.width===document.documentElement.clientWidth&&
+    box.height===innerHeight&&getComputedStyle(c).pointerEvents==='none'&&c.getAttribute('aria-hidden')==='true';
+  }));
+  const initialSky=await skyFrame();
+  await page.mouse.move(90,115);
+  await page.waitForTimeout(240);
+  assert.notEqual(await skyFrame(),initialSky);
+  checks.push('Full-screen sky moves behind interactive content');
   await page.locator('.lh-explore').click();
   const canvas=page.locator('.lh-sculpture canvas');
   const capture=()=>canvas.evaluate(c=>c.toDataURL());
@@ -75,9 +89,13 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await motion('.lh-markets-wire','none');
   await canvas.scrollIntoViewIfNeeded();
   await page.waitForTimeout(230);
+  const stillSky=await skyFrame();
+  await page.mouse.move(420,310);
   const reduced=await capture();
   await page.waitForTimeout(160);
   assert.equal(await capture(),reduced);
+  assert.equal(await skyFrame(),stillSky);
+  checks.push('Reduced motion keeps the entire sky still');
   checks.push('Reduced motion keeps artwork still');
   assert.equal(await art.isVisible(),false);
   await motion('[data-country="IDN"].active','none');
@@ -92,13 +110,19 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await art.click();
    await page.waitForTimeout(100);
    const paused=await capture();
+   const frozen=await skyFrame();
+   await page.mouse.move(200,120);
    await page.waitForTimeout(180);
    assert.equal(await capture(),paused,name+' pause');
+   assert.equal(await skyFrame(),frozen,name+' sky pause');
    await art.click();
    checks.push(name+' has one animated, pausable scene');
   }
   await page.goto(base+'#macro');
   await roomMotion('Macro');
+  assert.ok(await skyNode.evaluate(el=>el===document.querySelector('#office-sky')));
+  assert.equal(await sky.count(),1);
+  checks.push('Room navigation retains one shared sky');
   await motion('#countries','office-arrive');
   await page.locator('#indseg [data-i="cpi"]').click();
   await motion('#dek>div','office-read');
