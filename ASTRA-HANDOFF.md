@@ -5,11 +5,11 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | ASTRA 002 lokal 2026-12-14 20:50 WIB · Wave 02, profiling, app, sheet, overview, quant, research, simulator, office-swarm, CSS dan tes |
-| Commit aplikasi terakhir | `542692b995597d6d3989811e8e54c31e333cd491` · optimasi motion bersama, tab Macro dan Markets serta Lab |
+| Giliran | **ASTRA 002 selesai · 14 Desember 2026**. Giliran dilepas untuk ASTRA 01 atau Claude. |
+| Commit aplikasi terakhir | `5550df78738df1b9d9ceb3697d6de534f8eb1eb6` · Wave 02. Riwayat drawdown, navigasi, ticker dan motion. |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
-| Pekerjaan aplikasi setengah jadi | Tidak ada edit aplikasi ASTRA 01 di luar commit. Tiga lokasi lokal milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Ukur perangkat fisik, terutama jeda membuka Overview dari Records. Ulangi audit ketika publikasi vendor berubah. Jangan terapkan ulang paket Wave 01. |
+| Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
+| Langkah berikutnya | Fetch, periksa status dan reservasi. Ulangi profil scroll 1440 px dan navigasi Markets dengan trace paint dan GPU, lalu uji Records → Overview pada ponsel fisik. |
 
 Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
 
@@ -129,10 +129,13 @@ Pada 390 px tanpa perlambatan, jeda maksimum Macro turun dari 176 ke 97 ms, Mark
 
 Panduan tambahan tersedia untuk [simulator](docs/guides/simulators.md), [workbench](docs/guides/research-workbench.md) dan [riset Idan](docs/guides/prompt-riset-idan.md). Prompt Idan ditujukan untuk riset bisnis dan terpisah dari giliran pengembangan.
 
-## Wave 02 · ASTRA 002 lokal · 14 Desember 2026
-- Basis GitHub 48b84c7. Push reservasi tanpa kredensial ditolak, cek ulang remote sebelum integrasi.
+## Wave 02 · ASTRA 002 · 14 Desember 2026
+- Basis GitHub 48b84c7. Git CLI lokal tanpa kredensial. Publikasi melalui konektor GitHub berhasil. Reservasi f7665da, tahap 1 e001948, tahap 2 5550df7. Tree Git terverifikasi sama dengan versi uji lokal.
 - Tahap 1 memperbaiki tab asal saat reload ticker, penghentian observer dan timer Overview, render ledger Records sesuai kebutuhan serta transisi ruangan berat.
 - Pages 8 Desember, 1.549 riwayat. Ticker 35, office-maintenance 25 dan office-rooms 40 lulus. Profil awal beragam, scroll CPU 4× tidak selesai pada satu putaran. Ulangi setelah perubahan motion.
 - Berikutnya riwayat drawdown di simulator, tampilan dan pengukuran akhir.
-- Tahap 2 sesudah f50f896 menambahkan drawdown dan pemulihan di simulator, hover peta tanpa mengubah pilihan, respons scroll swarm, hierarki tajuk dan cache sesi. Kurva Treasury kini mempertahankan elemen saat ukuran tidak berubah.
-- Build 95c0c3668a23fa1b, 876 tes Node lulus. Simulator 43, stress-inspection 40, office-motion 59, lab-workbench 66 dan masthead 66 lulus. Sembilan rute × dua tema × lima lebar tanpa overflow halaman. Lanjutkan pemeriksaan paket dan status GitHub.
+- Tahap 2 sesudah e001948 menambahkan drawdown dan pemulihan di simulator, hover peta tanpa mengubah pilihan, respons scroll swarm, hierarki tajuk dan cache sesi. Kurva Treasury kini mempertahankan elemen saat ukuran tidak berubah.
+- Build 95c0c3668a23fa1b, 876 tes Node lulus. Simulator 43, stress-inspection 40, office-motion 59, lab-workbench 66 dan masthead 66 lulus. Sembilan rute × dua tema × lima lebar tanpa overflow halaman.
+- Hasil akhir 876/876 Node, build Pages lulus, 633 pemeriksaan Playwright di 12 suite termasuk ticker 35 dan motion 59. Tanpa perubahan berkas terlindungi, data pribadi, rumus model atau jumlah partikel. [Angka sebelum dan sesudah, suite dan audit perhitungan](docs/office-wave02-2026-12-14.md).
+- Prioritas lanjutan setelah profiling desktop dan pengujian perangkat fisik adalah audit subhalaman kalkulator dan simulasi, validasi aset yang ditolak pada publikasi berikut, lalu pengujian berulang memori dan beban GPU. Desktop scroll turun dari 33,5 ke 27,6 render latar per detik dalam satu percobaan. Jangan menyimpulkan kelancaran perangkat fisik dari hasil ini.
+- Tidak perlu menerapkan paket Wave 01 atau patch tambahan. Giliran ASTRA 002 dilepas. ASTRA 01 perlu melakukan reservasi sendiri.
