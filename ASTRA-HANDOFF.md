@@ -5,11 +5,11 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif** · 14 Desember 2026 20.28 WIB, profil FPS dan optimasi motion. office-sky.js, office-swarm.js, transisi, CSS dan tes. |
-| Commit aplikasi terakhir | `1003869b95f9eb4ff8ebbf5cfdefc501dd997e98` · integrasi Wave 01 dan peralihan antarruang |
+| Giliran | **ASTRA 01 selesai** · 14 Desember 2026. Giliran dilepas untuk ASTRA 02 atau Claude. |
+| Commit aplikasi terakhir | `542692b995597d6d3989811e8e54c31e333cd491` · optimasi motion bersama, tab Macro dan Markets serta Lab |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada edit aplikasi ASTRA 01 di luar commit. Tiga lokasi lokal milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Uji perangkat fisik dan kinerja animasi di ponsel. Ulangi audit ketika publikasi vendor berubah. Jangan terapkan ulang paket Wave 01. |
+| Langkah berikutnya | Ukur perangkat fisik, terutama jeda membuka Overview dari Records. Ulangi audit ketika publikasi vendor berubah. Jangan terapkan ulang paket Wave 01. |
 
 Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
 
@@ -94,6 +94,17 @@ try {
 ```
 
 ### Hasil verifikasi terakhir
+
+- Motion 14 Desember 2026. Pages 02910db972db1b88, Node 873/873, 11 suite browser Wave 01 lulus 583/583 termasuk dua cek baru untuk penundaan grafik dan pemakaian ulang Bonds. Suite tambahan ticker-browser.mjs gagal baris 10 sesudah reload karena ticker-status null pada versi bb84d3d dan versi baru. Salinan diagnostik yang menunggu status kemudian berhenti karena input ticker tersembunyi setelah reload. Tidak mengubah data, model atau rumus.
+- Jalankan `profileMotion(browser,base,{width:390,height:844,dpr:2,cpu:4})` dari scripts/profile-office-motion.mjs di Chromium Playwright. Uji Macro, Markets, Lab, Portfolio, Records dan Overview dengan perpindahan hash dan gulir bolak-balik sampai 900 px masing-masing 1,25 detik. Ukur interval requestAnimationFrame serta penggambaran kanvas office-sky secara terpisah. Satu pasangan pengukuran per konfigurasi pada host hingga 165 Hz, modul sebelum/sesudah disajikan lewat intersepsi Playwright pada build Pages yang sama. Hasil bervariasi mengikuti beban mesin. FPS perangkat fisik belum diukur.
+
+| Chrome | Gambar latar/detik saat scroll | Callback/detik saat scroll | Callback/detik saat navigasi | Jeda navigasi maksimum (ms) |
+| --- | --- | --- | --- | --- |
+| 390 × 844 | 33,2 → 59,1 | 165 → 161,7 | 140 → 137,1 | 187,8 → 248,5 |
+| 390 × 844 CPU 4× lebih lambat | 29,8 → 59,7 | 98,1 → 131,6 | 6,3 → 58,8 | 4278,8 → 794 |
+| 1440 × 900 | 31,3 → 56,6 | 147,1 → 148,8 | 101,1 → 123,9 | 466,8 → 224,3 |
+
+Pada 390 px tanpa perlambatan, jeda maksimum Macro turun dari 176 ke 97 ms, Markets dari 79 ke 61 ms dan Lab dari 139 ke 67 ms. Portfolio, Records dan Overview masih perlu diperiksa karena jeda naik. Desktop masih memiliki dua interval di atas 50 ms saat scroll.
 
 - Wave 01, 14 Desember. Node 873/873. Pages b1ff1a2b83c6faff. Playwright 581/581 dalam 11 suite, office-rooms 40, office-motion 57, office-maintenance 25, office-console 143, office-atlas 17, markets-console 60, lab-workbench 66, simulator 43, stress-inspection 34, command-center 30 dan office-masthead 66. Tes motion mengambil nilai animasi saat SVG terpasang untuk menghindari penggantian elemen antarbacaan.
 - 540 pemeriksaan lebar pada dua tema sebelum polesan terakhir tabel perbandingan. Portofolio simulasi AAPL dan dua studi AAPL/NVDA diuji dalam konteks terisolasi. Tabel akhir diuji ulang pada 1440, 390 dan 320. Belum mengukur FPS ponsel fisik.
