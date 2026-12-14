@@ -70,8 +70,15 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&document.body.classList.contains('office-menu-open')){e.preventDefault();setMenu(false);}
  if(e.key==='Tab'&&document.body.classList.contains('office-menu-open')){const items=[...sidebar.querySelectorAll('a,button,summary')].filter(e=>e.getClientRects().length&&e.checkVisibility()),first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
  if(e.key==='Tab'&&finder?.open){const items=[...finder.querySelectorAll('input,a,button')].filter(e=>e.getClientRects().length&&e.checkVisibility()),first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
- if(e.key==='ArrowDown'&&finder?.open&&document.activeElement===input){e.preventDefault();results.querySelector('a,button')?.focus();}
- if(e.key==='Enter'&&finder?.open&&document.activeElement===input){const links=results.querySelectorAll('a,button');if(links.length===1){e.preventDefault();links[0].click();}}
+ if(finder?.open&&!e.isComposing&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&['ArrowDown','ArrowUp'].includes(e.key)){
+  const links=[...results.querySelectorAll('a,button')],index=links.indexOf(document.activeElement);
+  if(links.length&&(document.activeElement===input||index>=0)){
+   e.preventDefault();
+   const next=e.key==='ArrowDown'?links[index+1]:index<0?links.at(-1):links[index-1];
+   (next||input).focus();
+  }
+ }
+ if(!e.isComposing&&e.key==='Enter'&&finder?.open&&document.activeElement===input){const links=results.querySelectorAll('a,button');if(links.length===1){e.preventDefault();links[0].click();}}
 });
 input?.addEventListener('input',renderResults);finder?.addEventListener('close',()=>{if(finderReturnFocus)document.querySelector('#office-search')?.focus();finderReturnFocus=true;});
 mobile.addEventListener('change',()=>setMenu(false,false));window.addEventListener('hashchange',()=>{setMenu(false,false);syncWorkspaceShell();});setMenu(false,false);syncWorkspaceShell();

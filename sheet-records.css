@@ -866,3 +866,10 @@ html[data-theme=dark] .lh-sheet-records{--m-gdp-0:#d9705f; --m-gdp-1:#3d403b; --
 .lh-sheet-records .lh-embedded{display:grid;gap:16px;margin-top:14px}
 .lh-sheet-records .lh-embedded>section{margin:0;padding:16px 18px;border:1px solid var(--rule);border-radius:4px;background:color-mix(in srgb,var(--sheet) 70%,transparent);box-shadow:none}
 .lh-sheet-records .lh-embedded .lh-intro-hidden>.eyebrow,.lh-sheet-records .lh-embedded .lh-intro-hidden>.eyebrow+h2,.lh-sheet-records .lh-embedded .lh-intro-hidden>.eyebrow+h2+p{display:none}
+
+/* Let both labels wrap without pushing the next page off a narrow screen. */
+@media(max-width:480px){
+ .lh-sheet-records .pager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .lh-sheet-records .pager .src{grid-area:1/1/2/3;text-align:center}
+ .lh-sheet-records .pager .btn-line{min-width:0;white-space:normal;overflow-wrap:anywhere;min-height:44px}
+}

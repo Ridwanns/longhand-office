@@ -209,7 +209,7 @@ function mountSheetNavigation(nav){
  select.onchange=()=>tabs[select.selectedIndex]?.click();
  nav.addEventListener('keydown',event=>{
   const index=tabs.indexOf(event.target);
-  if(index<0||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(index<0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
   const directions={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:tabs.length-1};
   if(!Object.hasOwn(directions,event.key))return;
   event.preventDefault();

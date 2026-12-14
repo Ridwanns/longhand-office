@@ -852,6 +852,284 @@ html:root body main#main>.lh-art-toggle{position:fixed;right:12px;bottom:12px;ba
  html:root body>#office-sky{display:none}
 }
 
+/* Longhand masthead. Inherit the sky and use one ink scale across both themes. */
+html:root body header.office-topbar{
+ --nav-gold:#805914;
+ --nav-line:color-mix(in srgb,var(--app-ink) 14%,transparent);
+ --nav-text:color-mix(in srgb,var(--app-ink) 79%,var(--app-paper));
+ --nav-glow:color-mix(in srgb,var(--nav-gold) 11%,transparent)
+}
+html:root[data-theme=dark] body header.office-topbar{--nav-gold:var(--cc-brass,#e0bb72)}
+html:root body header.office-topbar .brand-mark{
+ background:none!important;border:0;box-shadow:none;color:var(--nav-gold)
+}
+html:root body header.office-topbar .brand-mark svg>circle:first-child{
+ fill:var(--nav-glow);r:15px;stroke:currentColor;stroke-width:.95px
+}
+html:root body header.office-topbar .brand-mark svg>path:first-of-type{fill:currentColor}
+html:root body header.office-topbar .brand-mark svg>circle:nth-of-type(2){fill:var(--app-paper);stroke:var(--app-paper)}
+html:root body header.office-topbar .brand-mark svg>path:nth-of-type(2){stroke:var(--app-paper)}
+html:root body header.office-topbar .brand-mark svg>path:last-child{stroke:currentColor}
+html:root body header.office-topbar :is(.office-search,.theme-toggle,.office-icon-button){
+ background:color-mix(in srgb,var(--app-ink) 3%,transparent);
+ border:1px solid var(--nav-line);border-radius:9px;color:var(--nav-text)
+}
+html:root body header.office-topbar :is(.office-search,.theme-toggle,.office-icon-button):hover{
+ background:var(--nav-glow);border-color:var(--nav-gold)
+}
+html:root body header.office-topbar :is(a,button,summary):focus-visible{
+ outline:2px solid var(--nav-gold);outline-offset:2px
+}
+@media(min-width:1001px){
+ html:root body header.office-topbar{
+  column-gap:10px;padding-inline:clamp(18px,2.4vw,52px)
+ }
+ html:root body header.office-topbar .office-sidebar-brand{min-height:68px;margin-right:auto}
+ html:root body header.office-topbar .office-sidebar .brand{
+  font:560 clamp(20px,1.65vw,26px)/1 var(--lh-title)!important;letter-spacing:-.045em;gap:11px
+ }
+ html:root body header.office-topbar .office-sidebar .brand b{
+  font:400 1em/1 var(--lh-title)!important;letter-spacing:-.045em;color:var(--nav-gold)
+ }
+ html:root body header.office-topbar .office-sidebar .brand-mark,
+ html:root body header.office-topbar .office-sidebar .brand-mark svg{width:34px;height:34px;flex-basis:34px}
+ html:root body header.office-topbar :is(.office-primary,.office-secondary){align-items:center;gap:clamp(2px,.6vw,14px)}
+ html:root body header.office-topbar .office-secondary{margin-left:calc(clamp(2px,.6vw,14px) - 10px)}
+ html:root body header.office-topbar #office-navigation :is(.office-primary,.office-secondary)>a{
+  min-height:38px;padding-inline:clamp(9px,.95vw,17px);border:0;border-radius:8px;
+  font:480 clamp(14px,1.03vw,16px)/1.2 var(--lh-body);letter-spacing:.002em;
+  color:var(--nav-text);transition:background-color .18s,color .18s
+ }
+ html:root body header.office-topbar #office-navigation :is(.office-primary,.office-secondary)>a:hover{
+  color:var(--app-ink);background:color-mix(in srgb,var(--app-ink) 6%,transparent)
+ }
+ html:root body header.office-topbar #office-navigation :is(.office-primary,.office-secondary)>a[aria-current]{
+  color:var(--nav-gold);font-weight:570;background:var(--nav-glow);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--nav-gold) 23%,transparent)
+ }
+ html:root body header.office-topbar #office-search{
+  color:var(--nav-text);min-width:0;width:clamp(174px,16vw,266px);height:38px;
+  font-size:13px;gap:9px;margin-left:auto
+ }
+ html:root body header.office-topbar #office-search kbd{
+  color:var(--nav-text);border:1px solid var(--nav-line);border-radius:5px;padding:4px 6px;font-size:11px
+ }
+ html:root body header.office-topbar #theme-toggle{width:38px;height:38px;min-width:38px}
+ html:root body header.office-topbar #theme-toggle::before{inset:10px;background:var(--nav-gold)}
+}
+@media(min-width:1001px) and (max-width:1179px){
+ html:root body header.office-topbar #office-search{width:38px;padding:0;justify-content:center}
+ html:root body header.office-topbar #office-search :is(span,kbd){display:none}
+}
+@media(min-width:1180px){
+ html:root body header.office-topbar #office-search>span{display:inline}
+}
+@media(max-width:1000px){
+ html:root body header.office-topbar #office-navigation a[aria-current]{
+  background:var(--nav-glow);color:var(--nav-gold);box-shadow:none
+ }
+ html:root body header.office-topbar #office-navigation a[aria-current]::after{background:var(--nav-gold)}
+ html:root body header.office-topbar .office-breadcrumb strong{color:var(--app-ink);font-weight:550}
+ html:root body header.office-topbar :is(#office-search,#office-menu,#theme-toggle){min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){
+ html:root body header.office-topbar #office-navigation :is(.office-primary,.office-secondary)>a{transition:none}
+}
+@media(max-width:1179px){
+ html:root body header.office-topbar #office-search>span{
+  display:block!important;position:absolute;width:1px;height:1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap
+ }
+}
+
+/* Shared type, section rail and keyboard focus across the six rooms. */
+html:root body main#main :is(.lh-sheet.cc,.command-center.cc,.research-lab){
+ --room-rule:color-mix(in srgb,var(--cc-ink) 16%,transparent);
+ --room-accent:var(--cc-brass);
+ font-variant-numeric:tabular-nums
+}
+html:root:not([data-theme=dark]) body main#main :is(.lh-sheet.cc,.command-center.cc,.research-lab){--room-accent:#805914}
+html:root body main#main :is(.lh-sheet.cc,.command-center.cc,.research-lab) :is(.kicker,.eyebrow,.lh-skin-kicker){
+ color:var(--room-accent);letter-spacing:.105em;font-weight:550
+}
+html:root body main#main :is(.lh-sheet.cc,.command-center.cc,.research-lab) :is(button,a,summary,[tabindex="0"],input,select,textarea):focus-visible{
+ outline:2px solid var(--room-accent);outline-offset:2px
+}
+html:root body header.office-topbar #office-navigation .office-context>[aria-current]{
+ border-bottom-color:var(--nav-gold);color:var(--nav-gold)
+}
+html:root body main#main .lh-sheet.cc #mtabs .seg,
+html:root body[data-sheet=research] main#main.cc nav.research-views{
+ gap:clamp(6px,1vw,20px);padding:0;border-bottom:1px solid var(--room-rule,var(--cc-edge))!important
+}
+html:root body main#main .lh-sheet.cc #mtabs .seg [role=tab],
+html:root body[data-sheet=research] main#main.cc nav.research-views>a{
+ font:500 13px/1.3 var(--lh-body)!important;padding:10px 5px;min-height:40px;
+ border-radius:0;white-space:nowrap;letter-spacing:0
+}
+html:root body main#main .lh-sheet.cc #mtabs .seg [role=tab][aria-selected=true],
+html:root body[data-sheet=research] main#main.cc nav.research-views>a[aria-current]{
+ color:var(--room-accent)!important;background:none!important;
+ box-shadow:inset 0 -2px var(--room-accent)!important
+}
+html:root body main#main .lh-sheet.cc :is(.sec-head,.deep-head) h2,
+html:root body main#main.cc .research-lab :is(.ticker-desk,.brief-section,.ticker-summary,#stock-comparison)>h2,
+html:root body main#main.cc .research-lab h2.lab-section-title,
+html:root body main#main .command-center .command-section-head h2{
+ font:440 clamp(24px,2vw,34px)/1.17 var(--lh-title)!important;
+ letter-spacing:-.032em;text-wrap:balance;margin:6px 0 9px
+}
+html:root body main#main .lh-sheet.cc :is(.sec-head,.deep-head) p,
+html:root body main#main.cc .research-lab :is(.quiet-note,#ticker-status){
+ font:400 14px/1.55 var(--lh-body);max-width:70ch;text-wrap:pretty
+}
+html:root body main#main .lh-sheet.cc .deep .tiles .tile{
+ border-top:1px solid var(--room-rule)!important;padding:18px 8px 18px 0
+}
+html:root body main#main .lh-sheet.cc .deep .tiles .tile:is(:hover,:focus-visible){
+ border-top-color:var(--room-accent)!important
+}
+html:root body main#main :is(.lh-sheet.cc,.research-lab) :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=file],[type=color])){
+ border:1px solid var(--room-rule);border-radius:6px;
+ background:color-mix(in srgb,var(--cc-ground) 65%,transparent);
+ color:var(--cc-ink);font-variant-numeric:tabular-nums
+}
+html:root body main#main :is(.lh-sheet.cc,.research-lab) :is(select,input,textarea):focus{
+ border-color:var(--room-accent)
+}
+
+/* Overview. A single quote strip with aligned closing histories. */
+html:root body main#main .command-center .cc-bar .cc-crumb strong{
+ font:450 clamp(19px,1.7vw,28px)/1.15 var(--lh-title);letter-spacing:-.03em
+}
+html:root body main#main .command-center .cc-bar .cc-crumb>span{color:var(--room-accent)}
+html:root body main#main .command-center .cc-grid .cc-tiles .cc-tile{
+ display:flex;flex-direction:column;align-items:stretch;border-top:1px solid var(--room-rule)!important;
+ padding:14px 0 6px
+}
+html:root body main#main .command-center .cc-grid .cc-tiles .cc-tile.is-selected{border-top-color:var(--room-accent)!important}
+html:root body main#main .command-center .cc-tile .cc-tile-bars{margin-top:auto}
+html:root body main#main .command-center .cc-tile header h2{font:550 16px/1.3 var(--lh-body)!important}
+html:root body main#main .command-center .cc-tile .cc-tile-last{
+ font:500 clamp(23px,2vw,34px)/1.2 var(--lh-body)!important;font-variant-numeric:tabular-nums!important
+}
+html:root body main#main .command-center .cc-tile .cc-intraday{align-self:flex-start;width:fit-content}
+html:root body main#main .command-center .cc-switch button[aria-pressed=true]{
+ background:var(--cc-brass-soft)!important;color:var(--room-accent)!important;box-shadow:inset 0 -2px var(--room-accent)
+}
+
+/* Macro. Distinguish indicator filters from the section rail. */
+html:root body main#main .lh-sheet-macro.cc #top .seg button,
+html:root body main#main .lh-sheet-macro.cc .msec .seg button{min-height:38px;border-radius:5px}
+html:root body main#main .lh-sheet-macro.cc :is(#top,.msec) .seg button.on{
+ background:var(--cc-brass-soft)!important;color:var(--room-accent)!important;box-shadow:none!important
+}
+html:root body main#main .lh-sheet-macro.cc :is(.legend,.maphint,.cmp,.cyc-pick){font-size:13px;line-height:1.45}
+html:root body main#main .lh-sheet-macro.cc .cmp tbody tr:hover{background:var(--cc-brass-soft)}
+html:root body main#main .lh-sheet-macro.cc .mapctl button{min-width:40px;min-height:40px}
+
+/* Markets. Separate instrument identity, price and change. */
+html:root body main#main .lh-sheet-markets.cc .wr{
+ min-height:62px;padding:10px 7px 10px 12px;border-color:var(--room-rule)
+}
+html:root body main#main .lh-sheet-markets.cc :is(.wr,.ixr) .wn b{font:550 14px/1.35 var(--lh-body)}
+html:root body main#main .lh-sheet-markets.cc .wr .wv b{font-size:15px}
+html:root body main#main .lh-sheet-markets.cc .wr .x{min-height:34px;font-size:19px}
+html:root body main#main .lh-sheet-markets.cc .wr.sel{
+ background:linear-gradient(90deg,var(--cc-brass-soft),transparent);
+ box-shadow:inset 2px 0 var(--room-accent)
+}
+html:root body main#main .lh-sheet-markets.cc :is(.ixr,.wr):hover{background-color:var(--lh-frost)}
+
+/* Portfolio and Records. Use the same baseline for account and source totals. */
+html:root body main#main .lh-sheet-portfolio.cc .pgroups .pg,
+html:root body main#main .lh-sheet-records.cc .tally>div{
+ border-top:1px solid var(--room-rule)!important;padding:16px 0!important
+}
+html:root body main#main .lh-sheet-portfolio.cc .pgroups .pg.on{border-top-color:var(--room-accent)!important}
+html:root body main#main .lh-sheet-portfolio.cc .pgroups .pg.on .kicker::before{content:none}
+html:root body main#main .lh-sheet-portfolio.cc .pgroups .pg>b,
+html:root body main#main .lh-sheet-records.cc .tally>div>b{
+ font:500 clamp(22px,1.85vw,31px)/1.2 var(--lh-body);font-variant-numeric:tabular-nums;letter-spacing:-.035em;margin:7px 0
+}
+html:root body main#main .lh-sheet-portfolio.cc .pgroups .pg :is(button,.btn-line){
+ min-height:44px;padding:10px 16px;border-radius:6px;font:550 14px/1.4 var(--lh-body)
+}
+html:root body main#main .lh-sheet-records.cc .tally{column-gap:clamp(16px,2.2vw,40px)}
+html:root body main#main .lh-sheet-records.cc .tally small{font:550 11px/1.4 var(--lh-body);letter-spacing:.06em}
+html:root body main#main .lh-sheet-records.cc .census .crow:not(.head){padding-block:13px;font-size:14px}
+html:root body main#main .lh-sheet-records.cc .ledger :is(td,th){padding-block:12px}
+
+/* Research. Give search and comparison one reading line. */
+html:root body main#main.cc .research-lab #lab-overview :is(.ticker-desk,#stock-comparison){padding-block:18px!important;border-top:1px solid var(--room-rule)!important}
+html:root body main#main.cc .research-lab #ticker-form{max-width:none;margin:16px 0}
+html:root body main#main.cc .research-lab .ticker-entry :is(#automatic-ticker,button){min-height:48px;border-radius:6px}
+html:root body main#main.cc .research-lab .desk-mode button{min-height:40px;border-radius:6px;font-size:13px}
+html:root body main#main.cc .research-lab .desk-mode button[aria-pressed=true]{
+ color:var(--room-accent);background:var(--cc-brass-soft);border-color:transparent
+}
+html:root body main#main.cc .research-lab :is(.wb,.sim) :is(h2,h3){letter-spacing:-.025em;text-wrap:balance}
+html:root body main#main.cc .research-lab .research-mobile-view select{min-height:44px;padding-inline:12px}
+
+@media(max-width:1100px){
+ html:root body main#main .lh-sheet.cc #mtabs .seg{
+  display:flex;max-width:100%;width:100%;min-width:0;overflow-x:auto;
+  flex-wrap:nowrap;justify-content:flex-start;scrollbar-width:thin;scrollbar-color:var(--cc-edge-hi) transparent
+ }
+ html:root body main#main .lh-sheet.cc #mtabs .seg [role=tab]{
+  flex:none;min-height:44px;padding-inline:10px;white-space:nowrap;outline-offset:-3px
+ }
+}
+@media(max-width:760px){
+ html:root body main#main .lh-sheet.cc #mtabs{padding-bottom:0;margin:0 0 20px}
+ html:root body main#main .lh-sheet.cc .msec:not(.lead-sec){padding-inline:0}
+ html:root body main#main .lh-sheet.cc .sec-head .lh-detail-art{min-height:70px}
+ html:root body main#main .lh-sheet.cc .sec-head .lh-detail-art h2{overflow-wrap:anywhere}
+ html:root body main#main .lh-sheet-portfolio.cc .pgroups{gap:6px}
+ html:root body main#main .lh-sheet-records.cc .lead-sec[data-artwork] :is(h1,.dek){max-width:74%}
+ html:root body main#main .lh-sheet-records.cc .lead-sec[data-artwork]>.lh-room-art{width:25%}
+ html:root body main#main .command-center .cc-bar .cc-crumb> :is(span,i){display:none}
+ html:root body main#main .command-center .cc-tile header h2{font-size:14px!important}
+ html:root body main#main .lh-sheet-markets.cc .wr:has(.x){grid-template-columns:minmax(0,1fr) 44px 65px 28px;gap:5px}
+ html:root body main#main .lh-sheet-markets.cc .wr .spark{max-width:100%}
+}
+@media(max-width:720px){
+ html:root body main#main .lh-sheet-records.cc .census .crow:not(.head){grid-template-columns:1fr auto;gap:8px}
+ html:root body main#main .lh-sheet-records.cc .census .crow>.num:last-child{
+  display:flex;align-items:center;gap:5px;grid-column:1/-1;text-align:left;font-size:12px
+ }
+ html:root body main#main .lh-sheet-records.cc .census .crow>.num:last-child::before{
+  content:"Needs attention";font:400 12px var(--lh-body);color:var(--cc-ink2)
+ }
+}
+@media(max-width:1100px){
+ /* A short watchlist fits in full. Longer lists retain independent scrolling. */
+ html:root body main#main .lh-sheet-markets.cc .wl-rows:not(:has(.wr:nth-child(5))){max-height:none}
+ html:root body main#main .lh-sheet-markets.cc .wl :is(.add input,.add button,.wl-foot button){min-height:42px}
+}
+/* The six Markets destinations stay visible together, including at 320px. */
+@media(max-width:1100px){
+ html:root body main#main .lh-sheet-markets.cc #mtabs .seg{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 4px;overflow:visible
+ }
+ html:root body main#main .lh-sheet-markets.cc #mtabs .seg [role=tab]{
+  min-width:0;padding:7px 1px;white-space:normal;overflow-wrap:anywhere;
+  font-size:clamp(11px,3.2vw,13px)!important
+ }
+}
+html:root body main#main .lh-sheet-records.cc #ledger :is(input,select){min-height:44px}
+html:root body main#main .lh-sheet-portfolio.cc .lh-sheet-empty button[data-view]{
+ display:block;margin-top:16px;padding:10px 16px;min-height:44px;border:1px solid var(--room-rule);
+ border-radius:6px;color:var(--cc-ink);background:var(--cc-brass-soft);cursor:pointer
+}
+html:root body main#main.cc .research-lab #comparison-form button:disabled{
+ background:none!important;color:var(--cc-ink2)!important;border:1px solid var(--room-rule)!important;
+ box-shadow:none;cursor:not-allowed
+}
+html:root body main#main.cc .research-lab .lab-context:has([data-lab-use-current]:disabled){
+ padding-block:8px;font-size:13px;line-height:1.45
+}
+
 /* One overview destination per sheet. On small screens the section picker
    reaches the end of a long tab strip without repeated swipes. */
 html:root body main#main .lh-sheet.cc #mtabs[data-switcher]>.back,
@@ -911,5 +1189,35 @@ html:root body main#main .lh-sheet.cc #mtabs[data-switcher] .seg button.on{
  #mtabs[data-switcher] .seg.lh-more-right{--lh-edge-right:transparent}
  #mtabs[data-switcher] .seg{
   mask-image:linear-gradient(to right,var(--lh-edge-left,#000),#000 20px,#000 calc(100% - 20px),var(--lh-edge-right,#000))
+ }
+}
+
+
+/* One table for all widths. Keep each metric with its dates and provenance. */
+.comparison-mobile-label{display:none}
+@media(max-width:760px){
+ html:root body main#main.cc #stock-comparison [data-comparison-output] .table-wrap{
+  border:0!important;box-shadow:none!important;border-radius:0!important;overflow:visible
+ }
+ #stock-comparison [data-comparison-output] thead{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
+ }
+ html:root body main#main.cc #stock-comparison [data-comparison-output] :where(table,tbody,tr,th[scope=row],td){
+  display:block!important;position:static!important;min-width:0!important;width:100%!important;
+  white-space:normal!important;background:none!important;box-shadow:none!important;
+  text-align:left!important;border:0!important;padding:0!important
+ }
+ html:root body main#main.cc #stock-comparison [data-comparison-output] tbody tr{
+  border-top:1px solid var(--cc-edge-hi)!important;padding:16px 0 22px!important
+ }
+ html:root body main#main.cc #stock-comparison [data-comparison-output] th[scope=row]{
+  color:var(--cc-brass)!important;font:600 19px var(--lh-body)!important;margin-bottom:12px
+ }
+ html:root body main#main.cc #stock-comparison [data-comparison-output] td{
+  display:grid!important;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:10px;padding:7px 0!important
+ }
+ #stock-comparison .comparison-value{font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+ #stock-comparison .comparison-mobile-label{
+  display:block;color:var(--cc-ink2);font:500 13px/1.4 var(--lh-body)
  }
 }

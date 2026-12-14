@@ -53,3 +53,17 @@ Pada snapshot `2026-12-13T10:01:31.508Z`, sebanyak 702 instrumen US dan 795 IDX 
 | Open di luar low–high, satu bar US | SHEL, 24 Januari 2023 |
 
 Ambang 350 berasal dari `scripts/select-pages-cutoff.mjs`. Sesi lengkap belum tentu memenuhi seluruh syarat model. BAYU memiliki dua bar yang tidak konsisten dan PGJO empat. Audit ini memeriksa konsistensi internal snapshot. Lihat [hasil pembandingan independen](../simulator-review-2026-12-14.md) untuk pengecualian per tanggal.
+
+## Membandingkan periode kerugian
+
+Di Portfolio stress, pilih panjang riwayat dan Rolling sessions. Loss windows menghitung median dan jumlah hasil negatif dari semua jendela yang tersedia, termasuk yang bertumpang tindih. Untuk panjang N dan horizon H ada N − H + 1 jendela. Ini ringkasan sampel historis yang dipilih setelah kejadian. Frekuensi kerugian tersebut tidak mengukur peluang independen untuk periode mendatang.
+
+Daftar menampilkan hingga tiga kerugian secara berurutan dari yang terbesar. Setelah memilih satu jendela, proses melewati jendela lain yang memakai perubahan harian yang sama. Dua jendela boleh berbagi satu harga penutupan di batas. Jika hasil sama, tanggal lebih awal didahulukan. Pilih baris untuk melihat periode, kontribusi per saham dalam poin persentase, dan tautan replay. Ekspor JSON menyimpan ringkasan di study.distribution.
+
+Gunakan panah kanan dan kiri pada grafik untuk berpindah sesi. Home dan End menuju awal dan akhir bagian grafik yang terlihat. Di mode replay, batas terakhir selalu sesi yang sudah dibuka.
+
+## Ukuran order simulasi
+
+Replay menggunakan jumlah lembar saham. Untuk IDX, asumsi pasar reguler adalah 100 lembar per lot selama seluruh simulasi, sesuai [mekanisme perdagangan BEI](https://www.idx.co.id/en/products-services/trading-hours-and-mechanism/). Ini asumsi tetap tanpa rekonstruksi perubahan aturan historis. Untuk AS, satuannya satu saham. Posisi awal yang sudah dimiliki dinilai saat penutupan tanpa biaya masuk.
+
+Tombol 50% dan Max memakai harga penutupan terakhir yang sudah terlihat. Pembelian memperhitungkan biaya per sisi yang dimasukkan pengguna sebelum membulatkan ke bawah. Harga pembukaan berikutnya bisa membuat kas tidak cukup. Penjualan memakai jumlah lembar yang tersedia. Simulator mempertahankan pemeriksaan volume dan tidak mengeksekusi sebagian. Perhitungan stress dan entry timing tetap memakai unit pecahan.

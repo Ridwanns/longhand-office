@@ -6,11 +6,14 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   const target=page.locator(selector).first();
   await target.waitFor({state:'attached'});
   // A chart can replace its SVG while the newly opened desk is sizing.
-  await page.waitForFunction(({selector,name})=>{
+  const sample=await page.waitForFunction(({selector,name})=>{
    const el=document.querySelector(selector);
-   return el&&getComputedStyle(el).animationName.split(', ').includes(name);
+   if(!el)return false;
+   const names=getComputedStyle(el).animationName.split(', ');
+   return names.includes(name)&&names;
   },{selector,name},{timeout:3000});
-  const names=await target.evaluate(el=>getComputedStyle(el).animationName.split(', '));
+  const names=await sample.jsonValue();
+  await sample.dispose();
   assert.ok(names.includes(name),selector+' expected '+name+' got '+names);
   checks.push(selector+' '+name);
  };
@@ -155,7 +158,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await page.emulateMedia({reducedMotion:'no-preference'});
    await page.goto(base+'#'+route);
    await motion(selector,'office-arrive');
-   if(route!=='records')await roomMotion(route);
+   await roomMotion(route);
    const engraving={markets:'lh-tide',quant:'lh-spin',portfolios:'lh-spin',records:'lh-lift'}[route];
    if(engraving)await motion('.lh-wire',engraving);
    if(route==='markets'){

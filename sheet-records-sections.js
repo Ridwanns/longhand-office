@@ -16,10 +16,21 @@ function coverage(){
   `<div class="tally">${[['Published quotes',`${nf(S.quoted)} / ${nf(S.quoteEntries)}`,`${nf(S.listed)} listed instruments. Listing does not guarantee data.`],['Stock / ETF histories',nf(S.histories),`${nf(S.modelEligible)} meet model cutoff requirements.`],['Connected series',`${nf(S.available)} available`,`${nf(S.unavailable)} unavailable of ${nf(S.series)}.`],['Valuation input eligibility',`${nf(S.earningsEligible)} earnings`,`${nf(S.fcfeEligible)} FCFE · default sensitivity rules; not verified fair values.`]].map(([k,v,n])=>`<div><small>${k}</small><b class="num">${v}</b><span>${n}</span></div>`).join('')}</div>
   <div class="sub">Census by area · ${nf(S.series)} connected series</div>
   <div class="census"><div class="crow head"><span>Area</span><span>Series</span><span>Available · needs attention · unavailable</span><span>Attention</span></div>
-  ${A.map(([g,a])=>{const ok=a.available-(a.attention-a.unavailable),att=a.attention-a.unavailable;return `<div class="crow" data-g="${esc(g)}" tabindex="0" role="button" aria-label="Show ${esc(g)} in the dataset ledger"><span><b>${esc(g)}</b></span><span class="num">${nf(a.total)}</span><span class="cen" title="${ok} available without notes, ${att} available but needing attention, ${a.unavailable} unavailable"><i class="ok" data-css="width:${ok/a.total*100}%"></i><i class="at" data-css="width:${att/a.total*100}%"></i><i class="un" data-css="width:${a.unavailable/a.total*100}%"></i></span><span class="num">${nf(a.attention)}${a.unavailable?` <small>${a.unavailable} unavailable</small>`:''}</span></div>`}).join('')}</div>
+  ${A.map(([g,a])=>{const ok=a.available-(a.attention-a.unavailable),att=a.attention-a.unavailable;return `<div class="crow" data-g="${esc(g)}" tabindex="0" role="button" aria-label="Show ${esc(g)} in the dataset ledger. ${nf(a.total)} series, ${nf(a.attention)} need attention, ${nf(a.unavailable)} unavailable."><span><b>${esc(g)}</b></span><span class="num">${nf(a.total)}</span><span class="cen" title="${ok} available without notes, ${att} available but needing attention, ${a.unavailable} unavailable"><i class="ok" data-css="width:${ok/a.total*100}%"></i><i class="at" data-css="width:${att/a.total*100}%"></i><i class="un" data-css="width:${a.unavailable/a.total*100}%"></i></span><span class="num">${nf(a.attention)}${a.unavailable?` <small>${a.unavailable} unavailable</small>`:''}</span></div>`}).join('')}</div>
   <div class="ckey"><span><i class="ok"></i>available, no note</span><span><i class="at"></i>available, needs attention</span><span><i class="un"></i>unavailable</span><span class="src">Click an area to open it in the ledger.</span></div>
   <p class="src" data-css="margin-top:8px">${esc(D.policy)}</p>`;
-  $$('#coverage .crow[data-g]').forEach(r=>{r.onclick=()=>{state.area=r.dataset.g;state.show='attention';state.page=0;ledger();$('#ledger').scrollIntoView({behavior:'smooth'})};r.onkeydown=e=>{if(e.key==='Enter')r.click()}});
+  $$('#coverage .crow[data-g]').forEach(row=>{
+    row.onclick=()=>{
+      state.area=row.dataset.g;state.show='attention';state.page=0;state.q='';
+      $('#lq').value='';
+      ledger();
+      const tab=$('#mtabs [role=tab][data-view=ledger]');
+      if(tab)tab.click();
+      else $('#ledger').scrollIntoView({behavior:'instant'});
+      $('#lq').focus({preventScroll:true});
+    };
+    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click()}};
+  });
 }
 
 /* 2. publication ruler */
@@ -36,27 +47,49 @@ function publications(){
 
 /* 3. dataset ledger */
 const state={show:'attention',area:'All areas',q:'',page:0};
-const SHOW=[['attention','Needs attention'],['all','All connected series'],['Unavailable','Unavailable'],['Older acquisition','Older acquisition'],['Older observation','Older observation'],['Stock/ETF model inputs not ready','Stock/ETF model inputs not ready'],['Gap with another connected series','Gap with another connected series']];
+const SHOW=[['attention','Needs attention'],['all','All listed records'],['Unavailable','Unavailable'],['Older acquisition','Older acquisition'],['Older observation','Older observation'],['Stock/ETF model inputs not ready','Stock/ETF model inputs not ready'],['Gap with another connected series','Gap with another connected series']];
+let searchTimer;
 function ledger(){
+  clearTimeout(searchTimer);
   const el=$('#ledger .panel');const areas=['All areas',...Object.keys(D.areas).sort()];
   const pool=state.show==='all'?[...D.attention,...Object.values(D.healthy).flat()]:D.attention;
   let rows=pool.filter(r=>(state.show==='attention'||state.show==='all'||r.fl.includes(state.show))&&(state.area==='All areas'||r.g===state.area)&&(!state.q||(r.l+' '+r.s+' '+r.src+' '+r.m).toLowerCase().includes(state.q)));
   rows.sort((a,b)=>Number(a.av)-Number(b.av)||a.s.localeCompare(b.s)||a.l.localeCompare(b.l));
   const per=30,pages=Math.max(1,Math.ceil(rows.length/per));state.page=Math.min(state.page,pages-1);const view=rows.slice(state.page*per,state.page*per+per);
-  el.innerHTML=head('Dataset ledger','Inspect individual series &amp; gaps.','Different providers remain separate; no provider values are combined.')+
+  if(!el.querySelector('.lfilters'))el.innerHTML=head('Dataset ledger','Inspect individual series &amp; gaps.','Different providers remain separate; no provider values are combined.')+
   `<div class="lfilters"><label>Find a dataset<input id="lq" type="search" value="${esc(state.q)}" placeholder="Label, country, source"></label>
    <label>Show<select id="ls">${SHOW.map(([v,t])=>`<option value="${v}" ${v===state.show?'selected':''}>${t}</option>`).join('')}</select></label>
    <label>Area<select id="la">${areas.map(a=>`<option ${a===state.area?'selected':''}>${esc(a)}</option>`).join('')}</select></label></div>
-  <div class="src" data-css="margin:8px 0">${nf(rows.length)} matching source record(s). Showing ${rows.length?state.page*per+1:0}–${Math.min(rows.length,state.page*per+per)}.${state.show==='all'?' This sheet lists every record that needs attention plus up to 40 healthy records per area; <a href="#data-sources">Data Sources</a> lists them all.':''}</div>
+  <div data-ledger-results></div>`;
+  const query=el.querySelector('#lq'),show=el.querySelector('#ls'),area=el.querySelector('#la');
+  show.value=state.show;
+  area.value=state.area;
+  el.querySelector('[data-ledger-results]').innerHTML=`<div class="src" role="status" data-css="margin:8px 0">${nf(rows.length)} matching source record(s). Showing ${rows.length?state.page*per+1:0}–${Math.min(rows.length,state.page*per+per)}.${state.show==='all'?' This sheet lists every record that needs attention plus up to 40 healthy records per area; <a href="#data-sources">Data Sources</a> lists them all.':''}</div>
   <div class="dl">${view.map(r=>`<div class="dr ${r.av?'':'na'}"><span class="dn2"><b>${esc(r.l)}</b><small>${esc(r.s)} · ${esc(r.g)}</small></span>
    <span class="da"><b class="${r.av?'':'dn'}">${r.av?'Available':'Unavailable'}</b><small>${nf(r.n)} numeric observations · ${esc(r.f||'')}${r.u?' · '+esc(r.u):''}</small>${r.why?`<small>${esc(r.why)}</small>`:''}${r.alt?`<small>${r.alt} other connected series for this metric.</small>`:''}${r.cov?`<small>History ${r.cov.history?'published':'not published'} · model ${r.cov.modelReady?'ready':'not ready'} · earnings ${r.cov.earnings?'eligible':'ineligible'} · FCFE ${r.cov.fcfe?'eligible':'ineligible'}</small>`:''}</span>
    <span class="do"><small>${r.ob?'Observed '+esc(r.ob):'No reported observation'}</small><small>Acquired ${esc((r.rt||'').replace('T',' ').slice(0,16))}</small>${r.fl.filter(f=>f!=='Unavailable').map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</span>
-   <span class="ds">${esc(r.src)}${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Original source ↗</a>`:''}</span></div>`).join('')||'<p class="src">No records match.</p>'}</div>
+   <span class="ds">${esc(r.src)}${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Original source <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M2 10 10 2M3 2h7v7"/></svg></a>`:''}</span></div>`).join('')||'<p class="src">No records match.</p>'}</div>
   <div class="pager"><button class="btn-line" id="lprev" ${state.page?'':'disabled'}>Previous datasets</button><span class="src">Page ${state.page+1} of ${pages}</span><button class="btn-line" id="lnext" ${state.page<pages-1?'':'disabled'}>Next datasets</button></div>
   <p class="src">Age flags use descriptive thresholds (10 days for acquisition; observation thresholds by cadence, measured from the end of the reported period). They do not establish that a scheduled release is late.</p>`;
-  let tq;$('#lq').oninput=e=>{clearTimeout(tq);tq=setTimeout(()=>{state.q=e.target.value.trim().toLowerCase();state.page=0;ledger();$('#lq').focus();const v=$('#lq').value;$('#lq').setSelectionRange(v.length,v.length)},180)};
-  $('#ls').onchange=e=>{state.show=e.target.value;state.page=0;ledger()};$('#la').onchange=e=>{state.area=e.target.value;state.page=0;ledger()};
-  $('#lprev').onclick=()=>{state.page--;ledger()};$('#lnext').onclick=()=>{state.page++;ledger()};
+  // Keep the controls mounted so a search never steals focus or moves the caret.
+  const refresh=()=>{
+    if(!el.isConnected||!query.isConnected)return;
+    state.q=query.value.trim().toLowerCase();
+    state.page=0;
+    ledger();
+  };
+  query.oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(refresh,180)};
+  show.onchange=()=>{state.show=show.value;refresh()};
+  area.onchange=()=>{state.area=area.value;refresh()};
+  const move=delta=>{
+    if(query.value.trim().toLowerCase()!==state.q)return refresh();
+    state.page+=delta;
+    ledger();
+    const next=el.querySelector(delta>0?'#lnext':'#lprev');
+    (next.disabled?el.querySelector('.pager button:enabled'):next)?.focus({preventScroll:true});
+  };
+  $('#lprev').onclick=()=>move(-1);
+  $('#lnext').onclick=()=>move(1);
 }
 
 /* 4. providers */
@@ -105,7 +138,7 @@ function inspect(){
 function official(){
   const O=[['Indonesia','BPS Statistics Indonesia','GDP, consumer prices and national statistical releases.','https://www.bps.go.id/en/pressrelease','Browse BPS releases','#macro'],['Indonesia','Bank Indonesia','BI-Rate decisions and official exchange-rate references.','https://www.bi.go.id/en/','Check BI-Rate','#macro'],['United States','Bureau of Labor Statistics','Consumer prices and the official economic release calendar.','https://www.bls.gov/cpi/','Browse CPI releases','#macro'],['United States','US Treasury','Daily Treasury par yields by maturity, separate from bond ETF prices.','https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics','Check Treasury rates','#markets'],['Euro area','European Central Bank','Official policy rates and monetary-policy announcements.','https://www.ecb.europa.eu/stats/policy_and_exchange_rates/key_ecb_interest_rates/html/index.en.html','Check ECB rates','#macro'],['Global','World Bank','Annual country indicators; reporting years and availability differ.','https://data.worldbank.org/','Explore World Bank data','#macro']];
   $('#official .panel').innerHTML=head('Official economic sources','Inflation, growth, policy and yields.','Open the issuing institution to check a release. Office coverage and observation dates are shown separately; a source link does not imply every dataset is connected.')+
-  `<div class="off">${O.map(([r,n,d,u,ut,inn])=>`<div class="or"><small>${r}</small><b>${n}</b><p>${d}</p><span><a href="${u}" target="_blank" rel="noopener noreferrer">${ut} ↗</a><a href="${inn}">In the Office →</a></span></div>`).join('')}</div>`;
+  `<div class="off">${O.map(([r,n,d,u,ut,inn])=>`<div class="or"><small>${r}</small><b>${n}</b><p>${d}</p><span><a href="${u}" target="_blank" rel="noopener noreferrer">${ut} <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M2 10 10 2M3 2h7v7"/></svg></a><a href="${inn}">In the Office →</a></span></div>`).join('')}</div>`;
 }
 
 /* 7–9. records, backups, vault */
@@ -126,10 +159,6 @@ function tabs(){
   const secs=T.map(([,h])=>$(h));const spy=()=>{let cur=secs[0];for(const s of secs)if(s.getBoundingClientRect().top<170)cur=s;nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.h==='#'+cur.id))};/* scroll spy replaced by sheet-views.js */
   T.forEach(([,h],i)=>{const d=$(h+' .sec-head>div:first-child');if(!d||d.querySelector('.dbub'))return;const inner=d.innerHTML;d.innerHTML=`<span class="dbub" aria-label="Detail ${i+1} of sheet 06"><b>${i+1}</b><i>06</i></span><div class="ttl">${inner}</div>`;const k=d.querySelector('.kicker');if(k)k.textContent=`Detail ${i+1} · `+k.textContent});
 }
-const _ledger=ledger;
 function all(){coverage();publications();ledger();providers();inspect();official();backup();sync();vault();tabs()}
 all();
-// keep the ledger's detail bubble after re-render
-const relabel=()=>{const d=$('#ledger .sec-head>div:first-child');if(d&&!d.querySelector('.dbub')){const inner=d.innerHTML;d.innerHTML=`<span class="dbub" aria-label="Detail 3 of sheet 06"><b>3</b><i>06</i></span><div class="ttl">${inner}</div>`;const k=d.querySelector('.kicker');if(k)k.textContent='Detail 3 · '+k.textContent}};
-new MutationObserver(relabel).observe(document.getElementById('ledger'),{childList:true,subtree:true});
 }

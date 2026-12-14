@@ -87,3 +87,19 @@ export function overviewYieldCurve(rates){
  if(!row)return null;
  return {date:row.date,retrievedAt:rates.retrievedAt,sourceUrl:rates.sourceUrl,points:tenors.map(([tenor,years])=>({tenor,years,value:Number.isFinite(row.rates[tenor])?row.rates[tenor]:null})),spreadBp:treasurySpread(row)};
 }
+
+// Current comparisons require two recent series AND a recent shared close.
+// Historical windows end on an actual shared date, never on a filled price.
+export function comparisonWindow(series,days,now=Date.now()){
+ const week=7*86400000;
+ const recent=date=>Date.parse(date)<now&&now-Date.parse(date)<week;
+ const dated=series.map(s=>({...s,observations:s.observations.filter(o=>Date.parse(o.date)<now)}))
+  .filter(s=>s.observations.length);
+ const current=dated.filter(s=>recent(s.observations.at(-1).date));
+ const aligned=buildAlignedMarketComparison(current.length>=2?current:dated);
+ if(!aligned.available||aligned.series.length<2)return {available:false,reason:'Two markets with shared closing dates are required.'};
+ const historical=current.length<2||!recent(aligned.endDate);
+ const start=new Date(Date.parse(aligned.endDate)-days*86400000).toISOString().slice(0,10);
+ const result=buildAlignedMarketComparison(current.length>=2?current:dated,{start,end:aligned.endDate});
+ return {...result,historical};
+}

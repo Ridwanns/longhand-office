@@ -65,6 +65,17 @@ test('The sky camera projects a ten-unit plane and keeps near stars in front',as
  }
 });
 
+test('Sky bearing stays stable within a room and resets on Overview',async()=>{
+ const {skyBearing}=await import('../office-sky.js');
+ assert.equal(skyBearing('#overview'),0);
+ assert.equal(skyBearing('#markets'),skyBearing('#market/bonds'));
+ assert.equal(skyBearing('#quant/view/tools'),skyBearing('#quant'));
+ assert.equal(skyBearing('#portfolio/paper'),skyBearing('#portfolios'));
+ const angles=['macro','markets','quant','portfolios','records','overview'].map(skyBearing);
+ assert.equal(new Set(angles).size,6);
+ assert.ok(angles.every(a=>Number.isFinite(a)&&Math.abs(a)<.13));
+});
+
 test('Ambient tracking settles without overshoot at different refresh rates',async()=>{
  const {trackSky}=await import('../office-sky.js');
  for(const rate of [30,60,120]){

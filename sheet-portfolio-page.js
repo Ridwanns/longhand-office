@@ -28,7 +28,7 @@ function choose(holder,root){
  // list and decision pages: the per-portfolio views point to the portfolios themselves
  const links=[...holder.querySelectorAll('a[href^="#portfolio/"]')].filter((a,i,all)=>all.findIndex(b=>b.getAttribute('href')===a.getAttribute('href'))===i);
  const list=links.length?`<ul class="lh-portfolio-list">${links.map(a=>`<li><a href="${esc(a.getAttribute('href'))}"><span>${esc(a.textContent.trim())}</span><span>Open →</span></a></li>`).join('')}</ul>`:'';
- for(const id of PER_PORTFOLIO){const slot=root.querySelector(`[data-embed="${id}"]`);slot.innerHTML=`<p class="lh-sheet-empty">${links.length?'Choose a portfolio to see this view.':'No portfolio is recorded in this group yet. Create one in the overview of this sheet.'}</p>${list}`;}
+ for(const id of PER_PORTFOLIO){const slot=root.querySelector(`[data-embed="${id}"]`);slot.innerHTML=`<p class="lh-sheet-empty">${links.length?'Choose a portfolio to see this view.':'No portfolio is recorded in this group yet. <button type="button" data-view="overview" class="btn-line">Open portfolios</button>'}</p>${list}`;}
 }
 export function mountPortfolioSheet(){
  const root=document.querySelector('[data-sheet="portfolio"]');if(!root)return;host?.stop();host=hostSheet(root);

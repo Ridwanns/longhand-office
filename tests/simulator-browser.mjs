@@ -38,6 +38,21 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   const stopped=await clock();await p.waitForTimeout(340);check('Pause',await clock()===stopped);
   await sim.locator('[data-exchange]').selectOption('IDX');await ready();
   check('IDX local', (await sim.innerText()).includes('IDR'));
+  check('IDX ticket in shares',await field('qty').getAttribute('step')==='100'&&await field('qty').inputValue()==='100');
+  await field('qty').fill('101');await click('queue');
+  check('Reject odd lots',/multiples of 100/.test(await sim.locator('[data-order-note]').innerText())&&await sim.locator('[data-sim=queue]').isEnabled());
+  for(const id of ['half','max']){
+   await click(id);
+   const qty=Number(await field('qty').inputValue());
+   check('IDX buy '+id,qty>0&&qty%100===0);
+  }
+  await click('position');await click('max');
+  const held=Number(await field('qty').inputValue());
+  check('IDX initial position',held>0&&held%100===0);
+  await click('half');
+  check('Half position rounds down',Number(await field('qty').inputValue())===Math.floor(held/200)*100);
+  await click('max');await click('queue');await click('step');
+  check('Sell full IDX position',(await sim.locator('[data-log]').innerText()).includes('Sell '+held+' · Market · Filled'));
   await click('risk');await ready();await widths('Stress');
   check('IDX pair',await sim.locator('[data-sim=replay-BBRI]').isVisible());
   await field('weights').fill('60,30');await click('load');

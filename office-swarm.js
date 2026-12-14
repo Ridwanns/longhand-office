@@ -20,11 +20,13 @@ export function particleShapes(){
   Tools[j]=r*Math.cos(2*a);
   Tools[j+1]=r*Math.sin(2*a);
   Tools[j+2]=.26*Math.sin(3*a)+.084*Math.sin(b);
-  // A stack of loose folios. Each sheet has two long edges and a curved spine.
-  const q=x*.68,t=(i%7)/6-.5,depth=(Math.floor(i/109)%13)/12-.5;
-  Workspace[j]=q+.5*depth;
-  Workspace[j+1]=.45*t-.52*depth+.22*q+.1*Math.cos(5*q+t);
-  Workspace[j+2]=depth-.28*q;
+  // An open ledger. Paired leaves share a spine, with separate curved fore-edges.
+  const side=i%2?1:-1,leaf=Math.floor(i/2)%5;
+  const span=Math.floor(i/10)%31/30,along=Math.floor(i/310)/20-.5;
+  const rise=span*(.06+.10*leaf)+.105*Math.sin(Math.PI*span);
+  Workspace[j]=side*span*(.93-.052*leaf)+along*.21;
+  Workspace[j+1]=rise+along*.56-.21;
+  Workspace[j+2]=along*.93+span*.12;
   // Latitude rings on a tilted axis, with a separate equatorial orbit.
   const orbit=i%29<3,latitude=orbit?0:Math.PI*(Math.floor(i/218)/28-.5);
   const radius=orbit ? .98 : .64*Math.cos(latitude);
@@ -87,6 +89,11 @@ export function mountSwarm(nav,room){
     if(i%23===0){
      const float=.055*(1+Math.sin(seed+elapsed*1.5));
      x+=float*Math.cos(seed);y+=float*Math.sin(seed);
+    }
+    if(room==='Workspace'||target===shapes.Workspace){
+     // Lift just the free edges. The binding stays fixed.
+     const leaf=Math.floor(i/2)%5;
+     y+=progress*.058*Math.abs(x)*Math.sin(elapsed*1.45+leaf*.72+z);
     }
     if(room==='Markets')y+=.082*Math.sin(4*x+elapsed*1.65+z);
     const depth=z*cy-x*sy,rotY=y*cx-depth*sx,rotZ=depth*cx+y*sx;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reviewBar} from '../simulator-evidence.js';
-import {simulationHistory,barIssue,historyBars,paperAccount,investedStart,advance,stressStudy,entryStudy} from '../simulator-math.js';
+import {simulationHistory,barIssue,historyBars,paperAccount,orderShares,investedStart,advance,stressStudy,entryStudy} from '../simulator-math.js';
 
 const row=(rawClose,i)=>({date:'2025-01-0'+(i+1),open:rawClose,low:rawClose,high:rawClose,rawClose,volume:100,complete:true});
 const prev=row(100,0),bar={...row(105,1),open:102,low:95,high:108};
@@ -128,4 +128,68 @@ test('a price mark without trading volume does not fill a paper order',()=>{
   assert.equal(result.event.fill,undefined);
   assert.deepEqual(result.account,account);
  }
+});
+
+test('loss examples exclude overlapping returns, preserve boundary closes and retain full sample statistics',()=>{
+ const asset={...a,weight:100,bars:[100,90,50,49,50,40,35].map(row)};
+ const {distribution:d}=stressStudy([asset],6,2);
+ assert.equal(d.count,5);
+ assert.equal(d.losses,4);
+ assert.deepEqual(d.episodes.map(w=>w.end),[2,6]);
+ close(d.median,-.3);
+ const selected=stressStudy([asset],6,2,6);
+ assert.deepEqual(selected.distribution,d);
+ close(selected.change,d.episodes[1].change);
+ assert.equal(selected.worstEnd,2);
+ const adjacent=stressStudy([{...asset,bars:[100,50,25,12.5,6.25].map(row)}],4,1);
+ assert.deepEqual(adjacent.distribution.episodes.map(w=>w.start),[0,1,2]);
+ close(adjacent.distribution.median,-.5);
+});
+test('positive windows have a median but no fabricated loss episodes',()=>{
+ const asset={...a,weight:100,bars:[100,100,120].map(row)};
+ const {distribution:d}=stressStudy([asset],2,1);
+ assert.equal(d.losses,0);
+ assert.deepEqual(d.episodes,[]);
+ close(d.median,.1);
+ assert.equal(stressStudy([asset],2,2).distribution.count,1);
+});
+
+test('IDX positions, fraction buttons and orders use 100 shares per lot',()=>{
+ const a=paperAccount(39999,10,'IDX');
+ const held=investedStart(a,prev);
+ assert.equal(held.shares,300);
+ assert.equal(held.cash,9999);
+ assert.equal(orderShares(a,'Buy',100,.5),100);
+ assert.equal(orderShares(a,'Buy',100),300);
+ assert.equal(orderShares(held,'Sell',100,.5),100);
+ assert.equal(orderShares(held,'Sell',100),300);
+ for(const side of ['Buy','Sell'])for(const type of ['Market','Limit','Stop']){
+  assert.throws(()=>advance(held,prev,bar,order(type,101,side,101)),/multiple of 100/);
+ }
+ assert.throws(()=>investedStart(paperAccount(9999,0,'IDX'),prev),/100/);
+ assert.equal(investedStart(paperAccount(10000,10,'IDX'),prev).shares,100);
+ assert.throws(()=>paperAccount(1000,0,'other'),/unsupported/);
+ assert.equal(orderShares(account,'Buy',100),9);
+});
+test('IDX exact fee boundary and an adverse next open do not overdraw cash',()=>{
+ const a=paperAccount(10010,10,'IDX');
+ assert.equal(orderShares(a,'Buy',100),100);
+ assert.equal(orderShares({...a,cash:10009},'Buy',100),0);
+ const buy=order('Market',null,'Buy',100);
+ const gap=advance(a,prev,bar,buy);
+ assert.equal(gap.event.status,'Insufficient cash');
+ assert.deepEqual(gap.account,a);
+ const filled=advance(a,prev,{...bar,open:100},buy);
+ assert.equal(filled.account.cash,0);
+ assert.equal(filled.account.fees,10);
+ assert.equal(filled.account.equity,10500);
+ const sold=advance(filled.account,bar,row(110,2),order('Market',null,'Sell',100));
+ assert.equal(sold.account.cash,10989);
+ assert.equal(sold.account.fees,21);
+ assert.equal(sold.account.shares,0);
+});
+test('missing short-history close identifies its date instead of falling back to a stale close',()=>{
+ const entry={market:'IDX',ticker:'NEW',currency:'IDR',modelCutoff:null,modelObservations:0,rows:2,latestCompletedUsable:false,latestCompleted:bar.date,lastUsableClose:prev.date};
+ const source={metadata:{...entry,provider:'yahoo'},rows:[prev,{...bar,rawClose:null}]};
+ assert.throws(()=>simulationHistory(entry,source),/Unavailable · NEW · 2025-01-02 · Missing or nonpositive closing price/);
 });

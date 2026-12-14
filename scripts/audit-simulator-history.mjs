@@ -8,7 +8,7 @@ const root=resolve(process.argv.slice(2).find(s=>s!=='--reviewed')||'.pages-data
 const load=async file=>JSON.parse(await readFile(resolve(root,file),'utf8'));
 const manifest=await load('manifest.json');
 if(manifest.format!=='longhand-public-market-data'||!manifest.histories?.length)throw Error('Missing public histories');
-const report={reviewed,short:[],reviews:[],noFillAtLast:[],publishedAt:manifest.publishedAt,total:manifest.histories.length,accepted:{US:0,IDX:0},rejected:[]};
+const report={reviewed,short:[],reviews:[],noFillAtLast:[],belowLotAtLast:[],publishedAt:manifest.publishedAt,total:manifest.histories.length,accepted:{US:0,IDX:0},rejected:[]};
 for(const entry of manifest.histories){
  const {ticker,market,file,modelCutoff}=entry;
  if(!/^history\/(US|IDX)-[A-Z]{1,6}(-[A-Z])?\.json$/.test(file)||file!==`history/${market}-${ticker}.json`)throw Error('Invalid manifest history path');
@@ -34,13 +34,13 @@ for(const entry of manifest.histories){
   report.rejected.push({market,ticker,modelCutoff,completed:rows.length,last:rows.at(-1)?.date,reason:error.message,failures});
   continue;
  }
- // A one-share fill is an integration check, with explicit simulated cash and no fees.
- const last=bars.at(-1);
- const result=advance(paperAccount(last.open,0),bars.at(-2),last,{side:'Buy',type:'Market',qty:1});
- if(!(last.volume>0)){
-  if(result.event.fill!=null||result.account.shares!==0||result.account.cash!==last.open)throw Error('Invalid zero-volume fill for '+file);
-  report.noFillAtLast.push(file);
- }else if(result.event.fill!==last.open||result.account.cash!==0||result.account.equity!==last.rawClose)throw Error('Open or mark mismatch for '+file);
+ // The replay ticket and diagnostic must use the same market unit.
+ const last=bars.at(-1),qty=market==='IDX'?100:1,capital=last.open*qty;
+ const result=advance(paperAccount(capital,0,market),bars.at(-2),last,{side:'Buy',type:'Market',qty});
+ if(!(last.volume>=qty)){
+  if(result.event.fill!=null||result.account.shares!==0||result.account.cash!==capital)throw Error('Invalid volume fill for '+file);
+  (last.volume>0?report.belowLotAtLast:report.noFillAtLast).push(file);
+ }else if(result.event.fill!==last.open||result.account.cash!==0||result.account.equity!==last.rawClose*qty)throw Error('Open or mark mismatch for '+file);
  report.accepted[market]++;
 }
 console.log(JSON.stringify(report,null,2));

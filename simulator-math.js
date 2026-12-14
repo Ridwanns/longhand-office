@@ -36,6 +36,13 @@ function checkedBars(entry,{metadata,rows},cutoff){
 // Replay needs two observed sessions. Forecast eligibility remains a separate contract.
 export function simulationHistory(entry,source){
  const {metadata,rows}=source;
+ // A short series can be replayable even when forecasting is disallowed.
+ // A missing final close must not silently move its replay date backwards.
+ if(entry.modelCutoff===null&&entry.latestCompletedUsable===false){
+  const last=rows.findLast(r=>r.complete===true);
+  if(last&&last.date===entry.latestCompleted&&validDay(last.date)&&!positive(last.rawClose))
+   throw Error('Unavailable · '+entry.ticker+' · '+last.date+' · Missing or nonpositive closing price.');
+ }
  const short=entry.modelCutoff===null&&entry.modelObservations===0&&entry.rows===rows.length&&
   rows.length>=2&&rows.length<350&&entry.latestCompletedUsable===true&&entry.latestCompleted===entry.lastUsableClose&&
   rows.filter(b=>b.complete===true).at(-1)?.date===entry.latestCompleted;
@@ -49,14 +56,29 @@ export function simulationHistory(entry,source){
  const bars=checkedBars(entry,{metadata,rows:reviewed},cutoff);
  return {bars,short,reviews:bars.filter(b=>b.review).map(b=>b.review)};
 }
-export function paperAccount(capital,bps){
+export function paperAccount(capital,bps,market='US'){
+ requireValue(market==='US'||market==='IDX','Unavailable · unsupported paper market');
  requireValue(positive(capital)&&capital<=1e15&&Number.isFinite(bps)&&bps>=0&&bps<10000,'Check starting cash and fee.');
- return {capital,bps,cash:capital,shares:0,fees:0,peak:capital,equity:capital,drawdown:0};
+ return {capital,bps,lotSize:market==='IDX'?100:1,cash:capital,shares:0,fees:0,peak:capital,equity:capital,drawdown:0};
+}
+// Size from the last visible close only. The next open may still exceed available cash.
+export function orderShares(account,side,close,fraction=1){
+ const {cash,bps,shares,lotSize}=account;
+ requireValue(positive(close)&&['Buy','Sell'].includes(side)&&[0.5,1].includes(fraction),'Check order sizing.');
+ if(side==='Sell')return Math.floor(shares*fraction/lotSize)*lotSize;
+ const budget=cash*fraction;
+ const cost=qty=>qty*close+(qty*close)*bps/10000;
+ let qty=Math.floor(budget/cost(lotSize))*lotSize;
+ requireValue(Number.isSafeInteger(qty),'Unavailable · quantity outside safe range');
+ // Use the fill arithmetic at the boundary, not a rounded cost per share.
+ if(cost(qty)>budget)qty-=lotSize;
+ else if(Number.isSafeInteger(qty+lotSize)&&cost(qty+lotSize)<=budget)qty+=lotSize;
+ return qty;
 }
 export function investedStart(account,bar){
  requireValue(validBar(bar),'Unavailable · starting close');
- const shares=Math.floor(account.capital/bar.rawClose);
- requireValue(shares>0,'Increase paper cash to cover one share.');
+ const shares=orderShares({...account,cash:account.capital,bps:0},'Buy',bar.rawClose);
+ requireValue(shares>0,'Increase paper cash to cover '+account.lotSize+' share(s).');
  return {...account,shares,cash:account.capital-shares*bar.rawClose};
 }
 export function advance(account,previous,bar,order){
@@ -67,6 +89,7 @@ export function advance(account,previous,bar,order){
   const {side,type,qty,price}=order,buy=side==='Buy',market=type==='Market';
   requireValue((buy||side==='Sell')&&Number.isSafeInteger(qty)&&qty>0&&
    (market||(['Limit','Stop'].includes(type)&&positive(price))),'Check order type, shares and trigger.');
+  requireValue(qty%account.lotSize===0,'Enter a multiple of '+account.lotSize+' shares.');
   // Limit buy or stop sell crosses down. Give the open on gaps.
   const down=(type==='Limit')===buy;
   const fill=market?bar.open:down?(bar.low<=price?Math.min(bar.open,price):null):
@@ -100,6 +123,7 @@ export function stressStudy(assets,length,horizon,selectedEnd=null){
   const legs=spans.map((rows,j)=>assets[j].weight*rows[i].rawClose/rows[0].rawClose);
   return {date,legs,value:legs.reduce((a,b)=>a+b,0)};
  });
+ const windows=[];
  let peak=0,from=0,to=0,drop=0,end=horizon,worst=Infinity;
  for(let i=1;i<path.length;i++){
   if(path[i].value>path[peak].value)peak=i;
@@ -107,8 +131,23 @@ export function stressStudy(assets,length,horizon,selectedEnd=null){
   if(d<drop){drop=d;from=peak;to=i;}
   if(i<horizon)continue;
   const change=path[i].value/path[i-horizon].value-1;
+  windows.push({start:i-horizon,end:i,change});
   if(change<worst){worst=change;end=i;}
  }
+ // Rank by realised return, breaking ties chronologically. Windows can share
+ // a boundary close but never the same daily return. Do not imply independence.
+ windows.sort((a,b)=>a.change-b.change||a.end-b.end);
+ const episodes=[];
+ for(const window of windows){
+  if(window.change>=0||episodes.length===3)break;
+  if(episodes.every(other=>other.end<=window.start||other.start>=window.end))episodes.push(window);
+ }
+ const count=windows.length,mid=Math.floor(count/2);
+ const distribution={
+  count,losses:windows.filter(w=>w.change<0).length,
+  median:(windows[mid].change+windows[Math.floor((count-1)/2)].change)/2,
+  episodes
+ };
  const worstEnd=end;
  if(selectedEnd!==null){
   requireValue(Number.isInteger(selectedEnd)&&selectedEnd>=horizon&&selectedEnd<=length,'Unavailable · window outside history');
@@ -118,7 +157,7 @@ export function stressStudy(assets,length,horizon,selectedEnd=null){
  const change=path[end].value/path[start].value-1;
  const contributions=assets.map(({ticker},j)=>({ticker,impact:(path[end].legs[j]-path[start].legs[j])/path[start].value}));
  const recovery=drop<0?path.find((p,i)=>i>to&&p.value>=path[from].value)?.date:null;
- return {path,start,end,worstEnd,worst,change,from,to,drop,recovery,contributions};
+ return {path,start,end,worstEnd,worst,change,from,to,drop,recovery,contributions,distribution};
 }
 
 // Equal cash instalments at the first close and then every stride observations.

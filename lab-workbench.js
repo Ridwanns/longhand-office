@@ -242,7 +242,7 @@ export function mountWorkbench(panel){
  const host=document.createElement('section');
  host.className='wb';host.setAttribute('aria-label','Interactive calculations');
  panel.prepend(host);
- host.innerHTML=`<div class="wb-header"><h2 tabindex="-1">Model workbench</h2><a href="#quant/section/simulators">Simulators ↗</a><a href="#library">Research desk ↗</a>
+ host.innerHTML=`<div class="wb-header"><h2 tabindex="-1">Model workbench</h2><a href="#quant/section/simulators">Simulators <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M2 10 10 2M3 2h7v7"/></svg></a><a href="#library">Research desk <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M2 10 10 2M3 2h7v7"/></svg></a>
  <select aria-label="Calculator" data-wb-id>${choices(studies)}</select>${button('Reset','data-reset')}</div>
  <div class="wb-body"><div><div class="wb-assets">${assetControls}<div data-symbols></div>
  <label data-weight>Allocation<select name="mode"><option value="equal">Equal weight</option><option value="weight">Weights %</option><option value="cash">Amounts</option></select></label>
@@ -438,7 +438,7 @@ export function mountEvidence(main){
  if(!toolbar||main.querySelector('.wb-evidence'))return;
  const host=document.createElement('section');
  host.className='wb wb-evidence';
- host.innerHTML=`<div class="wb-header"><h2>Research desk</h2><a href="#quant/view/tools">Model workbench ↗</a><select aria-label="Research series">${choices(lenses)}</select></div>
+ host.innerHTML=`<div class="wb-header"><h2>Research desk</h2><a href="#quant/view/tools">Model workbench <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M2 10 10 2M3 2h7v7"/></svg></a><select aria-label="Research series">${choices(lenses)}</select></div>
  <div class="wb-body"><div><div class="wb-assets">${assetControls}<label>Ticker<input list="wb-research-symbols" name="symbol" maxlength="20" value="AAPL"></label></div>
  <label data-span hidden>History<select name="span"><option value="1">1 year</option><option value="5">5 years</option><option value="10">10 years</option><option value="0">All available</option></select></label>
  <p data-source></p><p class="wb-note" data-brief></p><div data-actions></div></div>
@@ -490,7 +490,7 @@ export function mountEvidence(main){
     facts={'Latest':fmt(vals.at(-1)),'Window low':fmt(Math.min(...vals)),'Window high':fmt(Math.max(...vals)),'Observations':fmt(rows.length)};
     note=pair?'US 10-year less 2-year yields in basis points. Only common publication dates are used. A negative spread alone does not establish a recession.':'Published levels at their observed frequency. No missing periods filled.';
     $('[data-brief]').textContent=lenses[key]+' · '+fmt(vals.at(-1))+' '+unit+' on '+rows.at(-1)[0]+', compared with '+fmt(vals.at(-2))+' on '+rows.at(-2)[0]+'.';
-    extra=meta.map(m=>/^https:\/\//.test(m.sourceUrl)?`<a href="${esc(m.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(m.id)} ↗</a>`:'').join(' · ');
+    extra=meta.map(m=>/^https:\/\//.test(m.sourceUrl)?`<a href="${esc(m.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(m.id)} <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M2 10 10 2M3 2h7v7"/></svg></a>`:'').join(' · ');
    }
    $('[data-source]').textContent=source;
    const axes=['Date',unit];

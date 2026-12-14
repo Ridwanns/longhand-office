@@ -1,4 +1,4 @@
-import {overviewPortfolioSummary,overviewReviewQueue,buildAlignedMarketComparison} from './overview-data.js';
+import {overviewPortfolioSummary,overviewReviewQueue,comparisonWindow} from './overview-data.js';
 import {validateOverviewFeed,OVERVIEW_MARKETS,overviewSession} from './overview-contract.js';
 import {synchronizedQuarterlyRegime} from './quarterly-regime.js';
 import {readNativePrices,selectNativePrice} from './native-prices.js';
@@ -44,7 +44,7 @@ export function commandCenterPage(asOf){return `<div class="command-center desk 
 <article class="desk-card cc-panel cc-rates" data-desk-rates><p class="desk-kicker">Rates · US Treasury par yields · <span data-desk-ust-date>—</span></p><h2 data-desk-ust-head>Reading the Treasury curve…</h2><div class="desk-spread"><b data-desk-spread>—</b><span>10-year minus 2-year</span></div><div class="desk-curve-box" data-desk-curve></div></article>
 <article class="desk-card cc-panel cc-regime"><div class="desk-card-head"><p class="desk-kicker" data-desk-regime-kicker>Macro regime</p><div class="desk-seg" role="group" aria-label="Macro economy">${tabs([['IDN','Indonesia'],['USA','United States']],economy,'data-command-economy')}</div></div><div data-command-regime role="status"><p class="command-regime-reading">Reading comparable economic releases…</p></div><a class="desk-go" data-command-macro-link href="#macro">Open Macro →</a></article>
 <article class="desk-card cc-panel cc-vault-card"><p class="desk-kicker">Portfolios</p><h2 data-desk-vault-head>No portfolios yet</h2><div class="desk-vault-row"><div><p data-desk-vault-text>Add a paper or real portfolio to track returns and allocation.</p><a class="desk-go" data-desk-vault-link href="#portfolios">Record a portfolio →</a></div></div></article>
-<section class="command-panel command-markets cc-panel">${section('MARKET INTELLIGENCE','Price comparison','<a href="#markets">Markets ↗</a>')}<div class="command-comparison-heading"><span>Price change <small>common dates</small></span><div class="command-tabs" role="group" aria-label="Market comparison range">${tabs([[30,'1M'],[90,'3M'],[365,'1Y']],range,'data-command-range')}</div></div><div data-command-comparison></div><div class="command-context-row" data-command-context></div></section>
+<section class="command-panel command-markets cc-panel">${section('MARKET INTELLIGENCE','Price comparison','<a href="#markets">Markets <svg width="12" height="12" aria-hidden="true" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M2 10 10 2M3 2h7v7"/></svg></a>')}<div class="command-comparison-heading"><span>Price return</span><div class="command-tabs" role="group" aria-label="Market comparison range">${tabs([[30,'1M'],[90,'3M'],[365,'1Y']],range,'data-command-range')}</div></div><div class="comparison-archive" hidden><span role="status"></span><button type="button" data-archive-toggle aria-expanded="false" aria-controls="comparison-plot">View history</button></div><div data-command-comparison id="comparison-plot"></div><div class="command-context-row" data-command-context></div></section>
 <section class="command-portfolio desk-vault cc-panel" aria-labelledby="desk-vault-title"><header><div class="desk-vault-title"><p class="desk-kicker">Portfolios</p><h2 id="desk-vault-title">Your vault</h2></div><div class="command-tabs" role="group" aria-label="Portfolio group">${tabs([['real','Real'],['paper','Paper']],mode,'data-command-mode')}</div><label class="command-currency">Currency<select data-command-currency aria-label="Portfolio summary currency"><option>Not selected</option></select></label><span class="command-subtle">Recorded valuations · ${labelDate(asOf)}</span></header><div data-command-summary></div></section>
 <section class="command-panel command-allocation-panel command-composition cc-panel"><div data-command-allocation></div></section><section class="command-panel command-risk cc-panel">${section('PORTFOLIO OVERSIGHT','Risk and decisions','<a href="#decisions">Journal ↗</a>')}<div data-command-risk></div><div data-command-reviews></div></section>
 </div>
@@ -83,19 +83,33 @@ function renderMarkets(root,quotes){
  const latest=dates.at(-1);
  root.querySelector('[data-desk-close]').textContent=latest?'Through '+labelDate(latest):'Unavailable';
  root.querySelector('[data-desk-data-date]').textContent=latest?labelDate(latest):'Unavailable';
- root.querySelector('[data-cc-bar-date]').textContent='Published '+labelDate(feedCache.marketPublishedAt);
+ root.querySelector('[data-cc-bar-date]').textContent='History published '+labelDate(feedCache.marketPublishedAt);
  root.querySelector('[data-desk-asof]').textContent=`Published ${labelDate(feedCache.marketPublishedAt)}. Charts use completed sessions. “Last” may be intraday. Prices are delayed.`+(root._liveAt?` Last checked ${new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(root._liveAt)}.`:'');
  renderConsole(root,quotes,history);
  renderFeature(root);
  // The comparison plots closes, so a bar still trading at retrieval is left out.
- const eligible=feedCache.markets.filter(m=>m.quote).map(m=>({m,observations:overviewSession(m.quote).history})).filter(({observations})=>Date.now()-Date.parse(observations.at(-1)?.date)>0&&Date.now()-Date.parse(observations.at(-1)?.date)<7*86400000).map(({m,observations})=>({key:m.category+':'+m.symbol,label:OVERVIEW_MARKETS.find(s=>s.category===m.category&&s.symbol===m.symbol).label,observations}));
- const end=eligible.flatMap(s=>s.observations).map(o=>o.date).sort().at(-1),start=end?new Date(Date.parse(end)-range*86400000).toISOString().slice(0,10):undefined,result=buildAlignedMarketComparison(eligible,{start});
+ const series=feedCache.markets.filter(m=>m.quote).map(m=>({
+  key:m.category+':'+m.symbol,label:OVERVIEW_MARKETS.find(s=>s.category===m.category&&s.symbol===m.symbol).label,
+  observations:overviewSession(m.quote).history
+ }));
+ const result=comparisonWindow(series,range);
  const target=root.querySelector('[data-command-comparison]');
- // Name the real reason: when every series is older than a week the problem is the snapshot's age, not the selection.
- const newest=feedCache.markets.filter(m=>m.quote).map(m=>overviewSession(m.quote).history.at(-1)?.date).filter(Boolean).sort().at(-1);
- const reason=eligible.length<2&&newest?'The latest published closes ('+labelDate(newest)+') are more than a week old. Refresh the market data to compare them.':result.reason||'At least two current series are required.';
- target.innerHTML=result.available&&result.series.length>=2?marketComparisonChart(result,target.clientWidth):'<p class="command-empty">Comparable source history is unavailable. '+esc(reason)+'</p>';
- if(result.available&&result.series.length>=2)bindMarketComparison(target,result);
+ const archive=root.querySelector('.comparison-archive'),toggle=archive.querySelector('button');
+ archive.hidden=!(result.available&&result.historical);
+ if(archive.hidden)toggle.setAttribute('aria-expanded','false');
+ const expanded=toggle.getAttribute('aria-expanded')==='true';
+ if(!archive.hidden){
+  const status=archive.querySelector('span');
+  const message='Current comparison: Unavailable. Historical closes through '+labelDate(result.endDate).replaceAll(' ','\u00a0')+'.';
+  if(status.textContent!==message)status.textContent=message;
+  toggle.textContent=expanded?'Hide history':'View history';
+ }
+ target.hidden=!archive.hidden&&!expanded;
+ if(target.hidden)target.replaceChildren();
+ else if(result.available){
+  target.innerHTML=marketComparisonChart(result,target.clientWidth);
+  bindMarketComparison(target,result);
+ }else target.innerHTML='<p class="command-empty">Unavailable. '+esc(result.reason)+'</p>';
  root.querySelector('[data-command-context]').innerHTML=feedCache.context.filter(c=>!feedCache.yieldCurve||c.key!=='UST10Y').map(c=>'<a href="'+(c.key==='UST10Y'?'#market/bonds':'#market/macro/id/markets')+'"><span>'+esc(c.label)+'</span><strong>'+num(c.value,c.key==='USDIDR'?0:2)+' <small>'+esc(c.unit)+'</small></strong><time>'+labelDate(c.date)+'</time></a>').join('');
  root.querySelectorAll('[data-command-range]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.commandRange)===range)));
  renderRates(root);
@@ -106,7 +120,7 @@ function renderConsole(root,quotes,history){
  if(tiles)tiles.innerHTML=OVERVIEW_MARKETS.map((spec,i)=>{const q=quotes[i]?.quote,head=`<header><h2><a href="${spec.route}">${esc(spec.label)}</a></h2>${q?`<span class="cc-unit">${esc(q.unit||'')}</span>`:''}</header>`;
   if(!q)return `<article class="cc-panel cc-tile is-empty">${head}<p class="cc-tile-last">Unavailable</p><p class="cc-tile-meta">No published price.</p></article>`;
   const session=overviewSession(q),bars=tileBars(history(i),32),chg=q.change?.percent;
-  return `<article class="cc-panel cc-tile" data-focus-market="${spec.category}:${spec.symbol}">${head}<p class="cc-tile-last">${num(q.price,q.price>=1000?0:2)}</p><p class="cc-tile-meta"><b class="${Number.isFinite(chg)?tone(chg):'flat'}">${Number.isFinite(chg)?pct(chg):'Change unavailable'}</b> <span>${labelDate(q.marketDate||q.timestamp)}${q.priceKind==='source-snapshot'?' · '+esc(intradayTime(q)):''}</span>${session.intraday?' <span class="cc-intraday">Intraday</span>':''}</p>${bars?`<figure class="cc-tile-bars">${tileBarsSvg(bars)}<figcaption>${bars.bars.length} closes · ${shortDate(bars.first.date)} to ${shortDate(bars.last.date)}</figcaption></figure>`:''}</article>`;}).join('');
+  return `<article class="cc-panel cc-tile" data-focus-market="${spec.category}:${spec.symbol}">${head}<p class="cc-tile-last">${num(q.price,q.price>=1000?0:2)}</p><p class="cc-tile-meta"><b class="${Number.isFinite(chg)?tone(chg):'flat'}">${Number.isFinite(chg)?pct(chg):'Change unavailable'}</b> <span>Quote · ${labelDate(q.marketDate||q.timestamp)}${q.priceKind==='source-snapshot'?' · '+esc(intradayTime(q)):''}</span>${session.intraday?' <span class="cc-intraday">Intraday</span>':''}</p>${bars?`<figure class="cc-tile-bars">${tileBarsSvg(bars)}<figcaption>${bars.bars.length} closes · ${shortDate(bars.first.date)} to ${shortDate(bars.last.date)}</figcaption></figure>`:''}</article>`;}).join('');
 }
 // The focus header, chart and session matrix all use the same completed history.
 function renderFocus(root,spec,history,d){
@@ -211,7 +225,7 @@ export async function mountCommandCenter(data,asOf){
  const root=document.querySelector('.command-center');if(!root)return;const own=++ticket;
  stopSizing?.();
  let lastWidth=0,resizeFrame;
- const sizing=new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(!root.isConnected){sizing.disconnect();return;}if(width===lastWidth)return;lastWidth=width;cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{if(root.isConnected&&feedCache)renderMarkets(root,root._quotes||feedCache.markets);});});sizing.observe(root.querySelector('[data-command-comparison]'));
+ const sizing=new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(!root.isConnected){sizing.disconnect();return;}if(width===lastWidth)return;lastWidth=width;cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{if(root.isConnected&&feedCache)renderMarkets(root,root._quotes||feedCache.markets);});});sizing.observe(root.querySelector('.command-markets'));
  stopSizing=()=>{sizing.disconnect();cancelAnimationFrame(resizeFrame);};
  renderPrivate(root,data,asOf);
  loadSheetData(['countries']).then(()=>{
@@ -225,7 +239,10 @@ export async function mountCommandCenter(data,asOf){
   if(!buttons[next])return;
   event.preventDefault();buttons[next].focus();buttons[next].click();
  });
- root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-command-mode')){mode=b.dataset.commandMode;currencyChoice='';renderPrivate(root,data,asOf);}if(b.hasAttribute('data-command-economy')&&feedCache){economy=b.dataset.commandEconomy;renderMacro(root);}if(b.hasAttribute('data-command-range')&&feedCache){range=Number(b.dataset.commandRange);renderMarkets(root,root._quotes||feedCache.markets);}if(b.hasAttribute('data-desk-window')&&feedCache){windowSessions=Number(b.dataset.deskWindow);renderMarkets(root,root._quotes||feedCache.markets);}if(b.hasAttribute('data-desk-feature-window')&&feedCache){featureSessions=Number(b.dataset.deskFeatureWindow);renderFeature(root);}if(b.hasAttribute('data-desk-feature-key')&&feedCache){featured=b.dataset.deskFeatureKey;renderFeature(root);}});
+ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-command-mode')){mode=b.dataset.commandMode;currencyChoice='';renderPrivate(root,data,asOf);}if(b.hasAttribute('data-command-economy')&&feedCache){economy=b.dataset.commandEconomy;renderMacro(root);}if(b.hasAttribute('data-archive-toggle')&&feedCache){
+   b.setAttribute('aria-expanded',String(b.getAttribute('aria-expanded')!=='true'));
+   renderMarkets(root,root._quotes||feedCache.markets);
+  }if(b.hasAttribute('data-command-range')&&feedCache){range=Number(b.dataset.commandRange);renderMarkets(root,root._quotes||feedCache.markets);}if(b.hasAttribute('data-desk-window')&&feedCache){windowSessions=Number(b.dataset.deskWindow);renderMarkets(root,root._quotes||feedCache.markets);}if(b.hasAttribute('data-desk-feature-window')&&feedCache){featureSessions=Number(b.dataset.deskFeatureWindow);renderFeature(root);}if(b.hasAttribute('data-desk-feature-key')&&feedCache){featured=b.dataset.deskFeatureKey;renderFeature(root);}});
  root.addEventListener('click',e=>{const row=e.target.closest('[data-desk-row]');if(!row||e.target.closest('a,button')||!feedCache)return;featured=row.dataset.deskRow;renderFeature(root);});
  root.querySelector('[data-command-currency]').addEventListener('change',e=>{currencyChoice=e.target.value;renderPrivate(root,data,asOf);});
  try{await readFeed();if(!root.isConnected||own!==ticket)return;renderMarkets(root,feedCache.markets);renderMacro(root);root.querySelector('[data-command-data-status]').textContent='Dated source snapshots. Market publication '+labelDate(feedCache.marketPublishedAt)+'.';

@@ -1,9 +1,9 @@
-// Build design/preview/records-sheet.js for Sheet 06 Records & Data Sources from .pages-data/data-coverage.json.
+// Build design/preview/records-sheet.js for Sheet 06 Records & Data Sources from the current build's coverage report.
 // Attention flags follow the app's descriptive rules: unavailable, older acquisition (10 days), older observation
 // (threshold by cadence), stock/ETF model inputs not ready, and gaps where a later supplied period has no value.
 import fs from 'fs'; import path from 'path';
 const repo = process.argv[2];
-const C = JSON.parse(fs.readFileSync(path.join(repo, '.pages-data', 'data-coverage.json'), 'utf8'));
+const C = JSON.parse(fs.readFileSync(process.argv[4] || path.join(repo, '.pages-data', 'data-coverage.json'), 'utf8'));
 // Same rule as the app's coverageFreshness() in data-coverage.js, evaluated on the build date.
 const NOW = process.argv[3] ? Date.parse(process.argv[3]) : Date.now(), DAY = 864e5;
 const OBS_DAYS = { D: 10, W: 21, M: 75, Q: 210, A: 550, E: 120 };

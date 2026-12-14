@@ -1,4 +1,4 @@
-import {simulationHistory,paperAccount,investedStart,advance,stressStudy,entryStudy} from './simulator-math.js';
+import {simulationHistory,paperAccount,orderShares,investedStart,advance,stressStudy,entryStudy} from './simulator-math.js';
 
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=x=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:2}):'Unavailable';
@@ -35,23 +35,58 @@ function plot(host,rows,{candles=false,highlight,events=[],second=false,performa
  <text x="4" y="${h-3}">${rows[0].date}</text><text x="${w-1}" text-anchor="end" y="${h-3}">${rows.at(-1).date}</text>
  <path stroke="var(--cc-brass)" stroke-dasharray="3 4" d="M0 4 V${h-23}"/></svg><output></output>`;
  const guide=host.querySelector('svg>path:last-child'),out=host.querySelector('output');
+ let cursor=rows.length-1;
+ host.tabIndex=0;
+ host.setAttribute('role','group');
+ host.setAttribute('aria-label','Inspect chart with left and right arrows, Home or End');
+ out.setAttribute('aria-live','off');
+ host.onfocus=()=>{out.setAttribute('aria-live','polite');inspect(cursor)};
+ host.onblur=()=>out.setAttribute('aria-live','off');
+ host.onkeydown=event=>{
+  if(event.altKey||event.metaKey||event.ctrlKey||event.shiftKey)return;
+  const moves={ArrowLeft:cursor-1,ArrowRight:cursor+1,Home:0,End:rows.length-1};
+  if(!Object.hasOwn(moves,event.key))return;
+  event.preventDefault();
+  inspect(Math.min(rows.length-1,Math.max(0,moves[event.key])));
+ };
  function inspect(i){
+  cursor=i;
   const r=rows[i];
   guide.setAttribute('transform','translate('+x(i)+' 0)');
   out.textContent=r.date+'    '+(r.rawClose?`O ${num(r.open)}   H ${num(r.high)}   L ${num(r.low)}   C ${num(r.rawClose)}   Vol ${num(r.volume)}${!(r.volume>0)?' · No fills':r.review?' · Reviewed':''}`:
    performance?`Paper ${pct(r.value/100)}   Hold ${pct(r.other/100)}`:
    second?`All at once ${pct(r.immediate)}   In stages ${pct(r.gradual)}`:`Index ${num(r.value)}`);
  }
- host.onpointermove=e=>inspect(Math.min(rows.length-1,Math.max(0,Math.round((e.clientX-host.getBoundingClientRect().left-8)/(right-8)*(rows.length-1)))));
+ host.onpointermove=e=>{
+  const rect=guide.ownerSVGElement.getBoundingClientRect();
+  if(rect.width>0)inspect(Math.min(rows.length-1,Math.max(0,Math.round(((e.clientX-rect.left)*w/rect.width-8)/(right-8)*(rows.length-1)))));
+ };
  host.onpointerleave=()=>inspect(rows.length-1);
  inspect(rows.length-1);
+}
+
+function windowComparison({distribution:d,path,end}){
+ const scale=Math.abs(d.episodes[0]?.change||1);
+ const rows=d.episodes.map(w=>{
+  const width=100*Math.abs(w.change)/scale;
+  return `<button type="button" data-sim="period-${w.end}" aria-pressed="${w.end===end}">
+   <span>${path[w.start].date} → ${path[w.end].date}</span>
+   <svg viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true"><rect width="${width}" height="5" rx="1"/></svg>
+   <b>${pct(w.change)}</b></button>`;
+ }).join('');
+ return `<section class="sim-periods" aria-label="Historical loss windows">
+  <h3>Loss windows</h3>
+  <p>${d.losses} of ${d.count} rolling windows lost value · Median return ${pct(d.median)}</p>
+  ${rows||'<p>No loss in the selected history.</p>'}
+  <small>Counts include overlapping periods. Up to three losses are shown, worst first, without reusing daily returns. Select a row to inspect it. Historical sample only.</small>
+ </section>`;
 }
 
 export async function mountSimulator(panel){
  const host=document.createElement('section');
  host.className='sim';
  panel.prepend(host);
- host.innerHTML=`<div class="sim-row"><h2 tabindex="-1">Simulators</h2><a href="#quant/view/tools">Model workbench ↗</a></div>
+ host.innerHTML=`<div class="sim-row"><h2 tabindex="-1">Simulators</h2><a href="#quant/view/tools">Model workbench</a></div>
  <div class="sim-row" data-tabs>${button('trade','Market replay')}${button('risk','Portfolio stress')}${button('timing','Entry timing')}
  <select aria-label="Replay case" data-case>
   <option value="">Replay a case…</option>
@@ -105,7 +140,7 @@ export async function mountSimulator(panel){
     const entry=catalogue.find(e=>e.market===market&&e.ticker===ticker);
     if(!entry||!/^history\/[\w.-]+\.json$/.test(entry.file))throw Error('Unavailable · check the market and ticker.');
     const source=await published(entry.file);
-    return {ticker,market:entry.market,weight:weights[i],...simulationHistory(entry,source),hash:source.metadata.sourceHash};
+    return {ticker,market:entry.market,weight:weights[i],...simulationHistory(entry,source),retrievedAt:source.metadata.retrievedAt,hash:source.metadata.sourceHash};
    }));
    if(ticket!==version)return;
    assets=result;note('');
@@ -131,15 +166,18 @@ export async function mountSimulator(panel){
   audit.querySelector('summary').textContent='Source review · '+rows.length+(rows.length===1?' session':' sessions');
   audit.querySelector('div').innerHTML=rows.map(r=>{
    const changes=Object.entries(r.changes).map(([field,value])=>`${field==='rawClose'?'close':field} ${num(r.original[field])} → ${num(value)}`).join(' · ');
-   return `<p><b>${esc(r.ticker)}</b>　${esc(r.date)}　${changes}　<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source)} ↗</a></p>`;
+   return `<p><b>${esc(r.ticker)}</b>　${esc(r.date)}　${changes}　<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source)}</a></p>`;
   }).join('');
  }
  const source=()=>`${assets.filter(a=>a.short).map(a=>`<p>${esc(a.ticker)} · Short history from ${a.bars[0].date}. Replay and descriptive studies only. Forecast unavailable.</p>`).join('')}
  <details data-audit hidden><summary></summary><div></div></details>
+ <details data-provenance><summary>Snapshot sources</summary>
+ ${assets.map(a=>`<p><b>${esc(a.ticker)}</b> · Yahoo Finance · ${currency()} · daily OHLC<br>Retrieved ${esc(a.retrievedAt||'Unavailable')}<br>Source hash · ${esc(a.hash||'Unavailable')}</p>`).join('')}
+ </details>
  <footer>Yahoo Finance · ${market} / ${currency()} · daily prices, excluding dividends. Reviewed changes are listed separately. ${button('export','Export session ↓')}</footer>`;
  function restart(){
   pause();note('');
-  account=paperAccount(capital,bps);
+  account=paperAccount(capital,bps,market);
   if(invested)account=investedStart(account,bars()[start]);
   returns=[];
   at=start;events=[];pending=null;calls=[];
@@ -151,19 +189,19 @@ export async function mountSimulator(panel){
    <select aria-label="Sessions per second" name="speed"><option value="1">1×</option><option value="3">3×</option><option value="8">8×</option></select>
    ${button('step','Next session →')}<small data-clock></small></div>
    <div data-stats></div></div>
-   <aside><div class="sim-row"><h3>Paper order</h3><small>Day only</small></div>
+   <aside><div class="sim-row"><h3>Paper order</h3><small>${market==='IDX'?'100 shares per lot · ':''}Day only</small></div>
    <div class="sim-pair"><label>Side<select name="side">${options(['Buy','Sell'])}</select></label>
    <label>Order<select name="type">${options(['Market','Limit','Stop'])}</select></label>
-   <label>Shares<input type="number" name="qty" min="1" value="${market==='US'?1:100}"></label>
+   <label>Shares<input type="number" name="qty" min="${account.lotSize}" step="${account.lotSize}" value="${account.lotSize}"></label>
    <label>Trigger<input type="number" name="price" step="any" disabled></label></div>
    <div class="sim-row">${button('half','50%')}${button('max','Max')}<small>At last close</small></div>
-   ${button('queue','Queue order')}<div data-pending></div>
+   ${button('queue','Queue order')}<div data-pending></div><small data-order-note aria-live="polite"></small>
    <small>Call the next close</small><div class="sim-row">${button('up','Higher')}${button('down','Lower')}<small data-score></small></div>
    <p>Calls advance one session. Ties are unscored.</p><p>Orders expire after one bar. Market fills at the next open. Limits and stops fill on touch or at the open on a gap.</p>
    </aside></div>
    <div class="sim-row">${button('position',invested?'Restart in cash':'Restart invested')}<small>${stressEnd?'Historical stress window through '+stressEnd+' · selected in hindsight. ':''}${invested?'Starting position valued at the opening session’s close, no entry fee.':'Starting in cash. Restart invested to practise selling through a decline.'}</small></div>
    <h3>Session log</h3><div data-log></div>
-   <details><summary>Execution assumptions</summary><p>Cash only, whole shares. Fills require positive reported volume and cannot exceed it. No queue, lot, tax or slippage model. Fees apply on each fill. Buy and hold compares closing prices from the replay start without fees. Drawdown uses closing equity. These are historical simulations. Settings reset the session.</p></details>${source()}`;
+   <details><summary>Execution assumptions</summary><p>Cash only. ${market==='IDX'?'Regular market assumption throughout replay · 100 shares per lot.':'Whole shares.'} Fills require positive reported volume and cannot exceed it. No queue, tax or slippage model. Fees apply on each fill. Buy and hold compares closing prices from the replay start without fees. Drawdown uses closing equity. These are historical simulations. Settings reset the session.</p></details>${source()}`;
   drawReplay();
  }
  function drawReplay(){
@@ -192,17 +230,21 @@ export async function mountSimulator(panel){
   if(at===end||result.event)pause();
   drawReplay();
  }
+ function orderNote(message){
+  q('[data-order-note]').textContent=message;
+ }
  function queue(){
   const type=field('type').value,side=field('side').value,qty=field('qty').valueAsNumber;
   const price=type==='Market'?null:field('price').valueAsNumber;
-  if(!Number.isSafeInteger(qty)||qty<1||type!=='Market'&&!(price>0))return note('Enter whole shares and a positive trigger for a limit or stop.');
+  if(!Number.isSafeInteger(qty)||qty<1||type!=='Market'&&!(price>0))return orderNote('Enter whole shares and a positive trigger for a limit or stop.');
+  if(qty%account.lotSize)return orderNote('IDX orders require multiples of 100 shares (1 lot).');
   pending={type,side,qty,price};drawReplay();
  }
  function buildStudy(){
   desk.innerHTML=`<div class="sim-grid"><div><div class="sim-row">
    <h3>${mode==='risk'?'Portfolio · base 100':'Price return · %'}</h3>
    <label>${mode==='risk'?'Rolling sessions':'Invest every N sessions'}<select name="stride">${options([21,1,5,63])}</select></label>
-   </div><div data-plot></div>${mode==='risk'?`<div class="sim-row"><label class="sim-scrub">Move the window<input type="range" name="scrub"></label>${button('worst','Worst window')}</div>`:''}<div data-stats></div></div><aside data-impact></aside></div>
+   </div><div data-plot></div>${mode==='risk'?`<div class="sim-row"><label class="sim-scrub">Move the window<input type="range" name="scrub"></label>${button('worst','Worst window')}</div>`:''}<div data-stats></div>${mode==='risk'?'<div data-periods></div>':''}</div><aside data-impact></aside></div>
    <p>${assets.map(a=>esc(a.ticker)+' '+a.weight+'%').join('　')} · fractional buy & hold, no fees or rebalancing. ${mode==='risk'?'Drag to inspect any shaded period. The worst window is selected after the fact.':'Each instalment buys the same basket of units at its current price. Idle cash earns zero.'}</p>${source()}`;
   showEvidence();
   calculate();
@@ -213,6 +255,12 @@ export async function mountSimulator(panel){
   const {path,worst,start:s,end:e,drop,from,to,recovery,contributions}=study;
   const impact=q('[data-impact]'),stats=q('[data-stats]');
   if(mode==='risk'){
+   const periods=q('[data-periods]');
+   if(periods.dataset.stride!==String(stride)){
+    periods.dataset.stride=String(stride);
+    periods.innerHTML=windowComparison(study);
+   }
+   for(const row of periods.querySelectorAll('button'))row.setAttribute('aria-pressed',String(row.dataset.sim==='period-'+e));
    const scrub=field('scrub');
    scrub.min=stride;scrub.max=path.length-1;scrub.value=e;
    scrub.setAttribute('aria-valuetext',path[s].date+' to '+path[e].date);
@@ -234,14 +282,17 @@ export async function mountSimulator(panel){
   if(trade())q('[data-key]').hidden=field('chart').value!=='Paper vs hold';
   if(trade()&&field('chart').value==='Paper vs hold'){
    canvas.onpointermove=canvas.onpointerleave=null;
-   if(returns.length<2){canvas.textContent='Advance one session to compare paper equity with buy and hold.';return;}
+   if(returns.length<2){
+    canvas.onkeydown=canvas.onfocus=canvas.onblur=null;
+    for(const attr of ['tabindex','role','aria-label'])canvas.removeAttribute(attr);
+    canvas.textContent='Advance one session to compare paper equity with buy and hold.';return;}
    plot(canvas,returns.slice(-Number(field('window').value)),{second:true,performance:true});
   }else if(trade())plot(canvas,bars().slice(Math.max(0,at+1-Number(field('window').value)),at+1).map(r=>({...r,value:r.rawClose})),{candles:field('chart').value==='Candles',events});
   else if(study&&mode==='risk')plot(canvas,study.path,{highlight:[study.start,study.end]});
   else if(study)plot(canvas,timing.map(r=>({...r,value:100*r.immediate,other:100*r.gradual})),{second:true});
  }
  function exportSession(){
-  const data={mode,market,sources:assets.map(a=>({ticker:a.ticker,weight:a.weight,hash:a.hash,short:a.short,reviews:visibleReviews(a)})),
+  const data={mode,market,sources:assets.map(a=>({ticker:a.ticker,weight:a.weight,retrievedAt:a.retrievedAt,hash:a.hash,short:a.short,reviews:visibleReviews(a)})),
    ...(trade()?{invested,stressEnd,start:bars()[start].date,asOf:bars()[at].date,account,pending,events,calls,returns}:
     {stride:+field('stride').value,study,timing:mode==='timing'?timing:undefined})};
   const link=document.createElement('a');
@@ -256,6 +307,7 @@ export async function mountSimulator(panel){
  setup.addEventListener('input',invalidate);
  desk.addEventListener('input',e=>{
   pause();
+  if(trade())orderNote('');
   if(e.target.name==='scrub')calculate(+e.target.value);
  });
  host.addEventListener('change',e=>{
@@ -275,6 +327,7 @@ export async function mountSimulator(panel){
  host.addEventListener('click',e=>{
   const id=e.target.closest('[data-sim]')?.dataset.sim;
   if(!id)return;
+  if(q('[data-order-note]'))orderNote('');
   const wasPlaying=!!timer;pause();note('');
   if(['trade','risk','timing'].includes(id)){
    if(!assets&&mode===id)load();
@@ -284,9 +337,13 @@ export async function mountSimulator(panel){
    }
   }else if(id==='load'||id==='random')load(id==='random');
   else if(id==='worst')calculate();
+  else if(mode==='risk'&&id.startsWith('period-')){
+   const windowEnd=Number(id.slice(7));
+   if(study?.distribution.episodes.some(w=>w.end===windowEnd))calculate(windowEnd);
+  }
   else if(id==='restart')restart();
   else if(id==='position'){
-   if(!invested&&capital<bars()[start].rawClose)return note('Increase paper cash to cover one share.');
+   if(!invested&&capital<bars()[start].rawClose*account.lotSize)return note(market==='IDX'?'Increase paper cash to cover 1 lot (100 shares).':'Increase paper cash to cover one share.');
    invested=!invested;restart();field('side').value=invested?'Sell':'Buy';
   }
   else if(id==='step'||id==='up'||id==='down')step(id==='up'?'Higher':id==='down'?'Lower':null);
@@ -299,8 +356,9 @@ export async function mountSimulator(panel){
   }else if(id==='queue')queue();
   else if(id==='cancel'){pending=null;drawReplay();}
   else if(id==='max'||id==='half'){
-   const max=field('side').value==='Buy'?account.cash/(bars()[at].rawClose*(1+bps/10000)):account.shares;
-   field('qty').value=Math.floor(max*(id==='half'?0.5:1));
+   const qty=orderShares(account,field('side').value,bars()[at].rawClose,id==='half'?0.5:1);
+   field('qty').value=qty;
+   if(!qty)orderNote(market==='IDX'?'Selected size is below 1 lot (100 shares).':'Selected size is below one share.');
   }else if(id==='equal'){
    field('weights').value=assets.map(()=>100/assets.length).join(', ');load();
   }else if(id.startsWith('replay-')){

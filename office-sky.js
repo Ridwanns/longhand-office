@@ -13,6 +13,19 @@ export function trackSky(current,goal,dt){
  return current+(goal-current)*-Math.expm1(-5.4*dt);
 }
 
+// The horizon changes inclination between rooms without restarting the sky.
+export function skyBearing(route){
+ const room=route.replace(/^#/,'').split('/')[0];
+ switch(room){
+  case 'macro':return -.085;
+  case 'markets':case 'market':return .095;
+  case 'quant':return -.045;
+  case 'portfolio':case 'portfolios':case 'decisions':case 'theses':return .055;
+  case 'records':case 'library':case 'data-sources':return -.115;
+  default:return 0;
+ }
+}
+
 export function mountSky(){
  if(document.getElementById('office-sky'))return;
  const canvas=document.createElement('canvas');
@@ -29,6 +42,7 @@ export function mountSky(){
   size:i%31===0?1.7:i%5===0?1:.58
  }));
  let w=0,h=0,x=0,y=0,aimX=0,aimY=0,scroll=0,time=0,last=0,raf=0;
+ let bearing=skyBearing(location.hash),destination=bearing;
  let brass,ink;
  // Cache the soft light on a small surface instead of shading the viewport each frame.
  const light=document.createElement('canvas');
@@ -39,6 +53,7 @@ export function mountSky(){
   const span=camera.aspect*5;
   camera.position.set(.46*x*Math.min(1,camera.aspect)+.08*Math.sin(time*.18),-.35*y+scroll*.46,10+.12*Math.sin(time*.24));
   camera.lookAt(.17*x*Math.min(1,camera.aspect),-.13*y+scroll*.19,0);
+  camera.rotateZ(bearing);
   camera.updateMatrixWorld();
   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   ctx.clearRect(0,0,w,h);
@@ -85,7 +100,16 @@ export function mountSky(){
     const big=k%4===0;
     ctx.globalAlpha=big ? .5 : .36;
     ctx.beginPath();ctx.arc(a,b,big?2.25:1,0,2*Math.PI);
-    if(big)ctx.stroke();else ctx.fill();
+    if(big){
+     ctx.stroke();
+     // The glint runs along the projected curve, never across the chart data.
+     const tail=orbit(t-.045);
+     const tx=(1+tail.x)*w*.5,ty=(1-tail.y)*h*.5;
+     const trail=ctx.createLinearGradient(tx,ty,a,b);
+     trail.addColorStop(0,'transparent');trail.addColorStop(1,brass);
+     ctx.strokeStyle=trail;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(a,b);ctx.stroke();
+     ctx.strokeStyle=brass;
+    }else ctx.fill();
    }
   }
  }
@@ -96,6 +120,7 @@ export function mountSky(){
   if(!last||dt>=.03){
    x=trackSky(x,aimX,dt);y=trackSky(y,aimY,dt);
    scroll=trackSky(scroll,Math.log1p(Math.max(0,window.scrollY)/h),dt);
+   bearing=trackSky(bearing,destination,dt*.57);
    time+=dt;last=now;paint();
   }
   raf=requestAnimationFrame(frame);
@@ -110,7 +135,10 @@ export function mountSky(){
   const glow=soft.createRadialGradient(160,160,0,160,160,160);
   glow.addColorStop(0,brass);glow.addColorStop(1,'transparent');
   soft.clearRect(0,0,320,320);soft.fillStyle=glow;soft.fillRect(0,0,320,320);
-  if(reduce.matches)x=y=aimX=aimY=scroll=time=0;
+  if(reduce.matches){
+   bearing=destination;
+   x=y=aimX=aimY=scroll=time=0;
+  }
   paint();
   if(!reduce.matches&&!paused())raf=requestAnimationFrame(frame);
  }
@@ -121,6 +149,10 @@ export function mountSky(){
   ctx.setTransform(ratio,0,0,ratio,0,0);
   camera.aspect=w/h;camera.updateProjectionMatrix();sync();
  }
+ window.addEventListener('hashchange',()=>{
+  destination=skyBearing(location.hash);
+  if(reduce.matches)sync();
+ });
  window.addEventListener('pointermove',e=>{
   if(e.pointerType==='touch'||paused()||reduce.matches)return;
   aimX=2*e.clientX/w-1;aimY=2*e.clientY/h-1;

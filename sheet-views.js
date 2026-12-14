@@ -41,7 +41,7 @@ const CONFIG={
   records:()=>{const R=window.RECORDS;if(!R)return null;
     return {overview:['coverage'],views:[
       {id:'publications',t:'Publications',fig:`${R.publications.length}`,unit:'sources timed',line:firstSentence('publications')},
-      {id:'ledger',t:'Dataset ledger',fig:`${R.attention.length}`,unit:'need attention',line:'Every connected series with its dates, flags and original source, filterable by area.'},
+      {id:'ledger',t:'Dataset ledger',fig:`${R.attention.length}`,unit:'need attention',line:'Review flagged series and a sample of healthy records, filtered by area.'},
       {id:'providers',t:'Providers',fig:'4',unit:'connections',line:'Yahoo, Pluang, Flowless and SEC, each with its authorization status.'},
       {id:'inspect',t:'Inspect & import',fig:`${R.csvColumns.length}`,unit:'template columns',line:'Check a CSV or JSON file against the import template. The file never leaves your browser.'},
       {id:'official',t:'Official sources',fig:'6',unit:'agencies',line:firstSentence('official')},
@@ -75,8 +75,12 @@ function init(){
   function show(v,{push=true,scroll=true}={}){
     if(!allIds.includes(v))v='overview';const prev=VIEW;VIEW=v;
     const on=new Set([...secsOf(v),...(v==='overview'?[deep]:[])]);
-    for(const s of $$('.lh-sheet-body > section')){const vis=on.has(s);s.classList.toggle('view-off',!vis);s.setAttribute('aria-hidden',String(!vis));if(vis&&prev!==null&&prev!==v){s.classList.remove('lh-enter');void s.offsetWidth;s.classList.add('lh-enter')}}
-    $$('#mtabs button[data-view]').forEach(b=>{const o=b.dataset.view===v;b.classList.toggle('on',o);if(b.getAttribute('role')==='tab')b.setAttribute('aria-selected',o)});
+    const tabs=[...nav.querySelectorAll('[role=tab][data-view]')];
+    const active=tabs.find(tab=>tab.dataset.view===v);
+    const origin=document.activeElement?.closest('.lh-sheet-body > section');
+    if((origin&&!on.has(origin))||(v==='overview'&&document.activeElement===nav.querySelector('.back')))active?.focus({preventScroll:true});
+    for(const s of $$('.lh-sheet-body > section')){const vis=on.has(s);s.inert=!vis;s.classList.toggle('view-off',!vis);s.setAttribute('aria-hidden',String(!vis));if(vis&&prev!==null&&prev!==v){s.classList.remove('lh-enter');void s.offsetWidth;s.classList.add('lh-enter')}}
+    $$('#mtabs button[data-view]').forEach(b=>{const o=b.dataset.view===v;b.classList.toggle('on',o);if(b.getAttribute('role')==='tab'){b.setAttribute('aria-selected',o);b.tabIndex=o?0:-1}});
     const back=nav.querySelector('.back');if(back)back.hidden=v==='overview';
     if(scroll&&prev!==null)window.scrollTo({top:0,behavior:'auto'});
     if(prev!==null)setTimeout(()=>dispatchEvent(new Event('resize')),30);
