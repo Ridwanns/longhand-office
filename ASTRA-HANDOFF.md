@@ -5,7 +5,7 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 14 Desember 2026 23.16 WIB**. Jadwal malam Wave 02 pada branch khusus dan tes. |
+| Giliran | **ASTRA 01 selesai · 14 Desember 2026 23.17 WIB**. Giliran dilepas untuk ASTRA 002 atau Claude. |
 | Commit aplikasi terakhir | `84b6cfaa7f622a082c10badcb41eca652de5966a` · Wave 02 publik, validasi CT=F dan masuk ke Overview. Pemicu desktop a7ca89b. |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
@@ -94,6 +94,9 @@ try {
 ```
 
 ### Rilis Wave 02 di GitHub Pages
+
+- [Jadwal malam](https://github.com/Ridwanns/longhand-office/actions/runs/49332525061) di `codex/wave02-clock` d6f9764. Pemeriksaan awal lulus dan timer pertama aktif 23.16 WIB. Dua puluh pemeriksaan berturut-turut memakai environment terpisah wave02-overnight, masing-masing menunggu 30 menit di GitHub. Berakhir otomatis sekitar 09.20 WIB 15 Desember jika semua berjalan lancar. Tidak memerlukan laptop selama sesi ini. Jangan merge branch jam ke main. Selama timer menunggu, pemicu desktop mendeteksi busy. Setelahnya jadwal desktop biasa berlaku lagi. Pembaruan bersyarat, tidak menjamin semua harga baru atau setiap pemeriksaan menghasilkan deployment.
+- [Pembaruan 23.16 WIB](https://github.com/Ridwanns/longhand-office/actions/runs/49332202760) diverifikasi di URL publik, 8.401 diperbarui, 2 dipertahankan, 20 tidak tersedia. Enam ruang terbuka dan CT=F lolos validasi.
 
 - [Longhand Office](https://ridwanns.github.io/longhand-office/) memakai branch rilis `codex/wave02-pages`, commit `84b6cfa`, antarmuka `0a436d5543192952`. Environment github-pages mengizinkan main dan branch rilis ini saja. Tidak ada merge ke main. Jangan mendorong commit pengembangan ke branch rilis.
 - [Publikasi penuh](https://github.com/Ridwanns/longhand-office/actions/runs/49320118117) 14 Desember 2026, 1.551 riwayat, 6.104/6.104 kasus model dan 8.423 entri harga diperiksa. [Rilis login](https://github.com/Ridwanns/longhand-office/actions/runs/49325467912) membuka #overview pada URL utama dan login vault baru. Tautan langsung dan reload biasa tetap bekerja. Playwright normal-entry 13/13 di lokal dan publik. Node 880/880 dan 229 cek Playwright lokal sebelum perubahan login. Enam ruang publik diperiksa di viewport 390 px.
