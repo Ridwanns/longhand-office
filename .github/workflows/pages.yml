@@ -157,6 +157,10 @@ jobs:
       - name: Reconcile public vintages and reacquire reviewed issuer filings
         run: node scripts/source-integrity-data.mjs
       - run: node scripts/build-pages.mjs
+      - name: Refresh verified quotes and world indices before publication
+        run: |
+          node scripts/native-prices-data.mjs dist/office/data
+          node scripts/world-indices.mjs dist/office/data/world-indices.json
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: dist/office
