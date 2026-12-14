@@ -5,7 +5,7 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 selesai untuk navigasi** · Giliran dilepas. Integrasi paket Wave 01 ASTRA 002 masih tertunda. |
+| Giliran | **ASTRA 01 aktif** · 14 Desember 2026 20.12 WIB. Integrasi Wave 01, sheet, simulator, grafik, navigasi, Three.js dan pengujian. |
 | Commit aplikasi terakhir | `bd08c9e264571e93f056658f40b0e26e5173095a` · navigasi lembar desktop dan ponsel |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada edit aplikasi ASTRA 01 di luar commit. Tiga lokasi lokal milik pengguna di bawah tetap dilindungi. |
