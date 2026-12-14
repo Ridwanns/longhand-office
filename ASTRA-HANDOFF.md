@@ -5,7 +5,7 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 selesai** · 14 Desember 2026. Giliran dilepas untuk ASTRA 02 atau Claude. |
+| Giliran | ASTRA 002 lokal 2026-12-14 20:50 WIB · Wave 02, profiling, app, sheet, overview, quant, research, simulator, office-swarm, CSS dan tes |
 | Commit aplikasi terakhir | `542692b995597d6d3989811e8e54c31e333cd491` · optimasi motion bersama, tab Macro dan Markets serta Lab |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada edit aplikasi ASTRA 01 di luar commit. Tiga lokasi lokal milik pengguna di bawah tetap dilindungi. |
