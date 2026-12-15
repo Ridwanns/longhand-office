@@ -5,8 +5,8 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 16 Desember 2026 06.42 WIB**. Uji render Macro, atlas dan navigasi. |
-| Commit aplikasi terakhir | `e6a2ea8fbeb2000df664b04a6084b08670533ed6` · Kandidat Wave 04. Pages tetap a398159 dan pemicu cloud 9a0fc60. |
+| Giliran | **ASTRA 01 menyerahkan giliran · 16 Desember 2026 06.49 WIB**. Tersedia setelah fetch dan reservasi. |
+| Commit aplikasi terakhir | `1178d657eea4bd0295066eb267ec78b7b72581a0` · Kandidat Wave 04. Pages tetap a398159 dan pemicu cloud 9a0fc60. |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
 | Langkah berikutnya | Verifikasi BBCA.JK pagi 16 Desember dijadwalkan pukul 09.01 WIB pada perangkat lokal. Uji Macro penuh masih perlu bukti jeda awal sudah teratasi. Pemilik mengizinkan rilis Pages hanya setelah aman dan IDX terverifikasi. Jangan merge ke main. |
