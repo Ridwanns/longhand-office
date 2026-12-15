@@ -5,13 +5,22 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 15 Desember 2026 18.37 WIB**. Profil navigasi, transisi dan tampilan awal. app.js, office-console.css, overview, motion dan tes. |
-| Commit aplikasi terakhir | `3a5c5ca9bcfbdfbe8ba1fd99098198a58e45dc33` · Grafik intraday, Macro dan ringkasan Research Lab. Pemicu GitHub 076791d pada codex/wave02-clock. |
+| Giliran | **ASTRA 01 selesai · 15 Desember 2026**. Giliran tersedia setelah fetch dan reservasi. |
+| Commit aplikasi terakhir | `bdd76d96756a1ba7bf3dcf3705bb2f23f3473721` · Model terpadu dan navigasi. Pemicu GitHub 921f5d9 pada codex/wave02-clock. |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
 | Langkah berikutnya | Fetch, periksa status dan reservasi. Uji BBCA.JK saat perdagangan IDX aktif, bandingkan timestamp dan venue. Ulangi profil scroll 1440 px dan navigasi Markets dengan trace paint dan GPU, lalu uji Records → Overview pada ponsel fisik. |
 
 Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
+
+## Model terpadu dan navigasi · 15 Desember 2026
+
+- [Rilis Pages](https://github.com/Ridwanns/longhand-office/actions/runs/49543642159) bdd76d9. Buka Research Lab, cari saham lalu pilih Quantitative models. advanced-ui.js memakai satu pemilih untuk enam analisis. office-console.css menyatukan grafik, distribusi dan kedua horizon, memindahkan informasi tambahan ke bawah dan mengurangi garis serta blur. Tidak mengubah input atau algoritme keuangan.
+- app.js melepas transisi bitmap dan memuat ilustrasi About saat dibutuhkan. office-sky.js membaca offset saat scroll. overview-ui.js mengelompokkan pengukuran sebelum menulis isi grafik. ticker-ui.js mencari seluruh direktori dengan maksimum 40 saran DOM.
+- Node 885/885, build lokal, 10 suite Playwright terarah lulus (285 pemeriksaan termasuk 31 compact-models). Halaman publik menampilkan dua grafik AAPL hingga 14 Desember 2026 tanpa overflow di 1440 terang dan gelap, 390 dan 320 gelap. Suite lama yang gagal di bawah tidak seluruhnya diuji ulang.
+- Profil Chromium melalui scripts/profile-office-motion.mjs mengukur interval callback, bukan layar fisik. Pengujian terpisah 390 px CPU 4× menunjukkan celah scroll maksimum 24,2 ms dan pindah ruang maksimum 569,7 ms. P95 pergantian ruang 84,9 ms dibanding 42,3 ms awal. Hasil bervariasi antarputaran, terutama saat CPU sibuk. Profil lagi di HP fisik pada Macro dan Markets sebelum menyatakan lag hilang.
+- [Pembaruan pascarilis](https://github.com/Ridwanns/longhand-office/actions/runs/49543851178) 15 Desember 19.51.13 WIB, 8.480 diperbarui, 6 dipertahankan, 21 tidak tersedia. CT=F dan enam ruang publik lolos, versi 9f1a62622b13aa19. Playwright publik compact-models, command-center, important-results, office-motion dan market-stream lulus.
+- Timer cloud 921f5d9 dan pemeriksa desktop telah diselaraskan. [Penerus bot](https://github.com/Ridwanns/longhand-office/actions/runs/49543736894) menunggu 30 menit.
 
 ## Rilis intraday 15 Desember
 
@@ -105,13 +114,13 @@ try {
 
 ### Rilis Wave 02 di GitHub Pages
 
-- **Pembaruan cloud tanpa tanggal akhir.** Branch `codex/wave02-clock`, commit `076791d`, menggantikan jadwal 20 pemeriksaan. Jangan merge workflow pengatur jadwal ke main atau ke branch publikasi. Branch ini tidak memiliki izin Pages. Ia memakai token sementara GitHub Actions untuk memicu workflow di `codex/wave02-pages` dengan revisi rilis dan main terkunci.
+- **Pembaruan cloud tanpa tanggal akhir.** Branch `codex/wave02-clock`, commit `921f5d9`, menggantikan jadwal 20 pemeriksaan. Jangan merge workflow pengatur jadwal ke main atau ke branch publikasi. Branch ini tidak memiliki izin Pages. Ia memakai token sementara GitHub Actions untuk memicu workflow di `codex/wave02-pages` dengan revisi rilis dan main terkunci.
 - [Putaran otomatis pertama](https://github.com/Ridwanns/longhand-office/actions/runs/49333514585) 14 Desember 23.51 WIB membuat [penerus](https://github.com/Ridwanns/longhand-office/actions/runs/49340173280) dan [pembaruan harga](https://github.com/Ridwanns/longhand-office/actions/runs/49340185108) langsung dari github-actions[bot]. GitHub menunggu 30 menit pada environment wave02-overnight tanpa menjalankan runner selama masa tunggu. Pemeriksaan dapat terlambat karena antrean. Pemicu memilih harga saat usia publikasi minimal 25 menit atau publikasi penuh setelah 6 jam, melewati proses yang sedang aktif. Data tetap mengikuti waktu observasi sumber.
 - Verifikasi publik 14 Desember 23.52 WIB. Deployment otomatis sukses, antarmuka 0a436d5543192952 tetap sama. Dari 8.423 entri, 8.400 diperbarui, 3 dipertahankan dan 20 tidak tersedia. CT=F, 51 riwayat serta enam ruang lulus cek publik Playwright. Tiga tes scheduler lulus pada branch jam.
 - Untuk memantau, gunakan `gh run list -w prices.yml --branch codex/wave02-clock -L 3` dan periksa deploy di branch rilis secara terpisah. Satu run waiting normal. Untuk berhenti, tetapkan variable repo WAVE02_PUBLISH_PAUSED=true dan batalkan run clock yang menunggu. Untuk melanjutkan, pastikan kedua revisi masih benar, timer 30 menit aktif dan tidak ada run clock aktif, lalu hapus tanda jeda dan jalankan `gh workflow run prices.yml --ref codex/wave02-clock` sebagai pemilik. Jangan rerun putaran lama.
 - [Pembaruan 23.16 WIB](https://github.com/Ridwanns/longhand-office/actions/runs/49332202760) diverifikasi di URL publik, 8.401 diperbarui, 2 dipertahankan, 20 tidak tersedia. Enam ruang terbuka dan CT=F lolos validasi.
 
-- [Longhand Office](https://ridwanns.github.io/longhand-office/) memakai branch rilis `codex/wave02-pages`, commit `3a5c5ca`, antarmuka `12d7ba00334cad5a`. Environment github-pages mengizinkan main dan branch rilis ini saja. Tidak ada merge ke main. Jangan mendorong commit pengembangan ke branch rilis.
+- [Longhand Office](https://ridwanns.github.io/longhand-office/) memakai branch rilis `codex/wave02-pages`, commit `bdd76d9`, antarmuka `9f1a62622b13aa19`. Environment github-pages mengizinkan main dan branch rilis ini saja. Tidak ada merge ke main. Jangan mendorong commit pengembangan ke branch rilis.
 - [Publikasi penuh](https://github.com/Ridwanns/longhand-office/actions/runs/49320118117) 14 Desember 2026, 1.551 riwayat, 6.104/6.104 kasus model dan 8.423 entri harga diperiksa. [Rilis login](https://github.com/Ridwanns/longhand-office/actions/runs/49325467912) membuka #overview pada URL utama dan login vault baru. Tautan langsung dan reload biasa tetap bekerja. Playwright normal-entry 13/13 di lokal dan publik. Node 880/880 dan 229 cek Playwright lokal sebelum perubahan login. Enam ruang publik diperiksa di viewport 390 px.
 - [Refresh publik](https://github.com/Ridwanns/longhand-office/actions/runs/49325748401) diverifikasi 14 Desember 2026 22.46 WIB, 8.402 entri diperbarui, 1 dipertahankan dan 20 tidak tersedia. Waktu observasi sumber tetap terpisah dari waktu pengambilan.
 - Cotton No. 2 harus cocok dengan CT=F, FUTURE, NYB, USX (sen AS per pon). Jangan gunakan data lama NYM atau menebak harga bila tipe berubah. Jika sumber berubah lagi, periksa metadata serta spesifikasi ICE sebelum mengubah kontrak.
