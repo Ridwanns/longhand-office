@@ -14,9 +14,16 @@ export async function run(page,base){
  const tape=page.locator('.trade-tape:visible');
  await tape.locator('canvas[aria-label*="2 observations"]').waitFor();
  assert.match(await tape.innerText(),/USD/);
+ assert.equal(await tape.getAttribute('data-receiving'),'true');
+ const time=await tape.locator('time').getAttribute('datetime');
+ assert.ok(Number.isFinite(Date.parse(time)));
  checks.push('NVDA chart rejects the older observation');
  await tape.getByText('Pause stream').click();
  await tape.getByText('Paused',{exact:true}).waitFor();
+ assert.equal(await tape.getAttribute('data-receiving'),null);
+ assert.match(await tape.locator('b').innerText(),/Last stream quote/);
+ assert.equal(await tape.locator('time').getAttribute('datetime'),time);
+ checks.push('Paused stream retains its observation time without hiding the fallback');
  await tape.getByText('Start stream').click();
  await tape.locator('[role=status]').filter({hasText:/Waiting/}).waitFor();
  assert.equal(subscriptions.filter(s=>s==='NVDA').length,2);

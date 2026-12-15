@@ -40,3 +40,18 @@ test('price refreshes let a completed close replace a same-day intraday snapshot
  assert.equal(olderObservation({...snap,marketDate:'2026-11-09',timestamp:'2026-11-09T15:00:00Z'},bar),false);
  assert.equal(olderObservation({timestamp:'2026-11-06T10:00:00Z'},{timestamp:'2026-11-06T11:00:00Z'}),true);
 });
+
+test('a failed collection cannot demote a completed close to an earlier snapshot from the same session',async()=>{
+ const key='commodities:CC=F',ticker='CC=F',category='commodities';
+ const source=chart({symbol:ticker,regularMarketPrice:5200,regularMarketTime:at('2026-11-06T15:59:00Z')},[['2026-11-05T05:00:00Z',5181],['2026-11-06T05:00:00Z',5190]]);
+ const open='2026-11-06T16:00:00Z',after='2026-11-07T06:17:40Z';
+ const snap=projectMarketSnapshot(source,category,ticker,open),close=projectMarketSnapshot(source,category,ticker,after);
+ const {collectNativePrices}=await import('../scripts/native-prices-data.mjs');
+ for(const [a,b] of [[snap,close],[close,snap]]){
+  const base={publishedAt:after,quotes:{[key]:{quote:a}}};
+  const prior={format:'longhand-native-prices',version:1,generatedAt:after,quotes:{[key]:{quote:b}}};
+  const feed=await collectNativePrices(base,prior,{now:()=>after,pause:async()=>{},fetcher:async()=>({status:429})});
+  assert.equal(feed.quotes[key].quote,close);
+  assert.equal(feed.summary.retained,1);
+ }
+});

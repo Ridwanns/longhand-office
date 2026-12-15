@@ -1480,7 +1480,7 @@ html:root body main#main .lh-sheet.lh-sheet-markets .stats{border:0!important}
 html:root body main#main .lh-sheet.lh-sheet-markets .stats>div{padding:2px 0}
 html:root body main#main .lh-sheet.lh-sheet-markets .inst .source-strip{margin:0;padding-block:6px;gap:4px 14px}
 html:root body main#main .lh-sheet.lh-sheet-markets .inst .trade-tape{margin-bottom:4px;padding:6px 0}
-html:root body main#main .lh-sheet.lh-sheet-markets .inst:has(.trade-tape figure:not([hidden])) .source-strip{display:none}
+html:root body main#main .lh-sheet.lh-sheet-markets .inst:has(.trade-tape[data-receiving=true]) .source-strip{display:none}
 @media(prefers-reduced-motion:no-preference){
  html:root body main#main .lh-sheet.cc #deep .tiles>.tile{animation-duration:.16s;animation-delay:0s}
 }

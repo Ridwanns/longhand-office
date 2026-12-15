@@ -47,7 +47,9 @@ function redraw(el,rows,fmt,clock){
  const canvas=el.querySelector('canvas'),last=rows.at(-1);
  if(!last)return;
  el.querySelector('strong').textContent=fmt.format(last.price)+' '+last.currency;
- el.querySelector('time').textContent=clock.format(last.time)+' WIB';
+ const stamp=el.querySelector('time');
+ stamp.dateTime=new Date(last.time).toISOString();
+ stamp.textContent=clock.format(last.time)+' WIB';
  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
  const dpr=Math.min(devicePixelRatio||1,2),ctx=canvas.getContext('2d');
  if(!ctx)return;
@@ -88,16 +90,22 @@ export function mountTape(host,market,ticker,before=null){
  const fmt=new Intl.NumberFormat('en-US',{maximumFractionDigits:4});
  const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
  const rows=[];
- let socket=null,retry=0,check=0,frame=0,attempt=0,received=0;
+ let socket=null,retry=0,check=0,frame=0,attempt=0,received=0,opening=0;
+ function historical(){
+  delete el.dataset.receiving;
+  el.querySelector('b').textContent=symbol+(rows.length?' · Last stream quote':' · Intraday');
+ }
  function say(message){if(status.textContent!==message)status.textContent=message}
  const visible=()=>enabled&&el.isConnected&&!document.hidden&&!el.closest('[hidden],.view-off,[inert]')&&el.getClientRects().length;
  function paint(){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>redraw(el,rows,fmt,clock))}
  function stop(){
+  historical();clearTimeout(opening);
   const ws=socket;socket=null;ws?.close();clearTimeout(retry);retry=0;clearInterval(check);cancelAnimationFrame(frame);
  }
  function sync(){
   if(!el.isConnected){stop();size.disconnect();theme.disconnect();active.delete(el);return}
-  button.textContent=enabled?'Pause stream':'Start stream';
+  const label=enabled?'Pause stream':'Start stream';
+  if(button.textContent!==label)button.textContent=label;
   if(!visible()){stop();say('Paused');return}
   if(socket)return;
   clearTimeout(retry);
@@ -109,13 +117,18 @@ export function mountTape(host,market,ticker,before=null){
   }
   try{ws=new WebSocket('wss://streamer.finance.yahoo.com/?version=2')}catch{lost();return}
   socket=ws;
+  opening=setTimeout(()=>{if(socket===ws)lost()},15000);
   ws.onopen=()=>{
    if(ws!==socket)return;
+   clearTimeout(opening);
    ws.send(JSON.stringify({subscribe:[symbol]}));
    say('Waiting for a trade · market may be closed');
    received=Date.now();
    check=setInterval(()=>{
-    if(Date.now()-received>60000)say('No recent trades · market may be closed');
+    if(Date.now()-received>=60000){
+     if(el.dataset.receiving)historical();
+     say('No recent trades · market may be closed');
+    }
    },15000);
   };
   ws.onclose=()=>{if(socket===ws)lost()};
@@ -127,6 +140,10 @@ export function mountTape(host,market,ticker,before=null){
    if(prev&&q.time-prev.time>1800000)rows.length=0;
    rows.push(q);if(rows.length>480)rows.shift();
    attempt=0;received=Date.now();
+   if(!el.dataset.receiving){
+    el.dataset.receiving='true';
+    el.querySelector('b').textContent=symbol+' · Intraday';
+   }
    say('Receiving quotes'+(['Pre-market','Regular session','After hours'][q.session]?' · '+['Pre-market','Regular session','After hours'][q.session]:''));
    el.querySelector('figure').hidden=false;paint();
   };

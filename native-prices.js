@@ -68,7 +68,8 @@ export function watchSourcePrice(element,category,symbol){
    stamp.dateTime=daily?date:q.timestamp;
    const time=daily?date+' · close':new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'medium',hour12:false}).format(new Date(q.timestamp))+' WIB';
    const retained=feed?.availabilityError||last.error||!result.publicationTime;
-   stamp.textContent='Yahoo Finance · '+time+(retained?' · retained':daily?'':category==='idx'?' · IDX delayed 10 min':' · may be delayed');
+   const reason=feed?.summary?.rateLimited?' · provider limit':feed?.availabilityError?' · offline':'';
+   stamp.textContent='Yahoo Finance · '+time+(retained?' · retained'+reason:daily?'':category==='idx'?' · IDX delayed 10 min':' · may be delayed');
    element.replaceChildren(title,stamp);
   }finally{busy=false;checked=Date.now();}
  };

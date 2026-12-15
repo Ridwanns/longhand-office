@@ -13,6 +13,10 @@
 
 Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
 
+## Wave 03 · 15 Desember 2026
+
+- Harga. Timeout koneksi 15 detik, grafik terakhir diberi label saat terputus dan snapshot tampil kembali. Penutupan sesi mengungguli snapshot intraday saat terjadi pembatasan provider. 22 tes harga dan 73 pemeriksaan browser lulus. Replay berjalan terpisah di .tools/wave03.
+
 ## Chrome dan motion · 15 Desember 2026
 
 - [Rilis 0ad4214](https://github.com/Ridwanns/longhand-office/actions/runs/49563917482). Cek langsung enam ruang Chrome lewat pintasan #overview. Pada 730 px Markets dan Macro masing-masing punya satu baris pilihan. Kurangi garis dan panel di Research Lab, Portfolio dan Records. Pertahankan preferensi reduced motion.
