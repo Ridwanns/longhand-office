@@ -70,4 +70,7 @@ export async function generatePagesData(){
  if(!histories.some(h=>h.market==='US'&&h.modelObservations>=350)||!histories.some(h=>h.market==='IDX'&&h.modelObservations>=350))throw Error('Cannot publish a working US/IDX Quant release: one market has no usable history. Existing deployment is preserved.');
  console.log(JSON.stringify({histories:histories.length,quotes:Object.keys(quotes).length,providerFailures:errors.length,publishedAt}));return manifest;
 }
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))await generatePagesData();
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const {withSnapshotLock}=await import('./pages-snapshot.mjs');
+ await withSnapshotLock(process.cwd(),generatePagesData);
+}

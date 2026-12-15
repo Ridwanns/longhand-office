@@ -8,6 +8,7 @@
 // reported and the data is still written, so you can see what the check objected to.
 // This runner only orchestrates: every step runs in the patched Node runtime that the data scripts require.
 import {spawnSync} from 'node:child_process';
+import {withSnapshotLock} from './pages-snapshot.mjs';
 import {existsSync} from 'node:fs';
 import {cp,rm} from 'node:fs/promises';
 import os from 'node:os';
@@ -21,13 +22,15 @@ const PREVIOUS='.pages-data-previous';
 const failed=[],checks=[];
 const run=(label,cmd,args,{check=false,env={}}={})=>{console.log('\n== '+(check?'check: ':'')+label+' ('+new Date().toLocaleTimeString()+')');const r=spawnSync(cmd,args,{cwd:root,stdio:'inherit',env:{...process.env,...env}});if(r.status!==0){(check?checks:failed).push(label);console.log('!! '+(check?'CHECK FAILED ':'FAILED ')+label+(r.error?' ('+r.error.message+')':''));}return r.status===0;};
 const js=(label,code,options)=>run(label,node,['-e',code],options);
+await withSnapshotLock(root,async()=>{
 const started=Date.now();
 await rm(path.join(root,PREVIOUS),{recursive:true,force:true});
 await cp(path.join(root,'.pages-data'),path.join(root,PREVIOUS),{recursive:true});
 // 1. stock directory, valuation cash flows and the published stock snapshot
 const directory=run('yahoo-stock-directory',python,['-I','scripts/yahoo-stock-directory.py']);
 if(directory)run('valuation cash flows',python,['-I','scripts/collect-valuation-cashflows.py']);
-run('pages-data (quotes, histories, fundamentals)',node,['scripts/pages-data.mjs']);
+// The parent holds the lease for the entire refresh, including child jobs.
+js('pages-data (quotes, histories, fundamentals)',"import('./scripts/pages-data.mjs').then(m=>m.generatePagesData())");
 for(const s of ['verify-valuation-data','verify-advanced-publication','verify-pages-universe'])run(s,node,['scripts/'+s+'.mjs'],{check:true});
 // 2. official rates, long market histories, FX
 run('official-rates-data (US Treasury)',node,['scripts/official-rates-data.mjs']);
@@ -49,3 +52,4 @@ js('sheet-data',"import('./scripts/sheet-data.mjs').then(async m=>console.log(aw
 const minutes=((Date.now()-started)/60000).toFixed(1);
 console.log('\n'+(failed.length?'Done in '+minutes+' min with '+failed.length+' failed source step(s): '+failed.join(', ')+'. Their previous data was kept.':'Done in '+minutes+' min. Every source step succeeded.')+(checks.length?' Checks that failed: '+checks.join(', ')+'.':' Every check passed.')+' Reload the Office page; the running server reads the new files.');
 process.exitCode=failed.length||checks.length?1:0;
+});

@@ -15,6 +15,8 @@ Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/
 
 ## Wave 04 · 16 Desember 2026
 
+- Build dan refresh-local-data memakai kunci transaksi per checkout di folder sementara. CLI pages-data mengambil kunci yang sama. Sebelum menulis dist, build memeriksa identitas dan menyalin byte riwayat ke folder sementara. Jika proses penulis terputus, jalankan refresh hingga selesai sebelum build berikutnya. Dua tes konflik dan build 1.552 riwayat lulus.
+
 - Macro memberi peta kesempatan menggambar sebelum jadwal ekonomi, kalender, lalu direktori. Kunjungan lama tidak boleh menulis ke ruang baru. Masker tab hanya untuk baris yang meluap. Lulus 274 pemeriksaan Chrome (office-motion, office-rooms, office-atlas, office-console). Lonjakan raster GPU awal masih terukur pada profil Chrome baru.
 
 ## Navigasi Macro · 16 Desember 2026

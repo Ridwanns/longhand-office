@@ -1,4 +1,5 @@
 import {prepareHistory} from '../quant-history.js';
+import {withSnapshotLock,withVerifiedHistories} from './pages-snapshot.mjs';
 import {assertPatchedNode} from './node-security.mjs';
 assertPatchedNode();
 import {writeCoverageReport} from './data-coverage.mjs';
@@ -34,6 +35,9 @@ files.push('quant-charts.js','research-intent.js','macro-ui.js','macro-contract.
 files.push('model-accountability.js','portfolio-performance.js','performance-ui.js','research-workspace.css','quarterly-regime.js','private-vault-client.js','private-vault-ui.js');
 files.push('portfolio-events.js','portfolio-reconciliation.js','prediction-review.js','data-coverage.js','data-coverage-ui.js','portfolio-close-prices.js','portfolio-prices-ui.js','data-workflows.css');
 files.push(...advancedFiles);
+await withSnapshotLock(root,async()=>{
+const input=path.join(root,'.pages-data'),manifest=JSON.parse(await readFile(path.join(input,'manifest.json'),'utf8'));if(manifest.format!=='longhand-public-market-data'||!Array.isArray(manifest.histories))throw Error('Generate public market data before building Pages.');
+await withVerifiedHistories(input,manifest,async staged=>{
 await mkdir(dest,{recursive:true});const allowed=new Set([...files,...generated,'data','fonts','model','sheet-data']);
 for(const existing of await readdir(dest))if(!allowed.has(existing))throw Error('Unexpected file in Pages output: '+existing);
 for(const name of files)await copyFile(path.join(root,name),path.join(dest,name));
@@ -60,7 +64,6 @@ for(const name of ['complete-backup.js','market-data-ui.js','encrypted-backup.js
  text=text.replaceAll('Only this file is encrypted. Active browser/SQLite records and earlier plain exports remain unencrypted. Your password is not stored or uploaded.','This export has its own password. Normal active records use browser storage. An explicitly opened vault is encrypted, and temporary sessions use memory only. Earlier plain exports remain unencrypted. Your password is not uploaded.').replaceAll('A restored workspace uses ordinary unencrypted device storage.','A restored workspace follows the current browser, explicitly opened vault or temporary session.').replaceAll('Separate unencrypted device cache, maximum 4 MB.','Separate device cache, maximum 4 MB. Normal browser records are unencrypted. An explicitly opened vault encrypts its cache.');
  await save(name,text);
 }
-const input=path.join(root,'.pages-data'),manifest=JSON.parse(await readFile(path.join(input,'manifest.json'),'utf8'));if(manifest.format!=='longhand-public-market-data'||!Array.isArray(manifest.histories))throw Error('Generate public market data before building Pages.');
 manifest.codeHash=createHash('sha256').update(JSON.stringify(await Promise.all(['quant-math.js','quant-contract.js','quant-history.js','pages/browser-worker.js'].map(load)))).digest('hex');
 await mkdir(path.join(dest,'data','history'),{recursive:true});await copyFile(path.join(input,'market.json'),path.join(dest,'data','market.json'));await copyFile(path.join(input,'fundamentals.json'),path.join(dest,'data','fundamentals.json'));
 const {validateFxHistory}=await import('../fx-history-contract.js');
@@ -90,10 +93,10 @@ const {validateSecFeed}=await import('../sec-fundamentals-contract.js');
 const secFile=path.join(input,'sec-fundamentals.json');
 validateSecFeed(JSON.parse(await readFile(secFile,'utf8')));
 await copyFile(secFile,path.join(dest,'data','sec-fundamentals.json'));
-for(const h of manifest.histories){if(!/^history\/(US|IDX)-[A-Z]{1,6}(-[A-Z])?\.json$/.test(h.file))throw Error('Invalid public history path');await copyFile(path.join(input,h.file),path.join(dest,'data',h.file));
+for(const h of manifest.histories){await copyFile(path.join(staged,h.file),path.join(dest,'data',h.file));
  // Recount the published cutoff under the current gap policy without changing it.
  if(h.market==='IDX'&&h.modelCutoff){
-  const history=JSON.parse(await readFile(path.join(input,h.file),'utf8'));
+  const history=JSON.parse(await readFile(path.join(staged,h.file),'utf8'));
   h.modelObservations=prepareHistory(history.rows,{market:h.market,cutoff:h.modelCutoff,basis:'adjusted'},history.metadata).observations.length;
  }
 }
@@ -113,3 +116,5 @@ const versioned=versionMacroAssets(Object.fromEntries(await Promise.all(uiFiles.
 for(const [file,source]of Object.entries(versioned.assets))await writeFile(path.join(dest,file),source);
 console.log('Macro interface asset version: '+versioned.version);
 console.log('Built working browser Office with '+manifest.histories.length+' published histories. No database, personal records, backend scripts or validation artifacts included.');
+});
+});
