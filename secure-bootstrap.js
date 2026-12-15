@@ -232,8 +232,31 @@ async function startOffice(){
  if(window.top!==window.self){await showGate();return;}
  let openPrivate=false;
  try{openPrivate=sessionStorage.getItem('office.open-private-vault')==='1';sessionStorage.removeItem('office.open-private-vault');}catch{}
- // Preserve explicit room links and ordinary reloads.
- if(!location.hash)history.replaceState(history.state,'','#overview');
+ // Chrome may reopen a tab with its previous sheet and scroll offset intact.
+ // Apply the landing policy only on document entry. In-app hash navigation
+ // and fresh links to a specific instrument or research run stay addressable.
+ const navigation=performance.getEntriesByType('navigation')[0];
+ const returning=navigation?.type==='reload'||navigation?.type==='back_forward'||document.wasDiscarded||history.state?.officeDesk;
+ const landing=!location.hash||location.hash==='#overview'||/^#(?:markets?|macro)\/?$/.test(location.hash)
+  ||(returning&&location.hash.startsWith('#market/'));
+ if(landing||openPrivate){
+  history.scrollRestoration='manual';
+  history.replaceState({...history.state,officeDesk:false},'','#overview');
+  window.scrollTo({top:0,behavior:'instant'});
+ }
+ const rememberDesk=()=>{
+  const desk=/^#(?:markets?|macro)(?:\/|$)/.test(location.hash);
+  if(!!history.state?.officeDesk!==desk)history.replaceState({...history.state,officeDesk:desk},'',location.href);
+ };
+ rememberDesk();
+ window.addEventListener('hashchange',rememberDesk);
+ window.addEventListener('pageshow',event=>{
+  // A back/forward cache restore reuses the document without calling startOffice.
+  if(event.persisted&&history.state?.officeDesk){
+   history.scrollRestoration='manual';
+   location.replace('#overview');
+  }
+ });
  if(openPrivate)await showGate();else await openWorkspace();
 }
 void startOffice();

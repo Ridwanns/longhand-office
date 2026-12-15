@@ -53,30 +53,38 @@ function card(r,small){
   </article>`;
 }
 
-function rec(r){
+function rec(r,priority=false){
   const na=!/\d/.test(r.v);
-  return `<div class="rec ${na?'na':''}" role="row" data-q="${esc((r.t+' '+r.u+' '+(r.g||'')).toLowerCase())}">
-    <span class="rt"><b>${esc(r.t)}</b><small>${esc(r.per)}${r.src?` · ${esc(r.src.id)}${r.src.url?` · <a href="${esc(r.src.url)}" target="_blank" rel="noopener noreferrer">source</a>`:''}`:''}</small>${(r.flags||[]).map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</span>
-    <span class="rv"><b class="num">${esc(r.v)}</b><small>${esc(r.u)}</small></span>
-    <span class="rc ch">${glyph(r.ch)}${esc(r.ch)}${r.note?`<small>${esc(r.note)}</small>`:''}</span>
-    <span class="rs">${spark(r)}${r.range?`<small><span>${esc(r.range[0])}</span><span>${esc(r.range[1])}</span></small>`:''}</span>
+  return `<div class="rec ${priority?'ic ':''}${na?'na':''}" role="row" data-q="${esc((r.t+' '+r.u+' '+(r.g||'')).toLowerCase())}">
+    <span role="cell" class="rt"><b class="t">${esc(r.t)}</b><small>${esc(r.per)}${r.src?` · ${esc(r.src.id)}${r.src.url?` · <a href="${esc(r.src.url)}" target="_blank" rel="noopener noreferrer">source</a>`:''}`:''}</small>${(r.flags||[]).map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</span>
+    <span role="cell" class="rv v"><b class="num">${esc(r.v)}</b><small>${esc(r.u)}</small></span>
+    <span role="cell" class="rc ch">${glyph(r.ch)}${esc(r.ch)}${r.note?`<small>${esc(r.note)}</small>`:''}</span>
+    <span role="cell" class="rs">${spark(r)||'Unavailable'}${r.range?`<small><span>${esc(r.range[0])}</span><span>${esc(r.range[1])}</span></small>`:''}</span>
   </div>`;
 }
 /* ---------- 1. Economic pulse ---------- */
 function pulse(){
   const el=$('#pulse .panel');if(!el)return;const P=M.pulse,n=P.groups.reduce((a,g)=>a+g.items.length,0);
-  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Economic pulse · IDN</div><h2>High-impact focus <span class="stars">★★★</span></h2><p>${esc(P.summary)}</p></div>
+  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Economic pulse · IDN</div><h2>Indonesia indicators</h2><p>${esc(P.summary)}</p></div>
     <input class="filter" id="indfind" type="search" placeholder="Find an indicator" aria-label="Find an indicator"></div>
-    <div class="cards prio">${P.priority.map(r=>card(r)).join('')}</div>
-    <details class="more" open><summary>More indicators &amp; separate source records<small>${n} records</small></summary>
+    <div class="cards prio recs" role="table" aria-label="Priority indicators">${P.priority.map(r=>rec(r,true)).join('')}</div>
+    <details class="more"><summary>More indicators and sources<small>${n} records</small></summary>
       <div class="recs" role="table" aria-label="More indicators and separate source records">
         <div class="rec head" role="row"><span>Indicator</span><span>Latest</span><span>Change</span><span>History</span></div>
         ${P.groups.map(g=>`<div class="rgrp" role="rowgroup"><div class="sub">${esc(g.g)}</div>${g.items.map(r=>rec({...r,g:g.g})).join('')}</div>`).join('')}
       </div>
       <div class="sub">Coverage still missing</div><ul class="missing">${P.missing.map(m=>`<li><b>${esc(m[0])}</b><span>${esc(m[1])}</span></li>`).join('')}</ul>
     </details>`;
-  $('#indfind').oninput=e=>{const q=e.target.value.trim().toLowerCase();$$('#pulse .ic,#pulse .rec:not(.head)').forEach(c=>c.hidden=!!q&&!c.dataset.q.includes(q));
-    $$('#pulse .rgrp').forEach(g=>g.hidden=g.querySelectorAll('.rec:not([hidden])').length===0)};
+  const more=el.querySelector('details.more');
+  let wasOpen=false,searching=false;
+  $('#indfind').oninput=e=>{
+    const q=e.target.value.trim().toLowerCase();
+    if(q&&!searching)wasOpen=more.open;
+    el.querySelectorAll('.rec:not(.head)').forEach(c=>c.hidden=!!q&&!c.dataset.q.includes(q));
+    el.querySelectorAll('.rgrp').forEach(g=>g.hidden=!g.querySelector('.rec:not([hidden])'));
+    more.open=q?!!more.querySelector('.rgrp:not([hidden])'):wasOpen;
+    searching=!!q;
+  };
 }
 
 /* ---------- 2. Cycle analysis ---------- */

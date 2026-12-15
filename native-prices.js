@@ -61,11 +61,14 @@ export function watchSourcePrice(element,category,symbol){
    last=result.item;
    const q=last?.quote;
    if(!q){element.textContent='Source price · Unavailable';return;}
-   const title=document.createElement('strong'),stamp=document.createElement('span');
+   const title=document.createElement('strong'),stamp=document.createElement('time');
    title.textContent=symbol+' · '+new Intl.NumberFormat('en-US',{maximumFractionDigits:6}).format(q.price)+' '+(q.unit||q.currency||'');
    const date=q.marketDate||q.timestamp.slice(0,10);
-   const time=q.priceKind==='daily-bar-close'?date+' · close':new Date(q.timestamp).toISOString().slice(0,19).replace('T',' ')+' UTC';
-   stamp.textContent='Yahoo Finance · '+time+(feed?.availabilityError||last.error||!result.publicationTime?' · retained':' · may be delayed');
+   const daily=q.priceKind==='daily-bar-close';
+   stamp.dateTime=daily?date:q.timestamp;
+   const time=daily?date+' · close':new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'medium',hour12:false}).format(new Date(q.timestamp))+' WIB';
+   const retained=feed?.availabilityError||last.error||!result.publicationTime;
+   stamp.textContent='Yahoo Finance · '+time+(retained?' · retained':daily?'':category==='idx'?' · IDX delayed 10 min':' · may be delayed');
    element.replaceChildren(title,stamp);
   }finally{busy=false;checked=Date.now();}
  };

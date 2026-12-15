@@ -12,6 +12,8 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   });
  });
  try{
+  await page.goto(base+'#overview');
+  await page.locator('main[data-room=overview]').waitFor();
   await page.goto(base+'#markets');
   await page.locator('#ixc path.l').waitFor();
   await page.evaluate(()=>document.fonts.ready);

@@ -983,12 +983,6 @@ html:root body main#main .lh-sheet.cc :is(.sec-head,.deep-head) p,
 html:root body main#main.cc .research-lab :is(.quiet-note,#ticker-status){
  font:400 14px/1.55 var(--lh-body);max-width:70ch;text-wrap:pretty
 }
-html:root body main#main .lh-sheet.cc .deep .tiles .tile{
- border-top:1px solid var(--room-rule)!important;padding:18px 8px 18px 0
-}
-html:root body main#main .lh-sheet.cc .deep .tiles .tile:is(:hover,:focus-visible){
- border-top-color:var(--room-accent)!important
-}
 html:root body main#main :is(.lh-sheet.cc,.research-lab) :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=file],[type=color])){
  border:1px solid var(--room-rule);border-radius:6px;
  background:color-mix(in srgb,var(--cc-ground) 65%,transparent);
@@ -1044,9 +1038,9 @@ html:root body main#main .lh-sheet-markets.cc :is(.ixr,.wr):hover{background-col
 /* Portfolio and Records. Use the same baseline for account and source totals. */
 html:root body main#main .lh-sheet-portfolio.cc .pgroups .pg,
 html:root body main#main .lh-sheet-records.cc .tally>div{
- border-top:1px solid var(--room-rule)!important;padding:16px 0!important
+ border:0!important;padding:16px 0!important
 }
-html:root body main#main .lh-sheet-portfolio.cc .pgroups .pg.on{border-top-color:var(--room-accent)!important}
+html:root body main#main .lh-sheet-portfolio.cc .pgroups .pg.on .kicker{color:var(--room-accent)}
 html:root body main#main .lh-sheet-portfolio.cc .pgroups .pg.on .kicker::before{content:none}
 html:root body main#main .lh-sheet-portfolio.cc .pgroups .pg>b,
 html:root body main#main .lh-sheet-records.cc .tally>div>b{
@@ -1403,3 +1397,97 @@ html:root body main#main .command-center .cc-bar .cc-crumb i{display:none}
 html:root body main#main .command-center .cc-bar .cc-crumb>span{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
 html:root body main#main .command-center .cc-tile .cc-tile-last{font-family:var(--lh-body)!important;font-variant-numeric:tabular-nums;letter-spacing:-.045em}
 html:root body main#main .command-center .cc-tiles .cc-tile .cc-tile-bars{padding-top:6px}
+
+/* Macro and Markets use the same unboxed reading rows. */
+html:root body main#main .lh-sheet:is(.lh-sheet-markets,.lh-sheet-macro) :is(.panel,.glass,.cc-panel,.box,.ic,.mk-row,.wr,.ixr,.ixchart,.ixlist,.stats>div,.mk-facts>span,.source-strip,.rec,.score,.sub,.more,.msec,.rgrp,.tape,.pc,.tile,.sec-head,.deep-head,.cbar,.wl-head,.wl-foot,.ih,.ro,.mk-close){
+ background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;border-radius:0!important
+}
+html:root body main#main .lh-sheet.cc #deep .tiles{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:0
+}
+html:root body main#main .lh-sheet.cc #deep button.tile{
+ border:0!important;box-shadow:none!important;display:grid!important;grid-template-columns:minmax(145px,1.1fr) minmax(145px,1fr) minmax(0,3fr) auto;
+ align-items:center;gap:6px 22px;min-width:0;min-height:0;height:auto;padding:14px 0!important;
+ text-align:left;transform:none!important;translate:none!important;scale:none!important
+}
+html:root body main#main .lh-sheet.cc #deep .tile>span{
+ position:static;min-width:0;margin:0;padding:0;overflow-wrap:anywhere;text-wrap:pretty;line-height:1.45
+}
+html:root body main#main .lh-sheet.cc #deep .tile .tn{display:none}
+html:root body main#main .lh-sheet.cc #deep .tile .tt{font:550 16px/1.3 var(--lh-body)}
+html:root body main#main .lh-sheet.cc #deep .tile .tf{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+html:root body main#main .lh-sheet.cc #deep .tile .tf b{font:520 18px/1.25 var(--lh-body)!important;font-variant-numeric:tabular-nums!important}
+html:root body main#main .lh-sheet.cc #deep .tile .tfoot{grid-column:3;grid-row:2;font-size:12px}
+html:root body main#main .lh-sheet.cc #deep .tile .go{grid-column:4;grid-row:1;opacity:1}
+html:root body main#main .lh-sheet:is(.lh-sheet-markets,.lh-sheet-macro) :is(.tile:hover,.tile:focus-visible,.wr.sel,.ixr.sel,.wr:hover,.ixr:hover,.rec:hover){
+ background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--cc-brass) 10%,transparent),transparent)!important
+}
+html:root body main#main .lh-sheet-markets :is(.wr.sel,.ixr.sel,.tile:hover) :is(.wn b,.tt,.ixn b){color:var(--cc-brass)}
+#main .lh-sheet-macro #pulse .cards.prio{display:block}
+#main .lh-sheet-macro #pulse .rec:not([hidden]){
+ display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.45fr) minmax(0,1.35fr);
+ gap:6px 22px;align-items:center;padding:12px 0;transform:none
+}
+#main .lh-sheet-macro #pulse .rec>*{min-width:0;overflow-wrap:anywhere}
+#main .lh-sheet-macro #pulse .rec .rv{display:block;margin:0}
+#main .lh-sheet-macro #pulse .rec .rv b{font:520 20px/1.25 var(--lh-body);font-variant-numeric:tabular-nums}
+#main .lh-sheet-macro #pulse .rec .rs svg{height:35px;margin:0}
+#main .lh-sheet-macro #pulse .rec .rs svg .l{stroke:var(--cc-brass)}
+#main .lh-sheet-macro #pulse .rec .rt b{font-weight:550;font-size:15px}
+#main .lh-sheet-macro .winds{grid-template-columns:1fr;gap:8px}
+#main .lh-sheet-macro .winds .wind{display:grid;grid-template-columns:1.15fr .9fr 1.45fr 1.3fr;grid-template-areas:"label value note spark" "date status note spark";gap:4px 16px;align-items:center;padding:12px 0;transform:none}
+#main .lh-sheet-macro .wind .t{grid-area:label}
+#main .lh-sheet-macro .wind .v{grid-area:value;margin:0}
+#main .lh-sheet-macro .wind .per{grid-area:date}
+#main .lh-sheet-macro .wind .note{grid-area:note}
+#main .lh-sheet-macro .wind .state{grid-area:status}
+#main .lh-sheet-macro .wind .tape{grid-area:spark;width:100%;min-width:0;margin:0}
+#main .lh-sheet-macro .wind .num{font-size:20px}
+#main .lh-sheet-markets .source-strip time{font-size:12px;font-variant-numeric:tabular-nums}
+@media(max-width:850px){
+ html:root body main#main .lh-sheet.cc #deep button.tile{grid-template-columns:minmax(0,1fr) auto;gap:5px 12px}
+ html:root body main#main .lh-sheet.cc #deep .tile .go{grid-column:2;grid-row:1}
+ html:root body main#main .lh-sheet.cc #deep .tile :is(.tf,.tl,.tfoot){grid-column:1/-1;grid-row:auto}
+ #main .lh-sheet-macro #pulse .rec:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 14px;padding:14px 0}
+ #main .lh-sheet-macro #pulse .rec.head:not([hidden]){display:none}
+ #main .lh-sheet-macro #pulse .rec :is(.rc,.rs){grid-column:auto}
+ #main .lh-sheet-macro #pulse .rec .rv{text-align:right}
+ #main .lh-sheet-macro #pulse .rec .rs small{flex-wrap:wrap;font-size:9px}
+ #main .lh-sheet-macro .winds .wind{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"label value" "date status" "note spark"}
+ #main .lh-sheet-macro .winds .wind>*{min-width:0;overflow-wrap:anywhere}
+}
+
+/* Avoid stacking a transparent desk switcher over moving prices. */
+html:root body[data-office-scrolled] main#main .lh-sheet:is(.lh-sheet-markets,.lh-sheet-macro).cc #mtabs[data-switcher]{
+ background:var(--cc-ground)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+html:root body main#main .lh-sheet.cc #deep :is(.tiles,.tile,.tile>span,.deep-head){
+ border:0!important;box-shadow:none!important
+}
+html:root body main#main .lh-sheet.cc #deep .tile .tl{font-size:13px;color:var(--cc-ink2)}
+html:root body main#main .lh-sheet.cc #deep .tile .tfoot{color:var(--cc-ink2)}
+html:root body main#main .lh-sheet.cc #deep .tile .go{color:var(--cc-brass)}
+html:root body main#main .lh-sheet:is(.lh-sheet-markets,.lh-sheet-macro) :is(.flag,.stars,.score,.score em,.wind .state,.mk-title .cc-chip){
+ border:0!important;background:none!important;padding-inline:0;box-shadow:none!important
+}
+html:root body main#main .lh-sheet.lh-sheet-macro #pulse .rec.ic[hidden]{display:none!important}
+html:root body main#main .lh-sheet.lh-sheet-macro .rec .rs small{font-variant-numeric:tabular-nums;font-family:var(--lh-body)}
+html:root body main#main .lh-sheet.lh-sheet-macro .rec .rc{line-height:1.45}
+html:root body main#main .lh-sheet.lh-sheet-macro .rec .rv small{line-height:1.4}
+html:root body main#main .lh-sheet.lh-sheet-markets .stats{border:0!important}
+html:root body main#main .lh-sheet.lh-sheet-markets .stats>div{padding:2px 0}
+html:root body main#main .lh-sheet.lh-sheet-markets .inst .source-strip{margin:0;padding-block:6px;gap:4px 14px}
+html:root body main#main .lh-sheet.lh-sheet-markets .inst .trade-tape{margin-bottom:4px;padding:6px 0}
+html:root body main#main .lh-sheet.lh-sheet-markets .inst:has(.trade-tape figure:not([hidden])) .source-strip{display:none}
+@media(prefers-reduced-motion:no-preference){
+ html:root body main#main .lh-sheet.cc #deep .tiles>.tile{animation-duration:.16s;animation-delay:0s}
+}
+
+/* Align numeric columns and leave the active tab as the visual anchor. */
+html:root body main#main .lh-sheet.cc #mtabs .seg{background:transparent!important;border:0!important;box-shadow:none!important}
+html:root body main#main :is(.lh-sheet.cc,.command-center) :is(.num,.mk-facts b,.tf b,.ixr>b,.ip>b,.mk-close>b){
+ font-family:var(--lh-body)!important;font-variant-numeric:tabular-nums
+}
+#main .research-lab .monte-carlo-panels{--plot-blue:var(--cc-brass);--plot-slate:var(--cc-ink2)}
+#main .macro-focus .pulse-trend{--chart-cyan:var(--cc-brass)}
+#main .macro-focus :is(.pulse-grid,.focus-group,.scorecard-more){background:transparent;border:0;box-shadow:none}

@@ -35,7 +35,7 @@ export function commandCenterPage(asOf){return `<div class="command-center desk 
 <section class="cc-panel cc-hero" aria-labelledby="cc-hero-title"><header class="command-heading desk-hero cc-hero-copy"><p class="desk-kicker" id="cc-hero-title"><span data-desk-close>${labelDate(asOf)}</span></p><h1 data-desk-headline>Global macro</h1></header>
 <div class="cc-map">${consoleMapMarkup()}
 <div class="cc-map-tools"><label title="Indices by country"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><select data-global-country aria-label="Indices by country"><option value="">Choose a country</option></select></label>
-<button type="button" data-map-pause aria-label="Pause routes" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/><path d="M8 5l10 7-10 7Z"/></svg></button></div></div>
+</div></div>
 <div class="cc-map-key" hidden><strong data-global-name></strong><span class="cc-map-credit">Yahoo Finance · index points · may be delayed</span><button type="button" data-map-close aria-label="Close indices">×</button></div><div class="cc-index-tape" data-global-value aria-live="polite" hidden></div></section>
 <section class="cc-tiles" aria-label="Headline markets" data-cc-tiles>${OVERVIEW_MARKETS.map(s=>`<article class="cc-panel cc-tile"><header><h2>${esc(s.label)}</h2></header><p class="cc-tile-last">—</p><p class="cc-tile-meta">Reading published closes…</p></article>`).join('')}</section>
 <section class="desk-feature cc-panel" aria-labelledby="desk-feature-title"><div class="cc-feature-tools"><div class="desk-seg cc-switch" role="group" aria-label="Featured market">${tabs(OVERVIEW_MARKETS.map(s=>[s.category+':'+s.symbol,esc(s.label)]),featured,'data-desk-feature-key')}</div><p class="desk-dek" data-desk-dek>Reading published closes…</p></div><header class="desk-feature-head"><div class="desk-feature-title"><p class="desk-kicker" data-desk-feature-kicker>Featured · daily closes</p><h2 id="desk-feature-title" data-desk-feature-name>Market</h2></div><div class="desk-stat"><small>Last close</small><b data-desk-feature-last>—</b></div><div class="desk-stat"><small data-desk-feature-window-label>Change</small><b data-desk-feature-change>—</b></div><div class="desk-stat"><small>From window high</small><b data-desk-feature-high>—</b></div><div class="desk-seg" role="group" aria-label="Featured chart window">${tabs(FEATURE_WINDOWS,featureSessions,'data-desk-feature-window')}</div></header><div class="desk-feature-chart" data-desk-feature-chart></div><p class="desk-readout" data-desk-readout aria-live="polite">Point at the chart to read a date. Choose a market in the schedule to feature it here.</p></section>
@@ -280,8 +280,6 @@ export async function mountCommandCenter(data,asOf){
 }
 
 function showCoverage(root,countries){
- const pause=root.querySelector('[data-map-pause]');
- pause.onclick=()=>pause.setAttribute('aria-pressed',String(pause.getAttribute('aria-pressed')!=='true'));
  const nodes=coverageNodes(countries);
  if(!nodes.length)return;
  const layer=root.querySelector('[data-global-dots]'),select=root.querySelector('[data-global-country]'),output=root.querySelector('[data-global-value]');

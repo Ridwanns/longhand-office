@@ -95,7 +95,7 @@ export function applySheetSkin(route){
  main?.classList.toggle('cc',key==='research'||route==='library');
  document.body.dataset.sheet=key||'';
  mountSky();
- if(main&&!main.querySelector('.lh-art-toggle'))artworkControl(main);
+
  if(!key||!main)return;
  const sheet=SHEETS[key],head=main.querySelector('.quant-head,.page-heading');
  if(head&&!head.classList.contains('lh-skin-head')){
@@ -223,25 +223,6 @@ function mountSheetNavigation(nav){
  sync();
 }
 
-// One preference for decorative artwork across rooms. Map routes keep their own switch.
-function artworkControl(parent){
- if(!parent||parent.querySelector('.lh-art-toggle'))return;
- const button=document.createElement('button');
- button.type='button';
- button.className='lh-art-toggle';
- button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" fill="none"><path d="M9 5v14M15 5v14"/><path d="M7 5l11 7-11 7Z"/></svg>';
- function sync(){
-  const paused=document.body.classList.contains('lh-still');
-  button.setAttribute('aria-label',button.title=paused?'Resume artwork':'Pause artwork');
- }
- button.onclick=event=>{
-  event.stopPropagation();
-  document.body.classList.toggle('lh-still');
-  sync();
- };
- sync();
- parent.append(button);
-}
 function roomArt(head,room){
  const frame=document.createElement('div');
  frame.className='lh-room-art';
@@ -249,11 +230,10 @@ function roomArt(head,room){
  head.dataset.artwork=room;
  head.append(frame);
  mountSwarm(head,room);
- // Sheets hide their overview when a detail opens. Move the same canvas and
- // pause control, so a sheet never keeps a renderer per tab.
+ // Reuse one canvas across all detail views.
  const sheet=head.closest('.lh-sheet'),tabs=sheet?.querySelector('#mtabs');
  if(!tabs)return;
- const control=head.querySelector('.lh-art-toggle'),home=control.parentElement;
+
  function place(){
   const id=tabs.querySelector('[role=tab][aria-selected=true]')?.dataset.view;
   const title=id&&id!=='overview'&&sheet.querySelector('#'+CSS.escape(id)+' .sec-head>div:first-child');
@@ -262,7 +242,7 @@ function roomArt(head,room){
   frame.parentElement?.classList.remove('lh-detail-art');
   if(title)title.classList.add('lh-detail-art');
   dest.append(frame);
-  (title||home).append(control);
+
  }
  const observer=new MutationObserver(place);
  // Detail renderers replace titles on an economy change or resize.
@@ -273,7 +253,7 @@ function roomArt(head,room){
 function mountIllustrations(main,route,key){
  const atlas=main.querySelector('.lh-sheet-macro .atlas-lead');
  if(atlas&&!atlas.querySelector('.lh-room-art')){
-  artworkControl(atlas.querySelector('.mapcard'));
+
   roomArt(atlas,'Macro');
  }
  const grid=main.querySelector('.command-center .cc-grid');
@@ -288,7 +268,7 @@ function mountIllustrations(main,route,key){
    nav.querySelector('.lh-engraving').outerHTML=engraving(({Markets:'markets',Research:'office',Tools:'research',Workspace:'records'})[topic.textContent]);
   };
   grid.querySelector('.cc-tiles').after(nav);
-  artworkControl(nav);
+
   mountSwarm(nav);
   main.querySelector('.lh-explore').onclick=()=>{
    nav.querySelector('.lh-topics [aria-pressed=true]').focus({preventScroll:true});
@@ -300,7 +280,7 @@ function mountIllustrations(main,route,key){
  const motif=route.startsWith('market')?'markets':key==='research'?'research':route.startsWith('portfolio')||head.closest('.lh-sheet-portfolio')?'portfolio':'records';
  head.classList.add('lh-illustrated');
  head.insertAdjacentHTML('beforeend',engraving(motif));
- artworkControl(head);
+
  const room=head.matches('.macro-page-title')?'Macro':motif==='markets'?'Markets':key==='research'?(/\/(tools|research|simulators)$/.test(route)?'Tools':'Research'):
   key==='portfolio'||motif==='portfolio'?'Portfolio':head.closest('.lh-sheet-records')?'Workspace':null;
  if(room)roomArt(head,room);
