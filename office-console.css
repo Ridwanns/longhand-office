@@ -1261,3 +1261,145 @@ html:root body main#main .command-center .cc-tile .cc-tile-meta{
 html:root body main#main .lh-sheet.cc :is(.pgroups .pg,.tally>div) :is(p,small){
  font:450 13px/1.55 var(--lh-body);text-wrap:pretty;color:var(--cc-ink2)
 }
+
+/* A continuous work surface. Keep the active instrument next to its plots. */
+html:root body main#main.cc .research-lab[data-lab-view=models] :is(.lab-context,.quant-head,.workflow-links,.quant-custom,.lab-model-coverage,.lh-sec-head,#advanced-study,#quant-results,#quant-run,.advanced-core-audit){
+ border:0!important;background:none!important;box-shadow:none!important;margin-block:4px;padding-block:4px;min-height:0
+}
+html:root body main#main.cc .research-lab[data-lab-view=models] .lab-context{
+ display:flex;align-items:center;gap:5px 18px;flex-wrap:wrap;padding-inline:0
+}
+#main .research-lab[data-lab-view=models] .lab-context>*{margin:0}
+#main .research-lab[data-lab-view=models] .lab-source-audit[open]{flex-basis:100%}
+html:root body main#main.cc .research-lab[data-lab-view=models] .quant-head{
+ display:flex!important;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between;padding:6px 0!important
+}
+html:root body main#main.cc .research-lab[data-lab-view=models] .quant-head h1{font:480 30px/1.1 var(--lh-title)!important;margin:0}
+html:root body main#main.cc .research-lab[data-lab-view=models] .quant-head .desk-mode{margin:0}
+html:root body main#main.cc .research-lab[data-lab-view=models] .quant-head>:not(h1,.desk-mode){display:none}
+html:root body main#main.cc .research-lab #lab-models:has(#advanced-view):not([hidden]){display:flex;flex-wrap:wrap;align-items:start;gap:4px 16px}
+#main #lab-models:has(#advanced-view)>*{min-width:0;flex-basis:100%}
+#main #lab-models:has(#advanced-view)>:is(.lh-sec-head,.lab-model-coverage,.quant-custom):not([open]){order:4;flex-basis:auto}
+#main #lab-models:has(#advanced-view)>.lh-sec-head :is(.eyebrow,.lab-section-title){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#main #lab-models :is(.lab-model-coverage,.quant-custom):not([open]){display:inline-block;margin-right:22px;padding:0}
+#main #lab-models #advanced-study:has(#advanced-view)>:is(.eyebrow,h2){display:none}
+#main #lab-models #advanced-status{font-size:12px;color:var(--muted);margin:4px 0}
+#main #advanced-output:not(:empty){
+ display:grid;grid-template-columns:minmax(0,1fr);gap:8px 24px;align-items:start;
+ font-variant-numeric:tabular-nums
+}
+#main #advanced-output>*{min-width:0;grid-column:1/-1;margin:0}
+#main #advanced-output>.advanced-study-asset{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:0;border:0}
+#main #advanced-output>.advanced-study-asset strong{font:500 24px/1.3 var(--lh-title)}
+#main #advanced-output>.data-state{justify-self:start;border:0;padding:0}
+#main #advanced-output>.data-state-detail{display:none}
+#main #advanced-output>.advanced-brief{order:5}
+#main #advanced-output>:is(.reading-details-button,[data-advanced-export]){order:7;justify-self:start}
+#main #advanced-output>.core-forecast-summary{order:3;border:0;padding:0;align-self:start}
+#main #advanced-output>.core-forecast-summary h3{font-size:17px;margin:0}
+#main #advanced-output .core-forecast-period{font-size:12px;line-height:1.45;margin:4px 0 8px}
+html:root body main#main.cc #advanced-output :is(.core-forecast-grid article,.table-wrap,table,th,td,.advanced-brief p,.scientific-plot,.advanced-range>div,.advanced-range,#advanced-motion,#advanced-view-output){
+ background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important
+}
+#main #advanced-output :is(.core-forecast-grid article,.advanced-range>div,.table-wrap,.advanced-range,#advanced-motion,.scientific-plot){padding:0;margin:0}
+#main #advanced-output .core-forecast-grid :is(td,th){font-size:12px;padding:4px 3px;text-align:right}
+#main #advanced-output .core-forecast-grid th:first-child{text-align:left}
+#main #advanced-output .core-forecast-grid h4{color:var(--cc-brass);margin:6px 0}
+#main #advanced-output .core-forecast-grid table{min-width:0;width:100%;table-layout:fixed}
+#main #advanced-output .core-forecast-grid thead th{font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+#main #advanced-output .core-forecast-grid tbody tr:hover{background:color-mix(in srgb,var(--cc-brass) 9%,transparent)}
+#main #advanced-output .advanced-brief p{padding:0 10px 0 0;margin:0;font-size:12px;line-height:1.55}
+#main #advanced-output .advanced-range{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#main #advanced-output .advanced-range dd{font-size:clamp(17px,1.65vw,26px);margin-block:3px}
+#main #advanced-output .advanced-range :is(dt,small){font-size:11px;line-height:1.4}
+#main #advanced-output #advanced-motion:not([hidden]){display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+#main #advanced-output #advanced-motion label{min-width:0;flex:1 1 160px;margin:0}
+#main #advanced-output #advanced-motion :is(input,select){width:100%;min-width:0;max-width:100%}
+#main #advanced-output #advanced-motion :is(button,select){min-height:36px;font-size:12px;padding:6px 10px}
+#main #advanced-output #advanced-motion output{padding-bottom:9px}
+#main #advanced-output .model-switcher{display:none}
+@media(min-width:800px){
+ #main #advanced-output .model-switcher{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+ #main #advanced-output .model-switcher button{background:transparent;border:0;box-shadow:none;padding:8px 14px;min-height:38px;color:var(--muted);font:520 14px/1 var(--lh-body);border-radius:20px}
+ #main #advanced-output .model-switcher button:is(:hover,[aria-pressed=true]){color:var(--cc-ink);background:color-mix(in srgb,var(--cc-brass) 17%,transparent)}
+ #main #advanced-output :is(label[for=advanced-view],#advanced-view){position:absolute;width:1px;height:1px;min-height:0;clip-path:inset(50%);padding:0;overflow:hidden}
+ #main #advanced-output #advanced-view:focus-visible{position:static;width:auto;height:40px;clip-path:none}
+}
+@media(min-width:1120px){
+ #main #advanced-output[data-analysis=scenarios]:has(.core-forecast-summary){grid-template-columns:minmax(0,1fr) minmax(320px,29%)}
+ #main #advanced-output[data-analysis=scenarios] :is(#advanced-motion,#advanced-view-output){grid-column:1}
+ #main #advanced-output[data-analysis=scenarios]>.core-forecast-summary{grid-column:2;grid-row:4/span 2;order:0}
+ #main #advanced-output[data-analysis=scenarios] .core-forecast-grid{grid-template-columns:1fr;gap:10px}
+}
+@media(max-width:799px){
+ #main #advanced-output #advanced-view{width:100%;max-width:none}
+ #main #advanced-output #advanced-motion label:last-of-type{flex-basis:60%}
+ #main #advanced-output .advanced-range>div{display:block;flex:1;min-width:0;overflow-wrap:normal}
+ #main #advanced-output .advanced-range>div>*{display:block;margin-inline:0;white-space:normal;overflow-wrap:break-word}
+ #main #advanced-output .advanced-range dd{font-size:clamp(14px,4.3vw,18px)}
+ #main #advanced-output .core-forecast-grid :is(td,th){font-size:11px;overflow-wrap:anywhere}
+}
+html:root body[data-office-scrolled] :is(header.office-topbar,main#main .lh-sheet.cc #mtabs[data-switcher],main#main.cc nav.research-views){
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:color-mix(in srgb,var(--app-paper) 96%,transparent)!important;border:0!important;box-shadow:none!important
+}
+html:root body main#main .command-center .cc-grid .cc-tiles .cc-tile,
+html:root body main#main .command-center .cc-grid .cc-tiles .cc-tile.is-selected{border:0!important}
+html:root body main#main .command-center .cc-tile.is-selected header h2 a{color:var(--cc-brass)}
+html:root body main#main .command-center .cc-tiles{gap:clamp(14px,2.5vw,44px)}
+html:root body main#main.cc .research-lab nav.research-views{border:0!important}
+html:root body main#main.cc .research-lab .research-views>a{border:0!important}
+html:root body main#main .lh-sheet.cc :is(.sec,.lead-sec,.lh-sec-head,.mtabs){border-block:0!important}
+
+
+#main #advanced-output .monte-carlo-layout .scientific-plot{padding-inline:20px}
+#main #advanced-output .monte-carlo-layout .scientific-plot>svg{height:auto;max-height:318px}
+#main #advanced-output>.advanced-brief h3{font:500 20px/1.2 var(--lh-title)}
+#main #advanced-output .advanced-study-asset span{font-size:12px}
+#main #advanced-output .advanced-range dd{font-weight:520;letter-spacing:-.02em}
+#main #advanced-output .advanced-range>div:nth-child(2) dd{color:var(--cc-brass)}
+#main #lab-models #advanced-study:has(#advanced-view){display:flex;flex-direction:column}
+#main #lab-models #advanced-study:has(#advanced-view)>#advanced-status{order:2}
+#main #lab-models #advanced-study:has(#advanced-view)>#advanced-output{width:100%}
+#main #lab-models .advanced-core-audit{margin-top:0}
+@media(max-width:799px){
+ html:root body main#main.cc .research-lab[data-lab-view=models] .quant-head h1{font-size:22px!important}
+ html:root body main#main.cc .research-lab[data-lab-view=models] .quant-head .desk-mode{font-size:0;gap:2px}
+ html:root body main#main.cc .research-lab[data-lab-view=models] .desk-mode button{min-height:36px;padding:4px 8px}
+ html:root body main#main.cc .research-lab[data-lab-view=models] .research-mobile-view{padding:0;margin-bottom:8px}
+ html:root body main#main.cc .research-lab[data-lab-view=models] .lab-context{gap:4px 10px;font-size:12px}
+ html:root body main#main.cc .research-lab[data-lab-view=models] .lab-context :is(.workflow-links,.lab-source-audit){margin-block:0}
+ html:root body main#main.cc .research-lab[data-lab-view=models] .lab-context .workflow-links button{font-size:12px;min-height:32px;padding:6px}
+ #main #advanced-output .monte-carlo-layout .scientific-plot{padding-inline:0}
+ #main #advanced-output .advanced-study-asset{gap:3px}
+ #main #advanced-output .advanced-study-asset strong{font-size:19px}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:root body main#main .command-center .cc-grid>*,
+ html:root body main#main .command-center :is(.cc-world,.cc-map-glow,.cc-bar,.cc-tile-bars,.cc-hero-copy){animation:none}
+ html:root body main#main .lh-sheet-macro.cc #countries{animation:office-arrive .18s var(--cc-ease) backwards}
+ html:root body main#main .command-center .cc-tiles>.cc-tile{animation:office-read .18s ease-out backwards}
+ html:root body main#main .command-center .cc-tiles>.cc-tile:nth-child(even){animation-delay:40ms}
+}
+
+
+/* Keep the selected study above the fold, with its audit and actions directly after it. */
+html:root body main#main.cc .research-lab[data-lab-view=models]:has(#advanced-view) .quant-content{
+ display:flex;flex-direction:column;gap:0
+}
+html:root body main#main.cc .research-lab[data-lab-view=models]:has(#advanced-view) .lab-context{order:10}
+html:root body main#main.cc .research-lab[data-lab-view=models] #lab-models:has(#advanced-view){
+ margin:0!important;padding:0!important;border:0!important;row-gap:0
+}
+#main #lab-models :is(#quant-launch-status,[data-lab-model-availability]):empty{display:none}
+#main #advanced-output .advanced-study-asset{justify-content:flex-start;gap:5px 14px}
+#main #advanced-output .advanced-study-asset span{color:var(--muted)}
+#main #advanced-output .advanced-range>div{display:block}
+#main #advanced-output .advanced-range>div>*{margin-inline:0}
+#main #advanced-output .advanced-range{padding:10px 0}
+#main #advanced-output .model-switcher button:focus-visible{outline:2px solid var(--cc-brass);outline-offset:2px}
+html:root body main#main .command-center .cc-bar .cc-crumb strong{font:470 clamp(23px,2.3vw,36px)/1.2 var(--lh-title)!important;letter-spacing:-.035em}
+html:root body main#main .command-center .cc-bar .cc-crumb{align-items:baseline;gap:12px}
+html:root body main#main .command-center .cc-bar .cc-crumb i{display:none}
+html:root body main#main .command-center .cc-bar .cc-crumb>span{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+html:root body main#main .command-center .cc-tile .cc-tile-last{font-family:var(--lh-body)!important;font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+html:root body main#main .command-center .cc-tiles .cc-tile .cc-tile-bars{padding-top:6px}

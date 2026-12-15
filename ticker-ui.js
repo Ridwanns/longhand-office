@@ -51,15 +51,22 @@ export async function mountTicker(launch){launchModel=launch;const form=document
  form.elements.symbol.addEventListener('input',()=>{++generation;clearTimeout(timer);selected=null;hidePreviousModels();document.querySelector('#ticker-output').replaceChildren();form.querySelector('.source-strip')?.remove();document.querySelector('#ticker-choices').replaceChildren();document.querySelector('[data-ticker-refresh]').disabled=true;document.querySelector('[data-ticker-current-export]').disabled=true;form.removeAttribute('aria-busy');status('Type a complete ticker, then pause or press Enter.');const text=form.elements.symbol.value;if(text.trim())timer=setTimeout(()=>{if(form.isConnected)analyse(text);},1100);});
  let restorePending=true;const protectInput=()=>{if(restorePending){restorePending=false;++generation;}};form.addEventListener('focusin',protectInput,{once:true});form.addEventListener('pointerdown',protectInput,{once:true});
  const restoringGeneration=generation,studies=await archive();restorePending=false;if(!form.isConnected)return;const routeRun=location.hash.match(/^#quant\/run\/([^/?]+)(?:\/view\/[a-z]+)?$/)?.[1],retained=routeRun?studies?.find(s=>s.runId===routeRun):studies?.[0];if(restoringGeneration===generation&&retained&&form.elements.symbol.value===''){render(retained,true);form.elements.symbol.value=(retained.instrument.market==='IDX'?'IDX:':'US:')+retained.instrument.ticker;status('Restored the latest saved ticker study'+(routeRun?' for this model run':'')+'. No new run was started. Type another ticker to analyse, or refresh this one.');}
- // Parse the full published list in small batches, then expose it atomically.
- manifest().then(async m=>{
-  const list=document.createElement('datalist');
-  for(let n=0;n<m.instruments.length;n+=150){
-   if(n)await new Promise(resolve=>setTimeout(resolve,0));
-   if(!form.isConnected)return;
-   list.insertAdjacentHTML('beforeend',m.instruments.slice(n,n+150).map(i=>'<option value="'+i.market+':'+esc(i.ticker)+'">'+esc(i.name||i.ticker)+'</option>').join(''));
+ // Keep the full directory searchable without mounting thousands of hidden nodes.
+ manifest().then(m=>{
+  if(!form.isConnected)return;
+  const list=form.querySelector('#automatic-tickers'),input=form.elements.symbol;
+  const index=m.instruments.map(i=>({value:i.market+':'+i.ticker,name:i.name||i.ticker,key:(i.market+':'+i.ticker+' '+(i.name||'')).toUpperCase()}));
+  function suggest(){
+   const query=input.value.trim().toUpperCase(),matches=[];
+   for(const row of index){
+    if(query&&!row.key.includes(query))continue;
+    if(row.value===query||row.value.endsWith(':'+query))matches.unshift(row);
+    else if(matches.length<40)matches.push(row);
+    if(!query&&matches.length===40)break;
+   }
+   if(list)list.replaceChildren(...matches.slice(0,40).map(row=>new Option(row.name,row.value)));
   }
-  if(form.isConnected)document.querySelector('#automatic-tickers').replaceChildren(...list.children);
+  input.addEventListener('input',suggest);input.addEventListener('focus',suggest);suggest();
  }).catch(()=>{});
 }
 document.addEventListener('click',async e=>{const button=e.target.closest('[data-ticker-market],[data-ticker-refresh],[data-ticker-export],[data-ticker-current-export],[data-ticker-open]');if(!button)return;let actionLive=()=>button.isConnected;

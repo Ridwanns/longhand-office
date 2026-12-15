@@ -77,6 +77,12 @@ function sessionFor(quote){
  return sessions.get(quote);
 }
 function renderMarkets(root,quotes,quotesOnly=false){
+ // Read dimensions together before writes invalidate the entire dashboard layout.
+ const widths=quotesOnly?null:{
+  feature:root.querySelector('[data-desk-feature-chart]')?.clientWidth,
+  comparison:root.querySelector('[data-command-comparison]')?.clientWidth,
+  rates:root.querySelector('[data-desk-curve]')?.clientWidth
+ };
  const published=i=>feedCache.markets[i]?.quote,history=i=>published(i)?sessionFor(published(i)).history:[];
  root.querySelector('[data-desk-window-label]').textContent=SCHEDULE_WINDOWS.find(w=>w[0]===windowSessions)[1];
  root.querySelectorAll('[data-desk-window]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.deskWindow)===windowSessions)));
@@ -99,7 +105,7 @@ function renderMarkets(root,quotes,quotesOnly=false){
   root.querySelectorAll('[data-focus-market]').forEach(tile=>tile.classList.toggle('is-selected',tile.dataset.focusMarket===featured));
   return;
  }
- renderFeature(root);
+ renderFeature(root,widths.feature);
  // The comparison plots closes, so a bar still trading at retrieval is left out.
  const series=feedCache.markets.filter(m=>m.quote).map(m=>({
   key:m.category+':'+m.symbol,label:OVERVIEW_MARKETS.find(s=>s.category===m.category&&s.symbol===m.symbol).label,
@@ -120,12 +126,12 @@ function renderMarkets(root,quotes,quotesOnly=false){
  target.hidden=!archive.hidden&&!expanded;
  if(target.hidden)target.replaceChildren();
  else if(result.available){
-  target.innerHTML=marketComparisonChart(result,target.clientWidth);
+  target.innerHTML=marketComparisonChart(result,widths.comparison||target.clientWidth);
   bindMarketComparison(target,result);
  }else target.innerHTML='<p class="command-empty">Unavailable. '+esc(result.reason)+'</p>';
  root.querySelector('[data-command-context]').innerHTML=feedCache.context.filter(c=>!feedCache.yieldCurve||c.key!=='UST10Y').map(c=>'<a href="'+(c.key==='UST10Y'?'#market/bonds':'#market/macro/id/markets')+'"><span>'+esc(c.label)+'</span><strong>'+num(c.value,c.key==='USDIDR'?0:2)+' <small>'+esc(c.unit)+'</small></strong><time>'+labelDate(c.date)+'</time></a>').join('');
  root.querySelectorAll('[data-command-range]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.commandRange)===range)));
- renderRates(root);
+ renderRates(root,widths.rates);
 }
 function renderConsole(root,quotes,history){
  // Headline tiles: the latest source price, its session change and the last 32 completed closes as bars.
@@ -148,7 +154,7 @@ function renderFocus(root,spec,history,d){
  const filled=box.dataset.filled;box.dataset.filled='1';
  box.innerHTML=`<div class="cc-matrix-count"><strong>${m.up}<small>/${m.cells.length}</small></strong><span>sessions closed higher</span></div><div class="cc-matrix-grid${filled?'':' cc-enter'}" role="img" aria-label="${m.cells.length} ${esc(spec.label)} sessions from ${longDate(m.first.date)} to ${longDate(m.last.date)}: ${m.up} higher, ${m.down} lower, ${m.flat} unchanged">${m.cells.map(c=>`<i class="${c.move>0?'up':c.move<0?'dn':'flat'}" title="${longDate(c.date)} · ${num(c.close,d)} · ${pct(c.move)}"></i>`).join('')}</div><dl class="cc-matrix-facts"><div><dt>Lower</dt><dd>${m.down}</dd></div><div><dt>Best</dt><dd class="${tone(m.best.move)}">${pct(m.best.move)}<small>${shortDate(m.best.date)}</small></dd></div><div><dt>Worst</dt><dd class="${tone(m.worst.move)}">${pct(m.worst.move)}<small>${shortDate(m.worst.date)}</small></dd></div></dl>`;
 }
-function renderFeature(root){
+function renderFeature(root,width=root.querySelector('[data-desk-feature-chart]')?.clientWidth){
  const target=root.querySelector('[data-desk-feature-chart]');if(!target||!feedCache)return;
  const index=Math.max(0,OVERVIEW_MARKETS.findIndex(s=>s.category+':'+s.symbol===featured)),spec=OVERVIEW_MARKETS[index],q=feedCache.markets[index]?.quote,d=decimals(spec);
  root.querySelectorAll('[data-desk-feature-window]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.deskFeatureWindow)===featureSessions)));
@@ -159,7 +165,7 @@ function renderFeature(root){
  const history=q?sessionFor(q).history:[];
  renderFocus(root,spec,history,d);
  root.querySelector('[data-desk-readout]').textContent='Point at the chart for the dated close.';
- const chart=q&&featureChart(history,featureSessions,target.clientWidth||900,{decimals:d,label:spec.label});
+ const chart=q&&featureChart(history,featureSessions,width||900,{decimals:d,label:spec.label});
  const set=(k,v,cls)=>{const e=root.querySelector(`[data-desk-feature-${k}]`);e.textContent=v;if(cls!==undefined)e.className=cls;};
  if(!chart){
   target.innerHTML='<p class="command-empty">Unavailable</p>';
@@ -191,7 +197,7 @@ function renderMacro(root){
  root.querySelector('[data-command-regime]').innerHTML=`<h2>${r.available?(r.quad?`Quad ${r.quad}: ${QUAD_TEXT[r.quad]}.`:'On an axis: one rate is unchanged.'):'No comparable quarter yet.'}</h2><div class="desk-quad">${cells.map(([n,t])=>`<div class="${r.available&&r.quad===n?'on':''}"><b>QUAD ${n}${r.available&&r.quad===n?' · '+tag:''}</b>${t}</div>`).join('')}</div><div class="desk-gdp command-regime-reading">${g.length?`<div><small>GDP ${g.map(o=>q(o.date)).join(' → ')}</small><strong>${g.map((o,i)=>i===g.length-1&&g.length>1?`<span class="${o.value>=g.at(-2).value?'up':'dn'}">${num(o.value)}%</span>`:num(o.value)+(i===g.length-1?'%':'')).join(' → ')}</strong></div>`:''}${c.length?`<div><small>CPI ${c.map(o=>m(o.date)).join(' → ')}</small><strong>${c.map((o,i)=>num(o.value)+(i===c.length-1?'%':'')).join(' → ')}</strong></div>`:''}${policy?.latest&&Number.isFinite(policy.latest.value)?`<div><small>${economy==='IDN'?'BI rate':'Policy rate'}</small><strong>${num(policy.latest.value)}%</strong></div>`:''}</div>${r.available?'':'<p class="command-empty">'+esc(r.reason)+'</p>'}`;
 }
 // the preview's rates card: a sentence for the curve's shape, the 10Y - 2Y spread and the curve, tenors spaced by square root of years
-function renderRates(root){
+function renderRates(root,width){
  const c=feedCache.yieldCurve,box=root.querySelector('[data-desk-curve]');if(!box)return;
  if(!c){root.querySelector('[data-desk-ust-head]').textContent='The Treasury curve is unavailable.';box.innerHTML='';return;}
  const pts=c.points.filter(p=>Number.isFinite(p.value)),at=y=>pts.find(p=>p.years===y)?.value,sp=c.spreadBp;
@@ -199,7 +205,7 @@ function renderRates(root){
  root.querySelector('[data-desk-ust-head]').textContent=!Number.isFinite(sp)?'Not every tenor is published for this date.':sp>0?(at(30)!=null&&at(20)!=null&&at(30)<at(20)?'Upward sloping to 20 years, slightly lower at 30.':'The curve is upward sloping beyond two years.'):sp<0?'The 2-to-10-year curve is inverted.':'The 2-to-10-year curve is flat.';
  const spread=root.querySelector('[data-desk-spread]');spread.textContent=Number.isFinite(sp)?(sp>0?'+':sp<0?'−':'')+Math.abs(sp)+' bp':'—';spread.className=sp>=0?'up':'dn';
  if(pts.length<2){box.innerHTML='';return;}
- const W=Math.max(260,Math.round(box.clientWidth||520)),H=190,vals=pts.map(p=>p.value),mn=Math.floor((Math.min(...vals)-.15)*10)/10,mx=Math.ceil((Math.max(...vals)+.15)*10)/10,X=y=>44+Math.sqrt(y/30)*(W-70),Y=v=>160-(v-mn)/(mx-mn)*140,ticks=[0,1,2].map(i=>Math.round((mn+(mx-mn)*(i+.5)/3)*10)/10);
+ const W=Math.max(260,Math.round(width||520)),H=190,vals=pts.map(p=>p.value),mn=Math.floor((Math.min(...vals)-.15)*10)/10,mx=Math.ceil((Math.max(...vals)+.15)*10)/10,X=y=>44+Math.sqrt(y/30)*(W-70),Y=v=>160-(v-mn)/(mx-mn)*140,ticks=[0,1,2].map(i=>Math.round((mn+(mx-mn)*(i+.5)/3)*10)/10);
  box.innerHTML=`<svg class="desk-curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="US Treasury par yield curve on ${labelDate(c.date)}"><g class="desk-curve-axis">${ticks.map(v=>`<line x1="44" x2="${W-10}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text x="0" y="${(Y(v)+3).toFixed(1)}">${v.toFixed(1)}%</text>`).join('')}</g><path class="desk-curve-line" d="${pts.map((p,i)=>(i?'L':'M')+X(p.years).toFixed(1)+' '+Y(p.value).toFixed(1)).join('')}"/>${pts.map(p=>`<circle cx="${X(p.years).toFixed(1)}" cy="${Y(p.value).toFixed(1)}" r="3.5"/><text class="desk-curve-value" x="${X(p.years).toFixed(1)}" y="${(Y(p.value)-10).toFixed(1)}" text-anchor="middle">${p.value.toFixed(2)}</text><text class="desk-tenor" x="${X(p.years).toFixed(1)}" y="184" text-anchor="middle">${p.years}Y</text>`).join('')}<text x="${W-10}" y="14" text-anchor="end">tenor axis: square root of years</text></svg>`;
 }
 
@@ -265,7 +271,10 @@ export async function mountCommandCenter(data,asOf){
   }if(b.hasAttribute('data-command-range')&&feedCache){range=Number(b.dataset.commandRange);renderMarkets(root,root._quotes||feedCache.markets);}if(b.hasAttribute('data-desk-window')&&feedCache){windowSessions=Number(b.dataset.deskWindow);renderMarkets(root,root._quotes||feedCache.markets);}if(b.hasAttribute('data-desk-feature-window')&&feedCache){featureSessions=Number(b.dataset.deskFeatureWindow);renderFeature(root);}if(b.hasAttribute('data-desk-feature-key')&&feedCache){featured=b.dataset.deskFeatureKey;renderFeature(root);}});
  root.addEventListener('click',e=>{const row=e.target.closest('[data-desk-row]');if(!row||e.target.closest('a,button')||!feedCache)return;featured=row.dataset.deskRow;renderFeature(root);});
  root.querySelector('[data-command-currency]').addEventListener('change',e=>{currencyChoice=e.target.value;renderPrivate(root,data,asOf);});
- try{await readFeed();if(!root.isConnected||own!==ticket)return;renderMarkets(root,feedCache.markets);renderMacro(root);root.querySelector('[data-command-data-status]').textContent='Dated source snapshots. Market publication '+labelDate(feedCache.marketPublishedAt)+'.';
+ try{await readFeed();
+  // Yield one paint on a cached return, so the new room appears before chart layout.
+  if(!document.hidden)await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+  if(!root.isConnected||own!==ticket)return;renderMarkets(root,feedCache.markets);renderMacro(root);root.querySelector('[data-command-data-status]').textContent='Dated source snapshots. Market publication '+labelDate(feedCache.marketPublishedAt)+'.';
   const quotes=await Promise.all(feedCache.markets.map(async m=>selectNativePrice(m,await readNativePrices(m.category,m.symbol),m.category,m.symbol).item));if(root.isConnected&&own===ticket){root._quotes=quotes;if(quotes.some((q,i)=>q!==feedCache.markets[i]))renderMarkets(root,quotes,true);startLivePrices(root,own);}
  }catch{if(!root.isConnected)return;root.querySelectorAll('[data-desk-dek],[data-desk-feature-last],[data-desk-feature-change],[data-desk-feature-high],.cc-tile-last,[data-cc-matrix-range]').forEach(e=>e.textContent='Unavailable');root.querySelectorAll('.cc-tile .cc-tile-meta').forEach(e=>{e.textContent='Publication unavailable.';});root.querySelector('[data-cc-matrix] .cc-matrix-body').innerHTML='<p class="command-empty">Unavailable</p>';root.querySelector('[data-command-prices]').innerHTML='<p class="command-empty">Published market data unavailable. <a href="#market/us">Open Markets</a></p>';root.querySelector('[data-command-regime]').textContent='Macro publication unavailable. No regime inferred.';root.querySelector('[data-command-data-status]').textContent='Source publication could not be loaded. Your records remain available.';}
 }

@@ -45,7 +45,9 @@ export function mountSky(){
  let bearing=skyBearing(location.hash),destination=bearing;
  let brass,ink,nextPaint=0,activeUntil=0;
  const wake=()=>{activeUntil=performance.now()+650};
- window.addEventListener('scroll',wake,{passive:true});
+ // Reading scrollY on every frame forces layout during route changes.
+ let offset=window.scrollY;
+ window.addEventListener('scroll',()=>{offset=window.scrollY;wake()},{passive:true});
  // Cache the soft light on a small surface instead of shading the viewport each frame.
  const light=document.createElement('canvas');
  light.width=light.height=320;
@@ -125,7 +127,7 @@ export function mountSky(){
   if(!last||now+.6>=nextPaint){
    nextPaint=(!last||now-nextPaint>interval?now:nextPaint)+interval;
    x=trackSky(x,aimX,dt);y=trackSky(y,aimY,dt);
-   scroll=trackSky(scroll,Math.log1p(Math.max(0,window.scrollY)/h),dt);
+   scroll=trackSky(scroll,Math.log1p(Math.max(0,offset)/h),dt);
    bearing=trackSky(bearing,destination,dt*.57);
    time+=dt;last=now;paint();
   }
