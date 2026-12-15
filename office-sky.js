@@ -70,6 +70,7 @@ export function mountSky(){
    const v=(s.v+time*.002+scroll*.032)%1;
    point.set((s.u-.5)*2.55*span*depth,(.5-v)*12.4*depth,s.z).applyMatrix4(view);
    const a=(point.x+1)*w*.5,b=(1-point.y)*h*.5;
+   if(a<-2||a>w||b<-2||b>h)continue;
    ctx.globalAlpha=(.28+.15*Math.sin(i+time*.86))*(s.size>1?1.45:1);
    ctx.fillStyle=i%3?brass:ink;
    ctx.fillRect(a,b,s.size,s.size);
@@ -78,7 +79,7 @@ export function mountSky(){
   // inclination moves the near rim against the more distant meridians.
   const lines=w<600?9:15;
   ctx.strokeStyle=brass;ctx.fillStyle=brass;
-  const segments=100;
+  const segments=Math.min(100,Math.max(48,Math.ceil(w/14)));
   for(let i=0;i<lines;i++){
    const f=i/(lines-1),outer=i%4===0;
    const phase=.13*time+f*1.7+scroll*.4;
@@ -154,7 +155,7 @@ export function mountSky(){
   const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
   const ratio=Math.min(devicePixelRatio||1,1.5,Math.sqrt(2800000/(width*height)));
   if(w===width&&h===height&&canvas.width===Math.round(w*ratio)&&canvas.height===Math.round(h*ratio)){
-   sync();return;
+   return;
   }
   w=width;h=height;
   canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
@@ -173,9 +174,9 @@ export function mountSky(){
  document.addEventListener('visibilitychange',sync);
  window.addEventListener('pageshow',sync);
  window.addEventListener('pagehide',()=>cancelAnimationFrame(raf));
- reduce.addEventListener('change',sync);opaque.addEventListener('change',resize);
+ reduce.addEventListener('change',sync);opaque.addEventListener('change',sync);
  const changes=new MutationObserver(sync);
- changes.observe(document.body,{attributes:true,attributeFilter:['class','data-sheet']});
+ changes.observe(document.body,{attributes:true,attributeFilter:['class']});
  changes.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  new ResizeObserver(resize).observe(canvas);
  resize();

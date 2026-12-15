@@ -194,6 +194,7 @@ function drawChart(el,ind,width){
   el.onpointerleave=()=>{xh.style.opacity=0;ro.textContent=''};
 }
 function dossier(iso){
+  chartSize.disconnect();
   const c=C[iso],nm=names[iso]||iso,el=$('#dossier');
   if(!c){el.innerHTML=`<div class="kicker">Dossier · ${iso}</div><h2>${nm}</h2><p class="empty">No connected macro series for ${nm} in the Office snapshot. The map shows it for geography only.</p>`;return}
   const avail=['gdp','cpi','policy','yield'].filter(k=>has(iso,k));
@@ -210,14 +211,15 @@ function dossier(iso){
     html+=`<div class="wdi">${cell('Unemployment',W.unemployment,'%')}${cell('Current account',W.currentAccount,'% GDP')}${cell('Reserves',W.reserves,' bn USD')}</div><div class="src" data-css="margin-top:6px">Annual structure: World Bank WDI</div>`}
   if(window.cycleChip)html+=window.cycleChip(iso);
   el.innerHTML=html;
-  // Measure together before any SVG writes invalidate layout.
-  const charts=[];
-  for(const k of ['gdp','cpi','policy','yield']){
-    const s=document.getElementById('sp-'+iso+k);
-    if(s)charts.push([s,c[k],s.clientWidth]);
-  }
-  for(const chart of charts)drawChart(...chart);
+  // Draw at the measured width after layout, including when a hidden dossier opens.
+  for(const chart of el.querySelectorAll('svg.spark'))chartSize.observe(chart);
 }
+
+const chartSize=new ResizeObserver(entries=>{
+  for(const {target,contentRect} of entries){
+    if(target.isConnected&&contentRect.width>0)drawChart(target,C[SEL][target.dataset.k],Math.round(contentRect.width));
+  }
+});
 
 // Separate outline preserves the indicator colour, stale hatching and pointer target.
 const contour=document.createElementNS(svg.namespaceURI,'g');
@@ -247,12 +249,16 @@ function redrawDossier(){
   dossier(SEL);
 }
 const themeWatch=new MutationObserver(()=>{if(!svg.isConnected){themeWatch.disconnect();return}if(SEL)redrawDossier()});themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-let rz;listen(window,'resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(svg.isConnected)redrawDossier()},150)});
+
 
 const small=matchMedia('(max-width:1100px)');
  listen(small,'change',fitAtlas);
  listen(matchMedia('(max-width:700px)'),'change',fitAtlas);
- fitAtlas();
+ const initialFit=new ResizeObserver(()=>{
+   initialFit.disconnect();
+   if(svg.isConnected)fitAtlas();
+ });
+ initialFit.observe(svg);
  setK('gdp');
 // in the Office the URL hash is the route; a country is chosen on the map, the schedule or the comparison table
 select('IDN',false);

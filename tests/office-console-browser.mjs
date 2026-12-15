@@ -55,9 +55,16 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    }
    for(const theme of ['light','dark']){
     if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('#theme-toggle').click();
-    for(const width of [1440,1024,768,390,320]){
+    for(const width of [1440,1024,768,730,390,320]){
      await page.setViewportSize({width,height:900});
      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+     if(width===730&&(route==='macro'||route==='markets')){
+      const controls=page.locator(route==='macro'?'#indseg button':'#mtabs [role=tab]');
+      check(route+' controls fit one row · '+theme,await controls.evaluateAll(items=>{
+       const boxes=items.map(item=>item.getBoundingClientRect());
+       return boxes.length>1&&boxes.every(b=>Math.abs(b.top-boxes[0].top)<1&&b.width>0&&b.right<=innerWidth);
+      }));
+     }
      check(`${route} · ${theme} · ${width}px`,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
    }

@@ -53,7 +53,11 @@ export function mountSwarm(nav,room){
  const current=room?null:shapes.Research.slice(),origin=current?.slice();
  let target=shapes[room||'Research'],progress=1,elapsed=0,tick=0,id=0,seen=false,disposed=false;
  let w=0,h=0,pixel=1,brass,ink,tilt=0,pitch=0;
- let pointer=null;
+ let pointer=null,nextDraw=0,scrollTop=0,activeUntil=0;
+ const onScroll=()=>{
+  scrollTop=window.scrollY;
+  activeUntil=performance.now()+400;
+ };
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const paused=()=>reduce.matches||document.body.classList.contains('lh-still');
  const colors=()=>{
@@ -73,7 +77,7 @@ export function mountSwarm(nav,room){
   const settle=1-Math.exp(-dt*6);
   tilt+=((pointer?.x||0)*.46-tilt)*settle;
   // Let the sculpture turn as the reader leaves the masthead, on its existing clock.
-  const turn=still?0:Math.min(1,Math.max(0,window.scrollY)/(2*h));
+  const turn=still?0:Math.min(1,Math.max(0,scrollTop)/(2*h));
   pitch+=((pointer?.y||0)*.33+turn*(room==='Markets'?-.22:.32)-pitch)*settle;
   const yaw=tilt+.24*Math.sin(elapsed*.68),angle=pitch+.22*Math.cos(elapsed*.52);
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(angle),sx=Math.sin(angle);
@@ -125,7 +129,10 @@ export function mountSwarm(nav,room){
   id=0;
   if(!nav.isConnected)return dispose();
   if(!seen||document.hidden||paused())return;
-  if(!tick||now-tick>=1000/32){
+  // Follow input at 60 Hz, carrying fractional frame time on high refresh displays.
+  const interval=1000/(pointer||now<activeUntil||progress<1?60:30);
+  if(!tick||now+.5>=nextDraw){
+   nextDraw=(!tick||now-nextDraw>interval?now:nextDraw)+interval;
    draw(tick?Math.min(.06,(now-tick)/1000):0);tick=now;
   }
   id=requestAnimationFrame(loop);
@@ -156,8 +163,9 @@ export function mountSwarm(nav,room){
  }
  if(paused())progress=1;
  const listeners=new AbortController(),options={signal:listeners.signal};
+ window.addEventListener('scroll',onScroll,{...options,passive:true});
  const size=new ResizeObserver(resize);
- const visible=new IntersectionObserver(entries=>{seen=entries.at(-1).isIntersecting;sync();});
+ const visible=new IntersectionObserver(entries=>{seen=entries.at(-1).isIntersecting;if(seen)onScroll();sync();});
  const theme=new MutationObserver(sync);
  const topics=new MutationObserver(change);
  const detach=new MutationObserver(()=>{if(!nav.isConnected)dispose();});
@@ -181,7 +189,7 @@ export function mountSwarm(nav,room){
   const box=canvas.getBoundingClientRect(),scale=unit();
   pointer={x:(e.clientX-box.left-w/2)/(scale*stretch),y:(h/2-e.clientY+box.top)/scale};
  },options);
- const release=()=>{pointer=null;};
+ const release=()=>{pointer=null;activeUntil=performance.now()+400;};
  canvas.addEventListener('pointerleave',release,options);
  canvas.addEventListener('pointercancel',release,options);
  canvas.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')release();},options);

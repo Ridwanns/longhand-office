@@ -415,8 +415,13 @@ function showView(v,{push=true,scroll=true}={}){
   const ov=v==='overview';$('#top').hidden=!ov;$('#deep').hidden=!ov;
   for(const id of viewIds.slice(1)){const s=$('#'+id);if(s)s.hidden=id!==v}
   if(!ov){VIEWS.find(x=>x[0]===v)[2]();details()}
-  const tgt=ov?$('#top'):$('#'+v);if(tgt&&prev!==v){tgt.classList.remove('lh-enter');void tgt.offsetWidth;tgt.classList.add('lh-enter')}
-  if(ov&&prev!==v){const d=$('#deep');d.classList.remove('lh-enter');void d.offsetWidth;d.classList.add('lh-enter')}
+  // Remove the animation while hidden, so the next entrance needs no layout flush.
+  if(prev!==v){
+   for(const id of ['top','deep',...viewIds.slice(1)]){
+    const section=$('#'+id);
+    if(section)section.classList.toggle('lh-enter',!section.hidden);
+   }
+  }
   $$('#mtabs button[data-view]').forEach(b=>{const on=b.dataset.view===v;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   const back=$('#mtabs .back');if(back)back.hidden=ov;
   

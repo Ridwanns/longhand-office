@@ -1015,7 +1015,7 @@ html:root body main#main .command-center .cc-switch button[aria-pressed=true]{
 /* Macro. Distinguish indicator filters from the section rail. */
 html:root body main#main .lh-sheet-macro.cc #top .seg button,
 html:root body main#main .lh-sheet-macro.cc .msec .seg button{min-height:38px;border-radius:5px}
-html:root body main#main .lh-sheet-macro.cc :is(#top,.msec) .seg button.on{
+html:root body main#main .lh-sheet-macro.cc :is(#top,.msec) .seg:not(#indseg) button.on{
  background:var(--cc-brass-soft)!important;color:var(--room-accent)!important;box-shadow:none!important
 }
 html:root body main#main .lh-sheet-macro.cc :is(.legend,.maphint,.cmp,.cyc-pick){font-size:13px;line-height:1.45}
@@ -1055,7 +1055,9 @@ html:root body main#main .lh-sheet-records.cc .census .crow:not(.head){padding-b
 html:root body main#main .lh-sheet-records.cc .ledger :is(td,th){padding-block:12px}
 
 /* Research. Give search and comparison one reading line. */
-html:root body main#main.cc .research-lab #lab-overview :is(.ticker-desk,#stock-comparison){padding-block:18px!important;border-top:1px solid var(--room-rule)!important}
+html:root body[data-sheet=research] main#main.cc .research-lab #lab-overview :is(.ticker-desk,#stock-comparison).cc-panel{
+ padding-block:18px!important;border:0!important;box-shadow:none!important
+}
 html:root body main#main.cc .research-lab #ticker-form{max-width:none;margin:16px 0}
 html:root body main#main.cc .research-lab .ticker-entry :is(#automatic-ticker,button){min-height:48px;border-radius:6px}
 html:root body main#main.cc .research-lab .desk-mode button{min-height:40px;border-radius:6px;font-size:13px}
@@ -1491,3 +1493,35 @@ html:root body main#main :is(.lh-sheet.cc,.command-center) :is(.num,.mk-facts b,
 #main .research-lab .monte-carlo-panels{--plot-blue:var(--cc-brass);--plot-slate:var(--cc-ink2)}
 #main .macro-focus .pulse-trend{--chart-cyan:var(--cc-brass)}
 #main .macro-focus :is(.pulse-grid,.focus-group,.scorecard-more){background:transparent;border:0;box-shadow:none}
+
+/* Use one row of controls when a split desktop window has room for it. */
+@media(min-width:660px) and (max-width:1100px){
+ html:root body main#main .lh-sheet-markets.cc #mtabs .seg{
+  grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch
+ }
+ html:root body main#main .lh-sheet-markets.cc #mtabs .seg [role=tab]{min-height:42px;font-size:12px!important}
+ html:root body main#main .lh-sheet-markets.cc .mk-facts{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px;padding-top:0
+ }
+ html:root body main#main .lh-sheet-markets.cc .mk-facts>span{padding:0;overflow-wrap:anywhere}
+ html:root body main#main .lh-sheet-macro.cc #indseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+}
+html:root body main#main .lh-sheet.cc :is(.mk-facts,.census,.crow.head,.pgroups,.tally,.lh-sheet-empty,.lead-sec){border:0!important;box-shadow:none!important}
+html:root body main#main .lh-sheet.cc :is(.pgroups .pg,.tally>div){padding-block:10px!important}
+html:root body main#main.cc .research-lab :is(.research-mobile-view,.lab-scope,#ticker-form .source-strip,.desk-mode,.lab-context){
+ border:0!important;background:none!important;box-shadow:none!important
+}
+html:root body main#main.cc .research-lab .research-mobile-view{padding-bottom:0;margin-bottom:4px}
+html:root body main#main.cc .research-lab .lab-scope{padding:6px 0}
+html:root body main#main :is(.lh-sheet-macro.cc #indseg,.research-lab .desk-mode,.command-center .cc-switch) button{
+ border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;min-height:40px
+}
+html:root body main#main :is(.lh-sheet-macro.cc #indseg,.research-lab .desk-mode,.command-center .cc-switch) button:is(.on,[aria-pressed=true]){
+ color:var(--cc-brass)!important;box-shadow:inset 0 -2px var(--cc-brass)!important
+}
+@media(max-width:960px){
+ html:root body main#main .lh-sheet.cc #mtabs[data-switcher]{margin-block:0 12px;padding-block:0}
+ html:root body main#main .lh-sheet.cc :is(.lead-sec,.mk-lead,.atlas-lead){padding-block:12px}
+ html:root body main#main .command-center .cc-switch{gap:4px}
+ html:root body main#main .command-center .cc-switch button{padding-inline:8px}
+}

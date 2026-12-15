@@ -79,7 +79,7 @@ function init(){
     const active=tabs.find(tab=>tab.dataset.view===v);
     const origin=document.activeElement?.closest('.lh-sheet-body > section');
     if((origin&&!on.has(origin))||(v==='overview'&&document.activeElement===nav.querySelector('.back')))active?.focus({preventScroll:true});
-    for(const s of $$('.lh-sheet-body > section')){const vis=on.has(s);s.inert=!vis;s.classList.toggle('view-off',!vis);s.setAttribute('aria-hidden',String(!vis));if(vis&&prev!==null&&prev!==v){s.classList.remove('lh-enter');void s.offsetWidth;s.classList.add('lh-enter')}}
+    for(const s of $$('.lh-sheet-body > section')){const vis=on.has(s);s.inert=!vis;s.classList.toggle('view-off',!vis);s.setAttribute('aria-hidden',String(!vis));if(prev!==v)s.classList.toggle('lh-enter',vis&&prev!==null)}
     ensureDesk?.(v);
     $$('#mtabs button[data-view]').forEach(b=>{const o=b.dataset.view===v;b.classList.toggle('on',o);if(b.getAttribute('role')==='tab'){b.setAttribute('aria-selected',o);b.tabIndex=o?0:-1}});
     const back=nav.querySelector('.back');if(back)back.hidden=v==='overview';
