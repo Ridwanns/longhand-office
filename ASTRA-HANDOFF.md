@@ -15,6 +15,8 @@ Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/
 
 ## Wave 04 · 16 Desember 2026
 
+- `node scripts/verify-idx-stream.mjs` memakai Node 24.22.1 dan decoder aplikasi. Syarat dua observasi BBCA.JK JKT IDR sesi reguler pagi hari yang sama dengan waktu sumber meningkat dan usia maksimum 30 menit. Timeout 120 detik. Sebelum buka tidak ada pasangan yang lolos. Dua tes batas waktu lulus. Jangan rilis hanya berdasarkan koneksi WebSocket atau pesan uji.
+
 - Pra-rilis 06.39 WIB. Ganti mask gradient tab dengan penunjuk arah. Komponen Macro offline di Chrome, bukan sesi pribadi. Navigasi End/Home, zoom dan indikator lulus pada 320, 390, 730, 768, 1024, 1440 px. Jeda maksimum 67, 152, 109, 61, 36 dan 67 ms pada putaran enam ukuran. Tidak membuktikan navigasi aplikasi penuh sudah mulus. Three.js tetap. Build 3ede5b5884d972f5, 895 tes Node dan kedua suite Python snapshot lulus.
 
 - Status pengujian Macro. Dalam satu putaran Chrome berjendela dengan profil uji, jeda maksimum antar-frame saat pertama masuk 345 ms pada 390 px, 491 ms pada 730 px dan 79 ms pada 1440 px. Kunjungan ulang 79–103 ms. Trace menunjukkan Skia AddRecording memakan waktu pada raster GPU. Belum ada bukti perbaikan konsisten saat pertama masuk. Kualitas Three.js dipertahankan. Layar HP diemulasikan. Izin tersimpan di profil Chrome pribadi memblokir pratinjau loopback. Jangan melewati izin tersebut.
