@@ -1,17 +1,25 @@
 # Longhand Office · Serah terima pengembangan
 
-## Status 14 Desember 2026
+## Status 15 Desember 2026
 
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 15 Desember 2026 17.56 WIB**. Grafik intraday US dan IDX, Markets dan Macro, tes, publikasi. |
-| Commit aplikasi terakhir | `84b6cfaa7f622a082c10badcb41eca652de5966a` · Wave 02 publik, validasi CT=F dan masuk ke Overview. Pemicu GitHub 5fd70c2 pada codex/wave02-clock. |
+| Giliran | **ASTRA 01 selesai · 15 Desember 2026**. Giliran bebas setelah fetch dan reservasi. |
+| Commit aplikasi terakhir | `3a5c5ca9bcfbdfbe8ba1fd99098198a58e45dc33` · Grafik intraday, Macro dan ringkasan Research Lab. Pemicu GitHub 076791d pada codex/wave02-clock. |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Fetch, periksa status dan reservasi. Ulangi profil scroll 1440 px dan navigasi Markets dengan trace paint dan GPU, lalu uji Records → Overview pada ponsel fisik. |
+| Langkah berikutnya | Fetch, periksa status dan reservasi. Uji BBCA.JK saat perdagangan IDX aktif, bandingkan timestamp dan venue. Ulangi profil scroll 1440 px dan navigasi Markets dengan trace paint dan GPU, lalu uji Records → Overview pada ponsel fisik. |
 
 Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
+
+## Rilis intraday 15 Desember
+
+- [Antarmuka publik](https://github.com/Ridwanns/longhand-office/actions/runs/49527216988) memakai data [publikasi penuh](https://github.com/Ridwanns/longhand-office/actions/runs/49524991182). [Pemicu cloud](https://github.com/Ridwanns/longhand-office/actions/runs/49527286560) sukses dan [penerus bot](https://github.com/Ridwanns/longhand-office/actions/runs/49527343576) menunggu 30 menit. Revisi pemeriksa desktop ikut diperbarui.
+- market-stream.js membuka WebSocket Yahoo Finance v2 langsung dari browser untuk simbol yang dilihat. Koneksi pihak ketiga tanpa jaminan ketersediaan. Maksimal 480 kutipan di memori, tanpa pengisian celah. Cek simbol, bursa, mata uang bila tersedia, tipe, waktu dan harga. Jangan tulis ke model, arsip atau portofolio. Snapshot tabel dan riwayat harian tetap terpisah. [Yahoo mencantumkan penundaan IDX 10 menit](https://help.yahoo.com/kb/finance/article-exchanges-data-delays-sln2310.html). US juga bisa tertunda. Verifikasi hak penyajian dan akses feed resmi sebelum menjanjikan layanan real-time komersial.
+- [Pembaruan harga](https://github.com/Ridwanns/longhand-office/actions/runs/49527864640) setelah rilis berhasil. Pada 15 Desember 2026 18.20.10 WIB, 8.486 dari 8.507 entri diperbarui, 21 tidak tersedia. Waktu ini untuk pengambilan data, bukan waktu transaksi. Versi publik tetap 12d7ba00334cad5a.
+- Di Pages NVDA menerima dua kutipan prapasar 18.19.59 dan 18.20.00 WIB, lalu pindah ke BBCA.JK tanpa membawa harga NVDA. Belum ada kutipan IDX saat pengujian setelah bursa tutup. Uji lagi saat jam perdagangan. Grafik Research Lab memakai maksimal 252 harga penutupan tersesuaikan dari studi aktif. Scorecard Macro memakai baris transparan.
+- Node 885/885, build lokal, kedua tema di 1440/1024/768/390/320 px pada enam tampilan tanpa overflow halaman. Publik enam ruang, CT=F, market-stream, markets-console dan lab-workbench lulus. Suite lama belum hijau. Reproduksi pada rilis sebelumnya untuk market-workspace, market-inline dan phase5-market-data (h1 Overview tersembunyi), broad-market, market-refresh, market-availability dan render-market-universe. market-browser mengunci port 4173 dan 4174. Periksa juga kegagalan macro-outlook dan native-prices yang terulang dengan antarmuka lama, tanpa mengubah kedua berkas pengguna.
 
 ## Protokol ASTRA 01, ASTRA 02 dan Claude
 
@@ -95,13 +103,13 @@ try {
 
 ### Rilis Wave 02 di GitHub Pages
 
-- **Pembaruan cloud tanpa tanggal akhir.** Branch `codex/wave02-clock`, commit `5fd70c2`, menggantikan jadwal 20 pemeriksaan. Jangan merge workflow pengatur jadwal ke main atau ke branch publikasi. Branch ini tidak memiliki izin Pages. Ia memakai token sementara GitHub Actions untuk memicu workflow di `codex/wave02-pages` dengan revisi rilis dan main terkunci.
+- **Pembaruan cloud tanpa tanggal akhir.** Branch `codex/wave02-clock`, commit `076791d`, menggantikan jadwal 20 pemeriksaan. Jangan merge workflow pengatur jadwal ke main atau ke branch publikasi. Branch ini tidak memiliki izin Pages. Ia memakai token sementara GitHub Actions untuk memicu workflow di `codex/wave02-pages` dengan revisi rilis dan main terkunci.
 - [Putaran otomatis pertama](https://github.com/Ridwanns/longhand-office/actions/runs/49333514585) 14 Desember 23.51 WIB membuat [penerus](https://github.com/Ridwanns/longhand-office/actions/runs/49340173280) dan [pembaruan harga](https://github.com/Ridwanns/longhand-office/actions/runs/49340185108) langsung dari github-actions[bot]. GitHub menunggu 30 menit pada environment wave02-overnight tanpa menjalankan runner selama masa tunggu. Pemeriksaan dapat terlambat karena antrean. Pemicu memilih harga saat usia publikasi minimal 25 menit atau publikasi penuh setelah 6 jam, melewati proses yang sedang aktif. Data tetap mengikuti waktu observasi sumber.
 - Verifikasi publik 14 Desember 23.52 WIB. Deployment otomatis sukses, antarmuka 0a436d5543192952 tetap sama. Dari 8.423 entri, 8.400 diperbarui, 3 dipertahankan dan 20 tidak tersedia. CT=F, 51 riwayat serta enam ruang lulus cek publik Playwright. Tiga tes scheduler lulus pada branch jam.
 - Untuk memantau, gunakan `gh run list -w prices.yml --branch codex/wave02-clock -L 3` dan periksa deploy di branch rilis secara terpisah. Satu run waiting normal. Untuk berhenti, tetapkan variable repo WAVE02_PUBLISH_PAUSED=true dan batalkan run clock yang menunggu. Untuk melanjutkan, pastikan kedua revisi masih benar, timer 30 menit aktif dan tidak ada run clock aktif, lalu hapus tanda jeda dan jalankan `gh workflow run prices.yml --ref codex/wave02-clock` sebagai pemilik. Jangan rerun putaran lama.
 - [Pembaruan 23.16 WIB](https://github.com/Ridwanns/longhand-office/actions/runs/49332202760) diverifikasi di URL publik, 8.401 diperbarui, 2 dipertahankan, 20 tidak tersedia. Enam ruang terbuka dan CT=F lolos validasi.
 
-- [Longhand Office](https://ridwanns.github.io/longhand-office/) memakai branch rilis `codex/wave02-pages`, commit `84b6cfa`, antarmuka `0a436d5543192952`. Environment github-pages mengizinkan main dan branch rilis ini saja. Tidak ada merge ke main. Jangan mendorong commit pengembangan ke branch rilis.
+- [Longhand Office](https://ridwanns.github.io/longhand-office/) memakai branch rilis `codex/wave02-pages`, commit `3a5c5ca`, antarmuka `12d7ba00334cad5a`. Environment github-pages mengizinkan main dan branch rilis ini saja. Tidak ada merge ke main. Jangan mendorong commit pengembangan ke branch rilis.
 - [Publikasi penuh](https://github.com/Ridwanns/longhand-office/actions/runs/49320118117) 14 Desember 2026, 1.551 riwayat, 6.104/6.104 kasus model dan 8.423 entri harga diperiksa. [Rilis login](https://github.com/Ridwanns/longhand-office/actions/runs/49325467912) membuka #overview pada URL utama dan login vault baru. Tautan langsung dan reload biasa tetap bekerja. Playwright normal-entry 13/13 di lokal dan publik. Node 880/880 dan 229 cek Playwright lokal sebelum perubahan login. Enam ruang publik diperiksa di viewport 390 px.
 - [Refresh publik](https://github.com/Ridwanns/longhand-office/actions/runs/49325748401) diverifikasi 14 Desember 2026 22.46 WIB, 8.402 entri diperbarui, 1 dipertahankan dan 20 tidak tersedia. Waktu observasi sumber tetap terpisah dari waktu pengambilan.
 - Cotton No. 2 harus cocok dengan CT=F, FUTURE, NYB, USX (sen AS per pon). Jangan gunakan data lama NYM atau menebak harga bila tipe berubah. Jika sumber berubah lagi, periksa metadata serta spesifikasi ICE sebelum mengubah kontrak.

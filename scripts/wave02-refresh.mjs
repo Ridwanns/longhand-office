@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 const repo='Ridwanns/longhand-office';
 const branch='codex/wave02-pages';
-const revision='84b6cfaa7f622a082c10badcb41eca652de5966a';
+const revision='3a5c5ca9bcfbdfbe8ba1fd99098198a58e45dc33';
 const originalMain='5d8e28f425fac83bfbb911a4983acfeacbcbe94b';
 const gh=(...args)=>execFileSync('gh',args,{encoding:'utf8',windowsHide:true}).trim();
 const api=path=>JSON.parse(gh('api','repos/'+repo+'/'+path));

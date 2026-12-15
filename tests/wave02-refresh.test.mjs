@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {nextRefresh} from '../scripts/wave02-refresh.mjs';
 const now=Date.parse('2026-12-14T15:00:00Z');
 function run(id,minutes,overrides={}){
- return {id,head_branch:'codex/wave02-pages',head_sha:'84b6cfaa7f622a082c10badcb41eca652de5966a',
+ return {id,head_branch:'codex/wave02-pages',head_sha:'3a5c5ca9bcfbdfbe8ba1fd99098198a58e45dc33',
   status:'completed',conclusion:'success',updated_at:new Date(now-minutes*60000).toISOString(),...overrides};
 }
 const next=(pages,prices=[],available=()=>true)=>nextRefresh({pages,prices,available,now});
