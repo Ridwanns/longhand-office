@@ -28,7 +28,12 @@ html:root body main#main.cc .sim{
  & [data-tabs] select, & footer button{margin-left:auto}
  & [data-setup] .sim-row{align-items:end;margin-bottom:18px}
  & .sim-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(268px,27%);gap:clamp(14px,2vw,32px);margin-bottom:20px}
- & .sim-grid>*{background:linear-gradient(130deg,var(--lh-frost),var(--lh-wash));padding:clamp(12px,1.55vw,26px);border-radius:var(--cc-r)}
+ & .sim-grid>*{background:none;padding:8px 0}
+ & .sim-grid .sim-comparison{display:flex;align-items:center;gap:9px;cursor:pointer;width:fit-content;min-height:40px}
+ & .sim-comparison input{width:18px;min-height:18px;margin:0;accent-color:var(--cc-brass)}
+ & [data-tabs] button{border:0;background:none;border-radius:0}
+ & [data-tabs] button[aria-pressed=true]{background:none;color:var(--cc-brass);box-shadow:inset 0 -2px currentColor}
+ & [data-costs],& [data-equal]{font-variant-numeric:tabular-nums;color:var(--cc-ink2)}
  & .sim-pair,& [data-stats]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 8px;margin:16px 0}
  & [data-stats]{grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));margin-bottom:0}
  & strong{display:block;font:500 clamp(15px,1.25vw,21px)/1.6 var(--lh-mono);overflow-wrap:anywhere}
@@ -75,7 +80,7 @@ html:root body main#main.cc .sim [data-tabs] [data-exchange]{margin-left:0}
 html:root body main#main.cc .sim [data-session-note]{color:var(--cc-brass);font:500 13px/1.5 var(--lh-body)}
 html:root body main#main.cc .sim{
  & [data-plot]:focus-visible{outline:2px solid var(--cc-brass);outline-offset:4px}
- & .sim-periods{margin:20px 0;padding-top:16px;border-top:1px solid var(--cc-edge)}
+ & .sim-periods{margin:20px 0;padding-top:8px}
  & .sim-periods button{
   display:grid;width:100%;grid-template-columns:auto 1fr 76px;align-items:center;
   gap:14px;padding:9px 6px;border-color:transparent;background:transparent;

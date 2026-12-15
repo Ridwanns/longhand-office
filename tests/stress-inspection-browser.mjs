@@ -14,6 +14,12 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    if(market==='IDX')await s.locator('[data-exchange]').selectOption('IDX');
    const rows=s.locator('[data-periods] button');
    await rows.nth(1).waitFor();
+   const overlay=s.locator('[name=overlay]');
+   check(market+' same-window benchmark',await chart.locator('polyline').count()===2&&/Equal weight/.test(await output.innerText()));
+   await overlay.uncheck();
+   check(market+' comparison can be hidden',await chart.locator('polyline').count()===1);
+   await overlay.check();
+   check(market+' tail sample',/lowest 12 of 232/.test(await s.locator('.sim-periods').innerText()));
    check(market+' worst selected',await rows.first().getAttribute('aria-pressed')==='true');
    await rows.nth(1).click();
    check(market+' window linked',await rows.nth(1).locator('span').textContent()===await s.locator('[data-impact] p').first().textContent());

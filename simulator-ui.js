@@ -78,6 +78,7 @@ function plot(host,rows,{candles=false,highlight,events=[],second=false,performa
   guide.setAttribute('transform','translate('+x(i)+' 0)');
   out.textContent=r.date+'    '+(r.rawClose?`O ${num(r.open)}   H ${num(r.high)}   L ${num(r.low)}   C ${num(r.rawClose)}   Vol ${num(r.volume)}${!(r.volume>0)?' · No fills':r.review?' · Reviewed':''}`:
    performance?`Paper ${pct(r.value/100)}   Hold ${pct(r.other/100)}`:
+   highlight&&second?`Portfolio ${num(r.value)}   Equal weight ${num(r.other)}`:
    second?`All at once ${pct(r.immediate)}   In stages ${pct(r.gradual)}`:`Index ${num(r.value)}`);
  }
  host.onpointermove=e=>{
@@ -100,6 +101,7 @@ function windowComparison({distribution:d,path,end}){
  return `<section class="sim-periods" aria-label="Historical loss windows">
   <h3>Loss windows</h3>
   <p>${d.losses} of ${d.count} rolling windows lost value · Median return ${pct(d.median)}</p>
+  <p>Worst 5% · ${pct(d.tailMean)} average across the lowest ${d.tailCount} of ${d.count} windows, rounded up to whole windows.</p>
   ${rows||'<p>No loss in the selected history.</p>'}
   <small>Counts include overlapping periods. Up to three losses are shown, worst first, without reusing daily returns. Select a row to inspect it. Historical sample only.</small>
  </section>`;
@@ -144,7 +146,8 @@ export async function mountSimulator(panel){
    <div class="sim-row">${trade()?`<label>Share<input name="ticker" list="sim-tickers" value="${first}" autocomplete="off"></label>
    <label>Start on or after<input type="date" name="date"></label>
    <label>Paper cash · ${currency()}<input type="number" name="cash" value="${market==='US'?10000:100000000}"></label>
-   <label>Fee · bp per side<input type="number" name="fee" value="0"></label>`:
+   <label>Fee · bp per side<input type="number" name="fee" min="0" step="any" value="0"></label>
+   <label>Extra cost · bp per side<input type="number" name="friction" min="0" step="any" value="0"></label>`:
    `<label class="sim-grow">Shares · up to six<input name="basket" value="${first}, ${next}"></label>
     <label>Weights · %<input name="weights" value="60, 40"></label>
     <label>Sessions<select name="length">${options([252,126,63,504,756])}</select></label>`}
@@ -200,7 +203,7 @@ export async function mountSimulator(panel){
  <footer>Yahoo Finance · ${market} / ${currency()} · daily prices, excluding dividends. Reviewed changes are listed separately. ${button('export','Export session ↓')}</footer>`;
  function restart(){
   pause();note('');
-  account=paperAccount(capital,bps,market);
+  account=paperAccount(capital,bps,market,field('friction').valueAsNumber);
   if(invested)account=investedStart(account,bars()[start]);
   returns=[];
   at=start;events=[];pending=null;calls=[];
@@ -211,7 +214,7 @@ export async function mountSimulator(panel){
    <small data-key hidden><b>━ Paper return</b>　━ Buy & hold　·　% since start</small><div data-plot></div><div data-session-note></div><div class="sim-row">${button('restart','↺ Restart')}${button('play','Play')}
    <select aria-label="Sessions per second" name="speed"><option value="1">1×</option><option value="3">3×</option><option value="8">8×</option></select>
    ${button('step','Next session →')}<small data-clock></small></div>
-   <div data-stats></div></div>
+   <div data-stats></div><p data-costs></p></div>
    <aside><div class="sim-row"><h3>Paper order</h3><small>${market==='IDX'?'100 shares per lot · ':''}Day only</small></div>
    <div class="sim-pair"><label>Side<select name="side">${options(['Buy','Sell'])}</select></label>
    <label>Order<select name="type">${options(['Market','Limit','Stop'])}</select></label>
@@ -224,7 +227,7 @@ export async function mountSimulator(panel){
    </aside></div>
    <div class="sim-row">${button('position',invested?'Restart in cash':'Restart invested')}<small>${stressEnd?'Historical stress window through '+stressEnd+' · selected in hindsight. ':''}${invested?'Starting position valued at the opening session’s close, no entry fee.':'Starting in cash. Restart invested to practise selling through a decline.'}</small></div>
    <h3>Session log</h3><div data-log></div>
-   <details><summary>Execution assumptions</summary><p>Cash only. ${market==='IDX'?'Regular market assumption throughout replay · 100 shares per lot.':'Whole shares.'} Fills require positive reported volume and cannot exceed it. No queue, tax or slippage model. Fees apply on each fill. Buy and hold compares closing prices from the replay start without fees. Drawdown uses closing equity. These are historical simulations. Settings reset the session.</p></details>${source()}`;
+   <details><summary>Execution assumptions</summary><p>Cash only. ${market==='IDX'?'Regular market assumption throughout replay · 100 shares per lot.':'Whole shares.'} Fills require positive reported volume and cannot exceed it. Fees and hypothetical extra costs are deducted on each fill. One basis point equals 0.01% of traded value. Extra cost models friction as a cash debit without changing the observed execution price. No queue or tax model. Buy and hold compares closing prices from the replay start without fees. Drawdown uses closing equity. These are historical simulations. Settings reset the session.</p></details>${source()}`;
   drawReplay();
  }
  function drawReplay(){
@@ -235,12 +238,13 @@ export async function mountSimulator(panel){
   q('[data-price]').textContent=num(bar.rawClose)+' '+currency();
   q('[data-clock]').textContent=bar.date+(done?' · Complete':'');
   q('[data-stats]').innerHTML=metric('Equity',num(account.equity))+metric('Paper return',pct(ret),ret)+metric('Buy & hold',pct(hold),hold)+metric('Max drawdown',pct(account.drawdown),account.drawdown)+metric('Cash',num(account.cash))+metric('Shares',num(account.shares))+metric('Fees',num(account.fees))+metric('vs hold',num(100*(ret-hold))+' pp',ret-hold);
+  q('[data-costs]').textContent='Execution costs · '+num(account.fees+account.friction)+' '+currency()+' including '+num(account.friction)+' extra · '+num(100*(account.fees+account.friction)/capital)+'% of starting cash';
   for(const id of ['play','step','queue','up','down'])action(id).disabled=done;
   action('queue').disabled=done||!!pending;
   q('[data-pending]').innerHTML=pending?`${pending.side} ${pending.qty} · ${pending.type} ${pending.price??''} ${button('cancel','Cancel')}`:done?'Replay complete':'No open order';
   q('[data-score]').textContent=calls.filter(c=>c.hit).length+' / '+calls.filter(c=>!c.flat).length+' correct';
   q('[data-log]').innerHTML=[...events,...calls].sort((a,b)=>b.date.localeCompare(a.date)).map(e=>
-   `<div>${e.date}　${e.side?e.side+' '+e.qty+' · '+e.type+' · '+e.status+(e.fill?' @ '+num(e.fill)+' · fee '+num(e.fee):''):e.call+' · '+(e.flat?'Flat':e.hit?'Correct':'Miss')}</div>`).join('')||'No trades or calls yet.';
+   `<div>${e.date}　${e.side?e.side+' '+e.qty+' · '+e.type+' · '+e.status+(e.fill?' @ '+num(e.fill)+' · fee '+num(e.fee)+' · extra '+num(e.drag):''):e.call+' · '+(e.flat?'Flat':e.hit?'Correct':'Miss')}</div>`).join('')||'No trades or calls yet.';
   redraw();
  }
  function step(call){
@@ -267,7 +271,8 @@ export async function mountSimulator(panel){
   desk.innerHTML=`<div class="sim-grid"><div><div class="sim-row">
    <h3>${mode==='risk'?'Portfolio · base 100':'Price return · %'}</h3>
    <label>${mode==='risk'?'Rolling sessions':'Invest every N sessions'}<select name="stride">${options([21,1,5,63])}</select></label>
-   </div><div data-plot></div>${mode==='risk'?`<div class="sim-row"><label class="sim-scrub">Move the window<input type="range" name="scrub"></label>${button('worst','Worst window')}</div>`:''}<div data-stats></div>${mode==='risk'?'<div data-periods></div>':''}</div><aside><div data-impact></div>${mode==='risk'?'<div class="sim-depth"></div>':''}</aside></div>
+   </div><div data-plot></div>${mode==='risk'?`<div class="sim-row"><label class="sim-scrub">Move the window<input type="range" name="scrub"></label>${button('worst','Worst window')}</div>
+   <label class="sim-comparison"><input type="checkbox" name="overlay" checked> Compare equal starting weights · grey</label>`:''}<div data-stats></div>${mode==='risk'?'<div data-periods></div>':''}</div><aside><div data-impact></div>${mode==='risk'?'<div class="sim-depth"></div>':''}</aside></div>
    <p>${assets.map(a=>esc(a.ticker)+' '+a.weight+'%').join('　')} · fractional buy & hold, no fees or rebalancing. ${mode==='risk'?'Drag to inspect any shaded period. The worst window is selected after the fact.':'Each instalment buys the same basket of units at its current price. Idle cash earns zero.'}</p>${source()}`;
   showEvidence();
   calculate();
@@ -291,6 +296,7 @@ export async function mountSimulator(panel){
    scrub.setAttribute('aria-valuetext',path[s].date+' to '+path[e].date);
    stats.innerHTML=metric('Worst '+stride+' sessions',pct(worst),worst)+metric('Peak to trough',pct(drop),drop)+metric('Full return',pct(path.at(-1).value/100-1))+metric('Recovered',drop===0?'No decline':recovery||'Unavailable');
    impact.innerHTML=`<h3>${e===study.worstEnd?'Worst':'Selected'} window · ${pct(study.change)}</h3><p>${path[s].date} → ${path[e].date}</p>${contributions.map(c=>`<div class="sim-row"><b>${esc(c.ticker)}</b><strong class="${c.impact<0?'sim-neg':'sim-pos'}">${num(c.impact*100)} pp</strong>${button('replay-'+esc(c.ticker),'Replay ↗')}</div>`).join('')}
+    <p data-equal>Equal weight · ${pct(study.equalChange)} · portfolio difference ${num(100*(study.change-study.equalChange))} pp</p>
     <p>Contribution to the window return, using weights at its start. Replay opens each share at that close with paper cash.</p>
     ${drop<0?`<small>Deepest drawdown</small><p>${path[from].date} → ${path[to].date}</p>`:''}${button('equal','Run equal weights')}`;
   }else{
@@ -313,7 +319,10 @@ export async function mountSimulator(panel){
     canvas.textContent='Advance one session to compare paper equity with buy and hold.';return;}
    plot(canvas,returns.slice(-Number(field('window').value)),{second:true,performance:true});
   }else if(trade())plot(canvas,bars().slice(Math.max(0,at+1-Number(field('window').value)),at+1).map(r=>({...r,value:r.rawClose})),{candles:field('chart').value==='Candles',events});
-  else if(study&&mode==='risk')plot(canvas,study.path,{highlight:[study.start,study.end]});
+  else if(study&&mode==='risk'){
+   const second=field('overlay').checked;
+   plot(canvas,second?study.path.map(r=>({...r,other:r.equal})):study.path,{highlight:[study.start,study.end],second});
+  }
   else if(study)plot(canvas,timing.map(r=>({...r,value:100*r.immediate,other:100*r.gradual})),{second:true});
  }
  function exportSession(){
@@ -346,7 +355,7 @@ export async function mountSimulator(panel){
   }
   if(el.matches('[data-exchange]')){market=el.value;configure();}
   if(el.name==='type')field('price').disabled=el.value==='Market';
-  if(el.name==='chart'||el.name==='window')redraw();
+  if(el.name==='chart'||el.name==='window'||el.name==='overlay')redraw();
   if(el.name==='stride')calculate();
  });
  host.addEventListener('click',e=>{

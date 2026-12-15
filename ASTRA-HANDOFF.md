@@ -15,6 +15,7 @@ Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/
 
 ## Wave 03 · 15 Desember 2026
 
+- Simulator. Biaya tambahan skenario dalam bp terpisah dari fill asli, pembanding bobot sama pada jendela aktif, rerata 5% terendah memakai observasi utuh. 22 tes simulator dan 155 pemeriksaan Chrome lulus.
 - [Audit kuantitatif](WAVE03-REPLAY.md) terhadap 1.552 riwayat per 15 Desember 10.55 UTC. Python memverifikasi 79.254 target. Uji biaya direkonsiliasi dua kali. Pertahankan baseline.
 - Overview mempertahankan grafik yang sama saat harga diperiksa dan menandai harga retained. Arahkan pointer atau fokus ke tautan untuk memulai pembacaan sheet publik. Build dan 331 pemeriksaan Chrome lulus.
 - Harga. Timeout koneksi 15 detik, grafik terakhir diberi label saat terputus dan snapshot tampil kembali. Penutupan sesi mengungguli snapshot intraday saat terjadi pembatasan provider. 22 tes harga dan 73 pemeriksaan browser lulus. Replay berjalan terpisah di .tools/wave03.

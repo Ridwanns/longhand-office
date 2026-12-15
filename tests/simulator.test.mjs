@@ -193,3 +193,30 @@ test('missing short-history close identifies its date instead of falling back to
  const source={metadata:{...entry,provider:'yahoo'},rows:[prev,{...bar,rawClose:null}]};
  assert.throws(()=>simulationHistory(entry,source),/Unavailable · NEW · 2025-01-02 · Missing or nonpositive closing price/);
 });
+
+test('extra execution cost is debited on both fills at unchanged source prices',()=>{
+ const acct=paperAccount(10015,10,'IDX',5);
+ assert.equal(orderShares(acct,'Buy',100),100);
+ assert.equal(orderShares({...acct,cash:10014},'Buy',100),0);
+ const buy=advance(acct,prev,{...bar,open:100},order('Market',null,'Buy',100));
+ assert.equal(buy.event.fill,100);
+ close(buy.account.cash,0);
+ const sale=advance(buy.account,bar,row(110,2),order('Market',null,'Sell',100));
+ close(sale.account.friction,10.5);
+ close(sale.account.fees,21);
+ close(sale.account.equity,acct.capital+1000-31.5);
+ for(const v of [-1,NaN,9990])assert.throws(()=>paperAccount(10015,10,'IDX',v));
+});
+test('stress compares drifting equal weights over the exact same dates',()=>{
+ const s=stressStudy([{...a,weight:80},{...b,weight:20}],3,1,2);
+ close(s.equalChange,90/150-1);
+ close(s.change,96/180-1);
+ assert.equal(s.distribution.tailCount,1);
+ close(s.distribution.tailMean,s.worst);
+});
+test('worst five percent uses whole observed windows and rounds up',()=>{
+ const bars=Array.from({length:22},(_,i)=>({...row(i===0?100:i===1?80:40,0),date:'2025-02-'+String(i+1).padStart(2,'0')}));
+ const s=stressStudy([{...a,weight:100,bars}],21,1);
+ assert.equal(s.distribution.tailCount,2);
+ close(s.distribution.tailMean,-.35);
+});

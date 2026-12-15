@@ -56,18 +56,18 @@ export function simulationHistory(entry,source){
  const bars=checkedBars(entry,{metadata,rows:reviewed},cutoff);
  return {bars,short,reviews:bars.filter(b=>b.review).map(b=>b.review)};
 }
-export function paperAccount(capital,bps,market='US'){
+export function paperAccount(capital,bps,market='US',frictionBps=0){
  requireValue(market==='US'||market==='IDX','Unavailable · unsupported paper market');
- requireValue(positive(capital)&&capital<=1e15&&Number.isFinite(bps)&&bps>=0&&bps<10000,'Check starting cash and fee.');
- return {capital,bps,lotSize:market==='IDX'?100:1,cash:capital,shares:0,fees:0,peak:capital,equity:capital,drawdown:0};
+ requireValue(positive(capital)&&capital<=1e15&&Number.isFinite(bps)&&bps>=0&&Number.isFinite(frictionBps)&&frictionBps>=0&&bps+frictionBps<10000,'Check starting cash, fee and execution cost.');
+ return {capital,bps,frictionBps,friction:0,lotSize:market==='IDX'?100:1,cash:capital,shares:0,fees:0,peak:capital,equity:capital,drawdown:0};
 }
 // Size from the last visible close only. The next open may still exceed available cash.
 export function orderShares(account,side,close,fraction=1){
- const {cash,bps,shares,lotSize}=account;
+ const {cash,bps,frictionBps,shares,lotSize}=account;
  requireValue(positive(close)&&['Buy','Sell'].includes(side)&&[0.5,1].includes(fraction),'Check order sizing.');
  if(side==='Sell')return Math.floor(shares*fraction/lotSize)*lotSize;
  const budget=cash*fraction;
- const cost=qty=>qty*close+(qty*close)*bps/10000;
+ const cost=qty=>qty*close+(qty*close)*bps/10000+(qty*close)*frictionBps/10000;
  let qty=Math.floor(budget/cost(lotSize))*lotSize;
  requireValue(Number.isSafeInteger(qty),'Unavailable · quantity outside safe range');
  // Use the fill arithmetic at the boundary, not a rounded cost per share.
@@ -77,13 +77,13 @@ export function orderShares(account,side,close,fraction=1){
 }
 export function investedStart(account,bar){
  requireValue(validBar(bar),'Unavailable · starting close');
- const shares=orderShares({...account,cash:account.capital,bps:0},'Buy',bar.rawClose);
+ const shares=orderShares({...account,cash:account.capital,bps:0,frictionBps:0},'Buy',bar.rawClose);
  requireValue(shares>0,'Increase paper cash to cover '+account.lotSize+' share(s).');
  return {...account,shares,cash:account.capital-shares*bar.rawClose};
 }
 export function advance(account,previous,bar,order){
  requireValue(validBar(previous)&&validBar(bar)&&bar.date>previous.date,'Unavailable · invalid session');
- let {cash,shares,fees,peak,drawdown}=account;
+ let {cash,shares,fees,friction,peak,drawdown}=account;
  let event=null;
  if(order){
   const {side,type,qty,price}=order,buy=side==='Buy',market=type==='Market';
@@ -95,19 +95,22 @@ export function advance(account,previous,bar,order){
   const fill=market?bar.open:down?(bar.low<=price?Math.min(bar.open,price):null):
    (bar.high>=price?Math.max(bar.open,price):null);
   const amount=qty*fill,fee=amount*account.bps/10000;
-  const status=!positive(bar.volume)?'Unavailable · no reported volume':qty>bar.volume?'Exceeds session volume':fill===null?'Expired':buy&&amount+fee>cash?'Insufficient cash':!buy&&qty>shares?'Insufficient shares':'Filled';
+  // Scenario costs are separate cash debits. Never move a fill outside the published bar.
+  const drag=amount*account.frictionBps/10000;
+  const status=!positive(bar.volume)?'Unavailable · no reported volume':qty>bar.volume?'Exceeds session volume':fill===null?'Expired':buy&&amount+fee+drag>cash?'Insufficient cash':!buy&&qty>shares?'Insufficient shares':'Filled';
   event={...order,placed:previous.date,date:bar.date,status};
   if(status==='Filled'){
-   cash+=buy?-(amount+fee):amount-fee;
+   cash+=buy?-(amount+fee+drag):amount-fee-drag;
+   friction+=drag;
    shares+=buy?qty:-qty;
    fees+=fee;
-   Object.assign(event,{fill,fee});
+   Object.assign(event,{fill,fee,drag});
   }
  }
  const equity=cash+shares*bar.rawClose;
  peak=Math.max(peak,equity);
  drawdown=Math.min(drawdown,equity/peak-1);
- return {account:{...account,cash,shares,fees,equity,peak,drawdown},event};
+ return {account:{...account,cash,shares,fees,friction,equity,peak,drawdown},event};
 }
 
 // Fractional buy-and-hold, initial weights drift. Price returns exclude dividends.
@@ -121,7 +124,8 @@ export function stressStudy(assets,length,horizon,selectedEnd=null){
   'Unavailable · need matching sessions. Try a shorter history or another share.');
  const path=spans[0].map(({date},i)=>{
   const legs=spans.map((rows,j)=>assets[j].weight*rows[i].rawClose/rows[0].rawClose);
-  return {date,legs,value:legs.reduce((a,b)=>a+b,0)};
+  const equal=spans.reduce((total,rows)=>total+rows[i].rawClose/rows[0].rawClose,0)*100/spans.length;
+  return {date,legs,value:legs.reduce((a,b)=>a+b,0),equal};
  });
  const windows=[];
  let peak=0,from=0,to=0,drop=0,end=horizon,worst=Infinity;
@@ -143,7 +147,10 @@ export function stressStudy(assets,length,horizon,selectedEnd=null){
   if(episodes.every(other=>other.end<=window.start||other.start>=window.end))episodes.push(window);
  }
  const count=windows.length,mid=Math.floor(count/2);
+ // Average only observed returns. Use the smallest whole count covering 5%.
+ const tailCount=Math.ceil(count/20);
  const distribution={
+  tailCount,tailMean:windows.slice(0,tailCount).reduce((sum,w)=>sum+w.change,0)/tailCount,
   count,losses:windows.filter(w=>w.change<0).length,
   median:(windows[mid].change+windows[Math.floor((count-1)/2)].change)/2,
   episodes
@@ -157,7 +164,8 @@ export function stressStudy(assets,length,horizon,selectedEnd=null){
  const change=path[end].value/path[start].value-1;
  const contributions=assets.map(({ticker},j)=>({ticker,impact:(path[end].legs[j]-path[start].legs[j])/path[start].value}));
  const recovery=drop<0?path.find((p,i)=>i>to&&p.value>=path[from].value)?.date:null;
- return {path,start,end,worstEnd,worst,change,from,to,drop,recovery,contributions,distribution};
+ const equalChange=path[end].equal/path[start].equal-1;
+ return {path,start,end,worstEnd,worst,change,equalChange,from,to,drop,recovery,contributions,distribution};
 }
 
 // Equal cash instalments at the first close and then every stride observations.
