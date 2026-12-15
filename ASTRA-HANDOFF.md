@@ -5,7 +5,7 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 selesai · 15 Desember 2026**. Giliran tersedia setelah fetch dan reservasi. |
+| Giliran | **ASTRA 01 aktif · 15 Desember 2026 22.06 WIB**. Wave 03 · market-stream, native-prices, sheet, simulator, audit quant dan handoff. |
 | Commit aplikasi terakhir | `0ad42147ec1f0fbaa04ed9cd887d04352f826049` · Navigasi dan motion. Pemicu GitHub 6f2fb27 pada codex/wave02-clock. |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
