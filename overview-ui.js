@@ -84,13 +84,22 @@ function renderMarkets(root,quotes,quotesOnly=false){
   rates:root.querySelector('[data-desk-curve]')?.clientWidth
  };
  const published=i=>feedCache.markets[i]?.quote,history=i=>published(i)?sessionFor(published(i)).history:[];
+ // Periodic checks often return identical observations. Leave focused controls
+ // and animated charts in place while still updating the separate check time.
+ root.querySelector('[data-desk-asof]').textContent=`Published ${labelDate(feedCache.marketPublishedAt)}. Charts use completed sessions. “Last” may be intraday. Prices are delayed.`+(root._liveAt?` Last checked ${new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(root._liveAt)}.`:'');
+ const signature=JSON.stringify(quotes.map(item=>{
+  const q=item?.quote;
+  return [q?.timestamp,q?.marketDate,q?.price,q?.priceKind,q?.change,item?.error,q&&Date.now()-Date.parse(q.timestamp)>7*86400000];
+ }));
+ if(quotesOnly&&root._quoteSignature===signature)return;
+ root._quoteSignature=signature;
  root.querySelector('[data-desk-window-label]').textContent=SCHEDULE_WINDOWS.find(w=>w[0]===windowSessions)[1];
  root.querySelectorAll('[data-desk-window]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.deskWindow)===windowSessions)));
  const body=root.querySelector('[data-command-prices]');body.classList.toggle('desk-enter',!body.dataset.filled);body.dataset.filled='1';
  body.innerHTML=OVERVIEW_MARKETS.map((spec,i)=>{const item=quotes[i],q=item?.quote,key=spec.category+':'+spec.symbol,name=`<th scope="row"><a class="desk-market" href="${spec.route}">${esc(spec.label)}</a><span class="desk-unit">${esc(q?.unit||'')}</span></th>`;
   if(!q)return `<tr class="command-market-card desk-unavailable">${name}<td colspan="5">Unavailable</td></tr>`;
   const stale=Date.now()-Date.parse(q.timestamp)>7*86400000,session=sessionFor(q),row=scheduleRow(history(i),windowSessions),spark=row&&sparkGeometry(row.spark,120,32),d=decimals(spec);
-  return `<tr class="command-market-card${key===featured?' is-featured':''}" data-desk-row="${key}">${name}<td class="desk-last-cell"><strong class="desk-last">${num(q.price,q.price>=1000?0:2)}</strong><time datetime="${esc(q.timestamp)}">${labelDate(q.marketDate||q.timestamp)}${session.intraday?' · '+esc(('Intraday '+intradayTime(q)).trim().replaceAll(' ',' ')):''}${stale?' · Older observation':''}</time></td><td class="desk-chg ${q.change?tone(q.change.percent):''}">${q.change?`${pct(q.change.percent)}<small>vs ${shortDate(q.change.referenceDate)}</small>`:'<small>Change unavailable</small>'}</td><td class="desk-chg ${row?tone(row.windowChange):''}">${row?pct(row.windowChange)+(row.windowComplete?'':'<small>since '+shortDate(row.windowStart.date)+'</small>'):'—'}</td><td class="desk-spark-col">${spark?`<button type="button" class="desk-spark" data-desk-feature-key="${key}" aria-pressed="${key===featured}" aria-label="Feature ${esc(spec.label)}: closes ${longDate(row.windowStart.date)} to ${longDate(row.last.date)}"><svg viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><path class="desk-spark-line ${tone(row.windowChange)}" d="${spark.d}"/><circle class="desk-spark-dot ${tone(row.windowChange)}" cx="${spark.end.x}" cy="${spark.end.y.toFixed(1)}" r="2.4"/></svg></button>`:''}</td><td class="desk-range-col">${row?`<div class="desk-rbar" data-desk-position="${row.position.toFixed(4)}" title="Range of the last ${row.rangeSessions} completed sessions"><i></i></div><div class="desk-rlab"><span>${num(row.low.close,d)}</span><span>${num(row.high.close,d)}</span></div>`:''}</td></tr>`;}).join('');
+  return `<tr class="command-market-card${key===featured?' is-featured':''}" data-desk-row="${key}">${name}<td class="desk-last-cell"><strong class="desk-last">${num(q.price,q.price>=1000?0:2)}</strong><time datetime="${esc(q.timestamp)}">${labelDate(q.marketDate||q.timestamp)}${session.intraday?' · '+esc(('Intraday '+intradayTime(q)).trim().replaceAll(' ',' ')):''}${item.error?' · Retained':''}${stale?' · Older observation':''}</time></td><td class="desk-chg ${q.change?tone(q.change.percent):''}">${q.change?`${pct(q.change.percent)}<small>vs ${shortDate(q.change.referenceDate)}</small>`:'<small>Change unavailable</small>'}</td><td class="desk-chg ${row?tone(row.windowChange):''}">${row?pct(row.windowChange)+(row.windowComplete?'':'<small>since '+shortDate(row.windowStart.date)+'</small>'):'—'}</td><td class="desk-spark-col">${spark?`<button type="button" class="desk-spark" data-desk-feature-key="${key}" aria-pressed="${key===featured}" aria-label="Feature ${esc(spec.label)}: closes ${longDate(row.windowStart.date)} to ${longDate(row.last.date)}"><svg viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><path class="desk-spark-line ${tone(row.windowChange)}" d="${spark.d}"/><circle class="desk-spark-dot ${tone(row.windowChange)}" cx="${spark.end.x}" cy="${spark.end.y.toFixed(1)}" r="2.4"/></svg></button>`:''}</td><td class="desk-range-col">${row?`<div class="desk-rbar" data-desk-position="${row.position.toFixed(4)}" title="Range of the last ${row.rangeSessions} completed sessions"><i></i></div><div class="desk-rlab"><span>${num(row.low.close,d)}</span><span>${num(row.high.close,d)}</span></div>`:''}</td></tr>`;}).join('');
  // CSP-safe positioning: the range marker is placed through the CSSOM, never an inline style attribute.
  root.querySelectorAll('[data-desk-position]').forEach(bar=>{bar.querySelector('i').style.left=`calc(${(Number(bar.dataset.deskPosition)*100).toFixed(1)}% - 1px)`;});
  const dates=OVERVIEW_MARKETS.map((_,i)=>history(i).at(-1)?.date).filter(Boolean).sort();
@@ -98,7 +107,6 @@ function renderMarkets(root,quotes,quotesOnly=false){
  root.querySelector('[data-desk-close]').textContent=latest?'Through '+labelDate(latest):'Unavailable';
  root.querySelector('[data-desk-data-date]').textContent=latest?labelDate(latest):'Unavailable';
  root.querySelector('[data-cc-bar-date]').textContent='History published '+labelDate(feedCache.marketPublishedAt);
- root.querySelector('[data-desk-asof]').textContent=`Published ${labelDate(feedCache.marketPublishedAt)}. Charts use completed sessions. “Last” may be intraday. Prices are delayed.`+(root._liveAt?` Last checked ${new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(root._liveAt)}.`:'');
  renderConsole(root,quotes,history);
  // A native quote does not change the completed sessions or the curve.
  if(quotesOnly){
@@ -136,10 +144,25 @@ function renderMarkets(root,quotes,quotesOnly=false){
 function renderConsole(root,quotes,history){
  // Headline tiles: the latest source price, its session change and the last 32 completed closes as bars.
  const tiles=root.querySelector('[data-cc-tiles]');
- if(tiles)tiles.innerHTML=OVERVIEW_MARKETS.map((spec,i)=>{const q=quotes[i]?.quote,head=`<header><h2><a href="${spec.route}">${esc(spec.label)}</a></h2>${q?`<span class="cc-unit">${esc(q.unit||'')}</span>`:''}</header>`;
-  if(!q)return `<article class="cc-panel cc-tile is-empty">${head}<p class="cc-tile-last">Unavailable</p><p class="cc-tile-meta">No published price.</p></article>`;
-  const session=sessionFor(q),bars=tileBars(history(i),32),chg=q.change?.percent;
-  return `<article class="cc-panel cc-tile" data-focus-market="${spec.category}:${spec.symbol}">${head}<p class="cc-tile-last">${num(q.price,q.price>=1000?0:2)}</p><p class="cc-tile-meta"><b class="${Number.isFinite(chg)?tone(chg):'flat'}">${Number.isFinite(chg)?pct(chg):'Change unavailable'}</b> <span>Quote · ${labelDate(q.marketDate||q.timestamp)}${q.priceKind==='source-snapshot'?' · '+esc(intradayTime(q)):''}</span>${session.intraday?' <span class="cc-intraday">Intraday</span>':''}</p>${bars?`<figure class="cc-tile-bars">${tileBarsSvg(bars)}<figcaption>${bars.bars.length} closes · ${shortDate(bars.first.date)} to ${shortDate(bars.last.date)}</figcaption></figure>`:''}</article>`;}).join('');
+ if(!tiles)return;
+ OVERVIEW_MARKETS.forEach((spec,i)=>{const q=quotes[i]?.quote,head=`<header><h2><a href="${spec.route}">${esc(spec.label)}</a></h2>${q?`<span class="cc-unit">${esc(q.unit||'')}</span>`:''}</header>`;
+  if(!q){
+   tiles.children[i].outerHTML=`<article class="cc-panel cc-tile is-empty">${head}<p class="cc-tile-last">Unavailable</p><p class="cc-tile-meta">No published price.</p></article>`;
+   return;
+  }
+  const session=sessionFor(q),chg=q.change?.percent;
+  const previous=tiles.children[i];
+  const stable=previous?.dataset.focusMarket===spec.category+':'+spec.symbol;
+  const bars=stable?null:tileBars(history(i),32);
+  const price=num(q.price,q.price>=1000?0:2);
+  const meta=`<b class="${Number.isFinite(chg)?tone(chg):'flat'}">${Number.isFinite(chg)?pct(chg):'Change unavailable'}</b> <span>Quote · ${labelDate(q.marketDate||q.timestamp)}${q.priceKind==='source-snapshot'?' · '+esc(intradayTime(q)):''}</span>${quotes[i].error?' <span class="cc-intraday">Retained</span>':session.intraday?' <span class="cc-intraday">Intraday</span>':''}`;
+  if(stable){
+   previous.querySelector('.cc-tile-last').textContent=price;
+   previous.querySelector('.cc-tile-meta').innerHTML=meta;
+   return;
+  }
+  previous.outerHTML=`<article class="cc-panel cc-tile" data-focus-market="${spec.category}:${spec.symbol}">${head}<p class="cc-tile-last">${price}</p><p class="cc-tile-meta">${meta}</p>${bars?`<figure class="cc-tile-bars">${tileBarsSvg(bars)}<figcaption>${bars.bars.length} closes · ${shortDate(bars.first.date)} to ${shortDate(bars.last.date)}</figcaption></figure>`:''}</article>`;
+ });
 }
 // The focus header, chart and session matrix all use the same completed history.
 function renderFocus(root,spec,history,d){

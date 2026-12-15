@@ -15,6 +15,7 @@ Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/
 
 ## Wave 03 · 15 Desember 2026
 
+- Overview mempertahankan grafik yang sama saat harga diperiksa dan menandai harga retained. Arahkan pointer atau fokus ke tautan untuk memulai pembacaan sheet publik. Build dan 331 pemeriksaan Chrome lulus.
 - Harga. Timeout koneksi 15 detik, grafik terakhir diberi label saat terputus dan snapshot tampil kembali. Penutupan sesi mengungguli snapshot intraday saat terjadi pembatasan provider. 22 tes harga dan 73 pemeriksaan browser lulus. Replay berjalan terpisah di .tools/wave03.
 
 ## Chrome dan motion · 15 Desember 2026
