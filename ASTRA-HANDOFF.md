@@ -15,6 +15,8 @@ Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/
 
 ## Wave 04 · 16 Desember 2026
 
+- Persiapan geometri atlas saat Overview senggang. Hanya batas negara statis, tanpa menyimpan nilai atau seleksi. Build ed8b7cfb79b5683c lulus dengan 1.552 riwayat dan 895 tes Node. Chrome offline memeriksa ketiga jalur persiapan (sebagian, penuh, tanpa persiapan), daftar 176 geometri ditambah SGP, reset pilihan, zoom, indikator, navigasi keyboard dan kunjungan ulang. Median pemasangan JS dari 8 pasangan per lebar turun dari 3,0 ke 1,55 ms di 390 px dan 3,95 ke 1,6 ms di 730 px. Jeda frame maksimum pada uji komponen terakhir 133/67/43 ms di 390/730/1440 px. Hasil ini belum cukup untuk merilis, terutama karena suite office-motion versi baru belum diuji terhadap aplikasi lengkap. Izin Chrome pribadi atas loopback tetap dihormati.
+
 - Publikasi ditahan. Sebelum rilis pastikan hasil masuk Macro konsisten, verifikasi aliran langsung IDX dan ulangi pemeriksaan branch. Dua suite Python snapshot lulus. Jika aman, pakai workflow pages.yml interface_only di codex/wave02-pages. Koordinasikan pins codex/wave02-clock dan pemeriksa otomatis desktop, pastikan penerus cloud berjalan dan waktu observasi tidak mundur. Jangan menimpa perubahan tim.
 
 - `node scripts/verify-idx-stream.mjs` memakai Node 24.22.1 dan decoder aplikasi. Syarat dua observasi BBCA.JK JKT IDR sesi reguler pagi hari yang sama dengan waktu sumber meningkat dan usia maksimum 30 menit. Timeout 120 detik. Sebelum buka tidak ada pasangan yang lolos. Dua tes batas waktu lulus. Jangan rilis hanya berdasarkan koneksi WebSocket atau pesan uji.

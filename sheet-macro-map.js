@@ -1,6 +1,40 @@
 // Sheet 02 Macro: world map, schedule and country dossier. Ported from design/preview/macro.html.
 // Every value comes from the published sheet data (window.COUNTRIES), built from the Office snapshot.
 import {MAP_COUNTRIES} from './macro-map-data.js';
+
+// Parse only the static outlines during spare frames on Overview. The fragment
+// is consumed once. No detached listeners, selection or readings are reused.
+let outlines=null,preparing=false;
+function buildOutlines(deadline){
+ if(!outlines)outlines=document.createDocumentFragment();
+ const started=performance.now();
+ while(outlines.childElementCount<MAP_COUNTRIES.length){
+  if(deadline&&(deadline.timeRemaining()<1||performance.now()-started>=3))return false;
+  const {id,d}=MAP_COUNTRIES[outlines.childElementCount];
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('class','ctry');
+  path.dataset.iso=id;
+  path.setAttribute('d',d);
+  outlines.append(path);
+ }
+ return true;
+}
+function prepareOutlines(){
+ // The hash listener can run before the router replaces the previous room.
+ // Check the destination now and the actual mounted view in the callback.
+ if(preparing||document.hidden||outlines?.childElementCount===MAP_COUNTRIES.length)return;
+ if(location.hash&&location.hash!=='#overview')return;
+ preparing=true;
+ requestIdleCallback(deadline=>{
+  preparing=false;
+  if(!document.hidden&&document.querySelector('.command-center')&&!buildOutlines(deadline))prepareOutlines();
+ });
+}
+if(typeof document!=='undefined'&&typeof requestIdleCallback==='function'){
+ window.addEventListener('hashchange',prepareOutlines);
+ window.addEventListener('pageshow',prepareOutlines);
+ document.addEventListener('visibilitychange',prepareOutlines);
+}
 // The headline compares like with like: a reading flagged outdated, or an annual figure among quarterly and monthly
 // ones, is kept on the map but not counted or ranked.
 export const comparableReadings=all=>({current:all.filter(r=>!r.stale&&r.f!=='A'),left:all.filter(r=>r.stale||r.f==='A')});
@@ -27,7 +61,11 @@ const svg=$('#map'),world=$('#world');
 let g='';for(let lon=-150;lon<=150;lon+=30)g+=`<line class="grat" x1="${(lon+180)/360*1000}" x2="${(lon+180)/360*1000}" y1="0" y2="500"/>`;
 for(let lat=-60;lat<=60;lat+=30)g+=`<line class="grat" x1="0" x2="1000" y1="${(90-lat)/180*500}" y2="${(90-lat)/180*500}"/>`;
 $('#grat').innerHTML=g;
-$('#countries').innerHTML=MAP_COUNTRIES.map(c=>`<path class="ctry" data-iso="${c.id}" d="${c.d}"/>`).join('')+`<circle class="sgp ctry" data-iso="SGP" cx="${(103.82+180)/360*1000}" cy="${(90-1.35)/180*500}" r="2.6"/>`;
+buildOutlines();
+const countries=$('#countries');
+countries.replaceChildren(outlines);
+outlines=null;
+countries.insertAdjacentHTML('beforeend',`<circle class="sgp ctry" data-iso="SGP" cx="${(103.82+180)/360*1000}" cy="${(90-1.35)/180*500}" r="2.6"/>`);
 const paths=Object.fromEntries($$('#countries [data-iso]').map(p=>[p.dataset.iso,p]));
 // A shared dot pitch keeps the bins comparable when switching indicators.
 svg.querySelector('defs').insertAdjacentHTML('beforeend',`

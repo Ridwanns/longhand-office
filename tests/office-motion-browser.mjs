@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {MAP_COUNTRIES} from '../macro-map-data.js';
 
 export async function run(original,base='http://127.0.0.1:4175/office/'){
  const page=await original.context().browser().newPage(),checks=[];
@@ -143,6 +144,10 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await page.goto(base+'#macro');
   await page.waitForFunction(()=>document.querySelector('#world')?.style.transform &&
    document.querySelector('#dossier svg.spark path'));
+  const outlines=await page.locator('#countries .ctry').evaluateAll(nodes=>nodes.map(el=>el.dataset.iso));
+  assert.deepEqual(outlines,[...MAP_COUNTRIES.map(country=>country.id),'SGP']);
+  assert.equal(await page.locator('#countries .sel').getAttribute('data-iso'),'IDN');
+  checks.push('Macro re-entry retains every outline once and resets the previous selection');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'main');
   assert.ok(await skyNode.evaluate(el=>el===document.querySelector('#office-sky')));
   const tabs=page.locator('#mtabs [role=tab]');
