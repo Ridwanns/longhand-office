@@ -45,6 +45,7 @@ const CONFIG={
       {id:'providers',t:'Providers',fig:'4',unit:'connections',line:'Yahoo, Pluang, Flowless and SEC, each with its authorization status.'},
       {id:'inspect',t:'Inspect & import',fig:`${R.csvColumns.length}`,unit:'template columns',line:'Check a CSV or JSON file against the import template. The file never leaves your browser.'},
       {id:'official',t:'Official sources',fig:'6',unit:'agencies',line:firstSentence('official')},
+      {id:'handoff',t:'Team handoff',line:'Prepare a brief, assign the next turn and review the text before sharing.'},
       {id:'backup',t:'Backup & recovery',line:firstSentence('backup')},
       {id:'sync',t:'Checkpoint sync',fig:'Off',unit:'not configured',line:firstSentence('sync')},
       {id:'vault',t:'This workspace',line:firstSentence('vault')}]}}

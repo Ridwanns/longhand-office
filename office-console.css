@@ -1460,7 +1460,8 @@ html:root body main#main .lh-sheet-markets :is(.wr.sel,.ixr.sel,.tile:hover) :is
 }
 
 /* Avoid stacking a transparent desk switcher over moving prices. */
-html:root body[data-office-scrolled] main#main .lh-sheet:is(.lh-sheet-markets,.lh-sheet-macro).cc #mtabs[data-switcher]{
+html:root body[data-office-scrolled] main#main .lh-sheet.cc #mtabs[data-switcher],
+html:root body[data-office-scrolled][data-sheet=research] main#main.cc .research-lab nav.research-views{
  background:var(--cc-ground)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
 }
 html:root body main#main .lh-sheet.cc #deep :is(.tiles,.tile,.tile>span,.deep-head){
@@ -1524,4 +1525,22 @@ html:root body main#main :is(.lh-sheet-macro.cc #indseg,.research-lab .desk-mode
  html:root body main#main .lh-sheet.cc :is(.lead-sec,.mk-lead,.atlas-lead){padding-block:12px}
  html:root body main#main .command-center .cc-switch{gap:4px}
  html:root body main#main .command-center .cc-switch button{padding-inline:8px}
+}
+
+/* A local handoff is a writing surface with a plain-text preview. */
+#main .lh-sheet-records #handoff .handoff-layout{
+ display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(22px,5vw,80px);margin-block:20px
+}
+#main #handoff form{display:grid;gap:14px}
+#main #handoff .handoff-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#main #handoff :is(aside,form,label){min-width:0}
+#main #handoff label{display:grid;gap:6px;color:var(--cc-ink2);font:500 13px/1.5 var(--lh-body)}
+#main #handoff :is(input,select,textarea){width:100%;min-width:0;min-height:42px;max-width:100%;font:400 16px/1.5 var(--lh-body);resize:vertical}
+html:root body main#main .lh-sheet-records.cc #handoff .handoff-layout pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 15px/1.6 var(--lh-body);color:var(--cc-ink);background:none;padding:0;margin:20px 0}
+#main #handoff .handoff-actions{display:flex;flex-wrap:wrap;gap:10px}
+#main #handoff button{padding:10px 14px;color:var(--cc-brass);background:var(--cc-brass-soft);border:0;border-radius:4px;cursor:pointer}
+#main #handoff button:disabled{opacity:.55;cursor:default}
+#main #handoff small{display:block;max-width:48ch;color:var(--cc-ink2);line-height:1.5}
+@media(max-width:800px){
+ #main .lh-sheet-records #handoff .handoff-layout{grid-template-columns:minmax(0,1fr)}
 }

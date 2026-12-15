@@ -1,6 +1,21 @@
 // Sheet 06 Records & Data Sources: every section, rendered from the published sheet data (window.RECORDS).
 // Ported from design/preview/records.js. Backup, sync and vault hold the Office's own working components.
 // Sheet 06 Records & Data Sources — every section of the Office Data Sources and Records pages.
+// A draft belongs to this open document only. No account, vault or quote data is read.
+let handoffDraft;
+const roles=['ASTRA 01','ASTRA 02','Claude','Owner'];
+export function handoffText({owner,next,task,done,checks,action,reference}){
+ if(!roles.includes(owner)||!roles.includes(next)||owner===next)throw Error('Choose two different participants.');
+ const fields=[task,done,checks,action,reference];
+ if(fields.some(s=>typeof s!=='string'||s.length>2000))throw Error('Check the handoff fields.');
+ if(!task.trim()||!action.trim())throw Error('Add a task and a next action.');
+ const lines=['Longhand Office · '+task.trim(),owner+' → '+next];
+ for(const [label,value] of [['Completed',done],['Checks and blockers',checks],['Next action',action],['Reference',reference]]){
+  if(value.trim())lines.push(label+'\n'+value.trim());
+ }
+ return lines.join('\n\n');
+}
+
 export function mountRecordsSections(){
 const D=window.RECORDS;if(!D)return;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -146,6 +161,54 @@ function official(){
 }
 
 /* 7–9. records, backups, vault */
+function teamHandoff(){
+ const panel=$('#handoff .panel');
+ const choices=roles.map(role=>'<option>'+role+'</option>').join('');
+ panel.innerHTML=head('Workspace · collaboration','Team handoff','Draft a brief in this tab. Only the text you enter is included.')+
+ `<div class="handoff-layout">
+ <form autocomplete="off">
+  <div class="handoff-pair"><label>From<select name="owner">${choices}</select></label>
+  <label>Next turn<select name="next">${choices}</select></label></div>
+  <label>Task<input name="task" maxlength="180" required></label>
+  <label>Completed<textarea name="done" rows="2" maxlength="2000"></textarea></label>
+  <label>Checks and blockers<textarea name="checks" rows="2" maxlength="2000"></textarea></label>
+  <label>Next action<textarea name="action" rows="2" maxlength="2000" required></textarea></label>
+  <label>Reference or commit<input name="reference" maxlength="500"></label>
+ </form>
+ <aside><h3>Preview</h3><pre></pre>
+ <div class="handoff-actions"><button type="button" data-copy>Copy brief</button>
+ <button type="button" data-download>Download .txt</button></div>
+ <p role="status"></p>
+ <small>Nothing is sent automatically. Do not include private records or credentials. Reloading clears the draft.</small></aside></div>`;
+ const form=panel.querySelector('form'),preview=panel.querySelector('pre'),status=panel.querySelector('[role=status]');
+ const copy=panel.querySelector('[data-copy]'),download=panel.querySelector('[data-download]');
+ form.addEventListener('submit',event=>event.preventDefault());
+ for(const [key,value] of Object.entries(handoffDraft||{next:roles[1]}))form.elements.namedItem(key).value=value;
+ function update(){
+  handoffDraft=Object.fromEntries(new FormData(form));
+  status.textContent='';
+  try{
+   preview.textContent=handoffText(handoffDraft);
+   copy.disabled=download.disabled=false;
+  }catch(error){
+   preview.textContent=error.message;
+   copy.disabled=download.disabled=true;
+  }
+ }
+ form.addEventListener('input',update);
+ copy.onclick=async()=>{
+  try{await navigator.clipboard.writeText(preview.textContent);status.textContent='Copied to clipboard.'}
+  catch{status.textContent='Clipboard unavailable. Select the preview or download the text.'}
+ };
+ download.onclick=()=>{
+  const link=document.createElement('a');
+  link.download='Longhand-handoff.txt';
+  link.href=URL.createObjectURL(new Blob([preview.textContent],{type:'text/plain;charset=utf-8'}));
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+ };
+ update();
+}
 function backup(){
   $('#backup .panel').innerHTML=head('Records · all research archives','Workspace backup &amp; recovery.','One file includes Office records, every completed core run, advanced models, valuations, ticker studies, calculator drafts, saved manual studies, registered predictions, theme, watchlists, retained Data Sources datasets and their saved source studies. Incomplete model requests are retained as audit notes; they never restart on restore.')+'<div class="lh-embedded" data-embed="backup"></div>';
 }
@@ -157,13 +220,13 @@ function vault(){
 }
 
 function tabs(){
-  const T=[['Coverage','#coverage'],['Publications','#publications'],['Dataset ledger','#ledger'],['Providers','#providers'],['Inspect & import','#inspect'],['Official sources','#official'],['Backup & recovery','#backup'],['Checkpoint sync','#sync'],['This workspace','#vault']];
+  const T=[['Coverage','#coverage'],['Publications','#publications'],['Dataset ledger','#ledger'],['Providers','#providers'],['Inspect & import','#inspect'],['Official sources','#official'],['Team handoff','#handoff'],['Backup & recovery','#backup'],['Checkpoint sync','#sync'],['This workspace','#vault']];
   const nav=$('#mtabs');nav.innerHTML=`<span class="kicker">Sheet 06 — details 1–${T.length}</span><div class="seg" role="tablist">${T.map(([t,h],i)=>`<button role="tab" data-h="${h}" class="${i?'':'on'}"><span class="dn">${i+1}</span>${t}</button>`).join('')}</div>`;
   nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=$(b.dataset.h);if(t)window.scrollTo({top:t.getBoundingClientRect().top+scrollY-118,behavior:'smooth'})});
   const secs=T.map(([,h])=>$(h));const spy=()=>{let cur=secs[0];for(const s of secs)if(s.getBoundingClientRect().top<170)cur=s;nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.h==='#'+cur.id))};/* scroll spy replaced by sheet-views.js */
   T.forEach(([,h],i)=>{const d=$(h+' .sec-head>div:first-child');if(!d||d.querySelector('.dbub'))return;const inner=d.innerHTML;d.innerHTML=`<span class="dbub" aria-label="Detail ${i+1} of sheet 06"><b>${i+1}</b><i>06</i></span><div class="ttl">${inner}</div>`;const k=d.querySelector('.kicker');if(k)k.textContent=`Detail ${i+1} · `+k.textContent});
 }
-function all(){coverage();publications();ledger(true);providers();inspect();official();backup();sync();vault();tabs()}
+function all(){coverage();publications();ledger(true);providers();inspect();official();teamHandoff();backup();sync();vault();tabs()}
 all();
 return view=>{if(view==='ledger'&&!$('#lq'))ledger();};
 }
