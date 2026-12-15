@@ -8,9 +8,15 @@ import {SCHEDULE_WINDOWS,FEATURE_WINDOWS,scheduleRow,sparkGeometry,featureChart,
 import {loadSheetData} from './sheet-host.js';
 import {coverageNodes,consoleMapMarkup,tileBars,tileBarsSvg,sessionMatrix} from './overview-console.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num=(x,d=2)=>Number.isFinite(x)?new Intl.NumberFormat('en-GB',{maximumFractionDigits:d,minimumFractionDigits:d}).format(x):'Unavailable';
+const numberFormats=new Map();
+function num(x,d=2){
+ if(!Number.isFinite(x))return 'Unavailable';
+ if(!numberFormats.has(d))numberFormats.set(d,new Intl.NumberFormat('en-GB',{maximumFractionDigits:d,minimumFractionDigits:d}));
+ return numberFormats.get(d).format(x);
+}
 const signed=(x,d=2)=>(x>0?'+':'')+num(x,d);
-const labelDate=x=>x?new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(x.slice(0,10)+'T00:00:00Z')):'Date unavailable';
+const dateFormat=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const labelDate=x=>x?dateFormat.format(new Date(x.slice(0,10)+'T00:00:00Z')):'Date unavailable';
 const intradayTime=q=>{try{return new Intl.DateTimeFormat('en-US',{timeZone:q.exchangeTimezoneName||'America/New_York',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'short'}).format(new Date(q.timestamp));}catch{return '';}};
 let feedCache=null,feedPromise=null,mode='real',currencyChoice='',economy='IDN',range=90,ticket=0,stopSizing,windowSessions=63,featureSessions=0,featured='macro:^GSPC';
 const decimals=spec=>spec.category==='bonds'?2:0;

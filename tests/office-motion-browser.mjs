@@ -136,6 +136,27 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    assert.equal(await fixed.evaluate(c=>c.toDataURL()),before);
    checks.push(view+' retains static artwork on resize');
   }
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto(base+'#overview');
+  await page.locator('.cc-matrix-grid').waitFor();
+  await page.goto(base+'#macro');
+  await page.waitForFunction(()=>document.querySelector('#world')?.style.transform &&
+   document.querySelector('#dossier svg.spark path'));
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'main');
+  assert.ok(await skyNode.evaluate(el=>el===document.querySelector('#office-sky')));
+  const tabs=page.locator('#mtabs [role=tab]');
+  await tabs.first().press('End');
+  await page.waitForFunction(()=>{
+   const tab=document.querySelector('#mtabs [role=tab]:last-child');
+   if(!tab||tab.getAttribute('aria-selected')!=='true'||tab!==document.activeElement)return false;
+   const box=tab.getBoundingClientRect(),rail=tab.parentElement.getBoundingClientRect();
+   return box.left>=rail.left-1&&box.right<=rail.right+1;
+  },null,{timeout:4000});
+  await tabs.last().press('Home');
+  await page.locator('#countries .sel').waitFor({state:'visible'});
+  assert.equal(await page.locator('#mtabs [role=tab][tabindex="0"]').count(),1);
+  checks.push('Mobile Macro re-entry retains sky, map, charts and active tab visibility');
   await page.setViewportSize({width:1280,height:800});
   for(const [route,selector] of Object.entries({markets:'.lh-sheet-markets .tiles>.tile',quant:'.quant-head',portfolios:'.pgroups>.pg',records:'.tally>div','market/us':'#market-board'})){
    await page.emulateMedia({reducedMotion:'no-preference'});

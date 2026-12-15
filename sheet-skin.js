@@ -186,7 +186,7 @@ function mountSheetNavigation(nav){
  }
  nav.addEventListener('scroll',edges,true);
  function reveal(){
-  if(!active)return;
+  if(!active||!nav.isConnected)return;
   const rail=active.parentElement;
   if(rail.scrollWidth<=rail.clientWidth)return edges();
   const box=active.getBoundingClientRect(),bounds=rail.getBoundingClientRect();
@@ -194,18 +194,26 @@ function mountSheetNavigation(nav){
    rail.scrollLeft+=box.left-bounds.left-(rail.clientWidth-box.width)/2;
   edges();
  }
+ // Measure only after layout. Hydration and the switcher insertion can both
+ // trigger sync before the browser has sized the new room.
+ const railSize=new ResizeObserver(reveal);
  function sync(){
   const next=[...nav.querySelectorAll('[role=tab][data-view]')];
   if(!next.length)return;
-  if(next.length!==tabs.length||next.some((el,i)=>el!==tabs[i])){
+  const rebuilt=next.length!==tabs.length||next.some((el,i)=>el!==tabs[i]);
+  if(rebuilt){
    tabs=next;
    select.replaceChildren(...tabs.map(tab=>new Option(tab.getAttribute('aria-label')||tab.textContent.trim(),tab.dataset.view)));
    nav.append(jump);
   }
-  active=tabs.find(t=>t.getAttribute('aria-selected')==='true')||tabs[0];
+  const selected=tabs.find(t=>t.getAttribute('aria-selected')==='true')||tabs[0];
+  if(!rebuilt&&active===selected)return;
+  active=selected;
   select.value=active.dataset.view;
   for(const tab of tabs)tab.tabIndex=tab===active?0:-1;
-  reveal();
+  railSize.disconnect();
+  railSize.observe(active.parentElement);
+  railSize.observe(active);
  }
  select.onchange=()=>tabs[select.selectedIndex]?.click();
  nav.addEventListener('keydown',event=>{
@@ -219,7 +227,6 @@ function mountSheetNavigation(nav){
   tab.click();
  });
  new MutationObserver(sync).observe(nav,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-selected']});
- new ResizeObserver(reveal).observe(nav);
  sync();
 }
 

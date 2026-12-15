@@ -1218,6 +1218,17 @@ html:root body main#main .lh-sheet.cc #mtabs[data-switcher] .seg button.on{
  }
 }
 
+/* In the stacked atlas the schedule and directory follow the entire dossier.
+   Let Chrome skip offscreen layout and remember the measured block sizes.
+   Keep the map, charts and navigation measurable from the first frame. */
+@media screen and (max-width:900px){
+ #main .lh-sheet-macro #top .duo{content-visibility:auto;contain-intrinsic-block-size:auto 1000px}
+ #main .lh-sheet-macro #deep{content-visibility:auto;contain-intrinsic-block-size:auto 850px}
+}
+@media screen and (max-width:520px){
+ #main .lh-sheet-macro #deep{contain-intrinsic-block-size:auto 1300px}
+}
+
 /* Hidden records do not host size-dependent charts. Keep their controls mounted. */
 html:root body main#main .lh-sheet-records .lh-sheet-body>section.view-off,
 html:root body main#main .lh-sheet-portfolio .lh-sheet-body>section.view-off:not(#performance){content-visibility:hidden}

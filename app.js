@@ -197,11 +197,14 @@ document.addEventListener('focusin',showPurpose);
 window.addEventListener('hashchange',()=>{
  const route=canonicalRoute(location.hash.slice(1)||'overview');
  if(retainResearchLab(route)){syncWorkspaceShell(route);mountWorkspaceDestination(route);return}
- // Reset the previous room before replacing its DOM. Neither scroll nor focus
- // should force a synchronous layout of the newly inserted maps and tables.
+ // Keep the focus target stable, but release the outgoing map and tables
+ // before focus recalculates their styles. Render in the same task.
  if(!recordDestination(route)){
   window.scrollTo({top:0,left:0,behavior:'instant'});
-  main.focus({preventScroll:true});
+  if(document.activeElement!==main){
+   main.replaceChildren();
+   main.focus({preventScroll:true});
+  }
  }
  render();
 });

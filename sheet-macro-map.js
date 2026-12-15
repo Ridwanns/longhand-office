@@ -58,9 +58,9 @@ function paint(){
 // zoom & pan: transform on <g>, eased by CSS
 let Z={s:1,x:0,y:0};
  // The viewBox stays in map units. A tall viewport has extra space above and below it.
- const fitAtlas=()=>{
-  if(!svg.clientWidth)return;
-  const s=Math.max(1,2*svg.clientHeight/svg.clientWidth);
+ const fitAtlas=({width=svg.clientWidth,height=svg.clientHeight}={})=>{
+  if(!width||!height)return;
+  const s=Math.max(1,2*height/width);
   const b=paths[SEL]?.getBBox();
   const cx=b&&b.width<500?b.x+b.width/2:500;
   setZ({s,x:500-cx*s,y:250-250*s},false);
@@ -215,6 +215,15 @@ function dossier(iso){
   for(const chart of el.querySelectorAll('svg.spark'))chartSize.observe(chart);
 }
 
+// Fit before the sparkline writes invalidate layout. Only the initial size
+// should reposition the camera, so manual zoom survives dossier changes.
+const initialFit=new ResizeObserver(([entry])=>{
+  if(!svg.isConnected)return initialFit.disconnect();
+  if(!entry.contentRect.width||!entry.contentRect.height)return;
+  initialFit.disconnect();
+  fitAtlas(entry.contentRect);
+});
+initialFit.observe(svg);
 const chartSize=new ResizeObserver(entries=>{
   for(const {target,contentRect} of entries){
     if(target.isConnected&&contentRect.width>0)drawChart(target,C[SEL][target.dataset.k],Math.round(contentRect.width));
@@ -254,11 +263,6 @@ const themeWatch=new MutationObserver(()=>{if(!svg.isConnected){themeWatch.disco
 const small=matchMedia('(max-width:1100px)');
  listen(small,'change',fitAtlas);
  listen(matchMedia('(max-width:700px)'),'change',fitAtlas);
- const initialFit=new ResizeObserver(()=>{
-   initialFit.disconnect();
-   if(svg.isConnected)fitAtlas();
- });
- initialFit.observe(svg);
  setK('gdp');
 // in the Office the URL hash is the route; a country is chosen on the map, the schedule or the comparison table
 select('IDN',false);
