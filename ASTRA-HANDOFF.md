@@ -5,8 +5,8 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 16 Desember 2026 06.14 WIB**. Wave 04, Macro dan motion, build-pages, market-stream dan tes. |
-| Commit aplikasi terakhir | `5676b91fe2056dd97f2c25faf0693913e11ff9fe` · Optimasi navigasi lokal. Pages tetap a398159 dan pemicu cloud 9a0fc60. |
+| Giliran | **ASTRA 01 menyerahkan giliran · 16 Desember 2026**. Tersedia setelah fetch dan reservasi. |
+| Commit aplikasi terakhir | `2f32c2b04c28df880ca1bbf787e227bd0d31875b` · Wave 04 di branch bersama. Pages tetap a398159 dan pemicu cloud 9a0fc60. |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
 | Langkah berikutnya | Uji masuk Macro dari menu pada HP fisik dan profil Chrome yang sudah dipakai, rekam GPU raster pertama dan kunjungan ulang. Uji BBCA.JK saat perdagangan IDX aktif. |
@@ -14,6 +14,9 @@
 Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
 
 ## Wave 04 · 16 Desember 2026
+
+- Status pengujian Macro. Dalam satu putaran Chrome berjendela dengan profil uji, jeda maksimum antar-frame saat pertama masuk 345 ms pada 390 px, 491 ms pada 730 px dan 79 ms pada 1440 px. Kunjungan ulang 79–103 ms. Trace menunjukkan Skia AddRecording memakan waktu pada raster GPU. Belum ada bukti perbaikan konsisten saat pertama masuk. Kualitas Three.js dipertahankan. Layar HP diemulasikan. Izin tersimpan di profil Chrome pribadi memblokir pratinjau loopback. Jangan melewati izin tersebut.
+- Kunci diuji juga memakai dua proses Node terpisah. Proses kedua menunggu sampai proses pertama melepas transaksi. Cakupan kunci meliputi CLI refresh-local-data, pages-data dan build-pages pada checkout yang sama. Jangan menjalankan penulis data individual bersamaan dengan build.
 
 - Langganan Yahoo AAPL dan BBCA.JK diperbarui 15 detik sekali selama panel aktif. Chrome menerima satu observasi asli AAPL pada 06.24.32 WIB, sesi setelah penutupan, bursa NMS. BBCA.JK belum mengirim transaksi saat pengujian. Waktu transaksi hanya berasal dari pesan yang lolos validasi. Reconnect diuji terpisah dengan rekaman NVDA. Build lokal 2e13aa088819a225, 893 tes Node dan 454 pemeriksaan dalam 10 suite Chrome lulus.
 
