@@ -1,0 +1,133 @@
+/* Shared intraday view. Source timestamps and model cutoffs stay separate. */
+#main .trade-tape{
+ min-width:0;padding:10px 0;margin:0 0 12px;
+ font-variant-numeric:tabular-nums;color:var(--cc-ink);
+}
+#main .trade-tape :is(.tape-head,.tape-caption,figcaption){
+ display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;
+}
+#main .tape-head b{color:var(--cc-brass);font-size:12px;letter-spacing:.055em}
+#main .tape-head strong{font-size:clamp(18px,2vw,28px);line-height:1.2;letter-spacing:-.025em}
+#main .trade-tape button{
+ margin-left:auto;padding:5px 10px;min-height:34px;font-size:12px;
+ background:transparent;color:var(--cc-ink);border:1px solid color-mix(in srgb,currentColor 24%,transparent)
+}
+#main .trade-tape button:hover{color:var(--cc-brass)}
+#main .trade-tape :is(time,figcaption,.tape-caption){font-size:12px;color:var(--muted);line-height:1.5}
+#main .trade-tape :is(figcaption,.tape-caption){justify-content:space-between}
+#main .trade-tape figure{padding:0;margin:6px 0;background:none;border:0}
+#main .trade-tape canvas{display:block;width:100%;height:106px;color:var(--cc-brass)}
+#main .trade-tape figure[hidden],#main .trade-tape :is(time,strong):empty{display:none}
+#main .trade-tape figure:not([hidden])+.tape-caption [role=status]{color:var(--cc-ink)}
+
+/* Market history and the macro desk share the page surface. */
+#main .market-console :is(.market-terminal,.market-workspace,.market-workbench,.market-chart-desk,
+ .market-embed-slot,.market-inline-snapshot,.scientific-plot,.market-inline-snapshot svg,.macro-chart,
+ .macro-scorecard,.wind-gauge,.wind-cell,.wind-gap,.wind-head,.pulse-card,.pulse-grid,.scorecard-group){
+ background:transparent;border:0;box-shadow:none;border-radius:0;
+}
+#main .market-console :is(.market-terminal,.market-chart-desk,.market-embed-slot,.market-inline-snapshot,.scientific-plot){
+ padding-block:0;min-height:0
+}
+#main .market-console .market-inline-snapshot{padding-inline:0}
+#main .market-console .market-chart-controls{margin:4px 0;gap:10px}
+#main .market-console .market-chart-controls select{min-height:36px;padding-block:6px;background-color:transparent}
+#main .market-console .market-chart-controls option{background:var(--white);color:var(--ink)}
+#main .market-console .market-workbench{padding-top:4px}
+#main .market-console .wind-head{padding:16px 0 8px}
+#main .market-console .wind-cells{grid-template-columns:minmax(0,1fr)}
+#main .market-console .wind-cell{
+ display:grid;align-items:center;grid-template-columns:minmax(150px,1fr) minmax(160px,1fr) minmax(140px,2fr) minmax(135px,1.1fr);
+ gap:12px;padding:8px 0
+}
+#main .wind-cell-head{display:grid;gap:0}
+#main .wind-cell-value{gap:6px;flex-wrap:wrap}
+#main .wind-cell-value b{font-size:19px}
+#main .wind-cell-note{order:4}
+#main .wind-gauge .wind-tape{height:36px;margin:0}
+#main .wind-gauge .wind-gap{padding:12px 0}
+#main .wind-tag{background:transparent;padding:0}
+#main .macro-focus .pulse-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+#main .macro-focus .pulse-card:not([hidden]){
+ display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto;
+ gap:6px 16px;align-items:center;padding:12px 0;min-height:0
+}
+#main .macro-focus .pulse-card>*{min-width:0;margin:0;align-self:center}
+#main .macro-focus .pulse-card .pulse-reading strong{font-size:21px}
+#main .macro-focus .pulse-card:not([hidden])>:is(.pulse-card-heading,.pulse-reading,.pulse-change,.pulse-no-history,.pulse-trend){
+ grid-area:auto;height:auto;min-height:0;max-height:none
+}
+#main .macro-focus .pulse-trend svg{display:block;width:100%;height:45px}
+#main .macro-focus .pulse-trend figcaption{display:flex;justify-content:space-between;gap:4px;font-size:10px}
+#main .market-console .atlas-key-figures,#main .market-console .atlas-key-figures>section{
+ border:0;background:none;box-shadow:none;padding:4px 0
+}
+#main #lab-overview [data-summary-body]>.data-state{justify-self:start;border:0;padding:0}
+#main #lab-overview #brief-valuation table{min-width:0;width:100%;table-layout:fixed}
+#main #lab-overview #brief-valuation :is(th,td){white-space:normal;overflow-wrap:anywhere;padding:7px 4px;font-size:clamp(11px,1vw,14px)}
+#main .macro-focus .pulse-provenance{grid-column:1/-1;padding:0;border:0;flex-wrap:wrap}
+#main .macro-focus .pulse-detail{padding:0;border:0}
+#main .macro-focus .pulse-detail[open]{grid-column:1/-1}
+#main .macro-focus .pulse-detail summary{font-size:12px}
+#main .macro-focus .pulse-detail .pulse-context{max-width:440px}
+#main .macro-focus .pulse-source-name{font-size:11px}
+#main .macro-focus .pulse-period{margin:3px 0}
+#main .macro-focus .focus-group{padding:0}
+
+/* One continuous brief, with the chart and the studies using the same baseline. */
+#main #lab-overview :is(.cc-panel,.brief-section,.scientific-plot,.summary-values>div,.ticker-desk){
+ border:0;box-shadow:none;background:transparent;border-radius:0
+}
+#main #lab-overview :is(.brief-section,.ticker-summary,.ticker-desk){padding:10px 0;margin-block:0}
+#main #lab-overview .summary-values{gap:12px 24px;margin-block:10px}
+#main #lab-overview .summary-values>div{padding:0}
+#main #lab-overview .brief-section h3{font-size:18px;margin:0 0 6px}
+#main #lab-overview #brief-actions .eyebrow{display:none}
+#main #lab-overview .brief-section p{margin-block:5px}
+#main #lab-overview .brief-series{margin:10px 0 16px;padding:0;color:var(--cc-brass);background:transparent;border:0}
+#main #lab-overview .brief-series svg{width:100%;height:116px;display:block}
+#main #lab-overview .brief-series figcaption{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+#main #lab-overview #ticker-summary:not(:has([data-summary-body]>h3)){display:none}
+@media(min-width:900px){
+ #main #lab-overview [data-summary-body]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;align-items:start}
+ #main #lab-overview [data-summary-body]>*{grid-column:1/-1;min-width:0}
+ #main #lab-overview [data-summary-body]>.brief-section:nth-last-child(2){grid-column:1}
+ #main #lab-overview [data-summary-body]>#brief-actions{grid-column:2}
+}
+@media(max-width:920px){
+ #main .market-console .wind-cell,#main .macro-focus .pulse-card:not([hidden]){
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:12px 0
+ }
+ #main .macro-focus .pulse-reading,#main .wind-cell-value{text-align:right;justify-content:flex-end}
+ #main .wind-cell-note{order:0}
+ #main .macro-focus .pulse-detail{grid-column:1/-1}
+ #main .macro-focus .pulse-detail summary{min-height:28px}
+ #main .wind-cell-head{display:flex;align-items:flex-start;flex-direction:column;gap:3px}
+}
+@media(max-width:540px){
+ #main .trade-tape :is(.tape-head,.tape-caption){gap:4px 10px}
+ #main .trade-tape button{min-height:40px}
+ #main .trade-tape .tape-head strong{order:3;flex-basis:100%}
+ #main .trade-tape time{order:4}
+ #main .trade-tape canvas{height:84px}
+ #main .wind-cell-value{flex-direction:column;align-items:flex-end}
+ #main .macro-focus .pulse-reading{flex-wrap:wrap}
+}
+
+/* Keep the source, chart and risk measures together when a study is open. */
+html:root body main#main .research-lab[data-lab-view=overview] .lab-context:has(.lab-source-audit:not([hidden])){
+ display:flex;align-items:center;gap:6px 24px;flex-wrap:wrap;padding:6px 0;margin:0
+}
+#main .research-lab .lab-context .lab-source-audit[open]{width:100%}
+#main .research-lab .lab-context [data-lab-source]{margin:0}
+html:root body main#main #lab-overview:has(.brief-series) :is(.ticker-desk,.ticker-summary,.ticker-archive-actions,#ticker-form){
+ padding-block:4px;margin-block:4px
+}
+#main #lab-overview:has(.brief-series) :is(.ticker-desk,.ticker-summary)>.eyebrow{display:none}
+#main #lab-overview [data-summary-body]>h3{margin:0}
+@media(min-width:1000px){
+ #main #lab-overview [data-summary-body]:has(.brief-series)>.summary-values{
+  grid-column:1;grid-row:4;align-self:center;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:14px
+ }
+ #main #lab-overview [data-summary-body]>.brief-series{grid-column:2;grid-row:4;align-self:center}
+}

@@ -1,3 +1,4 @@
+import {mountTape} from './market-stream.js';
 import {watchSourcePrice} from './native-prices.js';
 // Sheet 03 Markets: every desk, rendered from the published sheet data. Ported from design/preview/markets.js.
 // The watchlist chosen here only selects which instruments this sheet shows; it is kept in this browser.
@@ -98,6 +99,7 @@ function desk(id,cfg){
       <svg class="pc" data-c></svg><div class="ro" data-ro><span class="src">Point at the chart to inspect a close.</span></div><div class="src" data-note></div>
       <details class="more"><summary>Exact chart values<small data-cnt></small></summary><div class="obswrap" data-obs></div></details>
       <details class="more"><summary>Data details · source and provenance</summary><div data-dd class="dd"></div></details>`;
+    if(cfg.stock)mountTape(el,id,x.sym,el.querySelector('.stats'));
     watchSourcePrice(el.querySelector('[data-latest]'),id==='bondetf'?'bonds':id,x.sym);
     let data;
     el.querySelectorAll('[data-r] button').forEach(b=>b.onclick=()=>{range=b.dataset.v;el.querySelectorAll('[data-r] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
