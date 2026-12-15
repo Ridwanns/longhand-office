@@ -5,15 +5,17 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 16 Desember 2026 06.28 WIB**. Uji raster Macro, verifikasi IDX, persiapan rilis bersyarat. |
-| Commit aplikasi terakhir | `2f32c2b04c28df880ca1bbf787e227bd0d31875b` · Wave 04 di branch bersama. Pages tetap a398159 dan pemicu cloud 9a0fc60. |
+| Giliran | **ASTRA 01 menyerahkan giliran · 16 Desember 2026 06.40 WIB**. Tersedia setelah fetch dan reservasi. |
+| Commit aplikasi terakhir | `e6a2ea8fbeb2000df664b04a6084b08670533ed6` · Kandidat Wave 04. Pages tetap a398159 dan pemicu cloud 9a0fc60. |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Uji masuk Macro dari menu pada HP fisik dan profil Chrome yang sudah dipakai, rekam GPU raster pertama dan kunjungan ulang. Uji BBCA.JK saat perdagangan IDX aktif. |
+| Langkah berikutnya | Verifikasi BBCA.JK pagi 16 Desember dijadwalkan pukul 09.01 WIB pada perangkat lokal. Uji Macro penuh masih perlu bukti jeda awal sudah teratasi. Pemilik mengizinkan rilis Pages hanya setelah aman dan IDX terverifikasi. Jangan merge ke main. |
 
 Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
 
 ## Wave 04 · 16 Desember 2026
+
+- Publikasi ditahan. Sebelum rilis pastikan hasil masuk Macro konsisten, verifikasi aliran langsung IDX dan ulangi pemeriksaan branch. Dua suite Python snapshot lulus. Jika aman, pakai workflow pages.yml interface_only di codex/wave02-pages. Koordinasikan pins codex/wave02-clock dan pemeriksa otomatis desktop, pastikan penerus cloud berjalan dan waktu observasi tidak mundur. Jangan menimpa perubahan tim.
 
 - `node scripts/verify-idx-stream.mjs` memakai Node 24.22.1 dan decoder aplikasi. Syarat dua observasi BBCA.JK JKT IDR sesi reguler pagi hari yang sama dengan waktu sumber meningkat dan usia maksimum 30 menit. Timeout 120 detik. Sebelum buka tidak ada pasangan yang lolos. Dua tes batas waktu lulus. Jangan rilis hanya berdasarkan koneksi WebSocket atau pesan uji.
 
