@@ -1,17 +1,23 @@
 # Longhand Office · Serah terima pengembangan
 
-## Status 15 Desember 2026
+## Status 16 Desember 2026
 
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 15 Desember 2026 22.56 WIB**. Profil Chrome dan optimasi navigasi Macro, sheet, motion dan tes. |
-| Commit aplikasi terakhir | `a3981590bf17c157dad1d4590b97801aa34af751` · Wave 03. Pemicu GitHub 9a0fc60 pada codex/wave02-clock. |
+| Giliran | **ASTRA 01 selesai · 16 Desember 2026**. Giliran tersedia setelah fetch dan reservasi. |
+| Commit aplikasi terakhir | `5676b91fe2056dd97f2c25faf0693913e11ff9fe` · Optimasi navigasi lokal. Pages tetap a398159 dan pemicu cloud 9a0fc60. |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Fetch, periksa status dan reservasi. Uji BBCA.JK saat perdagangan IDX aktif, bandingkan timestamp dan venue. Ulangi profil scroll 1440 px dan navigasi Markets dengan trace paint dan GPU, lalu uji Records → Overview pada ponsel fisik. |
+| Langkah berikutnya | Uji masuk Macro dari menu pada HP fisik dan profil Chrome yang sudah dipakai, rekam GPU raster pertama dan kunjungan ulang. Uji BBCA.JK saat perdagangan IDX aktif. |
 
 Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
+
+## Navigasi Macro · 16 Desember 2026
+
+- Commit 5676b91 menghindari kalkulasi layout saat navigasi tab, mengatur peta sebelum menggambar grafik, menunda layout di luar layar dan memakai ulang format angka serta tanggal. Three.js dan data sumber tetap. Build lokal 906fb83c4e92b4e3 di /office/. Belum dipublikasikan.
+- Build Pages, 891 tes Node dan 504 pemeriksaan Chrome di sembilan suite lulus setelah uji ulang. Build sebelumnya tumpang tindih dengan pembaruan .pages-data sekitar 06.01–06.02 WIB. Validasi AAPL menolak retrievedAt yang berbeda. Setelah build ulang, 1.552 identitas riwayat cocok dengan manifest dan office-console lulus 159 pemeriksaan. Jangan membangun saat penulis snapshot berjalan.
+- Chrome berjendela, RTX 5060 Laptop, dua putaran dengan urutan viewport berbeda. Jeda terpanjang antar-frame saat pertama membuka Macro pada 390 px 61/394 ms, 730 px 236/171 ms, 1440 px 55/97 ms. Kunjungan ulang masing-masing 24–73, 49–291 dan 61–91 ms. Masih ada lonjakan GPU saat rasterisasi awal. Ini emulasi layar, belum HP fisik. Menu, zoom, indikator dan scroll sampai kalender dan direktori lulus di 320, 390, 730, 768, 1024 dan 1440 px.
 
 ## Wave 03 · 15 Desember 2026
 
