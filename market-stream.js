@@ -85,28 +85,34 @@ export function mountTape(host,market,ticker,before=null){
  host.insertBefore(el,before);
  el.querySelector('b').textContent=symbol+' · Intraday';
  const source=el.querySelector('.tape-caption span:last-child');
- source.textContent='Yahoo Finance · '+(market==='idx'?'IDX delayed 10 min':'US data may be delayed');
+ const attribution='Yahoo Finance · '+(market==='idx'?'IDX':'US')+' data may be delayed';
+ source.textContent=attribution;
  const button=el.querySelector('button'),status=el.querySelector('[role=status]');
  const fmt=new Intl.NumberFormat('en-US',{maximumFractionDigits:4});
  const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
  const rows=[];
- let socket=null,retry=0,check=0,frame=0,attempt=0,received=0,opening=0;
+ let socket=null,retry=0,check=0,frame=0,attempt=0,received=0,opening=0,sized=false;
  function historical(){
   delete el.dataset.receiving;
   el.querySelector('b').textContent=symbol+(rows.length?' · Last stream quote':' · Intraday');
  }
  function say(message){if(status.textContent!==message)status.textContent=message}
- const visible=()=>enabled&&el.isConnected&&!document.hidden&&!el.closest('[hidden],.view-off,[inert]')&&el.getClientRects().length;
- function paint(){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>redraw(el,rows,fmt,clock))}
+ const visible=()=>enabled&&sized&&el.isConnected&&!document.hidden&&!el.closest('[hidden],.view-off,[inert]');
+ function paint(){
+  if(frame||!rows.length||!sized||document.hidden)return;
+  frame=requestAnimationFrame(()=>{frame=0;if(el.isConnected)redraw(el,rows,fmt,clock)});
+ }
  function stop(){
   historical();clearTimeout(opening);
-  const ws=socket;socket=null;ws?.close();clearTimeout(retry);retry=0;clearInterval(check);cancelAnimationFrame(frame);
+  const ws=socket;socket=null;ws?.close();clearTimeout(retry);retry=0;clearInterval(check);
+  cancelAnimationFrame(frame);frame=0;
  }
  function sync(){
   if(!el.isConnected){stop();size.disconnect();theme.disconnect();active.delete(el);return}
   const label=enabled?'Pause stream':'Start stream';
   if(button.textContent!==label)button.textContent=label;
   if(!visible()){stop();say('Paused');return}
+  if(!navigator.onLine){stop();say('Offline · waiting for network');return}
   if(socket)return;
   clearTimeout(retry);
   say('Connecting…');
@@ -118,14 +124,26 @@ export function mountTape(host,market,ticker,before=null){
   try{ws=new WebSocket('wss://streamer.finance.yahoo.com/?version=2')}catch{lost();return}
   socket=ws;
   opening=setTimeout(()=>{if(socket===ws)lost()},15000);
+  const subscription=JSON.stringify({subscribe:[symbol]});
+  function subscribe(){
+   if(socket!==ws)return false;
+   if(!visible()||!navigator.onLine){sync();return false}
+   try{ws.send(subscription);return true}catch{lost();return false}
+  }
   ws.onopen=()=>{
    if(ws!==socket)return;
    clearTimeout(opening);
-   ws.send(JSON.stringify({subscribe:[symbol]}));
+   if(!subscribe())return;
    say('Waiting for a trade · market may be closed');
-   received=Date.now();
+   received=0;
+   const connected=Date.now();
    check=setInterval(()=>{
-    if(Date.now()-received>=60000){
+    // Renew the Yahoo subscription even during quiet sessions. Only a
+    // validated, distinct trade advances the observation clock.
+    if(!subscribe())return;
+    const idle=Date.now()-(received||connected);
+    if(received&&idle>=120000){lost();return}
+    if(idle>=60000){
      if(el.dataset.receiving)historical();
      say('No recent trades · market may be closed');
     }
@@ -144,20 +162,27 @@ export function mountTape(host,market,ticker,before=null){
     el.dataset.receiving='true';
     el.querySelector('b').textContent=symbol+' · Intraday';
    }
+   if(q.exchange!==prev?.exchange)source.textContent=attribution+' · '+q.exchange;
    say('Receiving quotes'+(['Pre-market','Regular session','After hours'][q.session]?' · '+['Pre-market','Regular session','After hours'][q.session]:''));
    el.querySelector('figure').hidden=false;paint();
   };
  }
  button.onclick=()=>{enabled=!enabled;for(const refresh of active.values())refresh()};
- const size=new ResizeObserver(()=>{if(!socket&&retry)return;sync();paint()});
+ const size=new ResizeObserver(([entry])=>{
+  sized=entry.contentRect.width>0;
+  if(!retry||!sized)sync();
+  paint();
+ });
  const theme=new MutationObserver(paint);
  theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  size.observe(el);
- active.set(el,sync);sync();
+ active.set(el,sync);
 }
 if(typeof document!=='undefined'){
  const update=()=>{for(const sync of active.values())sync()};
  document.addEventListener('visibilitychange',update);
+ window.addEventListener('offline',update);
+ window.addEventListener('online',update);
  window.addEventListener('pagehide',()=>{const prior=enabled;enabled=false;update();enabled=prior});
  window.addEventListener('pageshow',update);
  new MutationObserver(()=>{for(const [el,sync] of active)if(!el.isConnected)sync()}).observe(document.body,{childList:true,subtree:true});

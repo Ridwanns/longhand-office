@@ -15,6 +15,8 @@ Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/
 
 ## Wave 04 · 16 Desember 2026
 
+- Langganan Yahoo AAPL dan BBCA.JK diperbarui 15 detik sekali selama panel aktif. Chrome menerima satu observasi asli AAPL pada 06.24.32 WIB, sesi setelah penutupan, bursa NMS. BBCA.JK belum mengirim transaksi saat pengujian. Waktu transaksi hanya berasal dari pesan yang lolos validasi. Reconnect diuji terpisah dengan rekaman NVDA. Build lokal 2e13aa088819a225, 893 tes Node dan 454 pemeriksaan dalam 10 suite Chrome lulus.
+
 - Build dan refresh-local-data memakai kunci transaksi per checkout di folder sementara. CLI pages-data mengambil kunci yang sama. Sebelum menulis dist, build memeriksa identitas dan menyalin byte riwayat ke folder sementara. Jika proses penulis terputus, jalankan refresh hingga selesai sebelum build berikutnya. Dua tes konflik dan build 1.552 riwayat lulus.
 
 - Macro memberi peta kesempatan menggambar sebelum jadwal ekonomi, kalender, lalu direktori. Kunjungan lama tidak boleh menulis ke ruang baru. Masker tab hanya untuk baris yang meluap. Lulus 274 pemeriksaan Chrome (office-motion, office-rooms, office-atlas, office-console). Lonjakan raster GPU awal masih terukur pada profil Chrome baru.
