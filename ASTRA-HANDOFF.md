@@ -5,7 +5,7 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 selesai · 16 Desember 2026**. Giliran tersedia setelah fetch dan reservasi. |
+| Giliran | **ASTRA 01 aktif · 16 Desember 2026 06.14 WIB**. Wave 04, Macro dan motion, build-pages, market-stream dan tes. |
 | Commit aplikasi terakhir | `5676b91fe2056dd97f2c25faf0693913e11ff9fe` · Optimasi navigasi lokal. Pages tetap a398159 dan pemicu cloud 9a0fc60. |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
