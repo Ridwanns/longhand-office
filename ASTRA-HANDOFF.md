@@ -15,6 +15,7 @@ Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/
 
 ## Wave 03 · 15 Desember 2026
 
+- Workflow interface_only. Pada branch publikasi, periksa artefak harga sukses yang lebih baru dari rilis antarmuka dengan SHA yang sama. Uji pemilih read-only menemukan run 49570566086. Lulus 12 tes snapshot Python.
 - Records → Team handoff. Draf ada di memori tab dan bisa diunduh sebagai teks. Tidak membaca vault, mengirim pesan atau memberi izin. Build, 891 tes Node dan 684 pemeriksaan Chrome lokal lulus (17 suite).
 - Simulator. Biaya tambahan skenario dalam bp terpisah dari fill asli, pembanding bobot sama pada jendela aktif, rerata 5% terendah memakai observasi utuh. 22 tes simulator dan 155 pemeriksaan Chrome lulus.
 - [Audit kuantitatif](WAVE03-REPLAY.md) terhadap 1.552 riwayat per 15 Desember 10.55 UTC. Python memverifikasi 79.254 target. Uji biaya direkonsiliasi dua kali. Pertahankan baseline.

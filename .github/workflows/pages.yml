@@ -51,12 +51,28 @@ jobs:
           check-latest: true
       - run: npm test
       - run: python tests/public-snapshot-cache.py && python tests/interface-snapshot.py
-      - name: Restore only public data from the preceding successful full Pages artifact
+      - name: Restore the latest verified public snapshot for the preceding release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           officeRunId=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/pages.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')
           test -n "$officeRunId" && test "$officeRunId" != "null"
+          # A prices run publishes the same site plus newer observations. Only
+          # accept artifacts from the same release branch and exact prior SHA.
+          if [[ "$GITHUB_REF" == "refs/heads/codex/wave02-pages" ]]; then
+            prior=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$officeRunId" --jq '.head_sha')
+            if [[ "$prior" =~ ^[0-9a-f]{40}$ ]]; then
+              candidates=$(gh api -X GET "repos/${GITHUB_REPOSITORY}/actions/workflows/prices.yml/runs" \
+                -f branch="$GITHUB_REF_NAME" -f head_sha="$prior" -f status=success -F per_page=10 \
+                --jq '.workflow_runs | sort_by(.id) | reverse | .[].id')
+              for id in $candidates; do
+                if (( id <= officeRunId )); then break; fi
+                found=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$id/artifacts" \
+                  --jq 'any(.artifacts[]; .name == "github-pages" and .expired == false)')
+                if [[ "$found" == "true" ]]; then officeRunId="$id"; break; fi
+              done
+            fi
+          fi
           gh run download "$officeRunId" --repo "$GITHUB_REPOSITORY" --name github-pages --dir .tools/interface-public-cache
           python scripts/reuse-interface-snapshot.py .tools/interface-public-cache/artifact.tar
           echo "::notice::Interface release uses verified public run $officeRunId. Original source acquisition times are unchanged."
