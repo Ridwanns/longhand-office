@@ -1183,7 +1183,7 @@ html:root body main#main .lh-sheet.cc #mtabs[data-switcher] .seg button.on{
 @media(max-width:960px){
  #mtabs[data-switcher] .seg.lh-more-left{--lh-edge-left:transparent}
  #mtabs[data-switcher] .seg.lh-more-right{--lh-edge-right:transparent}
- #mtabs[data-switcher] .seg{
+ #mtabs[data-switcher] .seg:is(.lh-more-left,.lh-more-right){
   mask-image:linear-gradient(to right,var(--lh-edge-left,#000),#000 20px,#000 calc(100% - 20px),var(--lh-edge-right,#000))
  }
 }

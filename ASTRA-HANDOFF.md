@@ -13,6 +13,10 @@
 
 Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
 
+## Wave 04 · 16 Desember 2026
+
+- Macro memberi peta kesempatan menggambar sebelum jadwal ekonomi, kalender, lalu direktori. Kunjungan lama tidak boleh menulis ke ruang baru. Masker tab hanya untuk baris yang meluap. Lulus 274 pemeriksaan Chrome (office-motion, office-rooms, office-atlas, office-console). Lonjakan raster GPU awal masih terukur pada profil Chrome baru.
+
 ## Navigasi Macro · 16 Desember 2026
 
 - Commit 5676b91 menghindari kalkulasi layout saat navigasi tab, mengatur peta sebelum menggambar grafik, menunda layout di luar layar dan memakai ulang format angka serta tanggal. Three.js dan data sumber tetap. Build lokal 906fb83c4e92b4e3 di /office/. Belum dipublikasikan.

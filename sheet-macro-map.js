@@ -158,7 +158,9 @@ function headline(){
 function legend(){
   $('#legend').innerHTML=IND[K].bins.map(b=>`<span><i class="sw" data-css="background:${b[2]}"></i>${b[3]}</span>`).join('')+`<span><i class="sw hatch"></i>Outdated</span><span><i class="sw" data-css="background:var(--land)"></i>Unavailable</span>`;
 }
+let rankedOnce=false;
 function schedule(){
+  rankedOnce=true;
   const R=ranked(K),q=$('#find').value.trim().toLowerCase(),lo=Math.min(0,...R.map(r=>r.v)),hi=Math.max(...R.map(r=>r.v));
   $('#schedk').textContent=`Schedule · ${R.length} economies · ${IND[K].t.toLowerCase()}`;
   $('#rows').innerHTML=R.map((r,i)=>q&&!r.name.toLowerCase().includes(q)?'':`<div class="row ${r.iso===SEL?'sel':''}" data-iso="${r.iso}"><span class="rk">${i+1}</span><span class="nm">${r.name}</span><span class="vl ${r.v<0?'dn':''}">${f2(r.v)}</span><span class="bar"><i class="${r.stale?'h':''}" data-css="left:${(Math.min(0,r.v)-lo)/(hi-lo)*100}%;width:${Math.max(1.5,Math.abs(r.v)/(hi-lo)*100)}%;background:${colour(K,r.v)}"></i></span></div>`).join('');
@@ -250,7 +252,7 @@ function select(iso,focus){
   updateReading();
 }
 window.selectEconomy=select;
-function setK(k){K=k;$$('#indseg button').forEach(b=>{b.classList.toggle('on',b.dataset.i===k);b.setAttribute('aria-pressed',String(b.dataset.i===k))});paint();headline();schedule()}
+function setK(k,initial=false){K=k;$$('#indseg button').forEach(b=>{b.classList.toggle('on',b.dataset.i===k);b.setAttribute('aria-pressed',String(b.dataset.i===k))});paint();headline();if(!initial)schedule()}
 $$('#indseg button').forEach(b=>b.onclick=()=>setK(b.dataset.i));
 $('#find').oninput=schedule;
 function redrawDossier(){
@@ -263,7 +265,8 @@ const themeWatch=new MutationObserver(()=>{if(!svg.isConnected){themeWatch.disco
 const small=matchMedia('(max-width:1100px)');
  listen(small,'change',fitAtlas);
  listen(matchMedia('(max-width:700px)'),'change',fitAtlas);
- setK('gdp');
+ setK('gdp',true);
 // in the Office the URL hash is the route; a country is chosen on the map, the schedule or the comparison table
 select('IDN',false);
+return ()=>{if(!rankedOnce)schedule()};
 }

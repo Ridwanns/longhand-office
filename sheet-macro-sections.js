@@ -432,7 +432,6 @@ window.showView=showView;
 function tabs(){
   const nav=$('#mtabs');if(!nav)return;
   nav.innerHTML=`<button type="button" class="back" data-view="overview" hidden>← Overview</button><div class="seg" role="tablist" aria-label="Macro views">${VIEWS.map(([id,t])=>`<button role="tab" data-view="${id}" class="${id===VIEW?'on':''}">${t}</button>`).join('')}</div>`;
-  deep();
 }
 listen(document,'click',e=>{const b=e.target.closest('[data-view]');if(!b)return;e.preventDefault();showView(b.dataset.view)});
 // views switch inside the page; the URL hash stays the Office route
@@ -448,4 +447,5 @@ showView('overview',{push:false,scroll:false});
 const owner=$('[data-sheet="macro"]');
 let rz;listen(window,'resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!owner.isConnected)return;if(VIEW==='cycle'){histCharts();annual()}
  else if(VIEW==='rates'||VIEW==='tools'){if(VIEW==='rates')rates();else tools();details()}},180)});
+return deep;
 }

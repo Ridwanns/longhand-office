@@ -11,5 +11,15 @@ export async function mountMacroSheet(){
  catch{if(root.isConnected){root.querySelector('#headline').textContent='Macro data is unavailable right now.';root.querySelector('#dek').textContent='The published macro sheet could not be read. No values are shown in its place.';}return;}
  if(!root.isConnected||own!==host)return;
  // sections first: the map's country dossier uses their cycle chip
- mountMacroSections(host.listen);mountMacroMap(host.listen);calendar(root.querySelector('#calendar'));
+ const directory=mountMacroSections(host.listen);
+ const rankings=mountMacroMap(host.listen);
+ // Give the atlas its first paint before laying out the long tables below it.
+ // Never let a late callback write through the shared selectors of another visit.
+ const pending=[rankings,()=>calendar(root.querySelector('#calendar')),directory];
+ function next(){
+  if(!root.isConnected||own!==host)return;
+  pending.shift()();
+  if(pending.length)requestAnimationFrame(()=>setTimeout(next,0));
+ }
+ requestAnimationFrame(()=>setTimeout(next,0));
 }
