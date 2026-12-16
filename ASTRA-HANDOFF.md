@@ -5,19 +5,21 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 16 Desember 2026 09.10 WIB**. Hasil verifikasi IDX di ASTRA-HANDOFF.md saja. |
+| Giliran | **ASTRA 01 menyerahkan giliran · 16 Desember 2026 09.11 WIB**. Periksa remote dan ambil giliran sebelum mengedit. |
 | Commit aplikasi terakhir | `05e73f51e859f765afa2a3bc05d671c8b71225f0` · Kandidat Wave 04. Pages tetap a398159 dan pemicu cloud 9a0fc60. |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Verifikasi BBCA.JK pagi 16 Desember dijadwalkan pukul 09.01 WIB pada perangkat lokal. Uji Macro penuh masih perlu bukti jeda awal sudah teratasi. Pemilik mengizinkan rilis Pages hanya setelah aman dan IDX terverifikasi. Jangan merge ke main. |
+| Langkah berikutnya | Aliran BBCA.JK terverifikasi dengan keterlambatan hampir 10 menit. Pastikan UI menunjukkan waktu sumber dan status tertunda. Ukur masuk pertama Macro dengan Three.js di aplikasi lengkap pada perangkat yang diizinkan sebelum rilis Pages. Jangan merge ke main. |
 
 Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
 
 ## Wave 04 · 16 Desember 2026
 
+- Verifikasi sesi reguler 16 Desember 2026 lewat Yahoo Finance WebSocket, Node 24.22.1 dan `scripts/verify-idx-stream.mjs` dari e6a2ea8. BBCA.JK, JKT, IDR. Semua waktu WIB. Rp5.700 diamati 09:00:01, diterima 09:09:58.828. Rp5.675 diamati 09:00:02, diterima 09:09:59.800. Kedua pesan lolos pemeriksaan, terlambat sekitar 598 detik. Bukti ini terbatas pada satu simbol. Pertahankan waktu sumber dan label keterlambatan. Rilis publik tetap ditahan karena jeda Macro belum teratasi sepenuhnya.
+
 - Atlas seluler, 07.23 WIB. Titik vektor dikelompokkan per rentang warna. Hanya geometri disimpan saat idle. Indikator, tanggal, arsiran usang, pilihan dan area klik tetap dari sheet semula. Tepi diberi jarak agar titik tidak melintasi batas. Wilayah sangat kecil bisa hanya memiliki warna dasar, SGP berupa lingkaran penuh. Sudut contoh arsiran dibuat siku. Tidak mengubah Three.js.
 - Uji komponen Chrome offline, masing-masing dua proses per versi per lebar, pembanding 097f992. Jeda rAF maksimum lama → baru dalam ms di 390 px DPR 2 sebesar 127/115 → 55/67, 730 px 139/200 → 73/67, 1440 px 145/134 → 85/67. Enam lebar 320/390/730/768/1024/1440 lolos peralihan empat indikator, status data kosong, Home/End, zoom, kunjungan ulang dan pemilihan JPN. Empat warna legenda berbeda di terang 320 dan gelap 390 dengan hostSheet dan token aplikasi. Uji dengan host menunjukkan jeda 86 ms di 390 dan 61 ms di 320, uji awal dengan host tanpa token tema lengkap mencapai 145 ms. Ini pengukuran komponen, belum mencakup aplikasi lengkap dengan Three.js atau HP fisik. Build Pages berhasil, 898 tes Node lulus termasuk tiga tes baru geometri.
-- Tetap tahan rilis. Profil Chrome pribadi memblokir pratinjau loopback. Perlu bukti transisi aplikasi lengkap yang lancar di perangkat yang diizinkan dan observasi IDX reguler. Pengingat lokal pukul 09.01 WIB aktif, perlu perangkat dan Codex menyala.
+- Profil Chrome pribadi memblokir pratinjau loopback. Perlu bukti transisi aplikasi lengkap yang lancar di perangkat yang diizinkan.
 
 - Persiapan geometri atlas saat Overview senggang. Hanya batas negara statis, tanpa menyimpan nilai atau seleksi. Build ed8b7cfb79b5683c lulus dengan 1.552 riwayat dan 895 tes Node. Chrome offline memeriksa ketiga jalur persiapan (sebagian, penuh, tanpa persiapan), daftar 176 geometri ditambah SGP, reset pilihan, zoom, indikator, navigasi keyboard dan kunjungan ulang. Median pemasangan JS dari 8 pasangan per lebar turun dari 3,0 ke 1,55 ms di 390 px dan 3,95 ke 1,6 ms di 730 px. Jeda frame maksimum pada uji komponen terakhir 133/67/43 ms di 390/730/1440 px. Hasil ini belum cukup untuk merilis, terutama karena suite office-motion versi baru belum diuji terhadap aplikasi lengkap. Izin Chrome pribadi atas loopback tetap dihormati.
 
