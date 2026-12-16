@@ -9,3 +9,12 @@ export async function reloadAndReopen(page){
  assert.equal(new URL(page.url()).hash,'#overview');
  if(new URL(url).hash!=='#overview')await page.goto(url);
 }
+
+// Keep the restore scope in the query string when reopening the backup tab.
+export async function openBackup(page){
+ if(new URL(page.url()).hash!=='#records')await page.goto(new URL('#records',page.url()).href);
+ const tab=page.locator('#mtabs [role=tab][data-view=backup]');
+ await tab.waitFor();
+ if(await tab.getAttribute('aria-selected')!=='true')await tab.click();
+ await page.locator('[data-complete-export]').waitFor();
+}
