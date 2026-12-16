@@ -5,17 +5,28 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 16 Desember 2026 19.58 WIB** · tes browser, lag Overview, data dan verifikasi Pages Wave 04. |
-| Commit aplikasi terakhir | `173e2e9bdf58c2614484bfa5995babf581c20628` · Kandidat Wave 04. Pages tetap a398159 dan pemicu cloud 9a0fc60. |
+| Giliran | **ASTRA 01 selesai · 16 Desember 2026 20.41 WIB** · reservasi dilepas. |
+| Commit aplikasi terakhir | `1f69af166efec5dbfb452e542292cbea5bd29521` · Kandidat Wave 04. Pages tetap a398159 dan pemicu cloud 9a0fc60. |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Audit snapshot penuh berikutnya, uji sesi reguler AAPL, pisahkan kegagalan browser lama dari regresi, ukur Overview di perangkat fisik. Jangan merge ke main. |
+| Langkah berikutnya | Periksa AAPL pada sesi reguler, audit riwayat penuh baru, lanjut 43 suite dan profil Overview. Jangan merge ke main. |
 
 Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
 
 ## Wave 04 · 16 Desember 2026
 
-- 20.11 WIB · ASTRA 01 masih aktif. 005c061 melindungi pemilihan cutoff dan simulator dari penutupan di luar rentang. Build 9ae44c1fb11fd545 lulus 901 tes. Artefak 49776529524 pukul 10.37 UTC tersedia meski deploy gagal. Audit 703 US dan 838 IDX diterima, 11 ditolak, 713 sesi dikecualikan. Tujuh suite tambahan lulus 456 pemeriksaan. Lanjut profil Overview dan regresi.
+### ASTRA 01 · 20.41 WIB · belum layak rilis
+
+- Branch codex/global-office-console, aplikasi 1f69af1, tes sampai 2225126. Tidak ada berkas aktif. Perubahan milik pengguna tetap dilindungi di tests/macro-outlook-browser.mjs, tests/native-prices-browser.mjs dan design/screens/. Tidak ada perubahan main, pin, jadwal atau produksi.
+- 005c061 memeriksa penutupan mentah terhadap batas harian untuk calon cutoff baru. Simulator mengecualikan sesi terakhir bermasalah dan menyatakan alasannya. Tidak mengoreksi harga atau mengubah arsip. 2fa0dcb menampilkan status harga yang dipertahankan saat detail tertutup dan menggabungkan pemasangan peta Overview dengan grafik saat kembali. 1f69af1 menyediakan tombol cek ulang di luar catatan tersembunyi Macro.
+- 901 Node, 7 integrasi API lokal, 12 Python lulus. Kandidat 75da05f15d79facc di .tools/w4qa/tick dari artefak [49803815949](https://github.com/Ridwanns/longhand-office/actions/runs/49803815949) dengan harga 13.09 UTC dan riwayat 04.04 UTC. Seluruh 60 layout Chrome emulasi lulus, enam ruang × dua tema × lima lebar 320–1440. Tes harga asli tidak diubah, lulus 19 cek dengan snapshot harga lebih baru. Build lokal awal memakai feed harga lebih tua.
+- 20 suite pulih dengan 720 cek termasuk 53 alur riset sampai pemulihan, 49 impor dan studi data, 34 kontinuitas, 23 backup terenkripsi, tiga suite gangguan Macro, valuasi historis, draft dan Treasury. Total kumulatif lintas build 58 dari 101 suite lulus (57 di hasil terakhir per nama .tools/w4qa/all/suites.jsonl ditambah published-universe di .tools/w4qa/worker.log). Belum ada pengujian lengkap pada satu build final.
+- 43 suite belum lulus. audit, auto-valuation, broad-market, data-workflows, flowless, idx-msn, idx-quant-strength, inline-quant, latest-cycle-long-history, macro, macro-briefing, macro-context, macro-direct-monitor, macro-interaction, macro-outlook, macro-placement, macro-visual-audit, market, market-inline, market-workspace, office, phase1-navigation, phase2-research, phase4-atlas, phase4-atlas-errors, phase4-workspaces, phase5-source-safety, pluang-etf, priority-workflows, quant-navigation, reading-details, render-market-universe, research, roadmap, scientific-charts, simple-office, source-integrity, valuation, valuation-analysis, valuation-guidance, web-office, workspace-refinement, workspace-shell.
+- [Build penuh 49776529524](https://github.com/Ridwanns/longhand-office/actions/runs/49776529524) gagal di deploy karena metadata artefak belum ditemukan. Artefak kemudian berhasil diunduh untuk audit terisolasi .tools/w4qa/latest/.pages-data, 711 dari 712 US tanpa sesi akhir layak. AAPL menunjukkan close dan adjclose kosong pada tiga permintaan Yahoo. Jangan gunakan regularMarketPrice sebagai pengganti. Enam penutupan IDX di luar rentang 16 Desember. Simulator menerima 703 US dan 838 IDX, 11 ditolak, 713 sesi dikecualikan. Tidak menerbitkan artefak yang gagal. Pages a398159, clock 9a0fc60. [Harga](https://github.com/Ridwanns/longhand-office/actions/runs/49809665806) sukses, [timer](https://github.com/Ridwanns/longhand-office/actions/runs/49809653366) menunggu.
+- Profil 390 px Records ke Overview, UpdateLayoutTree besar turun dari tiga ke dua pada jejak Chrome. Uji berpasangan .tools/w4qa/pairs2.log masih memperlihatkan frame di atas 100 ms. Setelah kunjungan awal tiap proses, maksimum 107 ms sebelum dan 126 ms sesudah, belum membuktikan perbaikan kasus terburuk. Belum diuji di ponsel fisik.
+- Berikutnya periksa sumber AAPL pada sesi reguler dan jalankan node scripts/audit-simulator-history.mjs .pages-data --reviewed di salinan snapshot penuh berikutnya. Periksa 43 suite per keluarga di atas, mulai dengan Quant dan arsip lama, lalu bandingkan Macro dengan rekaman asli. Macro Outlook milik pengguna mengharapkan CCI 118,1 September, tetapi macro-indicators.json terbaru memuat 119,9 Oktober. Jangan ubah tes pengguna atau memundurkan data. Uji ulang seluruh suite pada satu build, ukur beban dan periksa pins sebelum rilis.
+
+- 20.11 WIB · Catatan sementara. 005c061 melindungi pemilihan cutoff dan simulator dari penutupan di luar rentang. Build 9ae44c1fb11fd545 lulus 901 tes. Artefak 49776529524 pukul 10.37 UTC tersedia meski deploy gagal. Audit 703 US dan 838 IDX diterima, 11 ditolak, 713 sesi dikecualikan. Tujuh suite tambahan lulus 456 pemeriksaan. Lanjut profil Overview dan regresi.
 
 ### ASTRA 01 · 16.09 WIB · publikasi ditahan
 
