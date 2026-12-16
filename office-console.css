@@ -434,7 +434,12 @@ html:root body main#main .lh-sheet-macro.cc #headline{grid-area:1/1;font-size:cl
 html:root .lh-sheet-macro.cc #indseg{grid-area:1/2}
 html:root .lh-sheet-macro.cc #legend{margin:6px 0 4px;gap:6px 16px;font-size:13px}
 html:root .lh-sheet-macro.cc .mapcard{margin:4px 0!important;background:transparent!important;border:0!important;overflow:hidden;isolation:isolate}
-html:root .lh-sheet-macro.cc #map{background:radial-gradient(ellipse at 52% 45%,var(--cc-brass-soft),transparent 70%);touch-action:pan-y}
+/* Keep atlas raster work separate from the animated sheet during entry and pan.
+   Only the mounted Macro map needs a compositing layer. */
+html:root .lh-sheet-macro.cc #map{
+ background:radial-gradient(ellipse at 52% 45%,var(--cc-brass-soft),transparent 70%);
+ touch-action:pan-y;will-change:transform
+}
 html:root .lh-sheet-macro.cc #map .grat{stroke-opacity:.45}
 html:root .lh-sheet-macro.cc #map .ctry.none{fill:color-mix(in srgb,var(--cc-ink) 17%,transparent)!important}
 html:root body main#main .lh-sheet-macro.cc #top .atlas-lead .mapcard:fullscreen{background:var(--cc-ground)!important;margin:0!important;display:grid;place-items:center;align-content:center;overflow:hidden}

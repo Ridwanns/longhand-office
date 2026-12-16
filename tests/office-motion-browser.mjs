@@ -20,6 +20,16 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  };
  try{
   await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>{
+   const create=document.createElementNS;
+   window.atlasPaths=[];
+   document.createElementNS=(ns,name,...args)=>{
+    const node=create.call(document,ns,name,...args);
+    if(name==='path')window.atlasPaths.push(node);
+    return node;
+   };
+   window.stopTrackingPaths=()=>{document.createElementNS=create;delete window.atlasPaths};
+  });
   await page.goto(base+'#overview');
   const sky=page.locator('#office-sky');
   await sky.waitFor({state:'visible'});
@@ -106,7 +116,17 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await page.emulateMedia({reducedMotion:'no-preference'});
    checks.push(name+' has one automatic scene and respects reduced motion');
   }
+  await page.waitForFunction(count=>window.atlasPaths.filter(p=>p.matches('.ctry')&&!p.isConnected).length===count,
+   MAP_COUNTRIES.length,{timeout:8000});
   await page.goto(base+'#macro');
+  await page.waitForSelector('#countries .ctry');
+  assert.equal(await page.evaluate(()=>{
+   const count=window.atlasPaths.filter(p=>p.matches('#countries .ctry')).length;
+   window.stopTrackingPaths();
+   return count;
+  }),MAP_COUNTRIES.length);
+  assert.equal(await page.locator('#map').evaluate(map=>getComputedStyle(map).willChange),'transform');
+  checks.push('First Overview prepares static Macro geometry before navigation');
   await roomMotion('Macro');
   assert.ok(await skyNode.evaluate(el=>el===document.querySelector('#office-sky')));
   assert.equal(await sky.count(),1);

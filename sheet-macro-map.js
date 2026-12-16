@@ -62,10 +62,10 @@ function buildOutlines(deadline){
  }
  return true;
 }
-function prepareOutlines(){
- // The hash listener can run before the router replaces the previous room.
- // Check the destination now and the actual mounted view in the callback.
- if(preparing||document.hidden||outlines?.childElementCount===MAP_COUNTRIES.length)return;
+export function prepareOutlines(){
+ // Overview may mount after pageshow. The router starts preparation then.
+ // Recheck the mounted room before spending each idle slice.
+ if(typeof requestIdleCallback!=='function'||preparing||document.hidden||outlines?.childElementCount===MAP_COUNTRIES.length)return;
  if(location.hash&&location.hash!=='#overview')return;
  preparing=true;
  requestIdleCallback(deadline=>{
@@ -74,7 +74,6 @@ function prepareOutlines(){
  });
 }
 if(typeof document!=='undefined'&&typeof requestIdleCallback==='function'){
- window.addEventListener('hashchange',prepareOutlines);
  window.addEventListener('pageshow',prepareOutlines);
  document.addEventListener('visibilitychange',prepareOutlines);
 }

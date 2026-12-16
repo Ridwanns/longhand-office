@@ -26,9 +26,12 @@ export async function profileMotion(browser,base,{width=390,height=844,dpr=2,cpu
     const result=await page.evaluate(({route,phase,ms})=>new Promise(resolve=>{
      let start,last,travel=0,reached=0;
      const gaps=[],initial=window.skyDraws;
+     const tasks=PerformanceObserver.supportedEntryTypes.includes('longtask')?[]:null;
+     const observer=tasks&&new PerformanceObserver(list=>tasks.push(...list.getEntries()));
      function sample(now){
       if(start===undefined){
        start=now;
+       observer?.observe({type:'longtask'});
        if(phase==='switch')location.hash=route;
        else travel=Math.min(900,document.documentElement.scrollHeight-innerHeight);
       }else gaps.push(now-last);
@@ -39,7 +42,12 @@ export async function profileMotion(browser,base,{width=390,height=844,dpr=2,cpu
        scrollTo({top:Math.round(travel*(1-Math.cos(2*Math.PI*t))/2),behavior:'instant'});
       }
       if(t<1)return requestAnimationFrame(sample);
-      resolve({route,phase,travel,reached,gaps,draws:window.skyDraws-initial});
+      if(observer){
+       tasks.push(...observer.takeRecords());
+       observer.disconnect();
+      }
+      resolve({route,phase,travel,reached,gaps,draws:window.skyDraws-initial,
+       longTasksMs:tasks?.map(task=>task.duration)??null});
      }
      requestAnimationFrame(sample);
     }),{route,phase,ms});
@@ -60,6 +68,6 @@ export async function profileMotion(browser,base,{width=390,height=844,dpr=2,cpu
   };
   return {width,height,dpr,cpu,ms,scroll:stats(samples.filter(s=>s.phase==='scroll')),
    switch:stats(samples.filter(s=>s.phase==='switch')),
-   rooms:samples.map(({route,phase,travel,reached,gaps,draws})=>({route,phase,travel,reached,...stats([{gaps,draws}])}))};
+   rooms:samples.map(({route,phase,travel,reached,gaps,draws,longTasksMs})=>({route,phase,travel,reached,longTasksMs,...stats([{gaps,draws}])}))};
  }finally{await page.close()}
 }
