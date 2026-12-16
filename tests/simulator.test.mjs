@@ -21,6 +21,12 @@ test('quarantine a final inconsistent open without changing prices or the publis
  const both=simulationHistory(entry,{...source,rows:[prev,bar,{...last,rawClose:94}]});
  assert.equal(both.excluded.reason,'Open and close outside high/low');
  assert.deepEqual(both.bars,[prev,bar]);
+ const badClose={...last,open:105,rawClose:94};
+ const closeOnly=simulationHistory(entry,{...source,rows:[prev,bar,badClose]});
+ assert.deepEqual(closeOnly.bars,[prev,bar]);
+ assert.deepEqual(closeOnly.excluded,{date:last.date,reason:'Close outside high/low',through:bar.date});
+ assert.throws(()=>historyBars(entry,{...source,rows:[prev,bar,badClose]}),/Close outside/);
+ assert.throws(()=>simulationHistory(entry,{...source,rows:[prev,{...bar,rawClose:109},badClose]}),/Close outside/);
  for(const rows of [[prev,{...bar,open:500},last],[prev,bar,{...last,date:bar.date}],[prev,bar,{...last,rawClose:null}]]){
   assert.throws(()=>simulationHistory(entry,{...source,rows}));
  }

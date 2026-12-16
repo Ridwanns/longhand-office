@@ -64,10 +64,11 @@ export function simulationHistory(entry,source){
   if(last.date>cutoff&&entry.latestCompletedUsable===false){
    excluded={date:last.date,through,reason:!positive(last.rawClose)?'Closing price unavailable':'Outside published cutoff'};
   }else if(last.date===cutoff&&!short&&completed.length>=3&&
-   barIssue(last,previous)==='Open outside high/low'&&completed.slice(0,-2).every(b=>b.date<previous.date)){
+   ['Open outside high/low','Close outside high/low'].includes(barIssue(last,previous))&&
+   completed.slice(0,-2).every(b=>b.date<previous.date)){
    through=previous.date;
-   const closeOutside=last.rawClose<last.low||last.rawClose>last.high;
-   excluded={date:last.date,through,reason:closeOutside?'Open and close outside high/low':'Open outside high/low'};
+   const both=(last.open<last.low||last.open>last.high)&&(last.rawClose<last.low||last.rawClose>last.high);
+   excluded={date:last.date,through,reason:both?'Open and close outside high/low':barIssue(last,previous)};
   }
  }
  const bars=checkedBars(entry,{metadata,rows:reviewed},through);
