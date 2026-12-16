@@ -1,3 +1,4 @@
+import {reloadAndReopen} from './room-navigation.mjs';
 // Fresh isolated context and a synthetic sentinel; never use the owner's records.
 export async function run(original){
  const c=await original.context().browser().newContext({viewport:{width:1440,height:1000},colorScheme:'dark',reducedMotion:'reduce',hasTouch:true}),p=await c.newPage(),errors=[],checks=[];
@@ -34,7 +35,7 @@ export async function run(original){
   check('Calendar dates have readable month names',await p.locator('.context-release-list time').allTextContents().then(ns=>ns.every(t=>/^\d{1,2} [A-Za-z]{3}$/.test(t))));
   await p.locator('[data-context-body] details').first().locator('summary').click();check('Complete release table remains accessible',await p.locator('table:visible').count()>=1);
   check('Existing macro source arrays remain unchanged',await p.evaluate(()=>{const e=document.querySelector('#macro-content');return JSON.stringify([e._macroContext,e._macroExtended]);})===data);
-  await p.reload();await ready();check('Synthetic storage survives refresh',await p.evaluate(()=>localStorage.getItem('TEST-ONLY-rates-sentinel'))==='TEST ONLY no personal records');
+  await reloadAndReopen(p);await ready();check('Synthetic storage survives refresh',await p.evaluate(()=>localStorage.getItem('TEST-ONLY-rates-sentinel'))==='TEST ONLY no personal records');
   check('No uncaught browser exceptions',errors.length===0);return{checks,errors};
  }finally{await c.close();}
 }

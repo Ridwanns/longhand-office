@@ -1,3 +1,4 @@
+import {reloadAndReopen} from './room-navigation.mjs';
 // Public data and a sentinel in an isolated browser; no owner records.
 export async function run(original){
  const c=await original.context().browser().newContext({viewport:{width:1440,height:1000},colorScheme:'dark',reducedMotion:'reduce'}),p=await c.newPage(),checks=[],errors=[];
@@ -13,7 +14,7 @@ export async function run(original){
   check('Reference archive is a real secondary dialog',await p.locator('#macro-reference-dialog').evaluate(e=>e.open)&&await p.getByRole('dialog',{name:'Reference archive',exact:true}).isVisible());
   await p.locator('.macro-detailed-context>summary').click();await p.locator('.macro-monitor-tools>summary').click();
   check('Original note and refresh controls remain accessible',await p.locator('#macro-thesis-note').isVisible()&&await p.locator('#macro-refresh').isVisible());
-  await p.keyboard.press('Escape');check('Escape restores focus to More',await p.locator('.macro-evidence-menu>summary').evaluate(e=>e===document.activeElement));
+  await p.keyboard.press('Escape');await p.locator('.macro-evidence-menu>summary:focus').waitFor();check('Escape restores focus to More',await p.locator('.macro-evidence-menu>summary').evaluate(e=>e===document.activeElement));
   await p.locator('[data-macro-destination=economy]').click();await ready();await p.locator('.macro-evidence-menu>summary').click();await p.locator('[data-macro-open-archive]').click();await p.locator('.macro-legacy-history>summary').click();
   check('Archived GDP replaces the oversized legacy trend with the native renderer',await p.locator('.macro-history .macro-trend').count()===0&&await p.locator('.macro-history [data-macro-chart]').count()===2);
   const original=await p.evaluate(()=>JSON.parse(document.querySelector('#macro-content')._macroFeed).series.find(s=>s.id==='us-gdp').observations.slice(-16).map(o=>o.value));
@@ -34,7 +35,7 @@ export async function run(original){
   }
   await p.goto('http://127.0.0.1:4175/office/#market/macro/us/overview');await ready();
   check('Original Macro data arrays are unchanged',await p.evaluate(()=>{const e=document.querySelector('#macro-content');return JSON.stringify([e._macroFeed,e._macroContext,e._macroReleases,e._macroExtended]);})===sourceBefore);
-  await p.reload();await ready();check('Reload keeps sources and archives out of the main page',await p.locator('.monitor-provenance,.macro-monitor-tools:visible').count()===0);
+  await reloadAndReopen(p);await ready();check('Reload keeps sources and archives out of the main page',await p.locator('.monitor-provenance,.macro-monitor-tools:visible').count()===0);
   check('Synthetic storage bytes are unchanged',await p.evaluate(()=>localStorage.getItem('TEST-ONLY-clean-surface'))==='TEST ONLY keep records');check('No page errors',errors.length===0);
   return{checks,errors};
  }finally{await c.close();}
