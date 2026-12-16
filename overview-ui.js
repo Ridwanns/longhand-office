@@ -283,7 +283,13 @@ export async function mountCommandCenter(data,asOf){
  const sizing=new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(!root.isConnected){sizing.disconnect();return;}if(lastWidth===undefined){lastWidth=width;return;}if(width===lastWidth)return;lastWidth=width;cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{if(root.isConnected&&feedCache)renderMarkets(root,root._quotes||feedCache.markets);});});sizing.observe(root.querySelector('.command-markets'));
  stopSizing=()=>{sizing.disconnect();cancelAnimationFrame(resizeFrame);};
  renderPrivate(root,data,asOf);
- loadSheetData(['countries']).then(()=>{
+ // On a return visit the country list and quotes are already cached.
+ // Batch the map targets with the charts to avoid a separate layout of
+ // the entire SVG between room entry and the first chart measurement.
+ const afterPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+ const returning=feedCache&&!document.hidden?afterPaint():null;
+ loadSheetData(['countries']).then(async()=>{
+  if(returning)await returning;
   if(root.isConnected&&own===ticket)showCoverage(root,window.COUNTRIES);
  }).catch(()=>{ /* The GDP readout stays unavailable independently of market quotes. */ });
  root.querySelector('.cc-switch').addEventListener('keydown',event=>{
@@ -302,7 +308,8 @@ export async function mountCommandCenter(data,asOf){
  root.querySelector('[data-command-currency]').addEventListener('change',e=>{currencyChoice=e.target.value;renderPrivate(root,data,asOf);});
  try{await readFeed();
   // Yield one paint on a cached return, so the new room appears before chart layout.
-  if(!document.hidden)await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+  if(returning)await returning;
+  else if(!document.hidden)await afterPaint();
   if(!root.isConnected||own!==ticket)return;renderMarkets(root,feedCache.markets);renderMacro(root);root.querySelector('[data-command-data-status]').textContent='Dated source snapshots. Market publication '+labelDate(feedCache.marketPublishedAt)+'.';
   const quotes=await Promise.all(feedCache.markets.map(async m=>selectNativePrice(m,await readNativePrices(m.category,m.symbol),m.category,m.symbol).item));if(root.isConnected&&own===ticket){root._quotes=quotes;if(quotes.some((q,i)=>q!==feedCache.markets[i]))renderMarkets(root,quotes,true);startLivePrices(root,own);}
  }catch{if(!root.isConnected)return;root.querySelectorAll('[data-desk-dek],[data-desk-feature-last],[data-desk-feature-change],[data-desk-feature-high],.cc-tile-last,[data-cc-matrix-range]').forEach(e=>e.textContent='Unavailable');root.querySelectorAll('.cc-tile .cc-tile-meta').forEach(e=>{e.textContent='Publication unavailable.';});root.querySelector('[data-cc-matrix] .cc-matrix-body').innerHTML='<p class="command-empty">Unavailable</p>';root.querySelector('[data-command-prices]').innerHTML='<p class="command-empty">Published market data unavailable. <a href="#market/us">Open Markets</a></p>';root.querySelector('[data-command-regime]').textContent='Macro publication unavailable. No regime inferred.';root.querySelector('[data-command-data-status]').textContent='Source publication could not be loaded. Your records remain available.';}
