@@ -8,6 +8,32 @@ const prev=row(100,0),bar={...row(105,1),open:102,low:95,high:108};
 const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+' vs '+expected);
 const account=paperAccount(1000,10);
 const order=(type='Market',price=null,side='Buy',qty=2)=>({side,type,price,qty});
+test('quarantine a final inconsistent open without changing prices or the published cutoff',()=>{
+ const last={...row(105,2),open:110};
+ const entry={market:'US',ticker:'ABC',currency:'USD',rows:3,latestCompleted:last.date,modelCutoff:last.date};
+ const source={metadata:{...entry,provider:'yahoo'},rows:[prev,bar,last]};
+ assert.throws(()=>historyBars(entry,source),/Open outside/);
+ const result=simulationHistory(entry,source);
+ assert.deepEqual(result.bars,[prev,bar]);
+ assert.deepEqual(result.excluded,{date:last.date,reason:'Open outside high/low',through:bar.date});
+ assert.equal(source.rows.at(-1).open,110);
+ assert.equal(entry.modelCutoff,last.date);
+ const both=simulationHistory(entry,{...source,rows:[prev,bar,{...last,rawClose:94}]});
+ assert.equal(both.excluded.reason,'Open and close outside high/low');
+ assert.deepEqual(both.bars,[prev,bar]);
+ for(const rows of [[prev,{...bar,open:500},last],[prev,bar,{...last,date:bar.date}],[prev,bar,{...last,rawClose:null}]]){
+  assert.throws(()=>simulationHistory(entry,{...source,rows}));
+ }
+});
+test('surface a missing terminal close beyond a published model cutoff and reject mismatched vintages',()=>{
+ const last={...row(105,2),rawClose:null,adjustedClose:null};
+ const entry={market:'US',ticker:'ABC',currency:'USD',rows:3,latestCompleted:last.date,modelCutoff:bar.date,latestCompletedUsable:false,retrievedAt:'2026-12-15T23:30:00Z'};
+ const source={metadata:{...entry,provider:'yahoo'},rows:[prev,bar,last]};
+ const result=simulationHistory(entry,source);
+ assert.deepEqual(result.excluded,{date:last.date,reason:'Closing price unavailable',through:bar.date});
+ assert.deepEqual(result.bars,[prev,bar]);
+ assert.throws(()=>simulationHistory({...entry,retrievedAt:'2026-12-16T01:00:00Z'},source),/mismatch/);
+});
 test('reject wrong publication, invalid OHLC and missing cutoff, ignore unfinished and later bars',()=>{
  const entry={ticker:'ABC',market:'US',currency:'USD',modelCutoff:bar.date};
  const source={metadata:{...entry,provider:'yahoo'},rows:[prev,bar,row(200,2),{...row(22,3),complete:false}]};

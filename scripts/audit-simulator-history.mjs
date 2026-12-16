@@ -9,6 +9,7 @@ const load=async file=>JSON.parse(await readFile(resolve(root,file),'utf8'));
 const manifest=await load('manifest.json');
 if(manifest.format!=='longhand-public-market-data'||!manifest.histories?.length)throw Error('Missing public histories');
 const report={reviewed,short:[],reviews:[],noFillAtLast:[],belowLotAtLast:[],publishedAt:manifest.publishedAt,total:manifest.histories.length,accepted:{US:0,IDX:0},rejected:[]};
+report.excludedSessions=[];
 for(const entry of manifest.histories){
  const {ticker,market,file,modelCutoff}=entry;
  if(!/^history\/(US|IDX)-[A-Z]{1,6}(-[A-Z])?\.json$/.test(file)||file!==`history/${market}-${ticker}.json`)throw Error('Invalid manifest history path');
@@ -18,6 +19,7 @@ for(const entry of manifest.histories){
   if(reviewed){
    const result=simulationHistory(entry,source);
    bars=result.bars;
+   if(result.excluded)report.excludedSessions.push({market,ticker,...result.excluded});
    if(result.short)report.short.push({market,ticker,sessions:bars.length});
    if(result.reviews.length)report.reviews.push({market,ticker,events:result.reviews});
   }else bars=historyBars(entry,source);

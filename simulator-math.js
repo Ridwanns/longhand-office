@@ -36,6 +36,8 @@ function checkedBars(entry,{metadata,rows},cutoff){
 // Replay needs two observed sessions. Forecast eligibility remains a separate contract.
 export function simulationHistory(entry,source){
  const {metadata,rows}=source;
+ requireValue((!entry.retrievedAt||entry.retrievedAt===metadata.retrievedAt)&&
+  (entry.rows==null||entry.rows===rows.length),'Unavailable · snapshot mismatch');
  // A short series can be replayable even when forecasting is disallowed.
  // A missing final close must not silently move its replay date backwards.
  if(entry.modelCutoff===null&&entry.latestCompletedUsable===false){
@@ -53,8 +55,23 @@ export function simulationHistory(entry,source){
   if(checked.review?.changes.rawClose!=null)return {...checked,adjustedClose:null};
   return checked;
  });
- const bars=checkedBars(entry,{metadata,rows:reviewed},cutoff);
- return {bars,short,reviews:bars.filter(b=>b.review).map(b=>b.review)};
+ // Never bridge a gap. Only a single terminal session can be quarantined,
+ // and the entire preceding history must still pass the normal checks.
+ const completed=reviewed.filter(b=>b.complete===true);
+ const last=completed.at(-1),previous=completed.at(-2);
+ let through=cutoff,excluded=null;
+ if(validDay(cutoff)&&last?.date===entry.latestCompleted&&validDay(last?.date)&&previous?.date<last.date){
+  if(last.date>cutoff&&entry.latestCompletedUsable===false){
+   excluded={date:last.date,through,reason:!positive(last.rawClose)?'Closing price unavailable':'Outside published cutoff'};
+  }else if(last.date===cutoff&&!short&&completed.length>=3&&
+   barIssue(last,previous)==='Open outside high/low'&&completed.slice(0,-2).every(b=>b.date<previous.date)){
+   through=previous.date;
+   const closeOutside=last.rawClose<last.low||last.rawClose>last.high;
+   excluded={date:last.date,through,reason:closeOutside?'Open and close outside high/low':'Open outside high/low'};
+  }
+ }
+ const bars=checkedBars(entry,{metadata,rows:reviewed},through);
+ return {bars,short,excluded,reviews:bars.filter(b=>b.review).map(b=>b.review)};
 }
 export function paperAccount(capital,bps,market='US',frictionBps=0){
  requireValue(market==='US'||market==='IDX','Unavailable · unsupported paper market');

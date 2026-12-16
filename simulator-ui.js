@@ -121,7 +121,7 @@ export async function mountSimulator(panel){
   <option value="IDX/CDIA/2025-07-16">CDIA · Trading volume</option>
  </select>
  <select aria-label="Market" data-exchange><option>US</option><option>IDX</option></select></div>
- <div data-setup></div><div role="status">Loading published sessions…</div><div data-desk></div>`;
+ <div data-setup></div><div role="status">Loading published sessions…</div><div data-excluded hidden></div><div data-desk></div>`;
  const q=s=>host.querySelector(s),desk=q('[data-desk]'),status=q('[role=status]'),setup=q('[data-setup]');
  let returns=[],catalogue,mode='trade',market='US',assets,capital,bps,account,at,start,end,events,pending,calls,timer,version=0,study,timing,invested=false,stressEnd=null;
  const currency=()=>market==='US'?'USD':'IDR';
@@ -130,7 +130,14 @@ export async function mountSimulator(panel){
  const action=id=>q('[data-sim="'+id+'"]');
  const bars=()=>assets[0].bars;
  const note=message=>{status.textContent=message;};
- const invalidate=()=>{pause();version++;desk.replaceChildren();study=null;assets=null;note('Apply settings to start a new session.');};
+ const gaps=q('[data-excluded]');
+ function showExclusions(){
+  const messages=assets.filter(a=>a.excluded).map(({ticker,excluded:e})=>
+   ticker+' · History through '+e.through+' · '+e.date+' excluded · '+e.reason);
+  gaps.hidden=!messages.length;
+  gaps.replaceChildren(...messages.map(text=>{const p=document.createElement('p');p.textContent=text;return p}));
+ }
+ const invalidate=()=>{pause();version++;desk.replaceChildren();gaps.hidden=true;gaps.replaceChildren();study=null;assets=null;note('Apply settings to start a new session.');};
  function pause(){
   clearInterval(timer);timer=null;
   if(action('play'))action('play').textContent='Play';
@@ -169,7 +176,7 @@ export async function mountSimulator(panel){
     return {ticker,market:entry.market,weight:weights[i],...simulationHistory(entry,source),retrievedAt:source.metadata.retrievedAt,hash:source.metadata.sourceHash};
    }));
    if(ticket!==version)return;
-   assets=result;note('');
+   assets=result;note('');showExclusions();
    if(trade()){
     capital=field('cash').valueAsNumber;bps=field('fee').valueAsNumber;
     const n=bars().length;
@@ -326,7 +333,7 @@ export async function mountSimulator(panel){
   else if(study)plot(canvas,timing.map(r=>({...r,value:100*r.immediate,other:100*r.gradual})),{second:true});
  }
  function exportSession(){
-  const data={mode,market,sources:assets.map(a=>({ticker:a.ticker,weight:a.weight,retrievedAt:a.retrievedAt,hash:a.hash,short:a.short,reviews:visibleReviews(a)})),
+  const data={mode,market,sources:assets.map(a=>({ticker:a.ticker,weight:a.weight,retrievedAt:a.retrievedAt,hash:a.hash,short:a.short,excluded:a.excluded,reviews:visibleReviews(a)})),
    ...(trade()?{invested,stressEnd,start:bars()[start].date,asOf:bars()[at].date,account,pending,events,calls,returns}:
     {stride:+field('stride').value,study,timing:mode==='timing'?timing:undefined})};
   const link=document.createElement('a');
@@ -400,7 +407,7 @@ export async function mountSimulator(panel){
    const date=study.path[study.start].date,last=study.path[study.end].date;
    mode='trade';configure(null,false);
    field('ticker').value=asset.ticker;field('date').value=date;
-   assets=[{...asset,weight:100}];capital=field('cash').valueAsNumber;bps=0;
+   assets=[{...asset,weight:100}];showExclusions();capital=field('cash').valueAsNumber;bps=0;
    start=bars().findIndex(b=>b.date===date);end=bars().findIndex(b=>b.date===last);
    stressEnd=last;restart();
   }else if(id==='export')exportSession();
