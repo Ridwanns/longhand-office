@@ -8,9 +8,14 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    const geometry=()=>p.locator(selector).evaluateAll(nodes=>JSON.stringify(nodes.map(e=>[...e.querySelectorAll('path,polyline,rect')].map(n=>[n.getAttribute('d'),n.getAttribute('points'),n.getAttribute('x'),n.getAttribute('y'),n.getAttribute('height')]))));
    const baseline=await geometry();await p.locator('#theme-toggle').click();await p.waitForTimeout(70);check(route+' theme changes preserve plotted geometry',await geometry()===baseline);
    for(const width of [1660,1280,768,390,320]){
-    await p.setViewportSize({width,height:1050});await p.waitForTimeout(160);
-    const sizes=await p.locator(selector).evaluateAll(nodes=>nodes.filter(svg=>svg.getBoundingClientRect().width>0).flatMap(svg=>[...svg.querySelectorAll('text')].filter(e=>e.getBoundingClientRect().width>0).map(e=>parseFloat(getComputedStyle(e).fontSize)*Math.hypot(e.getScreenCTM().a,e.getScreenCTM().b))));
-    check(route+' labels stay at 11 screen pixels at '+width,sizes.length>0&&sizes.every(n=>n>=10.95&&n<=11.05));
+    await p.setViewportSize({width,height:1050});
+    // ResizeObserver and chart rendering can span several frames on busy devices.
+    await p.waitForFunction(selector=>{
+     const nodes=[...document.querySelectorAll(selector)];
+     const sizes=nodes.filter(svg=>svg.getBoundingClientRect().width>0).flatMap(svg=>[...svg.querySelectorAll('text')].filter(e=>e.getBoundingClientRect().width>0).map(e=>parseFloat(getComputedStyle(e).fontSize)*Math.hypot(e.getScreenCTM().a,e.getScreenCTM().b)));
+     return sizes.length>0&&sizes.every(n=>n>=10.95&&n<=11.05);
+    },selector,{timeout:3000});
+    checks.push(route+' labels stay at 11 screen pixels at '+width);
     check(route+' fits the page at '+width,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    }
    if(route==='market/macro/id/economy'){
