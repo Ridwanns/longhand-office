@@ -2,6 +2,48 @@
 // Every value comes from the published sheet data (window.COUNTRIES), built from the Office snapshot.
 import {MAP_COUNTRIES} from './macro-map-data.js';
 
+// Natural Earth rings use absolute M/L/Z in a 1000 by 500 viewBox.
+// Encode rows of dots as round dashes. Exclude a narrow strip along each
+// boundary so a dot cannot spill across a coastline, border or inland hole.
+export function atlasDotRows(d){
+ const rows=[],margin=1.1;
+ for(const ring of d.split('M').slice(1)){
+  const points=ring.split('Z')[0].split('L').map(pair=>pair.split(',').map(Number));
+  for(let i=0;i<points.length;i++){
+   const [x,y]=points[i],[endX,endY]=points[(i+1)%points.length];
+   const low=Math.min(y,endY),high=Math.max(y,endY);
+   const slope=endY===y?0:(endX-x)/(endY-y);
+   for(let j=Math.ceil((low-margin-1.5)/3);j*3+1.5<=high+margin;j++){
+    const cy=j*3+1.5,row=rows[j]??={cuts:[],edges:[]};
+    if(cy>=low&&cy<high)row.cuts.push(x+(cy-y)*slope);
+    const left=endY===y?x:x+(Math.max(low,cy-margin)-y)*slope;
+    const right=endY===y?endX:x+(Math.min(high,cy+margin)-y)*slope;
+    row.edges.push([Math.min(left,right)-margin,Math.max(left,right)+margin]);
+   }
+  }
+ }
+ let path='';
+ rows.forEach(({cuts,edges},j)=>{
+  cuts.sort((a,b)=>a-b);
+  const blocked=new Set();
+  for(const [lo,hi] of edges)
+   for(let k=Math.ceil((lo-1.5)/3);k*3+1.5<=hi;k++)blocked.add(k);
+  for(let i=0;i+1<cuts.length;i+=2){
+   let start=null;
+   for(let k=Math.ceil((cuts[i]-1.5)/3);k*3+1.5<cuts[i+1];k++){
+    if(blocked.has(k))continue;
+    if(start===null)start=k;
+    if(blocked.has(k+1)||(k+1)*3+1.5>=cuts[i+1]){
+     path+='M'+(start*3+1.5)+','+(j*3+1.5)+'h'+((k-start)*3+.01);
+     start=null;
+    }
+   }
+  }
+ });
+ return path;
+}
+const dotRows=new Map();
+
 // Parse only the static outlines during spare frames on Overview. The fragment
 // is consumed once. No detached listeners, selection or readings are reused.
 let outlines=null,preparing=false;
@@ -16,6 +58,7 @@ function buildOutlines(deadline){
   path.dataset.iso=id;
   path.setAttribute('d',d);
   outlines.append(path);
+  if(deadline&&!dotRows.has(id))dotRows.set(id,atlasDotRows(d));
  }
  return true;
 }
@@ -67,15 +110,16 @@ countries.replaceChildren(outlines);
 outlines=null;
 countries.insertAdjacentHTML('beforeend',`<circle class="sgp ctry" data-iso="SGP" cx="${(103.82+180)/360*1000}" cy="${(90-1.35)/180*500}" r="2.6"/>`);
 const paths=Object.fromEntries($$('#countries [data-iso]').map(p=>[p.dataset.iso,p]));
-// A shared dot pitch keeps the bins comparable when switching indicators.
-svg.querySelector('defs').insertAdjacentHTML('beforeend',`
- <pattern id="atlas-land" width="3" height="3" patternUnits="userSpaceOnUse">
-  <circle cx="1.5" cy="1.5" r=".85" fill="var(--cc-land)"/>
- </pattern>
- ${IND.gdp.bins.map((b,i)=>`<pattern id="atlas-bin-${i}" width="3" height="3" patternUnits="userSpaceOnUse">
-  <rect width="3" height="3" fill="${b[2]}" fill-opacity=".5"/>
-  <circle cx="1.5" cy="1.5" r="1.08" fill="${b[2]}"/>
- </pattern>`).join('')}`);
+// Static geometry only. Reassign the four ink layers from the current
+// indicator on every change. The original paths remain the hit targets.
+const layers=IND.gdp.bins.map(([, ,ink])=>{
+ const p=document.createElementNS(svg.namespaceURI,'path');
+ for(const [key,value] of Object.entries({stroke:ink,fill:'none','stroke-width':'2.16',
+  'stroke-linecap':'round','stroke-dasharray':'.01 2.99','pointer-events':'none','aria-hidden':'true'}))
+  p.setAttribute(key,value);
+ return p;
+});
+countries.prepend(...layers);
 const reading=$('.atlas-reading');
  function updateReading(){
   const item=C[SEL]?.[K];
@@ -83,6 +127,7 @@ const reading=$('.atlas-reading');
  }
  reading.onclick=async()=>{
   if(document.fullscreenElement===svg.parentElement)await document.exitFullscreen();
+  if(!svg.isConnected)return;
   const panel=$('#dossier');
   panel.tabIndex=-1;
   panel.focus({preventScroll:true});
@@ -90,7 +135,18 @@ const reading=$('.atlas-reading');
  };
 function paint(){
   updateReading();
-  for(const [iso,p] of Object.entries(paths)){if(has(iso,K)){p.style.fill=`url(#atlas-bin-${bin(K,C[iso][K].v)})`;p.classList.remove('none')}else{p.style.fill='url(#atlas-land)';p.classList.add('none')}}
+  const marks=layers.map(()=>'');
+  for(const [iso,p] of Object.entries(paths)){
+   const index=has(iso,K)?bin(K,C[iso][K].v):-1;
+   p.classList.toggle('none',index<0);
+   if(index<0){p.style.removeProperty('fill');p.style.removeProperty('fill-opacity');continue}
+   p.style.fill=IND[K].bins[index][2];
+   p.style.fillOpacity=iso==='SGP'?'1':'.5';
+   if(iso==='SGP')continue;
+   if(!dotRows.has(iso))dotRows.set(iso,atlasDotRows(p.getAttribute('d')));
+   marks[index]+=dotRows.get(iso);
+  }
+  layers.forEach((p,i)=>p.setAttribute('d',marks[i]));
   $('#hatches').innerHTML=Object.keys(paths).filter(i=>has(i,K)&&C[i][K].stale).map(i=>{const p=paths[i];return p.tagName==='circle'?`<circle class="hatch" cx="${p.getAttribute('cx')}" cy="${p.getAttribute('cy')}" r="2.6"/>`:`<path class="hatch" d="${p.getAttribute('d')}"/>`}).join('');
 }
 // zoom & pan: transform on <g>, eased by CSS
@@ -286,7 +342,9 @@ function select(iso,focus){
    contour.append(outline);
   }
   svg.classList.add('dim');$$('#rows .row').forEach(r=>r.classList.toggle('sel',r.dataset.iso===iso));
-  if(focus)focusCountry(iso);dossier(iso);if(window.setCycle)window.setCycle(iso);
+  if(focus)focusCountry(iso);
+  dossier(iso);
+  if(window.setCycle)window.setCycle(iso);
   updateReading();
 }
 window.selectEconomy=select;
