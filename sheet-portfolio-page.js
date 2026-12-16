@@ -31,7 +31,7 @@ function choose(holder,root){
  for(const id of PER_PORTFOLIO){const slot=root.querySelector(`[data-embed="${id}"]`);slot.innerHTML=`<p class="lh-sheet-empty">${links.length?'Choose a portfolio to see this view.':'No portfolio is recorded in this group yet. <button type="button" data-view="overview" class="btn-line">Open portfolios</button>'}</p>${list}`;}
 }
 export function mountPortfolioSheet(){
- const root=document.querySelector('[data-sheet="portfolio"]');if(!root)return;host?.stop();host=hostSheet(root);
+ const root=document.querySelector('.lh-sheet[data-sheet="portfolio"]');if(!root)return;host?.stop();host=hostSheet(root);
  const holder=root.parentElement.querySelector('.lh-live-holder'),kind=root.dataset.kind,slot=id=>root.querySelector(`[data-embed="${id}"]`);
  const head=holder.querySelector('.page-heading');
  if(kind==='detail'){

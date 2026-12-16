@@ -21,6 +21,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   assert.equal(await sheet.locator('.mk-row:not(.mk-key)').count(),4);
   assert.equal(await sheet.locator('.mk-row svg').first().evaluate(el=>getComputedStyle(el).borderRadius),'0px');
   assert.equal(await sheet.locator('#indices .ixr.sel').evaluate(el=>getComputedStyle(el).backgroundImage),'none');
+  assert.equal(await sheet.locator('[data-ixr] button.on').evaluate(el=>getComputedStyle(el).borderRadius),'0px');
   checks.push('First Markets paint avoids clipping breadth bars and shading the index with a gradient');
   await sheet.locator('.ixr[data-s="^GSPC"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-ixk]').textContent.includes('^GSPC'));

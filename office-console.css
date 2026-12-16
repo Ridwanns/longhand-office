@@ -1446,6 +1446,8 @@ html:root body main#main .lh-sheet:is(.lh-sheet-markets,.lh-sheet-macro) :is(.ti
 }
 /* Avoid compiling a gradient on the first selected index during room entry. */
 html:root body main#main #indices .ixr.sel{background:color-mix(in srgb,var(--cc-brass) 8%,transparent)!important}
+/* Match the square breadth bars and avoid a rounded inset shadow on first scroll. */
+html:root body main#main #indices .seg button{border-radius:0!important}
 html:root body main#main .lh-sheet-markets :is(.wr.sel,.ixr.sel,.tile:hover) :is(.wn b,.tt,.ixn b){color:var(--cc-brass)}
 #main .lh-sheet-macro #pulse .cards.prio{display:block}
 #main .lh-sheet-macro #pulse .rec:not([hidden]){

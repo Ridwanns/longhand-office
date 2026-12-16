@@ -18,7 +18,7 @@ export function marketsSheetPage(){return `<div class="lh-sheet lh-sheet-markets
 <section class="msec" id="msources"><div class="panel glass cc-panel"></div></section></div>
 <div class="lh-sheet-foot"><span>Prices: Yahoo Finance daily closes from the published Office snapshot, completed sessions. Treasury curve: U.S. Department of the Treasury.</span><span>Not investment advice. No orders are placed from the Office.</span></div></div>`;}
 export async function mountMarketsSheet(){
- const root=document.querySelector('[data-sheet="markets"]');if(!root)return;host?.stop();host=hostSheet(root);const own=host;
+ const root=document.querySelector('.lh-sheet[data-sheet="markets"]');if(!root)return;host?.stop();host=hostSheet(root);const own=host;
  try{await loadSheetData(['markets-sheet']);}
  catch{if(root.isConnected)root.querySelector('#mk-dek').textContent='Unavailable · The published Markets sheet could not be read.';return;}
  if(!root.isConnected||own!==host)return;

@@ -15,7 +15,7 @@ function placeLive(root){
   if(!slot.children.length)slot.innerHTML='<p class="src">This part of the workspace is not available in this edition of the Office.</p>';}
 }
 export async function mountRecordsSheet(){
- const root=document.querySelector('[data-sheet="records"]');if(!root)return;host?.stop();host=hostSheet(root);const own=host;
+ const root=document.querySelector('.lh-sheet[data-sheet="records"]');if(!root)return;host?.stop();host=hostSheet(root);const own=host;
  try{await loadSheetData(['records-sheet']);}
  catch{if(root.isConnected){const holder=root.parentElement.querySelector('.lh-live-holder');if(holder)holder.hidden=false;root.querySelector('.lead-sec .dek').textContent='The published coverage report could not be read. Your backup and vault tools are below.';}return;}
  if(!root.isConnected||own!==host)return;

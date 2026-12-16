@@ -10,6 +10,7 @@ export async function run(original,base){
    assert.equal(new URL(page.url()).hash,'#overview');
    assert.equal(await page.evaluate(()=>scrollY),0);
    assert.equal(await page.locator('[data-map-pause],.lh-art-toggle').count(),0);
+   assert.equal(await page.locator('.cc-matrix-grid i').first().evaluate(el=>getComputedStyle(el).borderRadius),'0px');
    checks.push('Startup '+hash);
    await page.goto(base+hash);
    await page.locator('main:not([data-room="overview"])').waitFor();
