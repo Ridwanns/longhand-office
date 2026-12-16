@@ -2,11 +2,13 @@
 import assert from 'node:assert/strict';
 export async function run(page,base){
  const checks=[],subscriptions=[];
+ let idxSocket;
  const packets=['CgROVkRBFbie90IYsNyEls9oKgNOTVMwCDgARZlhHT5lAI5CPtgBBPUCAI5CPv0CmWEdPg==','CgROVkRBFY6V90IY0PiFls9oKgNOTVMwCDgARRiODj5lADowPtgBBPUCADowPv0CGI4OPg=='];
  await page.clock.install({time:new Date('2026-12-15T11:06:00Z')});
  await page.routeWebSocket('wss://streamer.finance.yahoo.com/**',ws=>ws.onMessage(raw=>{
   const [symbol]=JSON.parse(raw).subscribe;
   subscriptions.push(symbol);
+  if(symbol==='BBCA.JK')idxSocket=ws;
   for(const message of [...packets,packets[0]])ws.send(JSON.stringify({type:'pricing',message}));
  }));
  await page.goto(base+'#market/us');
@@ -59,5 +61,19 @@ export async function run(page,base){
  assert.equal(await tape.locator('time').getAttribute('datetime'),null);
  assert.equal(await tape.getAttribute('data-receiving'),null);
  checks.push('Quiet IDX sessions stay subscribed with no invented time or price');
+ // Re-encoded from the 16 Dec BBCA.JK observation documented in ASTRA-HANDOFF.
+ await page.locator('[data-inspect=BBCA]').first().click();
+ await tape.locator('b').filter({hasText:/BBCA\.JK/}).waitFor();
+ await tape.locator('[role=status]').filter({hasText:/Waiting|No recent/}).waitFor();
+ await page.clock.setFixedTime(new Date('2026-12-16T02:09:59.800Z'));
+ idxSocket.send(JSON.stringify({type:'pricing',message:'CgdCQkNBLkpLFQBYsUUYoOOfyc9oIgNJRFIqA0pLVDAIOAE='}));
+ await tape.getByText('5,675 IDR').waitFor();
+ assert.equal(await tape.locator('time').getAttribute('datetime'),'2026-12-16T02:00:02.000Z');
+ assert.match(await tape.locator('time').innerText(),/09:00:02 WIB/);
+ assert.match(await tape.locator('[role=status]').innerText(),/Delayed.*Regular session/);
+ await tape.getByText('Pause stream').click();
+ await tape.getByText('Paused',{exact:true}).waitFor();
+ assert.match(await tape.innerText(),/9m 57s behind at receipt/);
+ checks.push('Delayed JKT quotes retain the source time and measured lag after pausing');
  return {checks};
 }

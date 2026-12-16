@@ -153,17 +153,23 @@ export function mountTape(host,market,ticker,before=null){
   ws.onerror=()=>{if(socket===ws)lost()};
   ws.onmessage=e=>{
    if(socket!==ws)return;
-   const q=readTrade(e.data,market,ticker),prev=rows.at(-1);
-   if(!q||Date.now()-q.time>1800000||prev&&(q.time<prev.time||q.time===prev.time&&q.price===prev.price))return;
+   const now=Date.now(),q=readTrade(e.data,market,ticker,now),prev=rows.at(-1);
+   if(!q||now-q.time>1800000||prev&&(q.time<prev.time||q.time===prev.time&&q.price===prev.price))return;
    if(prev&&q.time-prev.time>1800000)rows.length=0;
    rows.push(q);if(rows.length>480)rows.shift();
-   attempt=0;received=Date.now();
+   attempt=0;received=now;
    if(!el.dataset.receiving){
     el.dataset.receiving='true';
     el.querySelector('b').textContent=symbol+' · Intraday';
    }
-   if(q.exchange!==prev?.exchange)source.textContent=attribution+' · '+q.exchange;
-   say('Receiving quotes'+(['Pre-market','Regular session','After hours'][q.session]?' · '+['Pre-market','Regular session','After hours'][q.session]:''));
+   // Compare source and device clocks once per observation. Keep the measured
+   // lag outside the live region so every second isn't announced on updates.
+   const seconds=Math.floor((received-q.time)/1000),delayed=seconds>=60;
+   const lag=delayed?' · '+Math.floor(seconds/60)+'m '+seconds%60+'s behind at receipt':'';
+   const caption=(delayed?'Yahoo Finance':attribution)+' · '+q.exchange+lag;
+   if(source.textContent!==caption)source.textContent=caption;
+   const session=['Pre-market','Regular session','After hours'][q.session];
+   say((delayed?'Delayed quotes':'Receiving quotes')+(session?' · '+session:''));
    el.querySelector('figure').hidden=false;paint();
   };
  }
