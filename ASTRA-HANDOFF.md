@@ -5,15 +5,22 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 16 Desember 2026 21.18 WIB** · konsolidasi Wave 04, verifikasi publikasi dan pemicu cloud. |
-| Commit aplikasi terakhir | `1f69af166efec5dbfb452e542292cbea5bd29521` · Kandidat Wave 04. Pages tetap a398159 dan pemicu cloud 9a0fc60. |
+| Giliran | **ASTRA 01 selesai · 16 Desember 2026 21.42 WIB · reservasi dilepas** |
+| Commit aplikasi terakhir | Pages 3804358 · cloud fa4cc3d · pemeriksa desktop f19292b |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Periksa AAPL pada sesi reguler, audit riwayat penuh baru, lanjut 43 suite dan profil Overview. Jangan merge ke main. |
+| Langkah berikutnya | Profil ulang Overview, selesaikan 43 suite, audit penutupan harian dan ulang uji lengkap pada satu build. Jangan merge ke main. |
 
-Branch ini meneruskan [PR #19](https://github.com/Ridwanns/longhand-office/pull/19) melalui [PR #21](https://github.com/Ridwanns/longhand-office/pull/21). Keduanya masih terbuka saat serah terima. #21 berisi Markets sampai `eaad55b` dan menargetkan `claude/dark-dashboard-redesign`. Pekerjaan berikutnya ada di branch bersama ini. Jangan merge ke main, mengubah target PR, atau menimpa branch Claude.
+[PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
 
 ## Wave 04 · 16 Desember 2026
+
+### ASTRA 01 · 21.42 WIB · Wave 04 terbit, verifikasi lanjutan tersisa
+
+- Sesuai arahan terbaru untuk menayangkan hasil gabungan, fast-forward codex/wave02-pages ke 3804358. [Publikasi antarmuka](https://github.com/Ridwanns/longhand-office/actions/runs/49821617300) memakai artefak 49809665806, riwayat 04.04 UTC. Versi publik 4022c3b13a0a611b sesuai log CI. Setelah kegagalan 49821003010, alur Pages kini menunggu indeks artefak maksimal 90 detik. Tidak ada perubahan main atau berkas pengguna.
+- [Pemicu cloud](https://github.com/Ridwanns/longhand-office/actions/runs/49821977815) aktif di fa4cc3d dengan satu penerus 49822099564. Pemicu lama 49815625097 berhenti saat revisi berubah. [Harga](https://github.com/Ridwanns/longhand-office/actions/runs/49822183538) terverifikasi publik 14.40 UTC, 8439 segar, 3 dipertahankan, 23 kosong. AAPL 14.39 UTC melalui snapshot, aliran langsung AAPL belum terkonfirmasi. Data penutupan US 15 Desember masih bermasalah. Jangan menyalin kuotasi intraday untuk mengisinya.
+- 902 tes Node lulus lokal dan CI. Tiga tes direktori Yahoo, 25 tes simulator dan 43 cek browser simulator lulus. Direktori terpisah 7394 US, 840 IDX. Replay pendek harus bertanggal dan mendahului sesi kosong. Uji Chrome publik pertama gagal memuat modul, pengulangan URL utama lulus 60 kombinasi di lima lebar dan dua tema. Belum diuji pada ponsel fisik.
+- Tersisa 43 suite dalam daftar 20.41 di bawah. Hasil lintas build. Saat kembali dari Records ke Overview di 390 px dengan CPU 3× lebih lambat, bingkai panjang 329–408 ms pada empat percobaan. Profil lokal .tools/w4qa/live-lag.log. Ulangi sebelum dan sesudah perbaikan berikutnya.
 
 ### ASTRA 01 · 20.41 WIB · belum layak rilis
 
