@@ -1444,6 +1444,8 @@ html:root body main#main .lh-sheet.cc #deep .tile .go{grid-column:4;grid-row:1;o
 html:root body main#main .lh-sheet:is(.lh-sheet-markets,.lh-sheet-macro) :is(.tile:hover,.tile:focus-visible,.wr.sel,.ixr.sel,.wr:hover,.ixr:hover,.rec:hover){
  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--cc-brass) 10%,transparent),transparent)!important
 }
+/* Avoid compiling a gradient on the first selected index during room entry. */
+html:root body main#main #indices .ixr.sel{background:color-mix(in srgb,var(--cc-brass) 8%,transparent)!important}
 html:root body main#main .lh-sheet-markets :is(.wr.sel,.ixr.sel,.tile:hover) :is(.wn b,.tt,.ixn b){color:var(--cc-brass)}
 #main .lh-sheet-macro #pulse .cards.prio{display:block}
 #main .lh-sheet-macro #pulse .rec:not([hidden]){
