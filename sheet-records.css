@@ -715,11 +715,11 @@ html[data-theme=dark] .lh-sheet-records .ic{background:rgba(255,255,255,.02)}
 .lh-sheet-records .ckey span{display:flex;align-items:center;gap:6px}
 .lh-sheet-records .ckey i{width:14px;height:9px;border-radius:2px}
 .lh-sheet-records .ruler2{border-top:1px solid var(--ink3);padding-top:30px;position:relative}
-.lh-sheet-records .ruler2 .axis{position:absolute;left:276px;right:96px;top:0;height:22px;border-bottom:1px solid var(--ink3)}
+.lh-sheet-records .ruler2 .axis{position:absolute;left:276px;right:128px;top:0;height:22px;border-bottom:1px solid var(--ink3)}
 .lh-sheet-records .ruler2 .axis i{position:absolute;bottom:0;width:1px;height:5px;background:var(--ink3)}
 .lh-sheet-records .ruler2 .axis i.maj{height:11px;background:var(--ink2)}
 .lh-sheet-records .ruler2 .axis i span{position:absolute;bottom:13px;left:-16px;font:10px var(--mono);color:var(--ink3);white-space:nowrap}
-.lh-sheet-records .pubrow{display:grid;grid-template-columns:260px minmax(0,1fr) 80px;gap:16px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+.lh-sheet-records .pubrow{display:grid;grid-template-columns:260px minmax(0,1fr) 112px;gap:16px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
 .lh-sheet-records .pubrow .pl{font-size:13px}
 .lh-sheet-records .pubrow .pd{font:12px var(--mono);text-align:right;color:var(--ink2)}
 .lh-sheet-records .pubrow .pt{position:relative;height:14px}
@@ -788,7 +788,7 @@ html[data-theme=dark] .lh-sheet-records .ic{background:rgba(255,255,255,.02)}
 .lh-sheet-records .crow.head{display:none}
 .lh-sheet-records .ruler2 .axis{display:none}
 .lh-sheet-records .ruler2{padding-top:6px}
-.lh-sheet-records .pubrow{grid-template-columns:1fr 70px}
+.lh-sheet-records .pubrow{grid-template-columns:minmax(0,1fr) 104px;gap:8px;overflow-wrap:anywhere}
 .lh-sheet-records .pubrow .pt{display:none}
 .lh-sheet-records .dr,.lh-sheet-records .pr,.lh-sheet-records .off,.lh-sheet-records .three{grid-template-columns:1fr}
 .lh-sheet-records .lfilters input,.lh-sheet-records .lfilters select{min-width:0;width:100%}

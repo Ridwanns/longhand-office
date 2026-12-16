@@ -3,6 +3,17 @@ import {readFile} from 'node:fs/promises';
 export async function run(page,base){
  const checks=[];
  await page.goto(base+'#records');
+ await page.locator('#mtabs [data-view=publications]').click();
+ const ruler=page.locator('#publications .ruler2');
+ await ruler.waitFor();
+ assert.ok(await ruler.locator('.axis i').count()<=13);
+ const dates=await page.evaluate(()=>[...window.RECORDS.publications.map(p=>p.publishedAt),window.RECORDS.generatedAt]);
+ assert.deepEqual((await ruler.locator('time').evaluateAll(nodes=>nodes.map(n=>n.dateTime))).sort(),dates.sort());
+ for(const width of [320,768,1440]){
+  await page.setViewportSize({width,height:900});
+  assert.ok(await ruler.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ }
+ checks.push('Bounded publication timeline retains each UTC date and time');
  const tab=page.locator('#mtabs [data-view=handoff]');
  await tab.click();
  const host=page.locator('#handoff');

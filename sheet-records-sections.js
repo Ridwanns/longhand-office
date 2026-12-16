@@ -50,14 +50,29 @@ function coverage(){
 
 /* 2. publication ruler */
 function publications(){
-  const P=D.publications.map(p=>({...p,t:Date.parse(p.publishedAt)})).sort((a,b)=>a.t-b.t),gen=Date.parse(D.generatedAt);
-  const t0=Math.floor(Math.min(...P.map(p=>p.t))/6e4/5)*5*6e4,t1=Math.ceil(Math.max(gen,...P.map(p=>p.t))/6e4/5)*5*6e4,X=t=>(t-t0)/(t1-t0)*100;
-  const ticks=[];for(let t=t0;t<=t1;t+=6e4)ticks.push(t);
-  $('#publications .panel').innerHTML=head('Publication dates & coverage boundaries','Eleven publications, one morning.',`Every public input carries its own publication time. The coverage report was assembled at ${new Date(gen).toISOString().slice(11,16)} UTC on ${D.generatedAt.slice(0,10)}; assembling it is not a new source acquisition.`)+
-  `<div class="ruler2"><div class="axis">${ticks.map(t=>{const m=new Date(t).getUTCMinutes();return `<i class="${m%5===0?'maj':''}" data-css="left:${X(t)}%">${m%5===0?`<span>${new Date(t).toISOString().slice(11,16)}</span>`:''}</i>`}).join('')}</div>
-   ${P.map((p,i)=>`<div class="pubrow"><span class="pl">${esc(p.label)}</span><span class="pt"><b data-css="left:${X(p.t)}%" title="${p.publishedAt}"></b></span><span class="pd num">${p.publishedAt.slice(11,19)}</span></div>`).join('')}
-   <div class="pubrow gen"><span class="pl">Coverage report assembled</span><span class="pt"><b data-css="left:${X(gen)}%"></b></span><span class="pd num">${D.generatedAt.slice(11,19)}</span></div></div>
-  <p class="src" data-css="margin-top:8px">Times are UTC on ${D.generatedAt.slice(0,10)}. Source comparison unavailable: source comparison HTTP 404. A missing report is not a clean source check.</p>`;
+  const panel=$('#publications .panel');
+  panel.innerHTML=head('Publication dates & coverage boundaries','Publication timeline',
+   'Each source has its own publication time. Assembling the coverage report does not refresh the underlying data.');
+  const rows=D.publications.map(p=>({label:p.label,stamp:p.publishedAt})).sort((a,b)=>Date.parse(a.stamp)-Date.parse(b.stamp));
+  rows.push({label:'Coverage report assembled',stamp:D.generatedAt,report:true});
+  const times=rows.map(r=>Date.parse(r.stamp)).filter(Number.isFinite);
+  const first=Math.min(...times),last=Math.max(...times);
+  // Keep the axis independent of the age of the snapshot. A tick per minute
+  // previously created thousands of hidden nodes on the Records landing page.
+  const axis=last>first?Array.from({length:13},(_,i)=>{
+   const tick=new Date(first+(last-first)*i/12).toISOString();
+   const label=last-first>=86400000?tick.slice(5,10):tick.slice(11,16);
+   return `<i class="${i%6?'':'maj'}" data-css="left:${100*i/12}%">${i%6?'':'<span>'+label+'</span>'}</i>`;
+  }).join(''):'';
+  panel.insertAdjacentHTML('beforeend',`<div class="ruler2"><div class="axis" aria-hidden="true">${axis}</div>
+   ${rows.map(({label,stamp,report})=>{
+    const t=Date.parse(stamp),valid=Number.isFinite(t);
+    const pos=last>first?100*(t-first)/(last-first):50;
+    const iso=valid?new Date(t).toISOString():'';
+    return `<div class="pubrow${report?' gen':''}"><span class="pl">${esc(label)}</span>
+     <span class="pt">${valid?`<b data-css="left:${pos}%"></b>`:''}</span>
+     <span class="pd num">${valid?`<time datetime="${esc(stamp)}">${iso.slice(0,10)}<br>${iso.slice(11,19)} UTC</time>`:'Unavailable'}</span></div>`;
+   }).join('')}</div><p class="src">Publication times do not establish the accuracy of individual observations.</p>`);
 }
 
 /* 3. dataset ledger */
