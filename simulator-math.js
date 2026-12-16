@@ -34,21 +34,30 @@ function checkedBars(entry,{metadata,rows},cutoff){
  return bars;
 }
 // Replay needs two observed sessions. Forecast eligibility remains a separate contract.
-export function simulationHistory(entry,source){
+export function simulationHistory(entry,source,replayStart=null){
  const {metadata,rows}=source;
  requireValue((!entry.retrievedAt||entry.retrievedAt===metadata.retrievedAt)&&
   (entry.rows==null||entry.rows===rows.length),'Unavailable · snapshot mismatch');
  // A short series can be replayable even when forecasting is disallowed.
  // A missing final close must not silently move its replay date backwards.
+ let datedThrough=null;
  if(entry.modelCutoff===null&&entry.latestCompletedUsable===false){
   const last=rows.findLast(r=>r.complete===true);
-  if(last&&last.date===entry.latestCompleted&&validDay(last.date)&&!positive(last.rawClose))
-   throw Error('Unavailable · '+entry.ticker+' · '+last.date+' · Missing or nonpositive closing price.');
+  if(last&&last.date===entry.latestCompleted&&validDay(last.date)&&!positive(last.rawClose)){
+   // A specifically dated replay may finish before one missing terminal
+   // close. Never fall back for an undated request, a model or a basket.
+   const completed=rows.filter(r=>r.complete===true),prior=completed.at(-2);
+   if(last.rawClose===null&&entry.modelObservations===0&&entry.rows===rows.length&&rows.length<350&&
+      validDay(replayStart)&&validDay(prior?.date)&&prior.date===entry.lastUsableClose&&
+      replayStart<prior.date&&prior.date<last.date&&completed.some(r=>r.date===replayStart)&&
+      completed.slice(0,-2).every(r=>r.date<prior.date))datedThrough=prior.date;
+   else throw Error('Unavailable · '+entry.ticker+' · '+last.date+' · Missing or nonpositive closing price.');
+  }
  }
- const short=entry.modelCutoff===null&&entry.modelObservations===0&&entry.rows===rows.length&&
+ const short=datedThrough!==null||entry.modelCutoff===null&&entry.modelObservations===0&&entry.rows===rows.length&&
   rows.length>=2&&rows.length<350&&entry.latestCompletedUsable===true&&entry.latestCompleted===entry.lastUsableClose&&
   rows.filter(b=>b.complete===true).at(-1)?.date===entry.latestCompleted;
- const cutoff=short?entry.latestCompleted:entry.modelCutoff;
+ const cutoff=datedThrough??(short?entry.latestCompleted:entry.modelCutoff);
  const reviewed=rows.map(b=>{
   const checked=reviewBar(metadata,b);
   // The simulator is price-only. A corrected close must not inherit a stale adjusted series.

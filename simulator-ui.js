@@ -168,19 +168,20 @@ export async function mountSimulator(panel){
   try{
    const names=field(trade()?'ticker':'basket').value.toUpperCase().trim().split(/[,\s]+/);
    const weights=trade()?[100]:field('weights').value.trim().split(/[,\s]+/).map(Number);
+   const replayStart=trade()&&!random?field('date').value:null;
    if(names.length>6||weights.length!==names.length)throw Error('Enter one weight per share, up to six.');
    const result=await Promise.all(names.map(async(ticker,i)=>{
     const entry=catalogue.find(e=>e.market===market&&e.ticker===ticker);
     if(!entry||!/^history\/[\w.-]+\.json$/.test(entry.file))throw Error('Unavailable · check the market and ticker.');
     const source=await published(entry.file);
-    return {ticker,market:entry.market,weight:weights[i],...simulationHistory(entry,source),retrievedAt:source.metadata.retrievedAt,hash:source.metadata.sourceHash};
+    return {ticker,market:entry.market,weight:weights[i],...simulationHistory(entry,source,replayStart),retrievedAt:source.metadata.retrievedAt,hash:source.metadata.sourceHash};
    }));
    if(ticket!==version)return;
    assets=result;note('');showExclusions();
    if(trade()){
     capital=field('cash').valueAsNumber;bps=field('fee').valueAsNumber;
     const n=bars().length;
-    start=random?Math.floor(Math.random()*Math.max(1,n-63)):field('date').value?bars().findIndex(b=>b.date>=field('date').value):Math.max(0,n-64);
+    start=random?Math.floor(Math.random()*Math.max(1,n-63)):replayStart?bars().findIndex(b=>b.date>=replayStart):Math.max(0,n-64);
     if(start<0||start>=n-1)throw Error('Unavailable · choose a start with a later session.');
     end=n-1;
     field('date').value=bars()[start].date;

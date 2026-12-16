@@ -220,6 +220,19 @@ test('IDX exact fee boundary and an adverse next open do not overdraw cash',()=>
  assert.equal(sold.account.fees,21);
  assert.equal(sold.account.shares,0);
 });
+test('dated short replay needs two valid sessions before a single missing final close',()=>{
+ const last={...row(103,2),rawClose:null};
+ const entry={market:'US',ticker:'NEW',currency:'USD',modelCutoff:null,modelObservations:0,rows:3,latestCompletedUsable:false,latestCompleted:last.date,lastUsableClose:bar.date};
+ const source={metadata:{...entry,provider:'yahoo'},rows:[prev,bar,last]};
+ const replay=simulationHistory(entry,source,prev.date);
+ assert.deepEqual(replay.bars,[prev,bar]);
+ assert.equal(replay.short,true);
+ assert.deepEqual(replay.excluded,{date:last.date,through:bar.date,reason:'Closing price unavailable'});
+ for(const start of [null,'','2024-12-31',bar.date,last.date])assert.throws(()=>simulationHistory(entry,source,start),/Missing or nonpositive/);
+ assert.throws(()=>simulationHistory(entry,{...source,rows:[prev,{...bar,rawClose:null},last]},prev.date));
+ assert.throws(()=>simulationHistory({...entry,lastUsableClose:prev.date},source,prev.date));
+ assert.throws(()=>historyBars(entry,source),/no published model cutoff/);
+});
 test('missing short-history close identifies its date instead of falling back to a stale close',()=>{
  const entry={market:'IDX',ticker:'NEW',currency:'IDR',modelCutoff:null,modelObservations:0,rows:2,latestCompletedUsable:false,latestCompleted:bar.date,lastUsableClose:prev.date};
  const source={metadata:{...entry,provider:'yahoo'},rows:[prev,{...bar,rawClose:null}]};
