@@ -1667,7 +1667,7 @@ html:root body main#main .command-center .lh-explore{
 }
 html:root body main#main .command-center .lh-explore:hover{text-decoration:none;color:var(--cc-ink)}
 html:root body main#main .command-center .cc-grid .cc-tiles .cc-tile{
- border-top:1px solid var(--cc-edge-hi)!important;padding-top:14px
+ border-top:0!important;padding-top:14px
 }
 html:root body main#main .command-center .cc-grid .cc-tiles .cc-tile:is(.is-selected,:focus-within,:hover){
  border-color:var(--room-accent)!important
@@ -1678,13 +1678,13 @@ html:root body main#main .command-center .lh-directory{
 }
 html:root body main#main .command-center .lh-links a{
  display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;
- padding:10px 0;font:450 clamp(16px,1.27vw,21px)/1.28 var(--lh-body);border-bottom:1px solid var(--cc-edge)
+ padding:10px 0;font:450 clamp(16px,1.27vw,21px)/1.28 var(--lh-body);border-bottom:0
 }
 html:root body main#main .command-center .lh-links a:hover{color:var(--room-accent)}
 html:root body main#main .command-center .lh-topics button{min-height:44px}
 html:root body main#main .command-center .lh-topics button[aria-pressed=true]::after{content:"↗" / "";font:400 .56em var(--lh-body);vertical-align:middle}
 html:root body main#main .lh-sheet.cc #deep button.tile{
- border-top:1px solid var(--cc-edge)!important;padding-block:18px!important
+ border-top:0!important;padding-block:18px!important
 }
 html:root body main#main .lh-sheet.cc #deep button.tile:is(:hover,:focus-visible){
  border-color:var(--room-accent)!important;background:linear-gradient(90deg,transparent,var(--cc-brass-soft))!important
@@ -1771,4 +1771,25 @@ html:root body #page-finder-title,html:root body #page-finder #page-finder-resul
  }
  html:root body main#main .command-center .lh-topics .desk-kicker{grid-column:1/-1;margin-bottom:6px}
  html:root body main#main .command-center .lh-topics button{margin:0;text-align:left}
+}
+
+/* Group tools with spacing. Keep the focus ring and the active tab indicator. */
+html:root body header.office-topbar :is(#office-search,#office-menu,#theme-toggle),
+html:root body header.office-topbar #office-search kbd,
+html:root body main#main[data-room=library] :is(.library-toolbar button,.library-toolbar input,.wb-topics button,.report-list article,.report-list article button),
+html:root body main#main.cc .research-lab :is(.ticker-desk,.ticker-summary,#stock-comparison),
+html:root body main#main .lh-sheet.cc :is(.lead-sec,.deep-head,.sec-head,.stats>div) {
+ border:0!important;background:transparent!important;box-shadow:none!important
+}
+html:root body main#main[data-room=library] :is(.library-toolbar button,.wb-topics button[aria-pressed=true],.report-list article button){
+ color:var(--cc-brass)!important
+}
+html:root body main#main[data-room=library] .wb-topics button[aria-pressed=true]{
+ text-decoration:underline;text-underline-offset:7px
+}
+html:root body main#main[data-room=library] .library-toolbar .search-field{
+ background:transparent!important;border:0!important;box-shadow:none!important
+}
+html:root body main#main[data-room=library] .library-toolbar input:focus-visible{
+ outline:2px solid var(--cc-brass);outline-offset:2px
 }

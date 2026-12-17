@@ -99,6 +99,7 @@ function desk(id,cfg){
       <svg class="pc" data-c></svg><div class="ro" data-ro><span class="src">Point at the chart to inspect a close.</span></div><div class="src" data-note></div>
       <details class="more"><summary>Exact chart values<small data-cnt></small></summary><div class="obswrap" data-obs></div></details>
       <details class="more"><summary>Data details · source and provenance</summary><div data-dd class="dd"></div></details>`;
+    el.querySelector('.ih').insertAdjacentHTML('afterend',`<div class="dx dx-row"><button type="button" data-connect="${esc(x.sym)}">Connections <kbd>C</kbd></button><a href="#market/compare" data-compare="${esc(x.sym)}">Deep Analysis →</a></div>`);
     if(cfg.stock)mountTape(el,id,x.sym,el.querySelector('.stats'));
     watchSourcePrice(el.querySelector('[data-latest]'),id==='bondetf'?'bonds':id,x.sym);
     let data;
