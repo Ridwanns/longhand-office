@@ -36,8 +36,8 @@ export function overviewAllocation(group,asOf){
  return `<section class="command-portfolio-pie" aria-label="Portfolio allocation"><div class="command-pie-visual"><svg viewBox="0 0 240 240" role="img" aria-label="Portfolio allocation in ${esc(group.currency)}, including cash"><title>Portfolio allocation · ${esc(group.currency)}</title>${slices}<circle class="command-pie-hole" cx="120" cy="120" r="70"/><text class="command-pie-label" x="120" y="108" text-anchor="middle">PORTFOLIO VALUE</text><text class="command-pie-total" x="120" y="135" text-anchor="middle">${num(group.nav)}</text><text class="command-pie-currency" x="120" y="154" text-anchor="middle">${esc(group.currency)}</text></svg></div><div class="command-pie-detail"><header><div><p class="eyebrow">YOUR ALLOCATION</p><h2>Portfolio composition</h2></div><a href="${groupRoute()}">View portfolio ↗</a></header><ul>${pieces.map((p,i)=>`<li><svg class="command-pie-dot" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill="${colors[i%colors.length]}"/></svg><strong>${esc(p.name)}</strong><span>${num(p.value)} <small>${esc(group.currency)}</small></span><b>${num(p.value/group.nav*100,1)}%</b></li>`).join('')}</ul><p class="command-pie-caption">${labelDate(asOf)} · Recorded values, including cash.</p></div></section>`;
 }
 export function commandCenterPage(asOf){return `<div class="command-center desk cc">
-<header class="cc-bar"><div class="cc-crumb"><span>Sheet 01</span><i aria-hidden="true">/</i><strong>Command Center</strong></div><span class="cc-chip"><b class="cc-live" aria-hidden="true"></b>Dated quotes</span><span class="cc-bar-date" data-cc-bar-date>${labelDate(asOf)}</span><button class="lh-explore" type="button">Explore ↓</button></header>
 <div class="cc-grid">
+<header class="cc-bar"><div class="cc-crumb"><span>Sheet 01</span><i aria-hidden="true">/</i><strong>Market overview</strong></div><span class="cc-chip"><b class="cc-live" aria-hidden="true"></b>Dated quotes</span><span class="cc-bar-date" data-cc-bar-date>${labelDate(asOf)}</span><button class="lh-explore" type="button">Explore ↓</button></header>
 <section class="cc-panel cc-hero" aria-labelledby="cc-hero-title"><header class="command-heading desk-hero cc-hero-copy"><p class="desk-kicker" id="cc-hero-title"><span data-desk-close>${labelDate(asOf)}</span></p><h1 data-desk-headline>Global macro</h1></header>
 <div class="cc-map">${consoleMapMarkup()}
 <div class="cc-map-tools"><label title="Indices by country"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><select data-global-country aria-label="Indices by country"><option value="">Choose a country</option></select></label>
@@ -112,7 +112,7 @@ function renderMarkets(root,quotes,quotesOnly=false){
  const latest=dates.at(-1);
  root.querySelector('[data-desk-close]').textContent=latest?'Through '+labelDate(latest):'Unavailable';
  root.querySelector('[data-desk-data-date]').textContent=latest?labelDate(latest):'Unavailable';
- root.querySelector('[data-cc-bar-date]').textContent='History published '+labelDate(feedCache.marketPublishedAt);
+ root.querySelector('[data-cc-bar-date]').textContent='Published '+labelDate(feedCache.marketPublishedAt);
  renderConsole(root,quotes,history);
  // A native quote does not change the completed sessions or the curve.
  if(quotesOnly){
@@ -161,7 +161,7 @@ function renderConsole(root,quotes,history){
   const stable=previous?.dataset.focusMarket===spec.category+':'+spec.symbol;
   const bars=stable?null:tileBars(history(i),32);
   const price=num(q.price,q.price>=1000?0:2);
-  const meta=`<b class="${Number.isFinite(chg)?tone(chg):'flat'}">${Number.isFinite(chg)?pct(chg):'Change unavailable'}</b> <span>Quote · ${labelDate(q.marketDate||q.timestamp)}${q.priceKind==='source-snapshot'?' · '+esc(intradayTime(q)):''}</span>${quotes[i].error?' <span class="cc-intraday">Retained</span>':session.intraday?' <span class="cc-intraday">Intraday</span>':''}`;
+  const meta=`<b class="${Number.isFinite(chg)?tone(chg):'flat'}">${Number.isFinite(chg)?pct(chg):'Change unavailable'}</b> <span>${labelDate(q.marketDate||q.timestamp)}${q.priceKind==='source-snapshot'?' · '+esc(intradayTime(q)):''}</span>${quotes[i].error?' <span class="cc-intraday">Retained</span>':session.intraday?' <span class="cc-intraday">Intraday</span>':''}`;
   if(stable){
    previous.querySelector('.cc-tile-last').textContent=price;
    previous.querySelector('.cc-tile-meta').innerHTML=meta;

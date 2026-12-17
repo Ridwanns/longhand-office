@@ -33,7 +33,15 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await page.goto(base+'#macro');
   const map=page.locator('#map');
   await page.locator('#countries .sel').waitFor();
-  check('Map spans the sheet',await map.evaluate(e=>e.clientWidth>=.97*e.closest('#top').clientWidth));
+  check('Map shares the first view with the selected economy',await map.evaluate(e=>{
+   const lead=e.closest('.atlas-lead'),focus=lead.querySelector('.atlas-focus'),r=e.getBoundingClientRect(),f=focus.getBoundingClientRect();
+   return r.width>=.68*lead.clientWidth&&r.width<=lead.clientWidth&&f.width>0&&r.left>=f.right&&f.bottom<innerHeight;
+  }));
+  await page.locator('#indseg [data-i=policy]').click();
+  check('Desktop indicator follows selection',await page.locator('.atlas-focus').getAttribute('aria-label').then(t=>t.includes('Policy rate')&&t.includes('Indonesia')));
+  await page.locator('.atlas-focus').click();
+  check('Desktop opens country profile',await page.locator('#dossier:focus .ind').count()===4);
+  await map.scrollIntoViewIfNeeded();
   if(await page.locator('#zfull').isVisible()){
    await page.locator('#zfull').click();
    await page.waitForFunction(()=>!!document.fullscreenElement);
@@ -43,6 +51,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   }
   await page.setViewportSize({width:390,height:844});
   await page.waitForFunction(()=>document.querySelector('#world').style.transform.startsWith('matrix(1.'));
+  check('Mobile restores full map width',await map.evaluate(e=>e.clientWidth>=.97*e.closest('#top').clientWidth));
   check('Tall map',await map.evaluate(e=>e.clientHeight>300));
   await page.locator('#zreset').click();
   check('Whole world reset',await page.locator('#world').evaluate(e=>new DOMMatrix(getComputedStyle(e).transform).a===1));

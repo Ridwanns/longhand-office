@@ -4,11 +4,13 @@ Di Overview, pilih Explore lalu Markets. Pencarian Ctrl+K juga menerima istilah 
 
 | Rute | Alur |
 | --- | --- |
+| `#overview` | Ringkasan pasar menempatkan pintasan di samping peta pada layar besar. Pilih titik bursa untuk melihat indeks. Tanggal publikasi riwayat dan waktu kuotasi masing-masing instrumen bisa berbeda. |
+| `#macro` | Buka Macro dari navigasi utama. Pilih indikator dan negara. Di desktop, Country profile membuka rincian di bawah peta. Di layar kecil, ketuk angka di kaki peta. Rute ini mengikuti perilaku awal Office yang membuka Overview saat dimuat langsung. |
 | `#market/managers` | [Kepemilikan 13F](office-managers.md) mencakup 22 manajer. Buka posisi untuk melihat manajer lain atau bandingkan dua portofolio dengan Compare managers. |
-| `#market/positioning` | Pilih kontrak, metrik dan periode. Trend dan Heatmap merangkum 26 laporan terakhir di daftar kontrak. Public signals membuka seri permintaan dan perhatian. Directory berisi tautan penyedia eksternal. |
-| `#market/compare` | Pilih satu hingga empat instrumen. Indexed dan Ranked memakai instrumen, periode dan tanggal penutupan yang sama. Pilihan perbandingan disimpan pada entri riwayat browser. Menyalin URL hanya membagikan rute. |
+| `#market/positioning` | Klik nama kontrak lalu cari nama atau simbol. Pilih dengan panah dan Enter atau tutup dengan Escape. Pilih metrik dan periode. Trend dan Heatmap merangkum 26 laporan terakhir di daftar kontrak. Public signals membuka seri permintaan dan perhatian. Directory berisi tautan penyedia eksternal. |
+| `#market/compare` | Pilih satu hingga empat instrumen. Leading return merangkum hasil terbaik dalam rentang yang dipilih. Penanda grafik mengikuti kursor atau penggeser waktu. Indexed dan Ranked memakai instrumen, periode dan tanggal penutupan yang sama. Pilihan perbandingan disimpan pada entri riwayat browser. Menyalin URL hanya membagikan rute. |
 | `#markets` | Buka salah satu desk, pilih instrumen lalu Connections atau Deep Analysis. Grafik mini di daftar desk menggunakan seri instrumen dengan perubahan satu bulan tertinggi dalam kelompok. |
-| `#library` | Galaxy dan daftar memakai laporan yang sama. Filter topik, cari judul atau ticker, pakai tombol panah antar bintang, lalu buka dokumen atau pilih Use in a thesis. Ticker yang tersedia di Markets juga menampilkan Connections. |
+| `#library` | Research Galaxy dan daftar memakai laporan yang sama. Jumlah laporan membuka informasi katalog beserta tombol pembaruan. Hanya bintang yang bisa difokuskan mewakili laporan. Partikel spiral berfungsi sebagai ilustrasi. Filter topik, cari judul atau ticker, pakai tombol panah antar bintang, lalu buka dokumen atau pilih Use in a thesis. Ticker yang tersedia di Markets juga menampilkan Connections. |
 
 Pintasan **C** membuka Connections pada instrumen aktif atau instrumen pertama dalam perbandingan. **Esc** menutup panel dan mengembalikan fokus. Markets di panel mengurutkan pembanding satu kategori berdasarkan perubahan satu bulan. Research mencocokkan nama atau ticker di judul, ringkasan dan simbol katalog publik. Hubungan ini tidak menunjukkan korelasi atau sebab akibat.
 

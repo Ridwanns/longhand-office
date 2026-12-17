@@ -33,7 +33,20 @@ export function mountOrbit(host,signal){
  if(!ctx)return;
  canvas.className='lh-orbit';canvas.setAttribute('aria-hidden','true');
  host.prepend(canvas);
- const moon=new Image();moon.src=new URL('./lunar-relief.webp',import.meta.url).href;
+ const relief=new Image(),moon=document.createElement('canvas');
+ // Map the Blender relief to the same brass highlights and ink shadows as Earth.
+ relief.addEventListener('load',()=>{
+  moon.width=relief.naturalWidth;moon.height=relief.naturalHeight;
+  const pigment=moon.getContext('2d');
+  pigment.drawImage(relief,0,0);
+  const frame=pigment.getImageData(0,0,moon.width,moon.height),pixels=frame.data;
+  for(let i=0;i<pixels.length;i+=4){
+   const l=pixels[i]/255;
+   pixels[i]=26+253*l;pixels[i+1]=21+208*l;pixels[i+2]=14+134*l;
+  }
+  pigment.putImageData(frame,0,0);sync();
+ },{once:true,signal});
+ relief.src=new URL('./lunar-relief.webp',import.meta.url).href;
  const camera=skyCamera(1),model=new Matrix4(),view=new Matrix4(),tilt=new Matrix4(),v=new Vector3();
  camera.position.z=6;camera.updateMatrixWorld();
  const land=geography();
@@ -83,9 +96,9 @@ export function mountOrbit(host,signal){
   ctx.globalAlpha=.26;ctx.lineWidth=.65;ctx.beginPath();
   ctx.ellipse(cx,cy-radius*.43,radius*1.53,radius*.56,-.32,Math.PI*.92,Math.PI*1.99);
   ctx.stroke();
-  const mx=cx+radius*((small?-.93:.54)+.05*Math.sin(.083*time))-sway*11,my=cy-radius*((small?.78:.94)+.025*Math.cos(.083*time));
-  const diam=radius*(small?.25:.245);
-  if(moon.naturalWidth){
+  const mx=cx+radius*((small?-.93:.63)+.05*Math.sin(.083*time))-sway*11,my=cy-radius*((small?.78:.96)+.025*Math.cos(.083*time));
+  const diam=radius*(small?.25:.216);
+  if(relief.naturalWidth&&moon.width===relief.naturalWidth){
    halo(ctx,mx,my,diam*.8,light,.17);
    ctx.globalAlpha=1;ctx.drawImage(moon,mx-diam/2,my-diam/2,diam,diam);
   }
@@ -123,7 +136,6 @@ export function mountOrbit(host,signal){
  size.observe(canvas);visible.observe(canvas);
  style.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  style.observe(document.body,{attributes:true,attributeFilter:['class']});
- moon.addEventListener('load',sync,{signal});
  document.addEventListener('visibilitychange',sync,{signal});
  moving.addEventListener('change',sync,{signal});
  host.addEventListener('pointermove',e=>{aim=e.clientX/innerWidth-.5},{passive:true,signal});

@@ -7,8 +7,8 @@ export const WORKSPACES=[
  {id:'portfolio',label:'Portfolio',route:'#portfolios',icon:'portfolio'}
 ];
 export const WORKSPACE_PAGES=[
- {id:'overview',group:'Overview',label:'Command Center',route:'#overview',icon:'office',aliases:'overview command center dashboard summary recent research completeness courtyard office'},
- {id:'macro-sheet',group:'Macro',label:'Macro sheet',route:'#macro',icon:'macro',aliases:'macro world map economies countries GDP growth inflation policy rate 10-year yield dossier release calendar cycle quad'},
+ {id:'overview',group:'Overview',label:'Market overview',route:'#overview',icon:'office',aliases:'overview command center dashboard summary recent research completeness courtyard office'},
+ {id:'macro-sheet',group:'Macro',label:'Macro atlas',route:'#macro',icon:'macro',aliases:'macro sheet world map economies countries GDP growth inflation policy rate 10-year yield dossier release calendar cycle quad'},
  {id:'markets-sheet',group:'Markets',label:'All markets',route:'#markets',icon:'market',aliases:'markets all markets indices index sheet overview S&P IHSG treasury curve bonds commodities'},
  {id:'hedge',group:'Markets',label:'Hedge Fund Data',route:'#market/managers',icon:'market',aliases:'hedge funds SEC 13F portfolio manager holdings shares Berkshire Pershing Bridgewater Citadel'},
  {id:'positioning',group:'Markets',label:'Futures positioning',finderOnly:true,route:'#market/positioning',icon:'market',aliases:'hedge funds CFTC positioning managed money open interest attention power connections'},
@@ -22,7 +22,7 @@ export const WORKSPACE_PAGES=[
  {id:'quant',group:'Research Lab',label:'Quant Lab',route:'#quant',icon:'quant',aliases:'quant models quantitative simulation Monte Carlo risk'},
  {id:'valuation',group:'Research Lab',label:'Valuation sensitivity',route:'#quant/section/valuation',icon:'thesis',section:'valuation',aliases:'company valuation auto valuation intrinsic earnings DCF FCFE assumptions'},
  {id:'theses',group:'Research Lab',label:'Investment theses',route:'#theses',icon:'thesis',aliases:'thesis theses argument evidence research'},
- {id:'library',group:'Research Lab',label:'Research Library',route:'#library',icon:'library',aliases:'reports published library research galaxy'},
+ {id:'library',group:'Research Lab',label:'Research Galaxy',route:'#library',icon:'library',aliases:'reports published library research galaxy'},
  {id:'saved',group:'Research Lab',label:'Saved studies',route:'#quant/section/models',icon:'records',section:'models',aliases:'saved studies archive analyses core history'},
  {id:'simulators',group:'Research Lab',label:'Simulators',route:'#quant/section/simulators',icon:'quant',finderOnly:true,aliases:'market replay trading stress test portfolio'},
  {id:'tools',group:'Research Lab',label:'Advanced tools',route:'#quant/section/research',icon:'quant',section:'research',aliases:'advanced tools options Greeks implied volatility bond calculator portfolio risk'},

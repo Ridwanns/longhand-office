@@ -4,7 +4,7 @@ html:root body main#main #dx-host .mf {
  --mf-jade:#126752;
  --mf-rose:#a43e36;
  --mf-sky:#365889;
- --mf-serif:"Source Serif 4",Georgia,serif;
+ --mf-heading:var(--lh-title);
  --mf-meta:13px/1.5 var(--lh-body);
  --mf-small:12px/1.5 var(--lh-mono);
  --mf-quiet:var(--cc-ink2);
@@ -24,14 +24,14 @@ html:root body main#main #dx-host .mf {
  & :is(button,a,input):focus-visible {outline:2px solid var(--mf-gold);outline-offset:2px}
  & [hidden] {display:none!important}
  & :is(p,small) {display:block;font:var(--mf-meta);color:var(--mf-quiet);margin:0;text-wrap:pretty}
- & h1,& h2,& h3 {color:inherit;margin:0;font:450 clamp(27px,2.3vw,38px)/1.13 var(--mf-serif);letter-spacing:-.033em;text-wrap:balance}
+ & h1,& h2,& h3 {color:inherit;margin:0;font:525 clamp(27px,2.3vw,38px)/1.13 var(--mf-heading);letter-spacing:-.033em;text-wrap:balance}
  & strong,& b {font-weight:550}
  & .mf-icon {width:17px;height:17px;flex:none}
  & .mf-line {display:flex;align-items:center;justify-content:space-between;gap:14px}
  & .mf-label {font:500 12px/1.5 var(--lh-body);color:var(--mf-gold);letter-spacing:.12em;text-transform:uppercase}
  & .mf-strip {font:var(--mf-meta);color:var(--mf-quiet)}
  & .mf-heading {margin:6px 0 clamp(24px,2.8vw,46px);flex-wrap:wrap;gap:12px}
- & :is(h1,h1 button,h2,h3),& .mf-facts dd {font-family:var(--mf-serif)!important}
+ & :is(h1,h1 button,h2,h3),& .mf-facts dd {font-family:var(--mf-heading)!important}
  & .mf-dialog dd {font-family:var(--lh-body)!important}
  & h1 {font-size:clamp(43px,4.25vw,72px);line-height:1.08;min-width:0}
  & h1 button {letter-spacing:-.045em;gap:18px;text-align:left;overflow-wrap:anywhere}
@@ -43,7 +43,7 @@ html:root body main#main #dx-host .mf {
  & .mf-visual,& .mf-ledger {min-width:0}
  & .mf-facts {margin:0;display:flex;justify-content:space-between;gap:14px;padding-right:3%}
  & .mf-facts dt {color:var(--mf-quiet);font:var(--mf-meta);margin:0 0 4px}
- & .mf-facts dd {margin:0;color:var(--cc-ink);font:450 clamp(25px,2.2vw,38px)/1.2 var(--mf-serif);letter-spacing:-.02em}
+ & .mf-facts dd {margin:0;color:var(--cc-ink);font:450 clamp(25px,2.2vw,38px)/1.2 var(--mf-heading);letter-spacing:-.02em}
  & .mf-facts>div:first-child dd {color:var(--mf-gold)}
  & .mf-art {margin:0 auto;position:relative;isolation:isolate}
  & .mf-art:before {content:"";position:absolute;inset:0;background:radial-gradient(ellipse,var(--cc-brass-soft),transparent 68%);pointer-events:none;z-index:-1}

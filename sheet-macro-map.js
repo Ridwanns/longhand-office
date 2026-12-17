@@ -120,9 +120,22 @@ const layers=IND.gdp.bins.map(([, ,ink])=>{
 });
 countries.prepend(...layers);
 const reading=$('.atlas-reading');
+ const focus=document.createElement('button');
+ focus.className='atlas-focus';focus.type='button';
+ focus.innerHTML='<span></span><strong></strong><small></small><em>Country profile ↓</em>';
+ focus.onclick=()=>reading.click();
+ $('#headline').after(focus);
  function updateReading(){
   const item=C[SEL]?.[K];
-  reading.textContent=(names[SEL]||SEL)+' · '+IND[K].t+' · '+(has(SEL,K)?f2(item.v)+'% · '+item.per+(item.stale?' · outdated':''):'Unavailable')+' ↓';
+  const value=has(SEL,K)?f2(item.v)+'%':'Unavailable';
+  const period=has(SEL,K)?item.per+(item.stale?' · outdated':''):'';
+  const name=names[SEL]||SEL;
+  reading.textContent=name+' · '+IND[K].t+' · '+value+(period?' · '+period:'')+' ↓';
+  const focus=$('.atlas-focus');
+  focus.querySelector('span').textContent=name;
+  focus.querySelector('strong').textContent=value;
+  focus.querySelector('small').textContent=period;
+  focus.setAttribute('aria-label',reading.textContent);
  }
  reading.onclick=async()=>{
   if(document.fullscreenElement===svg.parentElement)await document.exitFullscreen();

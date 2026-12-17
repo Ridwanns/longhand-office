@@ -22,7 +22,18 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    check('19 contracts',await page.locator('[data-contract]').count()===19);
    await q('[data-display=heat]').click();
    check('Heatmap uses 26 reports',await q('[data-contract]').locator('rect').count()===26);
-   await q('.dx-current').selectOption('HG=F');
+   await q('.dx-current').click();
+   await q('.dx-chooser input').waitFor();
+   check('Contract menu fits below navigation '+width,await q('.dx-chooser').evaluate(el=>{
+    const box=el.getBoundingClientRect();
+    return box.top>=document.querySelector('.office-topbar').getBoundingClientRect().bottom&&box.bottom<=innerHeight&&box.right<=innerWidth&&box.height<=311&&parseFloat(getComputedStyle(el.querySelector('button')).fontSize)<=16;
+   }));
+   await page.keyboard.press('Escape');
+   check('Escape returns to the contract',await q('.dx-current:focus').isVisible()&&!await q('.dx-chooser').isVisible());
+   await q('.dx-current').click();await q('.dx-chooser input').fill('copp');
+   await page.keyboard.press('ArrowDown');
+   await page.keyboard.press('Enter');
+   check('Picker selects copper',await q('.dx-current').getAttribute('value')==='HG=F');
    await q('[data-metric=net]').click();
    await q('[data-span="26"]').click();
    check('Period changes',await q('.dx-chart input').getAttribute('max')==='25');
@@ -48,6 +59,15 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await q('[data-mode=Indexed]').click();
    await q('.dx-trace').waitFor();
    check('Term change',Number(await q('.dx-comparison input').getAttribute('max'))>200);
+   const inspected=q('.dx-comparison input');
+   await inspected.focus();await page.keyboard.press('Home');
+   check('All indexed prices start at 100',await page.locator('.dx-value').allInnerTexts().then(v=>v.length===3&&v.every(x=>x==='100')));
+   await page.keyboard.press('End');
+   check('Per-series guides track latest observation',await page.locator('.dx-guides i').count()===3&&await q('.dx-guides').evaluate(e=>e.style.left==='100%'));
+   check('Each guide matches the visible legend',await page.locator('.dx-guides i').evaluateAll(nodes=>nodes.every((el,i)=>{
+    const color=getComputedStyle(el).backgroundColor;
+    return el.getBoundingClientRect().width>0&&color!=='rgba(0, 0, 0, 0)'&&color===getComputedStyle(document.querySelectorAll('.dx-picks i')[i]).backgroundColor;
+   })));
    check('Compare fits '+width,await fits());
    await q('input[aria-label="Filter instruments"]').fill('corn');
    await page.keyboard.press('c');
@@ -75,10 +95,11 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await q('#mtabs [data-view=commodities]').click();
    await q('#commodities [data-s="GC=F"]').click();
    await q('#commodities [data-connect]').click();
+   await q('.dx-content [data-position="GC=F"]').waitFor();
    check('Market desk connects',await q('.dx-content [data-position="GC=F"]').isVisible());
    await q('.dx-content [data-position="GC=F"]').click();
    await q('.dx-current').waitFor();
-   check('CFTC follows market',await q('.dx-current').inputValue()==='GC=F');
+   check('CFTC follows market',await q('.dx-current').getAttribute('value')==='GC=F');
    await page.goto(base+'#library');
    await q('.dx-galaxy').waitFor();
    await q('.publication-points a').focus();

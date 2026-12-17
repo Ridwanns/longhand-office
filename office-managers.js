@@ -30,17 +30,23 @@ const icon=name=>`<svg class="mf-icon" aria-hidden="true" width="18" height="18"
 const external=(href,label)=>`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ${icon('arrow')}</a>`;
 const facts=entries=>`<dl class="mf-facts">${entries.map(([label,v])=>`<div><dt>${label}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 
+// Nested contour lines trace one side of an orbital surface. Each position
+// keeps its original area. The lines are ornamental and carry no price data.
 function surface(){
- // A lathe-like engraving, projected from fixed meridians, stays inside each disc.
- let mesh='';
- for(let i=1;i<20;i++){
-  const t=i*Math.PI/20,rx=100*Math.sin(t),cy=91*Math.cos(t);
-  mesh+=`<ellipse cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${(rx*.41).toFixed(2)}"/>`;
+ let ridges='';
+ for(let i=0;i<34;i++){
+  const u=i/33,y=-105+u*201,lift=33*Math.cos(u*3.1);
+  ridges+=`<path d="M-112 ${y+52} C-40 ${y+45-lift} -14 ${y-5+lift} 15 ${y-20} S64 ${y-76} 112 ${y-49}" stroke-width="${(.45+u*.7).toFixed(2)}"/>`;
  }
  return `<defs>
- ${[['gold','#f5d493','#906329','#342619'],['jade','#92dcc0','#377e71','#142f2c'],['rose','#f8b6a0','#a76355','#3c2426'],['sky','#a9c9f9','#507aa8','#1a3048']].map(([name,hi,core,low])=>`<radialGradient id="mf-${name}" cx="66%" cy="69%" r="79%">
- <stop stop-color="${low}"/><stop offset=".56" stop-color="${low}"/><stop offset=".85" stop-color="${core}"/><stop offset="1" stop-color="${hi}"/></radialGradient>`).join('')}
- <g id="mf-lines" stroke="currentColor" stroke-width=".65" opacity=".28" fill="none" transform="rotate(-29)">${mesh}</g>
+ <radialGradient id="mf-rim" cx=".64" cy=".75" r=".82">
+ <stop stop-color="#101115"/><stop offset=".56" stop-color="#191812"/><stop offset=".83" stop-color="#3c2c17"/><stop offset=".975" stop-color="#94682c"/><stop offset="1" stop-color="#ffe5a9"/></radialGradient>
+ <linearGradient id="mf-thread" x1="0" y1="0" x2=".45" y2="1">
+ <stop stop-color="#ffdd92"/><stop offset=".48" stop-color="#edb958" stop-opacity=".78"/><stop offset="1" stop-color="#ffecb0" stop-opacity=".32"/></linearGradient>
+ <radialGradient id="mf-shadow"><stop stop-color="#111214"/><stop offset=".37" stop-color="#151414" stop-opacity=".91"/><stop offset=".86" stop-color="#171713" stop-opacity=".08"/><stop offset="1" stop-color="#221912" stop-opacity="0"/></radialGradient>
+ <radialGradient id="mf-flare"><stop stop-color="#fffbe4"/><stop offset=".18" stop-color="#ffdf9d" stop-opacity=".92"/><stop offset="1" stop-color="#ffb84c" stop-opacity="0"/></radialGradient>
+ <clipPath id="mf-disc"><circle r="99"/></clipPath>
+ <g id="mf-lines" fill="none" stroke="url(#mf-thread)" clip-path="url(#mf-disc)">${ridges}</g>
  </defs>`;
 }
 function graphic(rows,narrow){
@@ -53,16 +59,26 @@ function graphic(rows,narrow){
  <ellipse rx="${w*.57}" ry="${h*.46}" stroke-dasharray="24 420 1 6"/></g>
  ${nodes.map(({x,y,r,item:a},i)=>{
   const key=a.symbol||'№ '+(i+1);
-  const size=Math.min(23,r*.48,2.36*r/key.length);
-  return `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)})" class="mf-node mf-${tone(a)}" role="button" tabindex="0" data-security="${a.id}" aria-label="${esc(a.issuer)} · ${esc(pct(a.weight))}">
+  const size=Math.min(26,r*.43,2.36*r/key.length);
+  const angle=Math.round(21*Math.sin(i*2.4)-4);
+  const weight=r>44&&size>14;
+  return `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)})" class="mf-node" role="button" tabindex="0" data-security="${a.id}" aria-label="${esc(a.issuer)} · ${esc(pct(a.weight))}">
   <title>${esc(a.issuer)} · ${esc(a.kind)} · ${esc(pct(a.weight))}</title>
   <circle class="mf-halo" r="${r+4}" fill="none" stroke="currentColor" stroke-dasharray="3 3"/>
   <g class="mf-orb">
-   <circle r="${r}" fill="url(#mf-${tone(a)})" stroke="currentColor" stroke-width="1"/>
-   <use href="#mf-lines" transform="scale(${(r/100).toFixed(5)})"/>
-   <circle cx="${-r*.63}" cy="${-r*.777}" r="${i===0?3:1.6}" fill="currentColor"/>
+   <g transform="scale(${(r/100).toFixed(5)})">
+    <circle r="100" fill="url(#mf-rim)" stroke="#dab270" stroke-width=".8"/>
+    <use href="#mf-lines" transform="rotate(${angle})"/>
+    <circle r="98" fill="url(#mf-shadow)"/>
+    <g transform="rotate(${angle})">
+     <path d="M-92 -39 A100 100 0 0 1 32 -95" fill="none" stroke="#ffe1a3" stroke-width="1.6"/>
+     <circle cx="-58" cy="-81" r="19" fill="url(#mf-flare)"/>
+     <circle cx="-58" cy="-81" r="2.3" fill="#fffdf0"/>
+    </g>
+   </g>
   </g>
-  ${size>=11?`<text text-anchor="middle" fill="#fffaf2" y="${size*.34}" font-size="${size}">${esc(key)}</text>`:''}
+  ${size>=10?`<text text-anchor="middle" y="${weight?1:size*.34}" font-size="${size}">${esc(key)}</text>`:''}
+  ${weight?`<text text-anchor="middle" y="${size*.96}" font-size="${Math.min(15,size*.73)}" font-weight="400" class="mf-weight">${esc(pct(a.weight))}</text>`:''}
   </g>`;
  }).join('')}
  </svg>`;

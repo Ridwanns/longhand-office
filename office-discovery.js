@@ -22,21 +22,51 @@ export const discoveryTitle=route=>managers(route)?'Hedge Fund Data':route===hed
 const nav=route=>`<nav class="dx-nav" aria-label="Explore markets">${[['markets','Market desks'],['market/managers','Hedge Fund Data'],[deep,'Deep Analysis'],['library','Research Galaxy']].filter(([id])=>id!==route).map(([id,label])=>`<a href="#${id}">${label}</a>`).join('')}</nav>`;
 
 // The spiral is decorative. Only the focusable points correspond to publications.
-function stars(){
+// A single cached field, projected into a shallow disk in CSS. Only the
+// decorative dust rotates. Report anchors stay still for reading and tapping.
+let field;
+function galaxyField(){
+ if(field)return field;
+ const plane=document.createElement('canvas');
+ plane.width=plane.height=1500;
+ const ctx=plane.getContext('2d');
+ if(!ctx)return plane;
+ ctx.translate(750,750);
  let seed=41;
  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
- const paths=['','','',''];
- for(let i=0;i<3400;i++){
-  const r=rand()**.72,t=r*5+i%3*2*Math.PI/3+(rand()+rand()-1)*1.3;
-  const x=450+Math.cos(t)*r*414,y=240+Math.sin(t)*r*178-(x-450)*.17+30*(rand()-.5);
-  paths[i%4]+=`M${x.toFixed(1)} ${y.toFixed(1)}h.1`;
+ const noise=()=>rand()+rand()+rand()-1.5;
+ const hue=['#fff2ce','#ffce79','#d39449','#ffedc2','#fffbef'];
+ function glow(x,y,r,c,alpha){
+  const g=ctx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,c);g.addColorStop(1,'transparent');
+  ctx.fillStyle=g;ctx.globalAlpha=alpha;
+  ctx.fillRect(x-r,y-r,2*r,2*r);
  }
- return `<svg viewBox="0 0 900 480" preserveAspectRatio="none" aria-hidden="true" class="dx-stars" fill="none" stroke="currentColor">
- <g transform="rotate(-10 450 240)">${[1,2,3,4].map(i=>`<ellipse rx="${106*i}" ry="${45*i}" cx="450" cy="240" opacity=".26" stroke-dasharray="${i%2?'2 5':'none'}"/>`).join('')}</g>
- ${paths.map((d,i)=>`<path stroke-linecap="round" stroke-width="${1+i*.55}" opacity="${.2+i*.14}" d="${d}"/>`).join('')}
- <path d="M428 240h44m-22-22v44" stroke-width="2"/></svg>`;
+ glow(0,0,615,'#c98d49',.14);
+ for(let i=0;i<37000;i++){
+  const f=rand()**.76,r=12+642*f;
+  const a=i%3*2*Math.PI/3+Math.log(1+f*6)*2.65+noise()*(i%7===0?2.6:.38);
+  const x=Math.cos(a)*r+26*noise(),y=Math.sin(a)*r+26*noise();
+  const size=.48+rand()**5*2.35;
+  const c=hue[i%5],fade=1-f**2;
+  if(i%37===0)glow(x,y,28+rand()*69,c,.038*fade);
+  if(i%443===0)glow(x,y,10,c,.7*fade);
+  ctx.fillStyle=c;ctx.globalAlpha=(.24+rand()*.72)*fade;
+  ctx.fillRect(x,y,size,size);
+ }
+ glow(0,0,210,'#f5b756',.55);
+ glow(0,0,87,'#ffce79',.74);
+ glow(0,0,31,'#fff7e8',1);
+ field=plane;return field;
 }
-let field;
+function stars(sky){
+ sky.innerHTML=`<div class="dx-disk" aria-hidden="true"><canvas width="1500" height="1500" class="dx-stars"></canvas></div>
+ <svg class="dx-orbits" viewBox="0 0 900 500" fill="none" aria-hidden="true">
+ <g stroke="currentColor" transform="rotate(-13 450 250)">${[1,2,3].map((i)=>`<ellipse cx="450" cy="250" rx="${170+i*82}" ry="${61+i*37}" stroke-dasharray="${i===2?'1 6':'none'}" opacity="${i===2?.58:.22}"/>`).join('')}</g>
+ <path d="M380 250H520M450 232V268" stroke="currentColor" stroke-width="1" opacity=".67"/>
+ <circle cx="450" cy="250" r="4" fill="currentColor"/></svg>`;
+ sky.querySelector('canvas').getContext('2d')?.drawImage(galaxyField(),0,0);
+}
 export function mountGalaxy(){
  const root=document.querySelector('.publication-atlas');
  if(!root||root.classList.contains('dx'))return;
@@ -45,7 +75,7 @@ export function mountGalaxy(){
  root.classList.add('dx','dx-galaxy');
  const sky=document.createElement('div');
  sky.className='dx-sky';
- sky.innerHTML=field??=stars();
+ stars(sky);
  root.prepend(sky);
  const preview=document.createElement('div');
  preview.className='dx-preview';
@@ -64,12 +94,19 @@ export function mountGalaxy(){
  groups.forEach((group,i)=>{
   sky.append(group);
   group.className='dx-cluster';
-  group.style.setProperty('--tone',ink[i%ink.length]);
+  group.style.setProperty('--tone','var(--cc-brass)');
+  group.dataset.arm=i;
+  group.querySelectorAll('a').forEach((a,k)=>{
+   const offsets=[0,-11,-6,8,12,2,-7,5];
+   a.style.setProperty('--lift',(i%2?-1:1)*offsets[k%8]+'px');
+  });
   if(groups.length===1)group.classList.add('dx-solo');
  });
  let current;
  function select(a){
   if(current===a)return;
+  current?.closest('.dx-cluster')?.classList.remove('dx-chosen');
+  a.closest('.dx-cluster').classList.add('dx-chosen');
   if(current)articles.get(current.href)?.removeAttribute('data-highlight');
   articles.get(a.href)?.setAttribute('data-highlight','');
   current?.removeAttribute('aria-current');
@@ -77,7 +114,7 @@ export function mountGalaxy(){
   const article=articles.get(a.href);
   output.textContent=a.title;
   if(!article)return;
-  detail.innerHTML=`<small>${esc(article.querySelector('.record-meta').innerText)}</small><h2>${esc(article.querySelector('h2').textContent.replace(/ ↗$/,''))}</h2>
+  detail.innerHTML=`<small>${[...article.querySelectorAll('.record-meta span')].map(n=>esc(n.textContent)).join('　')}</small><h2>${esc(article.querySelector('h2').textContent.replace(/ ↗$/,''))}</h2>
   <p>${esc(article.querySelector('p').textContent)}</p><div class="dx-row">${ext(a.href,'Open report')}<button type="button">Use in a thesis</button></div>`;
   detail.querySelector('button').onclick=()=>article.querySelector('button').click();
   const ticker=article.querySelector('.record-meta span:nth-child(3)')?.textContent;
@@ -115,23 +152,43 @@ function chart(host,rows,labels,format=num){
  const values=rows.flatMap(r=>r.slice(1)),lo=Math.min(...values),hi=Math.max(...values);
  host.innerHTML=`<div class="dx-row dx-read" aria-live="polite"></div>
  <div class="dx-plot"><div class="dx-axis"><span>${format(hi)}</span><span>${format(lo)}</span></div>
- <svg viewBox="0 0 960 240" preserveAspectRatio="none" aria-hidden="true">
+ <div class="dx-graph"><svg viewBox="0 0 960 240" preserveAspectRatio="none" aria-hidden="true">
  ${[0,60,120,180,240].map(y=>`<path d="M0 ${y}H960" stroke="currentColor" opacity=".14"/>`).join('')}
  ${lo<0&&hi>0?`<path d="M0 ${240*hi/(hi-lo)}H960" stroke="currentColor" stroke-dasharray="4 5"/>`:''}
  ${labels.map((_,i)=>`<path class="dx-trace" vector-effect="non-scaling-stroke" d="${line(rows.map(r=>r[i+1]),960,240,lo,hi)}" stroke="${ink[i]}" stroke-width="2" fill="none" pathLength="1"/>`).join('')}
- <path class="dx-cross" stroke="currentColor" stroke-dasharray="3 4"/></svg></div>
+ <path class="dx-cross" stroke="currentColor" stroke-dasharray="3 4"/></svg>
+ <div class="dx-guides" aria-hidden="true">${labels.map((_,j)=>`<i class="dx-ink-${j}"></i>`).join('')}</div></div></div>
  <input type="range" min="0" max="${rows.length-1}" value="${rows.length-1}" aria-label="Inspect observation">
  <div class="dx-row dx-ends"><small>${esc(rows[0][0])}</small><small>${rows.length} observations</small><small>${esc(rows.at(-1)[0])}</small></div>`;
  const range=host.querySelector('input'),read=host.querySelector('.dx-read');
+ const guides=host.querySelector('.dx-guides'),picks=host.closest('.dx-card')?.querySelector('.dx-picks');
+ if(picks){
+  picks.querySelector('small').textContent='Base 100';
+  for(const b of picks.querySelectorAll('[data-remove]')){
+   const v=document.createElement('b');v.className='dx-value';
+   b.lastChild.textContent=labels[+b.dataset.remove];
+   b.append(v,document.createTextNode(b.disabled?'':' ×'));
+  }
+ }
+ const valuesAtCursor=picks?.querySelectorAll('.dx-value');
+ let inspected=-1;
  function inspect(i){
+  if(inspected===i)return;
+  inspected=i;
   const [date,...vs]=rows[i];
   range.value=i;
-  read.innerHTML=`<strong>${esc(date)}</strong>`+labels.map((label,j)=>`<span><i class="dx-ink-${j}"></i>${esc(label)} <b>${format(vs[j])}</b></span>`).join('');
-  range.setAttribute('aria-valuetext',read.innerText);
+  guides.style.left=(100*i/(rows.length-1))+'%';
+  vs.forEach((v,j)=>{
+   guides.children[j].style.top=(hi===lo?50:100*(hi-v)/(hi-lo))+'%';
+   if(valuesAtCursor)valuesAtCursor[j].textContent=format(v);
+  });
+  read.innerHTML=`<strong>${esc(date)}</strong>`+(picks?'':labels.map((label,j)=>`<span><i class="dx-ink-${j}"></i>${esc(label)} <b>${format(vs[j])}</b></span>`).join(''));
+  range.setAttribute('aria-valuetext',[date,...labels.map((x,j)=>x+' '+format(vs[j]))].join(', '));
   host.querySelector('.dx-cross').setAttribute('d',`M${i*960/(rows.length-1)} 0v240`);
  }
  range.oninput=()=>inspect(+range.value);
  const plot=host.querySelector('.dx-plot svg');
+ plot.onpointerleave=()=>{if(!range.matches(':focus'))inspect(rows.length-1)};
  plot.onpointermove=e=>{
   const box=plot.getBoundingClientRect();
   inspect(Math.max(0,Math.min(rows.length-1,Math.round((e.clientX-box.left)/box.width*(rows.length-1)))));
@@ -155,6 +212,73 @@ function exportRows(rows,headers){
  const a=document.createElement('a');
  a.href=URL.createObjectURL(blob);a.download='longhand-observations.csv';a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+// A searchable contract chooser in the top layer. Keep the chart and masthead in view.
+function contractPicker(card,universe,selected,choose){
+ const trigger=card.querySelector('.dx-current'),panel=card.querySelector('.dx-chooser');
+ const input=panel.querySelector('input'),list=panel.querySelector('.dx-options');
+ function filter(){
+  const term=input.value.trim().toLowerCase();
+  const results=universe.filter(x=>(short(x)+' '+x.sym).toLowerCase().includes(term));
+  list.innerHTML=results.map(x=>`<button type="button" data-choice="${esc(x.sym)}" aria-current="${x===selected}">
+   <span>${esc(short(x))}</span><small>${esc(x.sym)}</small></button>`).join('')||'<p role="status">No matching contract</p>';
+ }
+ function position(){
+  const r=trigger.getBoundingClientRect(),height=window.visualViewport?.height||innerHeight;
+  const top=(document.querySelector('.office-topbar')?.getBoundingClientRect().bottom||0)+10;
+  const below=height-r.bottom-18,above=r.top-top-8;
+  const down=below>=Math.min(310,above);
+  const limit=Math.max(80,Math.min(310,height-top-10,Math.max(128,down?below:above)));
+  panel.style.maxHeight=limit+'px';
+  Object.assign(panel.style,{left:Math.max(10,Math.min(innerWidth-panel.offsetWidth-10,r.left))+'px',
+   top:Math.max(top,Math.min(height-panel.offsetHeight-10,down?r.bottom+6:r.top-panel.offsetHeight-6))+'px'});
+ }
+ let events;
+ panel.onbeforetoggle=e=>{
+  const open=e.newState==='open';
+  trigger.setAttribute('aria-expanded',String(open));
+  events?.abort();
+  if(!open)return;
+  // Populate synchronously, before the first keystroke. A deferred toggle
+  // event can otherwise overwrite the query after Escape and rapid reopening.
+  input.value='';filter();
+  requestAnimationFrame(()=>{if(panel.matches(':popover-open'))position()});
+  events=new AbortController();
+  const opts={signal:events.signal,passive:true};
+  window.addEventListener('resize',position,opts);
+  window.visualViewport?.addEventListener('resize',position,opts);
+  window.addEventListener('scroll',()=>{
+   if(!panel.matches(':popover-open'))return;
+   const box=trigger.getBoundingClientRect();
+   // A mobile tap can finish scrolling the trigger into view *after* it opens.
+   if(box.bottom<0||box.top>innerHeight)panel.hidePopover();
+   else position();
+  },opts);
+  const watcher=new MutationObserver(()=>{
+   if(!trigger.isConnected){events.abort();watcher.disconnect()}
+  });
+  watcher.observe(document.querySelector('main'),{childList:true,subtree:true});
+  events.signal.addEventListener('abort',()=>watcher.disconnect(),{once:true});
+ };
+ input.oninput=()=>{filter();position()};
+ list.onclick=e=>{
+  const b=e.target.closest('[data-choice]');
+  if(!b)return;
+  events?.abort();panel.hidePopover();
+  choose(universe.find(x=>x.sym===b.dataset.choice));
+ };
+ panel.onkeydown=e=>{
+  const buttons=[...list.querySelectorAll('button')],index=buttons.indexOf(e.target);
+  if(e.key==='Enter'&&e.target===input){e.preventDefault();buttons[0]?.click()}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault();
+   const next=index+(e.key==='ArrowDown'?1:-1);
+   (buttons[next]||input).focus();
+  }
+  if(e.key==='Escape'){e.preventDefault();panel.hidePopover();trigger.focus({preventScroll:true})}
+ };
+ panel.ontoggle=()=>{if(panel.matches(':popover-open'))position()};
+ panel.onfocusout=e=>{if(e.relatedTarget&&!panel.contains(e.relatedTarget)&&e.relatedTarget!==trigger)panel.hidePopover()};
 }
 function positioningDesk(host,items,cot,context,initial){
  const universe=items.filter(x=>Object.hasOwn(cot.series,x.sym));
@@ -214,7 +338,7 @@ function positioningDesk(host,items,cot,context,initial){
   remember({route:hedge,sym,span,metric});
   const rows=records.get(sym).slice(-span),r=rows.at(-1);
   const rank=rows.filter(v=>v.share<=r.share).length;
-  card.innerHTML=`<div class="dx-row dx-between"><div><small>${r.date}</small><select class="dx-current" aria-label="Selected contract">${universe.map(x=>`<option value="${esc(x.sym)}" ${selected===x?'selected':''}>${esc(short(x))} · ${esc(x.sym)}</option>`).join('')}</select></div>${connect(sym)}</div>
+  card.innerHTML=`<div class="dx-row dx-between"><div><small>${r.date}</small><button class="dx-current" value="${esc(sym)}" popovertarget="dx-contracts" aria-haspopup="dialog" aria-expanded="false"><strong>${esc(short(selected))}</strong><span>${esc(sym)}</span><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></button><div class="dx-chooser" id="dx-contracts" role="dialog" aria-label="Select a contract" popover><input type="search" autocomplete="off" aria-label="Search contracts" autofocus placeholder="Search contracts"><div class="dx-options"></div></div></div>${connect(sym)}</div>
    <div class="dx-stats">${[['Net contracts',signed(r.net)],['Change',signed(r.change)]].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
    <div class="dx-row dx-between"><div class="dx-row">${choices([['share','Net / OI'],['net','Net contracts'],['oi','Open interest']],'metric',metric)}</div>
    <div class="dx-row">${choices([[26,'26W'],[52,'52W'],[156,'3Y']],'span',span)}</div></div>
@@ -222,11 +346,11 @@ function positioningDesk(host,items,cot,context,initial){
    <details class="dx-method"><summary>Calculation</summary><p>Rank ${rank} of ${rows.length}. Net / OI = (long ${num(r.long)} − short ${num(r.short)}) / ${num(r.oi)} open contracts. Rank compares this share across the selected reports.</p>
    ${ext('https://publicreporting.cftc.gov/d/72hh-3qpy','CFTC '+info.code)}
    <small>${esc(info.name)} · Retrieved ${cot.retrieved.slice(0,10)} · Snapshot</small></details><div class="dx-row"><a data-compare="${esc(sym)}" href="#market/compare">Compare prices →</a><button data-export>Export reports</button></div>`;
-  card.querySelector('.dx-current').onchange=e=>{
-   selected=universe.find(x=>x.sym===e.target.value);
+  contractPicker(card,universe,selected,x=>{
+   selected=x;
    draw();
    panel.querySelector('.dx-current').focus({preventScroll:true});
-  };
+  });
   chart(card.querySelector('.dx-chart'),rows.map(v=>[v.date,v[metric]]),[{'share':'Net / OI','net':'Net contracts','oi':'Open interest'}[metric]],formats[metric]);
   card.onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
@@ -274,14 +398,14 @@ function compareDesk(host,items,initial,signal,peer){
  if(restored.mode==='Ranked')mode='Ranked';
  const cache=new Map();
  host.innerHTML=`<div class="dx-intro"><div><h1>Deep Analysis</h1>
- <p>Compare up to four instruments on common closing dates. Each series starts at 100 in its local currency.</p></div></div>
+ <div class="dx-leader" aria-live="polite"></div></div></div>
  <div class="dx-pair"><div class="dx-card dx-ranking"><h2>Instruments</h2>
  <select aria-label="Asset universe">${Object.entries(categories).map(([id,label])=>`<option value="${id}" ${active.groupId===id?'selected':''}>${label}</option>`).join('')}</select>
  <input type="search" placeholder="Search name or symbol" aria-label="Filter instruments"><div class="dx-list"></div></div>
  <section class="dx-card"><div class="dx-row dx-between"><div class="dx-row">${choices(['Indexed','Ranked'].map(x=>[x,x]),'mode',mode)}</div>
  <div class="dx-row">${choices([[1,'1M'],[3,'3M'],[12,'1Y'],[24,'2Y']],'months',months)}</div></div>
  <div class="dx-row dx-picks"></div><button type="button" class="dx-edit">Edit instruments ↓</button><div class="dx-comparison" role="status"></div>
- <details class="dx-method"><summary>Calculation</summary><p>Yahoo Finance · Office snapshot. Stocks use adjusted closes. Futures series can include roll effects. Currency moves between markets are excluded.</p></details>
+ <details class="dx-method"><summary>Calculation</summary><p>Up to four instruments on shared closing dates. Each series starts at 100 in local currency. Yahoo Finance · Office snapshot. Stocks use adjusted closes. Futures series can include roll effects. Currency moves between markets are excluded.</p></details>
  <div class="dx-actions dx-row"></div></section></div>`;
  const list=host.querySelector('.dx-list'),search=host.querySelector('input'),group=host.querySelector('select');
  const picks=host.querySelector('.dx-picks'),out=host.querySelector('.dx-comparison'),actions=host.querySelector('.dx-actions');
@@ -334,7 +458,9 @@ function compareDesk(host,items,initial,signal,peer){
   const id=++request;
   remember({route:deep,files:selected.map(x=>x.file),mode,months});
   picks.innerHTML=`<small>${selected.length} / 4</small>`+selected.map((x,i)=>`<button data-remove="${i}" aria-label="Remove ${esc(x.sym)}" ${selected.length===1?'disabled':''}><i class="dx-ink-${i}"></i>${esc(x.sym)} ×</button>`).join('');
-  actions.innerHTML=selected.map(x=>`<button data-connect="${esc(x.sym)}">${esc(x.sym)} · Connections</button>`).join('');
+  actions.innerHTML='<span>Connections</span>'+selected.map(x=>`<button data-connect="${esc(x.sym)}" aria-label="Connections for ${esc(x.sym)}">${esc(x.sym)} ↗</button>`).join('');
+  const leader=host.querySelector('.dx-leader');
+  leader.replaceChildren();
   out.textContent='Aligning closes…';
   try{
    const series=await Promise.all(selected.map(history));
@@ -342,6 +468,9 @@ function compareDesk(host,items,initial,signal,peer){
    const rows=compare(series,months),labels=selected.map(x=>x.sym);
    if(!rows.length){out.textContent='No shared date range. Remove an instrument or extend the window.';return}
    const last=rows.at(-1);
+   const winner=selected.reduce((best,_,j)=>last[j+1]>last[best+1]?j:best,0);
+   const delta=last[winner+1]-100;
+   leader.innerHTML=`<span>${selected.length>1?'Leading return':'Return'}</span><b>${esc(short(selected[winner]))}</b><strong class="${delta>=0?'dx-up':'dx-down'}">${signed(delta)}%</strong>`;
    if(mode==='Indexed')chart(out,rows,labels);
    else{
     const order=labels.map((label,i)=>[label,last[i+1]-100,i]).sort((a,b)=>b[1]-a[1]);
@@ -413,7 +542,12 @@ export function mountDiscovery(main,route,reports,url){
  if(route==='library'){
   const results=main.querySelector('#report-results');
   results.after(main.querySelector('.wb-evidence'));
-  main.querySelector('.library-toolbar').insertAdjacentHTML('beforebegin',nav(route));
+  const toolbar=main.querySelector('.library-toolbar');
+  const title=main.querySelector('.page-heading');
+  title.append(toolbar);
+  const topics=main.querySelector('.wb-topics');
+  topics.after(main.querySelector('.dx-library-info'));
+  main.querySelector('.dx-library-info').insertAdjacentHTML('afterend',nav(route));
   mountGalaxy();
  }
  const host=main.querySelector('#dx-host');
@@ -475,6 +609,7 @@ export function mountDiscovery(main,route,reports,url){
    }
    const {items,cot,context}=await datasets();
    if(signal.aborted||!body.isConnected)return;
+   body.classList.add(route===hedge?'dx-futures':'dx-deep');
    if(route===hedge)positioningDesk(body,items,cot,context,symbol);
    else compareDesk(body,items,symbol,signal,peer);
    import('./office-orbit.js').then(({mountOrbit})=>mountOrbit(body.querySelector('.dx-intro'),signal)).catch(()=>{});

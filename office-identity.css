@@ -4,10 +4,12 @@
    - The only brand colour is the Longhand nib green; red ink is kept for losses.
    - Fine paper grain behind the page; no grid or ruled background.
    - Panels are flat sheets with a thin edge and a small radius.
-   - Sheet titles Source Serif 4, body IBM Plex Sans, code IBM Plex Mono: the design preview's faces. All self-hosted
+   - Instrument Sans titles, Hanken Grotesk text, IBM Plex Mono code and Source Serif for the wordmark. All self-hosted
      in fonts/ under the OFL, because the Pages CSP only allows fonts from the site.
    Only tokens and presentation change here; no layout, data or behaviour. */
 
+@font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/instrument-sans-latin.woff2) format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/hanken-grotesk-latin.woff2) format("woff2")}
 @font-face{font-family:"Source Serif 4";font-style:normal;font-weight:200 900;font-display:swap;src:url(fonts/source-serif-latin.woff2) format("woff2")}
 @font-face{font-family:"Schibsted Grotesk";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/schibsted-grotesk-latin.woff2) format("woff2")}
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:100 700;font-display:swap;src:url(fonts/ibm-plex-sans-latin.woff2) format("woff2")}
@@ -21,9 +23,9 @@ html:root{
   --line:var(--app-line); --surface:var(--app-surface); --olive:var(--app-accent);
   --forest:#1f5a3b; --gain:#1d6a43; --loss:#b3261e;
   --desk-radius:6px; --desk-radius-sm:4px; --desk-shadow:0 1px 2px rgba(21,32,26,.05);
-  --lh-title:"Source Serif 4",Georgia,serif;
-  --lh-display:"IBM Plex Sans","Segoe UI",Arial,sans-serif;
-  --lh-body:"IBM Plex Sans","Segoe UI",Arial,sans-serif;
+  --lh-title:"Instrument Sans","Segoe UI",Arial,sans-serif;
+  --lh-display:var(--lh-title);
+  --lh-body:"Hanken Grotesk","Segoe UI",Arial,sans-serif;
   --lh-mono:"IBM Plex Mono",Consolas,monospace;
   --lh-accent-soft:rgba(31,90,59,.10);
   --lh-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.12 0 0 0 0 0.1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
