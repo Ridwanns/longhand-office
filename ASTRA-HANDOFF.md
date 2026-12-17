@@ -5,18 +5,20 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 18 Desember 2026 00.18 WIB · SEC 13F, data, office-discovery, navigasi, desain, scripts, pengujian dan dokumentasi** |
-| Commit aplikasi terakhir | Eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
+| Giliran | **Bebas · ASTRA 01 menyerahkan giliran 18 Desember 2026 00.54 WIB. Tidak ada berkas aktif.** |
+| Commit aplikasi terakhir | Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Uji interaksi grafik dan penempatan di ponsel fisik, lalu cek akses SEC 13F resmi dan penutupan harian. Profil ulang Overview dan selesaikan suite yang tersisa sebelum publikasi. Jangan merge ke main. |
+| Langkah berikutnya | Uji halaman manajer dan Deep Analysis di ponsel fisik. Cocokkan tes lokal enam indikator dengan spesifikasi tiga sebelum publikasi. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
 
-## ASTRA 01 · 18 Desember 2026 · SEC 13F
+## ASTRA 01 · 18 Desember 2026 · SEC 13F, orbit dan scorecard
 
-- Snapshot ZipLime per 17 Desember, SEC EDGAR Q2 dan Q3 2026 untuk 22 pelapor. Akses langsung SEC HTTP 403. Total laporan dicocokkan dengan baris arsip dan diamendemen sebelum memilih saham non-opsi. Node lulus 4/4 tes model. Milestone data fd523f1. UI manajer, Connections, animasi dan scorecard selesai diuji. Build 0afb5a34ee46e517, Node 915/915 dan Chrome 609/609 pada 11 suite. Sisa aktif hanya verifikasi Git dan serah terima.
-- Pertahankan data dan lisensi di office-13f.js dan docs/ziplime. Tidak ada merge atau deploy.
+- Data fd523f1. Akses langsung SEC mengembalikan HTTP 403. [Panduan manajer](docs/office-managers.md) merinci arsip ZipLime per 17 Desember 2026, lisensi, rekonsiliasi, aturan amendemen dan pembaruan manual. Sebanyak 46 laporan efektif dari 22 pelapor memberikan 15.084 posisi saham Q2 dan 15.539 Q3. Farallon membatasi pengungkapan. Nilai ini tidak mencakup AUM lengkap. Ticker yang meragukan sengaja dikosongkan.
+- UI a7dceb7. Buka #market/managers, Compare managers, grafik konsentrasi, CSV, atau Connections → 13F owners dari saham AS. #market/positioning tetap ada untuk futures. Orbit Three.js dan aset Blender lokal juga tampil di Deep Analysis. Prioritas pemilik adalah menyisakan tiga indikator makro, mengurangi kotak, memindahkan sumber ke rincian, dan mempertahankan tanggal serta peringatan. Hindari menambahkan kembali label sumber pada setiap baris.
+- Node 24 lulus 915/915. Chrome 609/609 pada office-managers 36, macro-supporting 74, office-discovery 58, office-map 29, office-masthead 66, office-console 159, office-maintenance 25, office-atlas 17, office-rooms 40, office-motion 60 dan simulator 45. Build 0afb5a34ee46e517 diuji dengan 1.553 riwayat. Build akhir f2eded346365c56c sesudah merapikan baris kosong di akhir berkas. Uji ulang office-managers dan macro-supporting pada build akhir lulus 110/110. Pratinjau lokal http://127.0.0.1:4188/office/#market/managers dibuka di Chrome.
+- Belum menguji seluruh suite, ponsel fisik atau penutupan harian. Tes lokal terlindungi tests/macro-outlook-browser.mjs masih mengharapkan enam indikator terlihat. Tes ini tidak dijalankan. Biarkan perubahan pengguna di sana, tests/native-prices-browser.mjs dan design/screens/ tetap utuh. Tidak ada berkas aktif, merge ke main atau deploy. ASTRA 01 menyerahkan giliran.
 
 ## ASTRA 01 · 17 Desember 2026 · Eksplorasi, posisi dan analisis
 
