@@ -5,18 +5,23 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 17 Desember 2026 22.53 WIB · Research Galaxy, Hedge Fund Data, Deep Analysis, Connections, app, workspace, sheet, aset, scripts dan tes** |
-| Commit aplikasi terakhir | Navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d · pemeriksa desktop f19292b |
+| Giliran | **Bebas · ASTRA 01 selesai 17 Desember 2026 23.16 WIB · cek lokal dan remote sebelum mengambil giliran** |
+| Commit aplikasi terakhir | Eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
-| Pekerjaan aplikasi setengah jadi | ASTRA 01 mengerjakan office-discovery.js/css, app, navigasi dan integrasi Pages. Tiga lokasi milik pengguna tetap dilindungi. |
-| Langkah berikutnya | Profil ulang Overview, selesaikan 43 suite, audit penutupan harian dan ulang uji lengkap pada satu build. Jangan merge ke main. |
+| Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
+| Langkah berikutnya | Uji interaksi grafik dan penempatan di ponsel fisik, lalu cek akses SEC 13F resmi dan penutupan harian. Profil ulang Overview dan selesaikan suite yang tersisa sebelum publikasi. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
 
-## ASTRA 01 · 17 Desember 2026 · Data untuk eksplorasi
+## ASTRA 01 · 17 Desember 2026 · Eksplorasi, posisi dan analisis
+
+- Commit 6e4e6b7 menyambungkan Research Galaxy di Library, Heatmap dan Public signals di Hedge Fund Data, Deep Analysis serta Connections. Preferensi pemilik terbaru adalah bidang transparan, sedikit garis kotak dan posisi grafik di depan daftar pada ponsel. Panduan penggunaan, pembaruan dan perintah tes ada di [office-discovery.md](docs/office-discovery.md).
+- Build 9ef640474a3bdcb7 memuat 1.553 riwayat. Node 24 lulus 910/910. Chrome 499/499 untuk office-discovery, office-map, office-masthead, office-console, office-maintenance, office-atlas, office-rooms, office-motion dan simulator. Emulasi 320, 390, 1180 dan 1440 px tanpa overflow horizontal. Belum diuji di ponsel fisik atau semua suite lama.
+- Pratinjau pengembangan di http://127.0.0.1:4188/office/#market/positioning disajikan dari dist selama proses lokal hidup. Tidak ada deploy atau merge. Akses otomatis SEC dan TSA mendapat HTTP 403. Form 13F, Form 4, NASA, Kalshi, PortWatch dan OpenSky tersedia sebagai tautan sumber saja. Jangan mengasumsikan data live. Tidak ada perubahan pada tiga lokasi pengguna.
+
+### Data untuk eksplorasi · 90318d3
 
 - Snapshot 17 Desember. CFTC futures only 19 kontrak × 160 laporan sampai 14 Desember, Wikimedia 5 seri sampai 14 Desember, EIA US48 sampai 16 Desember, World Bank Indonesia peti kemas 2024 dan penumpang udara 2023. Tes modul dengan Node 24. Sumber SEC otomatis mengembalikan 403. Data agregat CFTC tidak menunjukkan portofolio individu.
-- Langkah selanjutnya saat pengembangan terpotong, baca status terbaru, cek git lokal dan remote, verifikasi CSS dan interaksi Chrome sebelum serah terima. Jangan merge atau deploy.
 
 ## ASTRA 01 · 17 Desember 2026 · Navigasi dan ilustrasi
 
