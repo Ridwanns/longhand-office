@@ -16,7 +16,7 @@ export function marketsSheetPage(){return `<div class="lh-sheet lh-sheet-markets
 <section class="msec" id="bondetf"><div class="panel glass mk-desk"></div></section>
 <section class="msec" id="commodities"><div class="panel glass mk-desk"></div></section>
 <section class="msec" id="msources"><div class="panel glass cc-panel"></div></section></div>
-<div class="lh-sheet-foot"><span>Prices: Yahoo Finance daily closes from the published Office snapshot, completed sessions. Treasury curve: U.S. Department of the Treasury.</span><span>Not investment advice. No orders are placed from the Office.</span></div></div>`;}
+<details class="lh-about"><summary>About the data</summary><div class="lh-sheet-foot"><span>Prices use completed sessions from Yahoo Finance. The US Treasury publishes the yield curve.</span><span>For research only. Longhand does not place orders.</span></div></details></div>`;}
 export async function mountMarketsSheet(){
  const root=document.querySelector('.lh-sheet[data-sheet="markets"]');if(!root)return;host?.stop();host=hostSheet(root);const own=host;
  try{await loadSheetData(['markets-sheet']);}

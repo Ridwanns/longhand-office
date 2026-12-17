@@ -10,7 +10,8 @@ export const WORKSPACE_PAGES=[
  {id:'overview',group:'Overview',label:'Command Center',route:'#overview',icon:'office',aliases:'overview command center dashboard summary recent research completeness courtyard office'},
  {id:'macro-sheet',group:'Macro',label:'Macro sheet',route:'#macro',icon:'macro',aliases:'macro world map economies countries GDP growth inflation policy rate 10-year yield dossier release calendar cycle quad'},
  {id:'markets-sheet',group:'Markets',label:'All markets',route:'#markets',icon:'market',aliases:'markets all markets indices index sheet overview S&P IHSG treasury curve bonds commodities'},
- {id:'hedge',group:'Markets',label:'Hedge Fund Data',route:'#market/positioning',icon:'market',aliases:'hedge funds CFTC positioning managed money open interest attention power connections'},
+ {id:'hedge',group:'Markets',label:'Hedge Fund Data',route:'#market/managers',icon:'market',aliases:'hedge funds SEC 13F portfolio manager holdings shares Berkshire Pershing Bridgewater Citadel'},
+ {id:'positioning',group:'Markets',label:'Futures positioning',finderOnly:true,route:'#market/positioning',icon:'market',aliases:'hedge funds CFTC positioning managed money open interest attention power connections'},
  {id:'compare-markets',group:'Markets',label:'Deep Analysis',route:'#market/compare',icon:'market',aliases:'compare prices ranked performance connections'},
  {id:'us',group:'Markets',label:'US stocks & ETFs',route:'#market/us',icon:'market',aliases:'US stocks America prices watchlist markets'},
  {id:'idx',group:'Markets',label:'Indonesia',route:'#market/idx',icon:'market',aliases:'IDX Indonesian stocks saham MSN Flowless'},
@@ -45,7 +46,7 @@ export const WORKSPACE_PAGES=[
 ];
 export const sectionDestination=route=>WORKSPACE_PAGES.find(p=>p.section&&p.route==='#'+route);
 export function navigationState(route='overview',portfolioMode=null){
- const exact=WORKSPACE_PAGES.find(p=>p.route==='#'+route)||WORKSPACE_PAGES.find(p=>p.id==='data-sources'&&route.startsWith('data-sources/'));
+ const exact=WORKSPACE_PAGES.find(p=>p.route==='#'+(route.startsWith('market/managers/')?'market/managers':route))||WORKSPACE_PAGES.find(p=>p.id==='data-sources'&&route.startsWith('data-sources/'));
  const page=exact||WORKSPACE_PAGES.find(p=>p.id===(route.startsWith('portfolio/')?(portfolioMode==='real'?'real':'paper'):route.startsWith('theses/')?'theses':route.startsWith('decisions/')?'decisions':route.startsWith('quant')?'quant':route.startsWith('market/')?route.split('/')[1]==='macro'?'macro':route.split('/')[1]:route==='market'?'us':'overview'))||WORKSPACE_PAGES[0];
  const workspace=WORKSPACES.find(w=>w.label===page.group)||(route.startsWith('market/')?WORKSPACES.find(w=>w.id==='markets'):null);
  return {page,workspace};

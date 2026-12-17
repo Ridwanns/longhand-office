@@ -50,3 +50,13 @@ test('Position maps use proportional areas inside the viewport without overlap',
   }
  }
 });
+
+test('Overlap matches security classes, is symmetric and excludes different securities with a shared ticker',async()=>{
+ const {overlap}=await import('../manager-model.js');
+ const a={positions:[[1,'Test','A','T',1,90],[2,'Test','B','T',1,10]]};
+ const b={positions:[[1,'Test','A','T',1,20],[3,'Test','C','T',1,80]]};
+ assert.equal(overlap(a,b).share,.2);
+ assert.equal(overlap(b,a).share,.2);
+ assert.equal(overlap(a,a).share,1);
+ assert.equal(overlap(a,b).rows.length,1);
+});

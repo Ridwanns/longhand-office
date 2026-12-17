@@ -56,7 +56,7 @@ function card(r,small){
 function rec(r,priority=false){
   const na=!/\d/.test(r.v);
   return `<div class="rec ${priority?'ic ':''}${na?'na':''}" role="row" data-q="${esc((r.t+' '+r.u+' '+(r.g||'')).toLowerCase())}">
-    <span role="cell" class="rt"><b class="t">${esc(r.t)}</b><small>${esc(r.per)}${r.src?` · ${esc(r.src.id)}${r.src.url?` · <a href="${esc(r.src.url)}" target="_blank" rel="noopener noreferrer">source</a>`:''}`:''}</small>${(r.flags||[]).map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</span>
+    <span role="cell" class="rt"><b class="t">${esc(r.t.split(', ')[0])}</b><small>${esc(r.per)}</small>${(r.flags||[]).map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</span>
     <span role="cell" class="rv v"><b class="num">${esc(r.v)}</b><small>${esc(r.u)}</small></span>
     <span role="cell" class="rc ch">${glyph(r.ch)}${esc(r.ch)}${r.note?`<small>${esc(r.note)}</small>`:''}</span>
     <span role="cell" class="rs">${spark(r)||'Unavailable'}${r.range?`<small><span>${esc(r.range[0])}</span><span>${esc(r.range[1])}</span></small>`:''}</span>
@@ -64,17 +64,19 @@ function rec(r,priority=false){
 }
 /* ---------- 1. Economic pulse ---------- */
 function pulse(){
-  const el=$('#pulse .panel');if(!el)return;const P=M.pulse,n=P.groups.reduce((a,g)=>a+g.items.length,0);
-  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Economic pulse · IDN</div><h2>Indonesia indicators</h2><p>${esc(P.summary)}</p></div>
+  const el=$('#pulse .panel');if(!el)return;const P=M.pulse,groups=[{g:'Other readings',items:P.priority.slice(3)},...P.groups];
+  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Economic pulse</div><h2>Indonesia</h2></div>
     <input class="filter" id="indfind" type="search" placeholder="Find an indicator" aria-label="Find an indicator"></div>
-    <div class="cards prio recs" role="table" aria-label="Priority indicators">${P.priority.map(r=>rec(r,true)).join('')}</div>
-    <details class="more"><summary>More indicators and sources<small>${n} records</small></summary>
+    <div class="cards prio recs" role="table" aria-label="Priority indicators">${P.priority.slice(0,3).map(r=>rec(r,true)).join('')}</div>
+    <details class="more"><summary>More indicators</summary>
       <div class="recs" role="table" aria-label="More indicators and separate source records">
         <div class="rec head" role="row"><span>Indicator</span><span>Latest</span><span>Change</span><span>History</span></div>
-        ${P.groups.map(g=>`<div class="rgrp" role="rowgroup"><div class="sub">${esc(g.g)}</div>${g.items.map(r=>rec({...r,g:g.g})).join('')}</div>`).join('')}
+        ${groups.map(g=>`<div class="rgrp" role="rowgroup"><div class="sub">${esc(g.g)}</div>${g.items.map(r=>rec({...r,g:g.g})).join('')}</div>`).join('')}
       </div>
       <div class="sub">Coverage still missing</div><ul class="missing">${P.missing.map(m=>`<li><b>${esc(m[0])}</b><span>${esc(m[1])}</span></li>`).join('')}</ul>
-    </details>`;
+    </details>
+    <details class="more"><summary>Methodology</summary><p>${esc(P.summary)}</p>
+    ${[...P.priority,...P.groups.flatMap(g=>g.items)].filter(r=>r.src).map(r=>`<p>${esc(r.t)} · ${r.src.url?`<a href="${esc(r.src.url)}" target="_blank" rel="noopener noreferrer">${esc(r.src.id)} ↗</a>`:esc(r.src.id)}</p>`).join('')}</details>`;
   const more=el.querySelector('details.more');
   let wasOpen=false,searching=false;
   $('#indfind').oninput=e=>{

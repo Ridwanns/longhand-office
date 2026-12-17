@@ -17,8 +17,9 @@ function saved(route){
  return state?.route===route?state:{};
 }
 
-export const discoveryTitle=route=>route===hedge?'Hedge Fund Data':route===deep?'Deep Analysis':'';
-const nav=route=>`<nav class="dx-nav" aria-label="Explore markets">${[['markets','Market desks'],[hedge,'Hedge Fund Data'],[deep,'Deep Analysis'],['library','Research Galaxy']].filter(([id])=>id!==route).map(([id,label])=>`<a href="#${id}">${label}</a>`).join('')}</nav>`;
+const managers=route=>route==='market/managers'||route.startsWith('market/managers/');
+export const discoveryTitle=route=>managers(route)?'Hedge Fund Data':route===hedge?'Futures positioning':route===deep?'Deep Analysis':'';
+const nav=route=>`<nav class="dx-nav" aria-label="Explore markets">${[['markets','Market desks'],['market/managers','Hedge Fund Data'],[deep,'Deep Analysis'],['library','Research Galaxy']].filter(([id])=>id!==route).map(([id,label])=>`<a href="#${id}">${label}</a>`).join('')}</nav>`;
 
 // The spiral is decorative. Only the focusable points correspond to publications.
 function stars(){
@@ -165,10 +166,10 @@ function positioningDesk(host,items,cot,context,initial){
  selected=universe.find(x=>x.sym===restored.sym)||selected;
  const records=new Map(universe.map(x=>[x.sym,positioning(cot.series[x.sym].rows)]));
  const formats={net:signed,share:n=>signed(n)+'%',oi:num};
- host.innerHTML=`<div class="dx-intro"><div><small>03 / Public signals</small><h1>Hedge Fund Data</h1>
- <p>Aggregate managed money positions in US futures. See the SEC directory for individual filings.</p></div>
+ host.innerHTML=`<div class="dx-intro"><div><a href="#market/managers">← Managers · SEC 13F</a><h1>Futures positioning</h1>
  </div>
- <div class="dx-tabs dx-row">${choices([['cot','Positioning'],['signals','Public signals'],['sources','Sources']],'section','cot')}</div>
+ </div>
+ <div class="dx-tabs dx-row">${choices([['cot','Positioning'],['signals','Public signals'],['sources','Directory']],'section','cot')}</div>
  <div class="dx-section"></div>`;
  const panel=host.querySelector('.dx-section');
  function draw(){
@@ -176,7 +177,7 @@ function positioningDesk(host,items,cot,context,initial){
   <div class="dx-row"><h2>Contracts · ${universe.length}</h2><select aria-label="Rank contracts by">${[['share','Net / OI'],['change','Net change'],['name','Name']].map(([id,label])=>`<option value="${id}" ${sort===id?'selected':''}>${label}</option>`).join('')}</select></div>
   <div class="dx-row">${choices([['trend','Trend'],['heat','Heatmap']],'display',heat?'heat':'trend')}</div>
   <small>${sort==='change'?'Change in contracts':'Net / open interest'} · Latest report</small>
-  <small class="dx-scale">${heat?'Net / OI · Red short, green long · Saturation at ±30%':'Net / OI · Last 26 reports'}</small>
+  ${heat?'<small>26 reports · red short, green long</small>':''}
   <div class="dx-list"></div></section><section class="dx-card dx-detail"></section></div>`;
   const select=panel.querySelector('select');
   select.onchange=()=>{sort=select.value;draw();panel.querySelector('select').focus({preventScroll:true})};
@@ -191,7 +192,7 @@ function positioningDesk(host,items,cot,context,initial){
    const r=last(x),val=sort==='change'?r.change:r.share;
    const values=records.get(x.sym).slice(-26);
    const visual=heat?`<svg viewBox="0 0 130 24" class="dx-spark" aria-hidden="true">${values.map((v,i)=>`<rect x="${i*5}" width="4" height="24" class="${v.share<0?'dx-down':'dx-up'}" fill="currentColor" opacity="${Math.min(1,.12+.88*Math.abs(v.share)/30)}"><title>${v.date} · ${formats.share(v.share)}</title></rect>`).join('')}</svg>`:spark(values.map(r=>r.share));
-   return `<button data-contract="${esc(x.sym)}" aria-pressed="${selected===x}"><span>${esc(short(x))}<small>${esc(x.sym)} · ${r.date}</small></span>${visual}<b class="${val<0?'dx-down':'dx-up'}">${sort==='change'?signed(val):formats.share(val)}</b></button>`;
+   return `<button data-contract="${esc(x.sym)}" aria-pressed="${selected===x}"><span>${esc(short(x))}</span>${visual}<b class="${val<0?'dx-down':'dx-up'}">${sort==='change'?signed(val):formats.share(val)}</b></button>`;
   }).join('');
   list.onclick=e=>{
    const b=e.target.closest('[data-contract]');if(!b)return;
@@ -213,14 +214,14 @@ function positioningDesk(host,items,cot,context,initial){
   remember({route:hedge,sym,span,metric});
   const rows=records.get(sym).slice(-span),r=rows.at(-1);
   const rank=rows.filter(v=>v.share<=r.share).length;
-  card.innerHTML=`<div class="dx-row dx-between"><div><small>CFTC · Futures only · ${r.date}</small><select class="dx-current" aria-label="Selected contract">${universe.map(x=>`<option value="${esc(x.sym)}" ${selected===x?'selected':''}>${esc(short(x))} · ${esc(x.sym)}</option>`).join('')}</select></div>${connect(sym)}</div>
-   <div class="dx-stats">${[['Net contracts',signed(r.net)],['Change',signed(r.change)],['Net / OI',formats.share(r.share)],['Rank · low to high',rank+' / '+rows.length]].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+  card.innerHTML=`<div class="dx-row dx-between"><div><small>${r.date}</small><select class="dx-current" aria-label="Selected contract">${universe.map(x=>`<option value="${esc(x.sym)}" ${selected===x?'selected':''}>${esc(short(x))} · ${esc(x.sym)}</option>`).join('')}</select></div>${connect(sym)}</div>
+   <div class="dx-stats">${[['Net contracts',signed(r.net)],['Change',signed(r.change)]].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
    <div class="dx-row dx-between"><div class="dx-row">${choices([['share','Net / OI'],['net','Net contracts'],['oi','Open interest']],'metric',metric)}</div>
    <div class="dx-row">${choices([[26,'26W'],[52,'52W'],[156,'3Y']],'span',span)}</div></div>
    <div class="dx-chart"></div>
-   <p>Net / OI = (long ${num(r.long)} − short ${num(r.short)}) / ${num(r.oi)} open contracts. Rank compares this share across the selected reports.</p>
-   <div class="dx-row"><a data-compare="${esc(sym)}" href="#market/compare">Compare prices →</a><button data-export>Export reports</button>${ext('https://publicreporting.cftc.gov/d/72hh-3qpy','CFTC '+info.code)}</div>
-   <small>${esc(info.name)} · Retrieved ${cot.retrieved.slice(0,10)} · Snapshot</small>`;
+   <details class="dx-method"><summary>Calculation</summary><p>Rank ${rank} of ${rows.length}. Net / OI = (long ${num(r.long)} − short ${num(r.short)}) / ${num(r.oi)} open contracts. Rank compares this share across the selected reports.</p>
+   ${ext('https://publicreporting.cftc.gov/d/72hh-3qpy','CFTC '+info.code)}
+   <small>${esc(info.name)} · Retrieved ${cot.retrieved.slice(0,10)} · Snapshot</small></details><div class="dx-row"><a data-compare="${esc(sym)}" href="#market/compare">Compare prices →</a><button data-export>Export reports</button></div>`;
   card.querySelector('.dx-current').onchange=e=>{
    selected=universe.find(x=>x.sym===e.target.value);
    draw();
@@ -272,7 +273,7 @@ function compareDesk(host,items,initial,signal,peer){
  if([1,3,12,24].includes(restored.months))months=restored.months;
  if(restored.mode==='Ranked')mode='Ranked';
  const cache=new Map();
- host.innerHTML=`<div class="dx-intro"><div><small>03 / Cross-market study</small><h1>Deep Analysis</h1>
+ host.innerHTML=`<div class="dx-intro"><div><h1>Deep Analysis</h1>
  <p>Compare up to four instruments on common closing dates. Each series starts at 100 in its local currency.</p></div></div>
  <div class="dx-pair"><div class="dx-card dx-ranking"><h2>Instruments</h2>
  <select aria-label="Asset universe">${Object.entries(categories).map(([id,label])=>`<option value="${id}" ${active.groupId===id?'selected':''}>${label}</option>`).join('')}</select>
@@ -280,7 +281,7 @@ function compareDesk(host,items,initial,signal,peer){
  <section class="dx-card"><div class="dx-row dx-between"><div class="dx-row">${choices(['Indexed','Ranked'].map(x=>[x,x]),'mode',mode)}</div>
  <div class="dx-row">${choices([[1,'1M'],[3,'3M'],[12,'1Y'],[24,'2Y']],'months',months)}</div></div>
  <div class="dx-row dx-picks"></div><button type="button" class="dx-edit">Edit instruments ↓</button><div class="dx-comparison" role="status"></div>
- <p>Yahoo Finance · Office snapshot. Stocks use adjusted closes. Futures series can include roll effects. Currency moves between markets are excluded.</p>
+ <details class="dx-method"><summary>Calculation</summary><p>Yahoo Finance · Office snapshot. Stocks use adjusted closes. Futures series can include roll effects. Currency moves between markets are excluded.</p></details>
  <div class="dx-actions dx-row"></div></section></div>`;
  const list=host.querySelector('.dx-list'),search=host.querySelector('input'),group=host.querySelector('select');
  const picks=host.querySelector('.dx-picks'),out=host.querySelector('.dx-comparison'),actions=host.querySelector('.dx-actions');
@@ -373,7 +374,7 @@ function connections(main,origin,sym,data,reports,url){
  panel.innerHTML=`<div class="dx-row dx-between"><small>Longhand / Connections</small><button aria-label="Close connections" autofocus>Close ×</button></div>
  <h2>${esc(short(x))}</h2><small>${esc(sym)} · ${esc(x.unit)} · ${esc(x.date)}</small>
  <div class="dx-quote"><b>${num(x.last)}</b>${spark(x.spark)}</div>
- <div class="dx-tabs dx-row">${choices([['data','Data'],['markets','Markets'],['research','Research · '+found.length]],'tab','data')}</div>
+ <div class="dx-tabs dx-row">${choices([['data','Data'],['markets','Markets'],...(x.groupId==='us'?[['owners','13F owners']]:[]),['research','Research · '+found.length]],'tab','data')}</div>
  <div class="dx-content"></div>`;
  main.append(panel);
  panel.querySelector('button').onclick=()=>panel.close();
@@ -382,7 +383,14 @@ function connections(main,origin,sym,data,reports,url){
  function tab(key){
   panel.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===key)));
   const body=panel.querySelector('.dx-content');
-  if(key==='research'){
+  if(key==='owners'){
+   body.innerHTML='<p>Loading 13F filings…</p>';
+   import('./office-managers.js').then(({ownersFor})=>{
+    if(!body.isConnected||panel.querySelector('[data-tab=owners]')?.getAttribute('aria-pressed')!=='true')return;
+    const owners=ownersFor(sym);
+    body.innerHTML='<p>Q3 2026 · Share weight within each reporting manager</p>'+(owners||'<p>No verified ticker match in this sample.</p>')+'<a href="#market/managers">Explore all managers →</a>';
+   }).catch(()=>{if(panel.querySelector('[data-tab=owners]')?.getAttribute('aria-pressed')==='true')body.textContent='13F snapshot unavailable.'});
+  }else if(key==='research'){
    body.innerHTML=`<p>Catalogue matches by name or ticker.</p>`+found.map(r=>`<div class="dx-card"><small>${esc(r.category)} · ${esc(r.date)}</small>${ext(url(r),r.title)}</div>`).join('')+(!found.length?'<p>No matching published reports.</p>':'')+'<a href="#library">Browse Research Galaxy →</a>';
   }else if(key==='markets'){
    body.innerHTML=`<p>Other instruments in ${categories[x.groupId]}. Sorted by one-month price return.</p>`+
@@ -416,7 +424,7 @@ export function mountDiscovery(main,route,reports,url){
   const preview=()=>{
    const deepHead=root.querySelector('#deep .deep-head');
    if(!deepHead)return;
-   deepHead.insertAdjacentHTML('beforeend','<div class="dx dx-row"><a href="#market/compare">Compare prices →</a><a href="#market/positioning">Hedge Fund Data →</a></div>');
+   deepHead.insertAdjacentHTML('beforeend','<div class="dx dx-row"><a href="#market/compare">Compare prices →</a><a href="#market/managers">Hedge Fund Data →</a></div>');
    for(const tile of root.querySelectorAll('#deep button[data-view]')){
     const series=window.MARKETS[tile.dataset.view];
     if(!Array.isArray(series))continue;
@@ -458,10 +466,18 @@ export function mountDiscovery(main,route,reports,url){
   host.innerHTML=nav(route)+'<div class="dx-body"><p role="status">Reading published observations…</p></div>';
   const body=host.querySelector('.dx-body');
   try{
+   if(managers(route)){
+    host.classList.remove('dx');
+    host.querySelector('.dx-nav')?.remove();
+    const {mountManagers}=await import('./office-managers.js');
+    if(!signal.aborted&&body.isConnected)mountManagers(body,route,signal);
+    return;
+   }
    const {items,cot,context}=await datasets();
    if(signal.aborted||!body.isConnected)return;
    if(route===hedge)positioningDesk(body,items,cot,context,symbol);
    else compareDesk(body,items,symbol,signal,peer);
+   import('./office-orbit.js').then(({mountOrbit})=>mountOrbit(body.querySelector('.dx-intro'),signal)).catch(()=>{});
   }catch(error){
    body.innerHTML='<p role="alert">Published data unavailable.</p><button type="button">Retry</button>';
    body.querySelector('button').onclick=load;

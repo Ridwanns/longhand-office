@@ -4,7 +4,8 @@ Di Overview, pilih Explore lalu Markets. Pencarian Ctrl+K juga menerima istilah 
 
 | Rute | Alur |
 | --- | --- |
-| `#market/positioning` | Pilih kontrak, metrik dan periode. Trend dan Heatmap merangkum 26 laporan terakhir di daftar kontrak. Public signals membuka seri permintaan dan perhatian. Sources berisi tautan penyedia eksternal. |
+| `#market/managers` | [Kepemilikan 13F](office-managers.md) mencakup 22 manajer. Buka posisi untuk melihat manajer lain atau bandingkan dua portofolio dengan Compare managers. |
+| `#market/positioning` | Pilih kontrak, metrik dan periode. Trend dan Heatmap merangkum 26 laporan terakhir di daftar kontrak. Public signals membuka seri permintaan dan perhatian. Directory berisi tautan penyedia eksternal. |
 | `#market/compare` | Pilih satu hingga empat instrumen. Indexed dan Ranked memakai instrumen, periode dan tanggal penutupan yang sama. Pilihan perbandingan disimpan pada entri riwayat browser. Menyalin URL hanya membagikan rute. |
 | `#markets` | Buka salah satu desk, pilih instrumen lalu Connections atau Deep Analysis. Grafik mini di daftar desk menggunakan seri instrumen dengan perubahan satu bulan tertinggi dalam kelompok. |
 | `#library` | Galaxy dan daftar memakai laporan yang sama. Filter topik, cari judul atau ticker, pakai tombol panah antar bintang, lalu buka dokumen atau pilih Use in a thesis. Ticker yang tersedia di Markets juga menampilkan Connections. |
@@ -16,7 +17,7 @@ Pintasan **C** membuka Connections pada instrumen aktif atau instrumen pertama d
 - [CFTC Disaggregated Futures Only](https://publicreporting.cftc.gov/d/72hh-3qpy) mencatat kelompok managed money. Net adalah long dikurangi short. Net / OI adalah net dibagi seluruh open interest. Change membandingkan net kontrak dengan laporan sebelumnya. Rank menghitung jumlah laporan dengan Net / OI kurang dari atau sama dengan nilai terakhir dalam rentang. Tanggal mengacu pada posisi yang dilaporkan. Heatmap menunjukkan arah dan intensitas hingga 30% pada kedua sisi nol.
 - Grafik perbandingan hanya memakai tanggal bersama dengan harga positif. Nilai 100 menyatakan harga awal dalam mata uang instrumen. Saham memakai penutupan disesuaikan dalam snapshot Office. Perbandingan tidak mengonversi mata uang dan pergantian kontrak berjangka dapat memengaruhi hasil.
 - Wikimedia mencatat kunjungan pengguna per artikel Wikipedia berbahasa Inggris. [EIA](https://www.eia.gov/electricity/gridmonitor/) mencatat permintaan listrik US48 dalam MWh per hari waktu Eastern. World Bank menyediakan data tahunan Indonesia untuk [arus peti kemas](https://data.worldbank.org/indicator/IS.SHP.GOOD.TU?locations=ID) dan [penumpang udara](https://data.worldbank.org/indicator/IS.AIR.PSGR?locations=ID).
-- Halaman Sources menautkan SEC 13F, Form 4, NASA FIRMS, Kalshi, IMF PortWatch dan OpenSky. Tidak ada impor otomatis dari keenam sumber tersebut. Tidak ada pelacakan pesawat atau kapal per individu.
+- Directory menautkan SEC 13F, Form 4, NASA FIRMS, Kalshi, IMF PortWatch dan OpenSky. Snapshot 13F diperbarui manual melalui arsip ZipLime. Lima lainnya berupa tautan eksternal. Tidak ada pelacakan pesawat atau kapal per individu.
 
 ## Pembaruan dan verifikasi
 

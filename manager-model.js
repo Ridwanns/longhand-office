@@ -62,3 +62,18 @@ export function pack(positions,width,height){
  const scale=Math.min((width-30)/(right-left),(height-32)/(bottom-top));
  return nodes.map(({x,y,r,item})=>({x:width/2+(x-(left+right)/2)*scale,y:height/2+(y-(top+bottom)/2)*scale,r:r*scale,item}));
 }
+
+// Intersection of the two public share distributions, in the same quarter.
+export function overlap(first,second){
+ const a=total(first),b=total(second);
+ const index=new Map(second.positions.map(row=>[row[0],row]));
+ const rows=[];
+ for(const [id,issuer,kind,symbol,,usd] of first.positions){
+  const other=index.get(id);
+  if(!other)continue;
+  const left=usd/a,right=other[5]/b;
+  rows.push({id,issuer,kind,symbol,left,right,common:Math.min(left,right)});
+ }
+ rows.sort((x,y)=>y.common-x.common);
+ return {rows,share:rows.reduce((sum,x)=>sum+x.common,0)};
+}

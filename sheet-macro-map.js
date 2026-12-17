@@ -265,7 +265,7 @@ const Q=s=>/^\d{4}-(01|04|07|10)$/.test(s);
 function perLabel(d,freq){if(freq==='Q'||freq==='q')return `${d.slice(0,4)}-Q${(+d.slice(5,7)+2)/3}`;return d}
 function chart(id,k,ind){
   const h=ind.hist||[];if(h.length<2)return `<div class="src">No history series in the snapshot.</div>`;
-  return `<svg class="spark" id="sp-${id}" data-k="${k}"></svg><div class="ro" id="ro-${id}"></div><div class="src">History: ${ind.histSrc} (${ind.histId}) · ${h.length} observations since ${h[0][0]}${ind.v!=null&&ind.per?` · ● latest: ${ind.src}, ${ind.per}`:''}</div>`;
+  return `<svg class="spark" id="sp-${id}" data-k="${k}"></svg><div class="ro" id="ro-${id}"></div>`;
 }
 function drawChart(el,ind,width){
   const h=ind.hist,W=Math.max(240,width),H=88,L=2,R=W-44,T=8,B=H-16;el.setAttribute('viewBox',`0 0 ${W} ${H}`);
@@ -285,7 +285,7 @@ function drawChart(el,ind,width){
   const xh=el.querySelector('.xh'),ro=document.getElementById(el.id.replace('sp-','ro-'));
   el.onpointermove=e=>{const r=el.getBoundingClientRect(),i=Math.round(Math.min(1,Math.max(0,((e.clientX-r.left)/r.width*W-L)/(R-L)))*(n-1));
     xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.style.opacity=.45;
-    ro.innerHTML=i<h.length?`${perLabel(h[i][0],ind.histFreq)} · <b>${f2(h[i][1])}%</b> · ${ind.histSrc}`:`${ind.per} · <b>${f2(ind.v)}%</b> · ${ind.src} (latest)`};
+    ro.innerHTML=i<h.length?`${perLabel(h[i][0],ind.histFreq)} · <b>${f2(h[i][1])}%</b>`:`${ind.per} · <b>${f2(ind.v)}%</b> (latest)`};
   el.onpointerleave=()=>{xh.style.opacity=0;ro.textContent=''};
 }
 function dossier(iso){
@@ -300,10 +300,19 @@ function dossier(iso){
     const R=ranked(k),rk=R.findIndex(r=>r.iso===iso)+1,med=median(R),diff=ind.v-med;
     ind.histFreq=(k==='gdp'&&(ind.histId.includes('-gdp')))?'Q':'M';
     html+=`<div class="ind"><div class="ind-head"><span class="t">${IND[k].t}</span><span class="rank">rank ${rk} of ${R.length} · ${diff>=0?'+':'−'}${f2(Math.abs(diff))} pp vs median ${f2(med)}%</span></div>
-      <div class="ind-val"><b class="num ${k==='gdp'&&ind.v<0?'dn':''}">${f2(ind.v)}%</b><span>${IND[k].u} · ${ind.per}${ind.f==='A'?' (annual)':''} · ${ind.src}${ind.stale?' · <span class="stale">outdated</span>':''}</span></div>${chart(iso+k,k,ind)}</div>`;
+      <div class="ind-val"><b class="num ${k==='gdp'&&ind.v<0?'dn':''}">${f2(ind.v)}%</b><span>${IND[k].u} · ${ind.per}${ind.f==='A'?' (annual)':''}${ind.stale?' · <span class="stale">outdated</span>':''}</span></div>${chart(iso+k,k,ind)}</div>`;
   }
   if(c.wdi){const W=c.wdi,cell=(t,o,u)=>o?`<div><small>${t}</small><strong>${o.v}${u}</strong> <em>${o.year}</em></div>`:'';
-    html+=`<div class="wdi">${cell('Unemployment',W.unemployment,'%')}${cell('Current account',W.currentAccount,'% GDP')}${cell('Reserves',W.reserves,' bn USD')}</div><div class="src" data-css="margin-top:6px">Annual structure: World Bank WDI</div>`}
+    html+=`<div class="wdi">${cell('Unemployment',W.unemployment,'%')}${cell('Current account',W.currentAccount,'% GDP')}${cell('Reserves',W.reserves,' bn USD')}</div>`}
+  if(avail.length||c.wdi){
+    const methods=avail.map(k=>{
+      const ind=c[k],h=ind.hist||[];
+      const history=h.length>1?`. History from ${ind.histSrc} (${ind.histId}), ${h.length} observations since ${h[0][0]}`:'';
+      return `<p><b>${IND[k].t}</b> ${ind.src}${history}</p>`;
+    });
+    if(c.wdi)methods.push('<p>Annual structural data from World Bank WDI</p>');
+    html+=`<details class="lh-about"><summary>Methodology</summary>${methods.join('')}</details>`;
+  }
   if(window.cycleChip)html+=window.cycleChip(iso);
   el.innerHTML=html;
   // Draw at the measured width after layout, including when a hidden dossier opens.
