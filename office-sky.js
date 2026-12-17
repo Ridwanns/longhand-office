@@ -52,6 +52,36 @@ export function mountSky(){
  const light=document.createElement('canvas');
  light.width=light.height=320;
  const soft=light.getContext('2d');
+ // A small reusable engraving of a planet's lit edge. The offscreen cache
+ // changes with the ink, not with pointer movement or the market feed.
+ const plate=document.createElement('canvas');
+ plate.width=1024;plate.height=440;
+ const etch=plate.getContext('2d');
+ let plateColor;
+ function engrave(){
+  if(plateColor===brass)return;
+  plateColor=brass;
+  etch.clearRect(0,0,1024,440);
+  etch.save();
+  etch.translate(512,776);
+  const halo=etch.createRadialGradient(0,0,414,0,0,750);
+  for(const [stop,alpha] of [[0,0],[.48,.07],[.66,.22],[.7,.7],[.71,.33],[.8,.05],[1,0]]){
+   halo.addColorStop(stop,brass+Math.round(alpha*255).toString(16).padStart(2,'0'));
+  }
+  etch.fillStyle=halo;etch.fillRect(-512,-776,1024,440);
+  etch.strokeStyle=brass;
+  for(let i=0;i<36;i++){
+   etch.globalAlpha=i===0 ? .86 : .26*(1-i/36);
+   etch.lineWidth=i===0?1.6:.8;
+   etch.beginPath();etch.arc(0,0,650-i*(2+i*.09),-2.5,-.6);etch.stroke();
+  }
+  etch.restore();
+  const fade=etch.createRadialGradient(512,150,20,512,150,480);
+  fade.addColorStop(0,'#000');fade.addColorStop(1,'transparent');
+  etch.globalCompositeOperation='destination-in';
+  etch.fillStyle=fade;etch.fillRect(0,0,1024,440);
+  etch.globalCompositeOperation='source-over';
+ }
  const paused=()=>document.body.classList.contains('lh-still');
  function paint(){
   const span=camera.aspect*5;
@@ -62,7 +92,7 @@ export function mountSky(){
   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   ctx.clearRect(0,0,w,h);
   const r=Math.max(w,h)*.48;
-  ctx.globalAlpha=.085;
+  ctx.globalAlpha=.05;
   ctx.drawImage(light,w*(.72+x*.09)-r,h*(.09+y*.09)-r,2*r,2*r);
   // Stars are distributed over several depth planes. Wrap only beyond the viewport.
   for(let i=0;i<(w<600?300:stars.length);i++){
@@ -75,6 +105,13 @@ export function mountSky(){
    ctx.fillStyle=i%3?brass:ink;
    ctx.fillRect(a,b,s.size,s.size);
   }
+  const width=Math.min(w*1.12,1280);
+  ctx.save();
+  ctx.translate(w*.83+x*12,Math.min(h*.22,172)+y*12-scroll*100);
+  ctx.rotate(-.34+bearing*2);
+  ctx.globalAlpha=(w<600 ? .16 : .32)*Math.max(0,1-scroll*2);
+  if(ctx.globalAlpha>0)ctx.drawImage(plate,-width/2,-width*.17,width,width*440/1024);
+  ctx.restore();
   // Curves traverse the entire field, including the masthead. Slowly changing
   // inclination moves the near rim against the more distant meridians.
   const lines=w<600?9:15;
@@ -95,7 +132,7 @@ export function mountSky(){
     const p=orbit(j/segments*2.8-1.4);
     ctx.lineTo((1+p.x)*w*.5,(1-p.y)*h*.5);
    }
-   ctx.globalAlpha=outer ? .21 : .092;
+   ctx.globalAlpha=outer ? .135 : .052;
    ctx.lineWidth=outer ? .9 : .7;
    ctx.stroke();
    if(!outer)continue;
@@ -141,6 +178,7 @@ export function mountSky(){
   brass=style.getPropertyValue('--cc-brass').trim();
   ink=style.getPropertyValue('--cc-ink').trim();
   if(!brass||!ink)return;
+  engrave();
   const glow=soft.createRadialGradient(160,160,0,160,160,160);
   glow.addColorStop(0,brass);glow.addColorStop(1,'transparent');
   soft.clearRect(0,0,320,320);soft.fillStyle=glow;soft.fillRect(0,0,320,320);

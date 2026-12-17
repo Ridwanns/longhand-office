@@ -67,6 +67,39 @@ export function mountSwarm(nav,room){
  };
  const stretch=room==='Markets'?1.7:1;
  const unit=()=>Math.min(w*.46/stretch,h*(room==='Markets' ? .65 : .58));
+ // A graduated brass limb frames the sculpture. Its two half orbits pass
+ // behind and in front of the particles, sharing their clock and tilt.
+ function limb(front){
+  const r=Math.min(w*.31,h*.47);
+  if(r<18)return;
+  const angle=(room==='Markets' ? .12 : room==='Workspace' ? -.08 : -.28)+tilt*.24;
+  const a=Math.min(w*.46,r*1.68),b=r*(.31+.13*Math.sin(elapsed*.26+pitch));
+  ctx.save();
+  ctx.translate(w/2,h/2);
+  ctx.rotate(angle);
+  ctx.strokeStyle=ctx.fillStyle=brass;
+  if(!front){
+   ctx.globalAlpha=.28;
+   ctx.lineWidth=.75;
+   ctx.beginPath();ctx.arc(0,0,r,0,2*Math.PI);ctx.stroke();
+   ctx.setLineDash([1,Math.PI*r*.955/24-1]);
+   ctx.lineWidth=3;
+   ctx.beginPath();ctx.arc(0,0,r*.955,0,2*Math.PI);ctx.stroke();
+   ctx.setLineDash([]);
+  }
+  ctx.globalAlpha=front ? .51 : .32;
+  ctx.lineWidth=.85;
+  ctx.beginPath();ctx.ellipse(0,0,a,b,0,front?0:Math.PI,front?Math.PI:2*Math.PI);ctx.stroke();
+  const phase=elapsed*.32+.42;
+  if((Math.sin(phase)>=0)===front){
+   ctx.translate(a*Math.cos(phase),b*Math.sin(phase));
+   ctx.globalAlpha=.96;
+   ctx.beginPath();ctx.arc(0,0,Math.min(3,r*.045),0,Math.PI*2);ctx.fill();
+   ctx.globalAlpha=.28;
+   ctx.beginPath();ctx.arc(0,0,Math.min(7,r*.09),0,Math.PI*2);ctx.stroke();
+  }
+  ctx.restore();
+ }
  function draw(dt){
   if(!w||!h)return;
   const still=reduce.matches;
@@ -83,6 +116,7 @@ export function mountSwarm(nav,room){
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(angle),sx=Math.sin(angle);
   const scale=unit();
   ctx.clearRect(0,0,w,h);
+  limb(false);
   const small=room?w<170:w<300;
   for(let layer=0;layer<4;layer++){
    ctx.fillStyle=layer===3?ink:brass;
@@ -124,6 +158,7 @@ export function mountSwarm(nav,room){
    }
    ctx.fill();
   }
+  limb(true);
  }
  function loop(now){
   id=0;

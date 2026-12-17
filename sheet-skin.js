@@ -157,7 +157,7 @@ export function engraving(motif){
 const DIRECTORY=[
  ['Markets',['markets-sheet','us','idx','bonds','commodities','macro']],
  ['Research',['instrument','library','theses','forecasts','saved','tickers']],
- ['Tools',['tools','calculators','valuation','reference','manual','advanced']],
+ ['Tools',['tools','simulators','calculators','valuation','reference','advanced']],
  ['Workspace',['paper','real','decisions','records','data-sources','watchlists']]
 ];
 export function directoryLinks(group){
@@ -265,6 +265,28 @@ function mountIllustrations(main,route,key){
  }
  const grid=main.querySelector('.command-center .cc-grid');
  if(grid&&!grid.querySelector('.lh-directory')){
+  const bar=main.querySelector('.cc-bar');
+  const shortcuts=document.createElement('nav');
+  shortcuts.className='lh-overview-jumps';
+  shortcuts.setAttribute('aria-label','Overview sections');
+  for(const [label,selector] of [
+   ['Quotes','.cc-tiles'],['Sessions','.desk-feature'],['Schedule','.desk-schedule'],
+   ['Rates','.cc-rates'],['Macro regime','.cc-regime'],['Risk','.command-risk']
+  ]){
+   const section=grid.querySelector(selector);
+   if(!section)continue;
+   section.dataset.pageSection=label;
+   const jump=document.createElement('button');
+   jump.type='button';
+   jump.textContent=label;
+   jump.onclick=()=>{
+    section.tabIndex=-1;
+    section.focus({preventScroll:true});
+    section.scrollIntoView({block:'start',behavior:'instant'});
+   };
+   shortcuts.append(jump);
+  }
+  bar.append(shortcuts);
   const nav=document.createElement('nav');
   nav.className='lh-directory';nav.setAttribute('aria-label','Explore Longhand');
   nav.innerHTML=`<div class="lh-topics"><p class="desk-kicker">Explore Longhand</p>${DIRECTORY.map(([group])=>`<button type="button" aria-pressed="${group==='Research'}">${group}</button>`).join('')}</div><div class="lh-sculpture">${engraving('office')}</div><div class="lh-links" aria-live="polite">${directoryLinks('Research')}</div>`;
@@ -277,9 +299,11 @@ function mountIllustrations(main,route,key){
   grid.querySelector('.cc-tiles').after(nav);
 
   mountSwarm(nav);
-  main.querySelector('.lh-explore').onclick=()=>{
+  const explore=main.querySelector('.lh-explore');
+  shortcuts.append(explore);
+  explore.onclick=()=>{
    nav.querySelector('.lh-topics [aria-pressed=true]').focus({preventScroll:true});
-   nav.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+   nav.scrollIntoView({block:'center',behavior:document.body.classList.contains('lh-still')||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   };
  }
  const head=main.querySelector('.lh-sheet:not(.lh-sheet-macro) .lead-sec,.quant-head,.macro-page-title,.page-heading');
