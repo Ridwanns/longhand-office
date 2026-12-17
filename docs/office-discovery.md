@@ -31,6 +31,18 @@ python scripts/refresh-signals.py
 python scripts/refresh-transport.py
 ```
 
+## Research Lab, Portfolio dan Records
+
+| Halaman | Cara menggunakan |
+| --- | --- |
+| Research Lab | Pilih contoh ticker lalu tekan Enter atau Analyse ticker. Pengetikan manual tetap mengikuti jeda analisis otomatis. Advanced membuka akses ke Detailed section shortcuts di bawah halaman. Cari studi lama melalui Saved research. |
+| Portfolio | Pilih Paper untuk simulasi atau Real untuk pencatatan manual. Tombol buat akun mengikuti kelompok aktif. Pilih nama portfolio untuk melihat saldo, transaksi dan harga. How to get started berisi langkah awal. |
+| Records | Review ledger membuka daftar data. Klik suatu area di Source coverage untuk memfilter daftar. Back up records membuka pilihan backup tanpa langsung mengunduh. Baca batas cakupan di Coverage & eligibility. |
+
+Referensi tata letak publik yang diperiksa di Firecrawl dan Chrome meliputi [Research](https://andramarkets.com/research-map/) dan [Tools](https://andramarkets.com/tools-map/). [Portfolio analyser](https://andramarkets.com/lab/portfolio-analyser/) diperiksa di Chrome. Longhand menggambar pena, pita dan buku secara lokal. Pilihan gerak mengikuti pengaturan Office dan sistem.
+
+Suite `tests/office-personal-browser.mjs` menggunakan konteks Chrome terpisah untuk menguji pencarian, navigasi, transaksi simulasi, pintasan Records dan ukuran layar. Jalankan bersama `office-rooms`, `office-maintenance`, `office-motion` dan `quant-navigation`.
+
 Uji dengan Node yang didukung repo dan snapshot Pages lokal yang sudah tersedia.
 
 ```powershell

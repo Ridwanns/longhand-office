@@ -100,6 +100,46 @@ export function mountSwarm(nav,room){
   }
   ctx.restore();
  }
+ // A travelling glint follows the projected edge of each personal object.
+ // These curves use the same camera and time as the corresponding particles.
+ function edgeLight(scale,cy,sy,cx,sx){
+  if(room!=='Portfolio'&&room!=='Workspace'&&room!=='Research')return;
+  const book=room==='Workspace',band=room==='Portfolio';
+  const path=(t,k)=>{
+   if(band){
+    const a=t*tau*2,r=.69+k*.195*Math.cos(a/2);
+    return [r*Math.cos(a),.72*r*Math.sin(a)+k*.195*Math.sin(a/2)+.18*Math.cos(a),.56*r*Math.sin(a)];
+   }
+   if(book){
+    const span=Math.abs(2*t-1),x=(2*t-1)*(.93-.052*k)-.105,z=-.465+span*.12;
+    return [x,span*(.06+.10*k)+.105*Math.sin(Math.PI*span)-.49+.058*Math.abs(x)*Math.sin(elapsed*1.45+k*.72+z),z];
+   }
+   // Trace the spine along the centre of the feather.
+   return [-.83+1.63*t,-.62+1.21*t+.175*Math.sin(Math.PI*t)+.035*Math.sin(tau*t),.018+.13*Math.sin(Math.PI*t)];
+  };
+  const project=([x,y,z])=>{
+   const d=z*cy-x*sy,zoom=scale*3.6/(3.6-d*cx-y*sx);
+   return [w*.5+(x*cy+z*sy)*zoom,h*.5-(y*cx-d*sx)*zoom];
+  };
+  ctx.save();
+  ctx.strokeStyle=ctx.fillStyle=brass;
+  const pos=.5-.49*Math.cos(elapsed*.58+(band?1.46:book?2.1:.32));
+  for(const k of book?[0,1,2,3,4]:[1]){
+   ctx.beginPath();
+   for(let j=0;j<=144;j++)ctx.lineTo(...project(path(j/144,k)));
+   ctx.lineWidth=w<220?.65:1;
+   ctx.globalAlpha=book?.56:.74;
+   ctx.stroke();
+  }
+  const [x,y]=project(path(pos,book?4:1)),size=Math.max(7,scale*.22);
+  const glow=ctx.createRadialGradient(x,y,0,x,y,size);
+  glow.addColorStop(0,brass);glow.addColorStop(1,'transparent');
+  ctx.globalAlpha=.48;ctx.fillStyle=glow;
+  ctx.fillRect(x-size,y-size,size*2,size*2);
+  ctx.fillStyle=ink;ctx.globalAlpha=1;
+  ctx.beginPath();ctx.arc(x,y,Math.max(1,size*.07),0,tau);ctx.fill();
+  ctx.restore();
+ }
  function draw(dt){
   if(!w||!h)return;
   const still=reduce.matches;
@@ -158,6 +198,7 @@ export function mountSwarm(nav,room){
    }
    ctx.fill();
   }
+  edgeLight(scale,cy,sy,cx,sx);
   limb(true);
  }
  function loop(now){

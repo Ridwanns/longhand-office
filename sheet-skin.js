@@ -48,12 +48,23 @@ function researchSheet(main){
  if(lede)lede.classList.add('lh-skin-original');
  main.querySelectorAll('[data-lab-pane] > :is(.ticker-desk,.ticker-summary,.brief-section,.quant-custom,#atlas-desk,#prediction-desk)').forEach(el=>el.classList.add('cc-panel'));
  const order=Object.keys(RESEARCH_DETAILS);
- // the view bar follows the heading, as the preview's section row does; the selected-instrument card comes after it
- const bar=main.querySelector('nav.research-views'),context=main.querySelector('.quant-content > .lab-context');
- if(bar&&context&&context.compareDocumentPosition(bar)&Node.DOCUMENT_POSITION_FOLLOWING)context.before(bar);
- // The instrument form uses the shared panel spacing.
+ // Examples fill the form without running a study or writing to the archive.
  const desk=main.querySelector('[data-lab-pane="overview"] .ticker-desk');
- if(desk)desk.classList.add('lh-detail');
+ if(desk&&!desk.querySelector('.lh-symbols')){
+  desk.classList.add('lh-detail');
+  const entry=desk.querySelector('#automatic-ticker');
+  entry.placeholder='Ticker or company';
+  const examples=document.createElement('div');
+  examples.className='lh-symbols';
+  examples.innerHTML='<span>Try</span>'+['AAPL','NVDA','BBCA.JK','ADRO.JK'].map(t=>`<button type="button">${t}</button>`).join('');
+  examples.onclick=e=>{
+   if(!e.target.matches('button'))return;
+   entry.value=e.target.textContent;
+   entry.dispatchEvent(new CustomEvent('input',{bubbles:true,detail:{example:true}}));
+   entry.focus();
+  };
+  desk.querySelector('.ticker-entry').after(examples);
+ }
  main.querySelectorAll('.research-lab .lab-section-title').forEach(title=>{
   if(title.closest('.lh-sec-head'))return;
   const view=title.closest('[data-lab-pane]')?.dataset.labPane;if(!RESEARCH_DETAILS[view]||view==='overview')return;
@@ -102,7 +113,7 @@ export function applySheetSkin(route){
   head.classList.add('lh-skin-head');
   const eyebrow=head.querySelector('.eyebrow');
   const label=document.createElement('p');label.className='lh-skin-kicker';const lead=sheet.name.toLowerCase().split(' ')[0],raw=(eyebrow?.textContent.trim().toLowerCase()||'').replace(/^\d+\s*\/\s*/,''),original=raw.startsWith(lead+' /')?raw.slice(raw.indexOf('/')+1).trim():raw;
-  label.textContent=key==='research'?'Sheet 04 · Equities':`Sheet ${sheet.no} · ${sheet.name}`+(original?' · '+original:'');
+  label.textContent=key==='research'?'US & Indonesia':`Sheet ${sheet.no} · ${sheet.name}`+(original?' · '+original:'');
   if(eyebrow){eyebrow.classList.add('lh-skin-original');eyebrow.before(label);}else head.prepend(label);
   // the heading opens the sheet: on Records it followed the backup panels
   const first=[...main.children].find(e=>!e.matches('.test-banner,.error-banner,.recovery-notice,aside'));

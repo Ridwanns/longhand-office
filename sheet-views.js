@@ -62,6 +62,14 @@ function init(){
   deep.innerHTML=`<div class="deep-head"><div><div class="kicker">Deep analysis</div><h2>${page==='markets'?'Market desks':page==='portfolio'?'Portfolio tools':page==='records'?'Sources & backups':'More views'}</h2></div></div>
     <div class="tiles">${cfg.views.map((v,i)=>`<button class="tile cc-panel" type="button" data-view="${v.id}"><span class="tn">${String(i+1).padStart(2,'0')}</span><span class="tt">${esc(v.t)}</span>
       ${v.fig?`<span class="tf"><b>${esc(v.fig)}</b>${v.unit?`<small>${esc(v.unit)}</small>`:''}</span>`:'<span class="tf"></span>'}<span class="tl">${esc(v.line||'')}</span><span class="go">Open →</span></button>`).join('')}</div>`;
+  // Personal rooms already have a complete section rail. Offer related
+  // destinations instead of repeating the same tabs and empty statistics.
+  if(page==='portfolio'||page==='records'){
+    const related=page==='portfolio'
+      ?[['#theses','Investment theses'],['#market/us','Market prices'],['#records','Records & backups']]
+      :[['#data-sources','Data sources'],['#library','Research Galaxy'],['#portfolios','Portfolios']];
+    deep.innerHTML=`<nav class="lh-related" aria-label="Related pages">${related.map(([href,label])=>`<a href="${href}">${esc(label)} <span aria-hidden="true">↗</span></a>`).join('')}</nav>`;
+  }
   const lastOv=secsOf('overview').at(-1);lastOv.after(deep);
   main.style.position='relative';
   nav.innerHTML=`<button type="button" class="back" data-view="overview" hidden>← Overview</button><div class="seg" role="tablist" aria-label="Views">${[{id:'overview',t:'Overview'},...cfg.views].map(v=>`<button role="tab" data-view="${v.id}">${esc(v.t)}</button>`).join('')}</div>`;
