@@ -265,3 +265,40 @@ test('worst five percent uses whole observed windows and rounds up',()=>{
  assert.equal(s.distribution.tailCount,2);
  close(s.distribution.tailMean,-.35);
 });
+
+import {sessionStudy} from '../simulator-math.js';
+const weekBars=()=>[3,6,7,8,9,10,13,14,15,16,17].map(d=>({...row(100,0),date:'2025-01-'+String(d).padStart(2,'0'),high:110,low:90}));
+test('daily splits use the next open to close and never cross the sample boundary',()=>{
+ const a=weekBars(),b=weekBars();
+ a[2].high=111;b[2].low=89;a[3].rawClose=105;
+ a[7].high=113;
+ const {early,late}=sessionStudy([a,b]);
+ assert.equal(early.rows[0].count,7);
+ assert.equal(late.rows[0].count,3);
+ assert.equal(early.rows[6].count,1);
+ close(early.rows[6].mean,.05);
+ assert.deepEqual(early.rows[6],early.rows[7]);
+ assert.equal(late.rows[6].mean,null);
+ assert.equal(early.rows[3].up,1);
+ a[8].rawClose=91;
+ assert.deepEqual(sessionStudy([a,b]).early,early);
+});
+test('skip gaps, simultaneous breaks and misaligned series',()=>{
+ const a=weekBars(),b=weekBars();
+ a[2].high=b[2].high=115;
+ a[3].low=80;
+ assert.equal(sessionStudy([a,b]).early.rows[6].count,0);
+ a.splice(2,1);b.splice(2,1);
+ assert.equal(sessionStudy([a,b]).early.rows[7].count,0);
+ assert.equal(sessionStudy([a]).early.rows[6].mean,null);
+ assert.throws(()=>sessionStudy([a,b.slice(1)]),/matching/);
+});
+test('pair correlation is partition-specific and unavailable for constant returns',()=>{
+ const a=weekBars(),b=weekBars();
+ assert.equal(sessionStudy([a,b]).early.correlation,null);
+ a[1].rawClose=101;b[1].rawClose=99;
+ a[9].rawClose=101;b[9].rawClose=102;
+ const result=sessionStudy([a,b]);
+ close(result.early.correlation,-1);
+ close(result.late.correlation,1);
+});

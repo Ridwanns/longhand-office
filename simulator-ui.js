@@ -1,4 +1,26 @@
-import {drawdownHistory,simulationHistory,paperAccount,orderShares,investedStart,advance,stressStudy,entryStudy} from './simulator-math.js';
+import {drawdownHistory,simulationHistory,paperAccount,orderShares,investedStart,advance,stressStudy,entryStudy,sessionStudy} from './simulator-math.js';
+
+function sessionPanel({early,late},assets){
+ const [a,b]=assets.map(asset=>esc(asset.ticker));
+ const labels=['All sessions','Mon','Tue','Wed','Thu','Fri'];
+ if(b)labels.push('After high split','After low split');
+ const scale=Math.max(1e-12,...[early,late].flatMap(s=>s.rows.map(r=>Math.abs(r.mean))));
+ const cell=({count,mean,up})=>{
+  if(!count)return '<td>No sample</td>';
+  const width=49*Math.abs(mean)/scale;
+  return `<td><b class="${mean<0?'sim-neg':mean>0?'sim-pos':''}">${pct(mean)}
+   <svg aria-hidden="true" viewBox="0 0 100 7" preserveAspectRatio="none"><path d="M0 3.5H100 M50 0V7" stroke="var(--cc-edge)"/><rect x="${mean<0?50-width:50}" y="1" width="${width}" height="5" fill="currentColor"/></svg>
+   </b>${up} / ${count}</td>`;
+ };
+ const corr=s=>s.correlation===null?'Unavailable':num(s.correlation);
+ return `<details class="sim-days"><summary>Session patterns · ${a} · early vs late</summary>
+ <p>Mean open-to-close return for ${a}, then positive sessions / observations. Gross of costs. Compare each weekday with all sessions in the same period.</p>
+ <table><thead><tr><th>Session</th><th>First 70%<br>${early.from}<br>${early.to}</th><th>Last 30%<br>${late.from}<br>${late.to}</th></tr></thead>
+ <tbody>${labels.map((label,i)=>`<tr><th scope="row">${label}</th>${cell(early.rows[i])}${cell(late.rows[i])}</tr>`).join('')}
+ ${b?`<tr><th scope="row">${a} / ${b} correlation</th><td>${corr(early)}</td><td>${corr(late)}</td></tr>`:''}</tbody></table>
+ <p>${b?`Sequential SMT study · ${a} and ${b} only. From Tuesday through Thursday, exactly one makes a higher high or lower low versus the previous calendar day. Each split measures the next session in the same sample. Both can occur together. Pearson correlation uses all paired open-to-close returns in each column. It is unavailable for constant returns.`:'Add a related second share to compare highs and lows.'}</p>
+ <small>Full study period, independent of the shaded window. Daily adaptation of MatFinOg and Apollo. Small samples, corporate actions and repeated comparisons can mislead.</small></details>`;
+}
 
 function recoveryPanel(path){
  const {depths,events}=drawdownHistory(path);
@@ -284,7 +306,13 @@ export async function mountSimulator(panel){
    <p>${assets.map(a=>esc(a.ticker)+' '+a.weight+'%').join('　')} · fractional buy & hold, no fees or rebalancing. ${mode==='risk'?'Drag to inspect any shaded period. The worst window is selected after the fact.':'Each instalment buys the same basket of units at its current price. Idle cash earns zero.'}</p>${source()}`;
   showEvidence();
   calculate();
+  if(mode==='risk'){
+   const sessions=sessionStudy(assets.slice(0,2).map(a=>a.bars.slice(-study.path.length)));
+   desk.insertAdjacentHTML('beforeend',sessionPanel(sessions,assets));
+   deskSessions=sessions;
+  }
  }
+ let deskSessions;
  function calculate(selectedEnd=null){
   const stride=+field('stride').value;
   study=stressStudy(assets,+field('length').value,stride,selectedEnd);
@@ -336,7 +364,7 @@ export async function mountSimulator(panel){
  function exportSession(){
   const data={mode,market,sources:assets.map(a=>({ticker:a.ticker,weight:a.weight,retrievedAt:a.retrievedAt,hash:a.hash,short:a.short,excluded:a.excluded,reviews:visibleReviews(a)})),
    ...(trade()?{invested,stressEnd,start:bars()[start].date,asOf:bars()[at].date,account,pending,events,calls,returns}:
-    {stride:+field('stride').value,study,timing:mode==='timing'?timing:undefined})};
+    {stride:+field('stride').value,study,timing:mode==='timing'?timing:undefined,sessions:mode==='risk'?deskSessions:undefined})};
   const link=document.createElement('a');
   link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
   link.download='longhand-'+market+'-'+mode+'.json';link.click();

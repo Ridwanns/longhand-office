@@ -53,7 +53,16 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   check('Half position rounds down',Number(await field('qty').inputValue())===Math.floor(held/200)*100);
   await click('max');await click('queue');await click('step');
   check('Sell full IDX position',(await sim.locator('[data-log]').innerText()).includes('Sell '+held+' · Market · Filled'));
-  await click('risk');await ready();await widths('Stress');
+  await click('risk');await ready();
+  await sim.locator('.sim-days summary').click();
+  await widths('Stress');
+  check('Daily study and pair correlation',await sim.locator('.sim-days tbody tr').count()===9);
+  const report=p.waitForEvent('download');await click('export');
+  const chunks=[];
+  for await(const chunk of await (await report).createReadStream())chunks.push(chunk);
+  const {early,late}=JSON.parse(Buffer.concat(chunks).toString()).sessions;
+  check('Separate samples in stress export',early.to<late.from&&
+   early.rows[0].count+late.rows[0].count===Number(await field('length').inputValue()));
   check('IDX pair',await sim.locator('[data-sim=replay-BBRI]').isVisible());
   await field('weights').fill('60,30');await click('load');
   await sim.getByText(/Weights must total/).waitFor({timeout:5000});

@@ -111,3 +111,14 @@ html:root body main#main.cc .sim .sim-depth{
  & details p{line-height:1.75;margin:0 0 12px}
  &>small{display:block;margin-top:12px}
 }
+
+html:root body main#main.cc .sim .sim-days{
+ border-top:1px solid var(--cc-edge);margin-top:16px;
+ & summary{cursor:pointer;color:var(--cc-brass);padding:8px 0}
+ & table{width:100%;max-width:640px;table-layout:fixed;border-collapse:collapse;font:inherit;font-size:13px}
+ & :is(th,td){text-align:right;padding:7px 2px;border-bottom:1px solid var(--cc-edge);white-space:normal;overflow-wrap:anywhere}
+ & th:first-child{text-align:left}
+ & tbody tr:first-child td{background:var(--cc-panel-2)}
+ & td svg{display:block;width:100%;height:7px;margin:4px 0}
+ & p,& small{display:block;max-width:78ch}
+}

@@ -231,3 +231,44 @@ export function drawdownHistory(path){
   rebound:path[peak].value/path[trough].value-1
  }))};
 }
+
+// Use the aligned, validated spans from stressStudy. The initial close is
+// context only. Keep both the pattern and its outcome inside one partition.
+export function sessionStudy(spans){
+ const [first,second]=spans;
+ requireValue(first?.length>=3&&spans.every(rows=>rows.length===first.length&&rows.every((b,i)=>
+  validBar(b)&&b.date===first[i].date&&(!i||b.date>rows[i-1].date))),'Unavailable · need matching sessions.');
+ const split=1+Math.floor((first.length-1)*0.7);
+ const partition=(start,end)=>{
+  let mx=0,my=0,xx=0,yy=0,xy=0;
+  const buckets=Array.from({length:8},()=>[]);
+  for(let i=start;i<end;i++){
+   const bar=first[i],day=new Date(bar.date).getUTCDay();
+   if(day<1||day>5)continue;
+   const change=bar.rawClose/bar.open-1;
+   buckets[0].push(change);
+   buckets[day].push(change);
+   if(second){
+    // Online covariance of the two same-session returns.
+    const y=second[i].rawClose/second[i].open-1,n=buckets[0].length;
+    const dx=change-mx,dy=y-my;
+    mx+=dx/n;my+=dy/n;
+    xx+=dx*(change-mx);yy+=dy*(y-my);xy+=dx*(y-my);
+   }
+   if(!second||i<start+2)continue;
+   const j=i-1,previous=first[j-1],event=first[j];
+   const weekday=new Date(event.date).getUTCDay();
+   if(weekday<2||weekday>4||Date.parse(event.date)-Date.parse(previous.date)!==86400000)continue;
+   const diverges=(key,sign)=>spans.slice(0,2).filter(rows=>
+    sign*(rows[j][key]-rows[j-1][key])>0).length===1;
+   if(diverges('high',1))buckets[6].push(change);
+   if(diverges('low',-1))buckets[7].push(change);
+  }
+  const correlation=xx>0&&yy>0?Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy))):null;
+  return {from:first[start]?.date,to:first[end-1]?.date,correlation,rows:buckets.map(values=>({
+   count:values.length,mean:values.length?values.reduce((a,b)=>a+b,0)/values.length:null,
+   up:values.filter(x=>x>0).length
+  }))};
+ };
+ return {early:partition(1,split),late:partition(split,first.length)};
+}
