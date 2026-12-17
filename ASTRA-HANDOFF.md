@@ -5,13 +5,20 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 18 Desember 2026 02.01 WIB · Research Lab, Portfolio, Records, tata letak, gerak, pengujian dan panduan** |
-| Commit aplikasi terakhir | Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
+| Giliran | **Bebas · ASTRA 01 menyerahkan giliran 18 Desember 2026 02.21 WIB · Tidak ada berkas aktif.** |
+| Commit aplikasi terakhir | Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Uji pemilih kontrak, peta dan Galaxy di ponsel fisik dengan keyboard virtual. Periksa suite lokal enam indikator bersama pemilik sebelum publikasi. Jangan merge ke main. |
+| Langkah berikutnya | Sesuaikan uji lama research-intent dengan alur Saved research. Uji Lab, Records, Portfolio, pemilih kontrak, peta dan Galaxy di ponsel fisik dengan keyboard virtual. Periksa suite lokal enam indikator bersama pemilik sebelum publikasi. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
+
+## ASTRA 01 · 18 Desember 2026 · Research Lab, Portfolio dan Records
+
+- a2d2ca7. Lihat [panduan](docs/office-discovery.md). Audit Firecrawl hanya pada halaman publik Andra, dilanjutkan pemeriksaan visual Andra dan ketiga halaman lokal di Chrome. office-rooms.css mengatur navigasi dan tata letak. office-swarm.js memproyeksikan sorot pena, pita dan buku mengikuti partikel. Contoh ticker menunggu Enter atau tombol analisis. Pengetikan biasa tetap otomatis. Advanced memiliki pintasan tertutup. Portfolio memisahkan Paper dan Real dengan akses langsung ke formulir. Records menyediakan pintasan ledger dan backup.
+- Build 584d2a2546451545 dengan 1.553 riwayat. Node 915/915. Chrome 15 suite lulus dengan total 882 pemeriksaan. office-personal 125 (124 pada putaran gabungan ditambah uji buka ulang valuasi dalam putaran terpisah), quant-navigation 59, lab-workbench 66 dan 12 suite sebelumnya 632. Tes transaksi dan arsip berjalan di konteks terpisah. Periksa juga hasil out.error jika memakai runner lokal. Saat pemeriksaan di Chrome 914 piksel teks sumber sempat mengenai pena. Sudah diperbaiki dan diperiksa lagi. Judul Portfolio di 320 piksel sudah tidak menyentuh ilustrasi.
+- Di luar 15 suite, research-intent-browser.mjs lama berhenti karena mencari kontrol arsip tersembunyi. Pintasan Advanced sudah dipulihkan, tetapi tes itu masih menganggap daftar valuasi muncul langsung di panel valuasi. Pengujian office-personal memakai Saved research dan memeriksa kesamaan studi yang dibuka kembali. Kasus balapan pembacaan arsip lama belum seluruhnya diuji. Belum memakai ponsel fisik.
+- Pratinjau http://127.0.0.1:4188/office/#quant. Snapshot 17 Desember, matematika dan penyimpanan tetap. Tidak ada perubahan pada tiga lokasi pengguna yang dilindungi. Tanpa merge main atau deploy. ASTRA 01 menyerahkan giliran.
 
 ## ASTRA 01 · 18 Desember 2026 · Antarmuka pasar dan tipografi
 
