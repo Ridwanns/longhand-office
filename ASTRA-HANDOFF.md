@@ -6,12 +6,19 @@
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
 | Giliran | **ASTRA 01 aktif · 17 Desember 2026 22.24 WIB · desain lintas ruang, aset, navigasi dan motion (office-*, sheet-*, workspace-*, overview-*, tes dan docs)** |
-| Commit aplikasi terakhir | Studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d · pemeriksa desktop f19292b |
+| Commit aplikasi terakhir | Navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d · pemeriksa desktop f19292b |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
 | Langkah berikutnya | Profil ulang Overview, selesaikan 43 suite, audit penutupan harian dan ulang uji lengkap pada satu build. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
+
+## ASTRA 01 · 17 Desember 2026 · Navigasi dan ilustrasi
+
+- d539c8e memperbarui peta ruang di pencarian, pintasan halaman, kontrol jeda, gerak dan tampilan enam ruang. [Desain dan pengukuran](docs/office-navigation-design.md). Tanpa merge atau deploy.
+- Snapshot 17 Desember 12.48 UTC, build a6fe332e90d924fd dengan 1.553 riwayat. Node 905/905, Chrome 441/441 pada delapan suite. Tidak ada berkas aktif. Tiga lokasi pengguna tetap dilindungi.
+- Jeda hingga 329 ms pada simulasi CPU 3× lebih lambat. Berikutnya telusuri tugas panjang saat berpindah dari Records ke Overview di perangkat fisik. Audit penutupan US sebelum publikasi masih berlaku.
+- Sampel CFTC publik berupa 240 baris futures pada empat komoditas hanya di pratinjau lokal terpisah. Belum ada feed baru di Longhand.
 
 ## ASTRA 01 · 17 Desember 2026 · Studi sesi
 
