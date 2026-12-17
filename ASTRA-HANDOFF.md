@@ -5,13 +5,19 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 17 Desember 2026 22.17 WIB · studi harian di simulator-math.js, simulator-ui.js dan tes simulator** |
-| Commit aplikasi terakhir | Pages 3804358 · cloud fa4cc3d · pemeriksa desktop f19292b |
+| Giliran | **ASTRA 01 selesai · 17 Desember 2026 22.23 WIB · reservasi dilepas** |
+| Commit aplikasi terakhir | Studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d · pemeriksa desktop f19292b |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
 | Langkah berikutnya | Profil ulang Overview, selesaikan 43 suite, audit penutupan harian dan ulang uji lengkap pada satu build. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
+
+## ASTRA 01 · 17 Desember 2026 · Studi sesi
+
+- 6cff480 menambahkan Session patterns di Portfolio stress dan ekspor JSON. [Metode harian dan audit UI Andra](docs/andra-session-study.md). Tanpa data intraday atau perubahan replay.
+- Snapshot 17 Desember 2026 12.48 UTC, 1.553 riwayat. Build lokal b1bfbf122890528a, Node 905/905 dan Chrome simulator 45/45 lulus. Tidak ada berkas aktif atau kegagalan tes pada lingkup ini. Tidak ada rilis Pages atau merge main.
+- Berikutnya periksa ulang penutupan harian US sebelum publikasi. Prioritas Wave 04 tetap berlaku.
 
 ## Wave 04 · 16 Desember 2026
 
