@@ -5,13 +5,20 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 18 Desember 2026 17.18 WIB · scripts data, Trading Lab, linked-prices, validasi dan tes.** |
-| Commit aplikasi terakhir | Screener 2811e17 · Forward test e2ed36c · Eksekusi volume dan Core 6a01aff · Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
+| Giliran | **Bebas · ASTRA 01 menyerahkan giliran 18 Desember 2026 20.29 WIB · Tidak ada berkas aktif.** |
+| Commit aplikasi terakhir | Trading insights 3ac3139 · Screener 2811e17 · Forward test e2ed36c · Eksekusi volume dan Core 6a01aff · Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Dua lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Cek hasil refresh 17 WIB dan perluasan US pada refresh berikutnya. Pertahankan .forward-test/ dan tiga berkas aturan terkunci, baca TRADING-FORWARD.md. Jangan merge ke main. |
+| Langkah berikutnya | Cek refresh 19 Desember 06 WIB untuk riwayat tertahan, pasokan Yahoo dan leaderboard. Jaga ledger dan tiga berkas terkunci sesuai TRADING-FORWARD.md. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
+
+## ASTRA 01 · 18 Desember 2026 · Cakupan, validasi dan Trading Lab
+
+- 3ac3139 menambah ranking historis, rencana simulasi, risiko Portfolio, watchlist, notifikasi desktop opsional dan candle dari kutipan selama tab aktif. Tidak ada transaksi. Periksa TRADING-FORWARD.md.
+- Setelah HTTP 429, pengambilan dilanjutkan terpisah dan diverifikasi di bawah kunci snapshot. 6.390 riwayat tambahan dari 6.411 percobaan, 471 kode di luar format. Direktori 8.224 saham, 6.890 US dan 842 IDX dengan riwayat, 212 riwayat ETF/lain di luar itu. Sinyal 6.368 termasuk 5.068 replay. US 17 Desember dan IDX 18 Desember. Checkpoint tetap 096eb02cf021, nol sesi dinilai. Jangan gunakan salinan sebelumnya sebagai sumber direktori mentah.
+- Sampel dua periode utama 5.005 US dan 729 IDX. Hasil lokal validation/trading-complete/leaderboard.csv. Skrip sementara .tools/aggregate.mjs menggunakan kembali hasil teruji untuk tanggal retrieval sama, .tools/check18.py menghitung ulang 294 agregat dari 118.776 baris menggunakan NumPy dan pandas. Jadwal baru menjalankan scripts/backtest-trading.mjs validation/trading .pages-data --publish. Belum diuji satu siklus penuh terjadwal. Kinerja tidak konsisten.
+- Node 954 lulus. Chrome trading-lab 104, office-personal 147, office-controls 24, lab-workbench 66, research-intent 25. Tes RSI awal membaca tanda bintang watchlist, diperbaiki dan diulang. Notifikasi diuji dengan tiruan. Server lokal 4188 aktif saat serah terima dan versi data screener, leaderboard dan manifest cocok. UI akhir juga dicek di Chrome 390 dan 1360. Dua lokasi pengguna tetap dilindungi. Tidak merge atau deploy.
 
 ## ASTRA 01 · 18 Desember 2026 · Screener dan alert Portfolio
 - Commit 2811e17 pada branch bersama. Trading Lab → Screener. Data 17 Desember berisi 8.189 ekuitas, 1.309 berperingkat dari kohor tetap, 439 Buy dan 870 Hold. Alert lokal untuk posisi terbuka pada perubahan suara strategi. Data pembuka belum menghasilkan perubahan. Tidak ada order atau push eksternal.
