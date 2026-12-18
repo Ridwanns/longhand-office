@@ -16,14 +16,29 @@ export const marketStudy={
       "periods": [
         {
           "start": "2024-12-12",
+          "count": 480,
+          "blocked": 0,
+          "open": 0,
           "end": "2025-12-16",
           "benchmark": {
             "mean": 0.24325,
             "median": 0.129158,
+            "exposure": 1,
             "drawdown": -0.242174,
             "stress": 0.126902
           },
           "models": {
+            "core": {
+              "mean": 0.183875,
+              "median": 0.064786,
+              "beat": 0.158333,
+              "positive": 0.620833,
+              "drawdown": -0.20575,
+              "sharpe": 0.400859,
+              "active": 480,
+              "stress": 0.058685,
+              "exposure": 0.840828
+            },
             "managed": {
               "mean": 0.032808,
               "median": 0.00145,
@@ -82,7 +97,7 @@ export const marketStudy={
             "trend": {
               "mean": 0.104352,
               "median": 0.013207,
-              "beat": 0.204167,
+              "beat": 0.202083,
               "positive": 0.525,
               "drawdown": -0.191909,
               "sharpe": 0.191138,
@@ -92,6 +107,7 @@ export const marketStudy={
             }
           },
           "sensitivity": {
+            "core": 0.064786,
             "managed": 0.00145,
             "consensus": 0.008908,
             "breakout": -0.015824,
@@ -104,14 +120,29 @@ export const marketStudy={
         },
         {
           "start": "2025-12-16",
+          "count": 480,
+          "blocked": 0,
+          "open": 0,
           "end": "2026-12-17",
           "benchmark": {
             "mean": 0.173499,
             "median": 0.112526,
+            "exposure": 1,
             "drawdown": -0.267066,
             "stress": 0.110303
           },
           "models": {
+            "core": {
+              "mean": 0.136241,
+              "median": 0.0631,
+              "beat": 0.291667,
+              "positive": 0.59375,
+              "drawdown": -0.234287,
+              "sharpe": 0.390991,
+              "active": 480,
+              "stress": 0.056159,
+              "exposure": 0.836129
+            },
             "managed": {
               "mean": 0.041857,
               "median": 0.018647,
@@ -180,6 +211,7 @@ export const marketStudy={
             }
           },
           "sensitivity": {
+            "core": 0.0631,
             "managed": 0.018647,
             "consensus": 0.016279,
             "breakout": 0.011816,
@@ -189,6 +221,110 @@ export const marketStudy={
             "hold": 0.112526
           },
           "thin": 0
+        },
+        {
+          "start": "2023-12-12",
+          "count": 477,
+          "blocked": 111,
+          "open": 0,
+          "end": "2024-12-12",
+          "benchmark": {
+            "mean": 0.346422,
+            "median": 0.248931,
+            "exposure": 1,
+            "drawdown": -0.181402,
+            "stress": 0.246436
+          },
+          "models": {
+            "core": {
+              "mean": 0.30206,
+              "median": 0.19735,
+              "beat": 0.150943,
+              "positive": 0.769392,
+              "drawdown": -0.170664,
+              "sharpe": 0.897987,
+              "active": 477,
+              "stress": 0.18906,
+              "exposure": 0.888536
+            },
+            "managed": {
+              "mean": 0.109175,
+              "median": 0.083998,
+              "beat": 0.144654,
+              "positive": 0.72956,
+              "drawdown": -0.097299,
+              "sharpe": 0.717708,
+              "active": 477,
+              "stress": 0.077344,
+              "exposure": 0.447618
+            },
+            "consensus": {
+              "mean": 0.058038,
+              "median": 0.033268,
+              "beat": 0.169811,
+              "positive": 0.643606,
+              "drawdown": -0.080204,
+              "sharpe": 0.384426,
+              "active": 476,
+              "stress": 0.018632,
+              "exposure": 0.266418
+            },
+            "breakout": {
+              "mean": 0.061897,
+              "median": 0.0429,
+              "beat": 0.188679,
+              "positive": 0.672956,
+              "drawdown": -0.082496,
+              "sharpe": 0.484116,
+              "active": 476,
+              "stress": 0.037752,
+              "exposure": 0.296089
+            },
+            "blend": {
+              "mean": 0.095729,
+              "median": 0.021916,
+              "beat": 0.184486,
+              "positive": 0.553459,
+              "drawdown": -0.117154,
+              "sharpe": 0.286492,
+              "active": 476,
+              "stress": 0.002235,
+              "exposure": 0.361644
+            },
+            "ridge": {
+              "mean": 0.159353,
+              "median": 0.08502,
+              "beat": 0.224319,
+              "positive": 0.683438,
+              "drawdown": -0.143855,
+              "sharpe": 0.598498,
+              "active": 477,
+              "stress": 0.056665,
+              "exposure": 0.532204
+            },
+            "trend": {
+              "mean": 0.219913,
+              "median": 0.136165,
+              "beat": 0.190776,
+              "positive": 0.712788,
+              "drawdown": -0.164637,
+              "sharpe": 0.718058,
+              "active": 477,
+              "stress": 0.128228,
+              "exposure": 0.715276
+            }
+          },
+          "sensitivity": {
+            "core": 0.19478,
+            "managed": 0.084411,
+            "consensus": 0.033092,
+            "breakout": 0.042935,
+            "blend": 0.021713,
+            "ridge": 0.084324,
+            "trend": 0.136487,
+            "hold": 0.247497
+          },
+          "thin": 1
         }
       ]
     },
@@ -202,179 +338,315 @@ export const marketStudy={
       "periods": [
         {
           "start": "2024-11-05",
+          "count": 732,
+          "blocked": 8031,
+          "open": 84,
           "end": "2025-11-28",
           "benchmark": {
-            "mean": 1.239746,
-            "median": 0.208701,
-            "drawdown": -0.344492,
-            "stress": 0.206286
+            "mean": 1.234025,
+            "median": 0.206728,
+            "exposure": 0.994113,
+            "drawdown": -0.343953,
+            "stress": 0.204317
           },
           "models": {
-            "managed": {
-              "mean": 0.109991,
-              "median": 0.050841,
-              "beat": 0.297814,
-              "positive": 0.643443,
-              "drawdown": -0.072732,
-              "sharpe": 0.514367,
+            "core": {
+              "mean": 1.02732,
+              "median": 0.155289,
+              "beat": 0.269126,
+              "positive": 0.624317,
+              "drawdown": -0.285281,
+              "sharpe": 0.594152,
               "active": 730,
-              "stress": 0.047756,
-              "exposure": 0.166021
+              "stress": 0.148373,
+              "exposure": 0.75967
+            },
+            "managed": {
+              "mean": 0.110893,
+              "median": 0.04927,
+              "beat": 0.29918,
+              "positive": 0.646175,
+              "drawdown": -0.072616,
+              "sharpe": 0.510465,
+              "active": 728,
+              "stress": 0.046445,
+              "exposure": 0.164692
             },
             "consensus": {
-              "mean": 0.048623,
-              "median": 0.015777,
-              "beat": 0.310109,
-              "positive": 0.568306,
-              "drawdown": -0.066256,
-              "sharpe": 0.251082,
+              "mean": 0.048683,
+              "median": 0.014382,
+              "beat": 0.308743,
+              "positive": 0.56694,
+              "drawdown": -0.066163,
+              "sharpe": 0.229997,
               "active": 729,
-              "stress": 0.008522,
-              "exposure": 0.116984
+              "stress": 0.007751,
+              "exposure": 0.115276
             },
             "breakout": {
-              "mean": 0.09713,
+              "mean": 0.098704,
               "median": 0.047297,
-              "beat": 0.325137,
-              "positive": 0.665301,
-              "drawdown": -0.064623,
+              "beat": 0.322404,
+              "positive": 0.668033,
+              "drawdown": -0.064365,
               "sharpe": 0.542411,
               "active": 722,
-              "stress": 0.044949,
-              "exposure": 0.103748
+              "stress": 0.045211,
+              "exposure": 0.102328
             },
             "blend": {
-              "mean": 0.279721,
+              "mean": 0.277852,
               "median": 0,
               "beat": 0.329235,
-              "positive": 0.47541,
-              "drawdown": -0.176086,
-              "sharpe": 0.132215,
-              "active": 709,
-              "stress": -0.006072,
-              "exposure": 0.229058
+              "positive": 0.483607,
+              "drawdown": -0.179218,
+              "sharpe": 0.147947,
+              "active": 708,
+              "stress": -0.002522,
+              "exposure": 0.227866
             },
             "ridge": {
-              "mean": 0.424338,
-              "median": 0.054706,
-              "beat": 0.342896,
-              "positive": 0.580601,
-              "drawdown": -0.251493,
-              "sharpe": 0.376891,
-              "active": 731,
-              "stress": 0.023743,
-              "exposure": 0.453552
+              "mean": 0.419321,
+              "median": 0.047912,
+              "beat": 0.344262,
+              "positive": 0.579235,
+              "drawdown": -0.252085,
+              "sharpe": 0.373909,
+              "active": 730,
+              "stress": 0.022679,
+              "exposure": 0.451806
             },
             "trend": {
-              "mean": 0.796019,
-              "median": 0.123199,
-              "beat": 0.368852,
-              "positive": 0.632514,
+              "mean": 0.794506,
+              "median": 0.121786,
+              "beat": 0.364754,
+              "positive": 0.631148,
               "drawdown": -0.276947,
-              "sharpe": 0.565814,
-              "active": 726,
-              "stress": 0.114567,
-              "exposure": 0.501458
+              "sharpe": 0.569286,
+              "active": 725,
+              "stress": 0.11396,
+              "exposure": 0.49845
             }
           },
           "sensitivity": {
-            "managed": 0.043361,
+            "core": 0.148948,
+            "managed": 0.043729,
             "consensus": 0.010706,
-            "breakout": 0.041462,
-            "blend": -0.001945,
-            "ridge": 0.041696,
-            "trend": 0.116509,
+            "breakout": 0.042059,
+            "blend": -0.000794,
+            "ridge": 0.040829,
+            "trend": 0.114862,
             "hold": 0.191937
           },
           "thin": 96
         },
         {
           "start": "2025-11-28",
+          "count": 732,
+          "blocked": 3375,
+          "open": 13,
           "end": "2026-12-17",
           "benchmark": {
-            "mean": -0.154809,
+            "mean": -0.156094,
             "median": -0.274084,
+            "exposure": 0.997962,
             "drawdown": -0.556302,
             "stress": -0.275534
           },
           "models": {
-            "managed": {
-              "mean": -0.006534,
-              "median": -0.034529,
-              "beat": 0.770492,
-              "positive": 0.289617,
-              "drawdown": -0.101695,
-              "sharpe": -0.490274,
+            "core": {
+              "mean": -0.134348,
+              "median": -0.243025,
+              "beat": 0.571038,
+              "positive": 0.174863,
+              "drawdown": -0.463128,
+              "sharpe": -0.422756,
               "active": 732,
-              "stress": -0.037776,
-              "exposure": 0.133088
+              "stress": -0.248364,
+              "exposure": 0.718909
+            },
+            "managed": {
+              "mean": -0.006734,
+              "median": -0.034689,
+              "beat": 0.773224,
+              "positive": 0.289617,
+              "drawdown": -0.101497,
+              "sharpe": -0.491546,
+              "active": 732,
+              "stress": -0.037857,
+              "exposure": 0.132836
             },
             "consensus": {
-              "mean": -0.021163,
+              "mean": -0.020969,
               "median": -0.031853,
-              "beat": 0.780055,
+              "beat": 0.781421,
               "positive": 0.34153,
-              "drawdown": -0.107568,
+              "drawdown": -0.107088,
               "sharpe": -0.333907,
               "active": 730,
-              "stress": -0.040436,
-              "exposure": 0.120746
+              "stress": -0.040157,
+              "exposure": 0.120322
             },
             "breakout": {
-              "mean": 0.00434,
+              "mean": 0.00396,
               "median": -0.018293,
-              "beat": 0.785519,
+              "beat": 0.786885,
               "positive": 0.36612,
-              "drawdown": -0.071673,
+              "drawdown": -0.071716,
               "sharpe": -0.347562,
               "active": 704,
               "stress": -0.019681,
-              "exposure": 0.069427
+              "exposure": 0.068851
             },
             "blend": {
-              "mean": -0.014883,
-              "median": -0.067203,
-              "beat": 0.695355,
+              "mean": -0.013086,
+              "median": -0.067176,
+              "beat": 0.696721,
               "positive": 0.303279,
               "drawdown": -0.245231,
-              "sharpe": -0.364779,
+              "sharpe": -0.354718,
               "active": 702,
-              "stress": -0.077062,
-              "exposure": 0.20102
+              "stress": -0.076669,
+              "exposure": 0.200039
             },
             "ridge": {
-              "mean": -0.100594,
-              "median": -0.191111,
-              "beat": 0.628415,
-              "positive": 0.271858,
-              "drawdown": -0.432789,
-              "sharpe": -0.277707,
+              "mean": -0.098851,
+              "median": -0.191985,
+              "beat": 0.624317,
+              "positive": 0.273224,
+              "drawdown": -0.432344,
+              "sharpe": -0.278132,
               "active": 731,
-              "stress": -0.213034,
-              "exposure": 0.568273
+              "stress": -0.21471,
+              "exposure": 0.566962
             },
             "trend": {
-              "mean": -0.025193,
-              "median": -0.138042,
+              "mean": -0.026463,
+              "median": -0.138791,
               "beat": 0.668033,
-              "positive": 0.239071,
+              "positive": 0.240437,
               "drawdown": -0.359363,
-              "sharpe": -0.339795,
+              "sharpe": -0.347703,
               "active": 722,
-              "stress": -0.143436,
-              "exposure": 0.379272
+              "stress": -0.143838,
+              "exposure": 0.378193
             }
           },
           "sensitivity": {
-            "managed": -0.038176,
+            "core": -0.252346,
+            "managed": -0.038511,
             "consensus": -0.037065,
-            "breakout": -0.021129,
+            "breakout": -0.021085,
             "blend": -0.068251,
-            "ridge": -0.198467,
+            "ridge": -0.196957,
             "trend": -0.145602,
             "hold": -0.299513
           },
           "thin": 67
+        },
+        {
+          "start": "2023-10-17",
+          "count": 654,
+          "blocked": 6311,
+          "open": 103,
+          "end": "2024-11-05",
+          "benchmark": {
+            "mean": 0.134759,
+            "median": -0.051765,
+            "exposure": 0.994927,
+            "drawdown": -0.355201,
+            "stress": -0.05366
+          },
+          "models": {
+            "core": {
+              "mean": 0.128744,
+              "median": -0.058823,
+              "beat": 0.475535,
+              "positive": 0.382263,
+              "drawdown": -0.266325,
+              "sharpe": -0.059539,
+              "active": 653,
+              "stress": -0.066676,
+              "exposure": 0.669578
+            },
+            "managed": {
+              "mean": 0.022113,
+              "median": -0.005885,
+              "beat": 0.556575,
+              "positive": 0.43578,
+              "drawdown": -0.060226,
+              "sharpe": -0.151552,
+              "active": 645,
+              "stress": -0.007817,
+              "exposure": 0.153026
+            },
+            "consensus": {
+              "mean": 0.001233,
+              "median": -0.010764,
+              "beat": 0.567278,
+              "positive": 0.391437,
+              "drawdown": -0.068304,
+              "sharpe": -0.208798,
+              "active": 639,
+              "stress": -0.020106,
+              "exposure": 0.122417
+            },
+            "breakout": {
+              "mean": 0.028398,
+              "median": 0,
+              "beat": 0.579511,
+              "positive": 0.464832,
+              "drawdown": -0.060574,
+              "sharpe": 0.008856,
+              "active": 630,
+              "stress": -0.000782,
+              "exposure": 0.112527
+            },
+            "blend": {
+              "mean": 0.057467,
+              "median": -0.001998,
+              "beat": 0.547401,
+              "positive": 0.363914,
+              "drawdown": -0.105392,
+              "sharpe": -0.162042,
+              "active": 577,
+              "stress": -0.010106,
+              "exposure": 0.149677
+            },
+            "ridge": {
+              "mean": 0.049083,
+              "median": -0.04733,
+              "beat": 0.492355,
+              "positive": 0.408257,
+              "drawdown": -0.223811,
+              "sharpe": -0.069752,
+              "active": 653,
+              "stress": -0.06804,
+              "exposure": 0.395078
+            },
+            "trend": {
+              "mean": 0.146296,
+              "median": -0.016637,
+              "beat": 0.527523,
+              "positive": 0.434251,
+              "drawdown": -0.221936,
+              "sharpe": 0.037425,
+              "active": 637,
+              "stress": -0.021637,
+              "exposure": 0.393761
+            }
+          },
+          "sensitivity": {
+            "core": -0.056494,
+            "managed": -0.006542,
+            "consensus": -0.016422,
+            "breakout": -0.000466,
+            "blend": -0.004759,
+            "ridge": -0.052685,
+            "trend": -0.02535,
+            "hold": -0.051676
+          },
+          "thin": 121
         }
       ]
     }

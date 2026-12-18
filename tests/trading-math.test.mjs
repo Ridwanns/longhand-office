@@ -150,3 +150,52 @@ test('Sizing control ignores direction, uses next close and reconciles with hold
  signals[r.start].riskWeight=.25;
  assert.equal(riskControl(bars,signals,4,5).events[1].index,r.start+1);
 });
+
+test('Non-positive and missing volumes block all entries, including the benchmark',()=>{
+ const bars=sample(400),signals=bars.map(()=>({trend:true,riskWeight:1}));
+ for(const [i,value] of [null,0,undefined,NaN,-1,Infinity].entries())bars[321+i].volume=value;
+ const r=backtest(bars,signals,'trend',5,5);
+ assert.equal(r.blocked,6);assert.equal(r.holdEntry,327);
+ assert.deepEqual(r.events.map(e=>e.index),[327,399]);
+ assert.ok(r.path.slice(0,6).every(p=>p.equity===1&&p.hold===1));
+ near(r.holdExposure,72/78);near(r.net,r.hold);near(r.stress,r.holdStress);
+ near(riskControl(bars,signals,5,5).net,r.net);
+});
+test('A blocked final sale stays marked, with no turnover or phantom exit fee',()=>{
+ const bars=sample(400),signals=bars.map(()=>({trend:true}));
+ bars[399].volume=null;
+ const r=backtest(bars,signals,'trend',5,5);
+ assert.equal(r.blocked,1);assert.equal(r.events.length,1);assert.equal(r.openWeight,1);assert.ok(r.holdOpen);
+ near(r.turnover,1/1.001);near(r.net,bars[399].adjusted/bars[321].adjusted/1.001-1);
+ near(r.net,r.hold);near(r.stress,r.holdStress);
+});
+test('Unfilled signals expire and held shares drift during a suspension',()=>{
+ const bars=sample(400),s=bars.map((_,i)=>({trend:i===321||i===330||i===332}));
+ bars[322].volume=0;bars[332].volume=null;
+ const r=backtest(bars,s,'trend',0,0);
+ assert.deepEqual(r.events.map(e=>e.index),[331,334]);assert.equal(r.blocked,2);
+ near(r.net,bars[334].adjusted/bars[331].adjusted-1);
+ for(const b of bars)b.volume=0;
+ bars.at(-1).volume=100;
+ const idle=backtest(bars,s,'trend',10,20);
+ assert.equal(idle.holdEntry,null);assert.equal(idle.hold,0);assert.equal(idle.holdStress,0);
+ assert.equal(idle.net,0);assert.equal(idle.trades,0);assert.equal(idle.turnover,0);
+});
+test('Core uses a majority of horizons and cannot resize on blocked bars',()=>{
+ const bars=sample(400).map(b=>({...b,adjusted:100}));
+ const s=bars.map((_,i)=>({momentum:i===321||i===323?2/3:1/3}));
+ bars[322].volume=0;bars[322].adjusted=110;
+ const r=backtest(bars,s,'core',0,0);
+ near(r.path[1].equity,1.05);
+ assert.equal(r.blocked,1);
+ assert.deepEqual(r.events.map(e=>[e.index,e.weight]),[[321,.5],[324,1],[325,.5],[399,0]]);
+});
+
+test('Ten percentage points exactly triggers a rebalance despite binary rounding',()=>{
+ const s=sample(400).map(()=>({momentum:0}));
+ for(const [close,shouldTrade] of [[150,true],[149.999,false]]){
+  const bars=sample(400).map((r,i)=>({...r,adjusted:i===322?close:100}));
+  const r=backtest(bars,s,'core',0,0);
+  assert.equal(r.events.some(e=>e.index===322),shouldTrade);
+ }
+});

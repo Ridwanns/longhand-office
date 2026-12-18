@@ -70,7 +70,7 @@ const template=`<div class="tl-instrument">
    </details>
    <details><summary>Model &amp; fills</summary>
     <p data-fit></p><p data-model></p>
-    <p>Long or cash. A close signal trades at the next daily close. Costs apply on each change in allocation, including liquidation on the last bar. The benchmark pays the same costs. Cash earns zero. Sharpe uses 252 sessions per year and a zero risk-free rate.</p>
+    <p>Long or cash. Signals target the next daily close. Orders expire if volume is missing or zero. The next session uses a fresh signal. Hold enters on the first eligible close before the last date. All paths pay costs on actual fills. If the final close is blocked, positions stay open at the last adjusted mark. Cash earns zero. Sharpe uses 252 sessions per year and a zero risk-free rate.</p>
     <p>Adjusted closes drive the test. The chart uses raw prices. Switching the chart interval leaves the daily strategy unchanged. Historical simulations exclude taxes, liquidity constraints and financing. Results do not predict future returns.</p>
     <div class="tl-fills"></div>
    </details>
@@ -91,7 +91,7 @@ const template=`<div class="tl-instrument">
   <details><summary>Sample &amp; limitations</summary>
    <p data-limits></p>
    <p>Each period starts in cash. Returns and maximum drawdowns are medians across stocks. Beat hold counts stocks that did better than their own buy-and-hold return. Avg weight is the mean fraction invested over time and across stocks. Holding only cash returns 0%. The 240+ column recalculates median return for stocks with positive volume on 240 or more of the 253 dates.</p>
-   <p>These are historical stock tests, not a portfolio. The sample requires a matching calendar, 826 sessions and adjusted prices through the cutoff. Current listings can omit delisted stocks. Simulated fills ignore trading suspensions, order size and taxes.</p>
+   <p>These are historical stock tests, not a portfolio. The sample requires a matching calendar, 826 sessions and adjusted prices through the cutoff. The earliest window requires 1,078 sessions and uses a smaller sample. These periods are historical checks, not prospective validation. Current listings can omit delisted stocks. All fills require positive reported volume. Open positions are marked if the final sale is blocked. Order size, taxes and partial fills are not modeled.</p>
   </details>
  </section>
  <details class="tl-method"><summary>Chart details</summary><p data-provider></p>
@@ -137,20 +137,20 @@ export function mountTradingLab(host,instrument){
  let market='US';
  function study(next){
   if(next)market=next;
-  const {count,available,periods,omit}=marketStudy.markets[market];
+  const {available,periods,omit}=marketStudy.markets[market];
   if(next){
    for(const btn of host.querySelectorAll('[data-market]'))btn.setAttribute('aria-pressed',String(btn.dataset.market===market));
    const old=windowSelect.value||'1';
-   windowSelect.replaceChildren(...periods.map(({start,end},i)=>new Option(label(start)+' – '+label(end),i)));
-   windowSelect.value=old;
+   windowSelect.replaceChildren(...periods.map(({start,end},i)=>new Option(label(start)+' – '+label(end),i)).sort((a,b)=>periods[b.value].end.localeCompare(periods[a.value].end)));
+   windowSelect.value=periods[old]?old:'1';
   }
-  const {models,benchmark,thin,sensitivity}=periods[windowSelect.value];
+  const {models,benchmark,thin,sensitivity,count,blocked,open}=periods[windowSelect.value];
   $('[data-sample]').textContent=count+' stocks · 252 sessions · Medians · Fixed '+marketStudy.fee+' bp fee + '+marketStudy.slip+' bp slippage per side';
-  $('[data-limits]').textContent='Snapshot '+label(marketStudy.cutoff)+' · '+available+' histories. '+Object.entries(omit).map(([reason,n])=>reason+' ('+n+')').join(', ')+'. Below 240 positive-volume dates in this period ('+thin+').';
+  $('[data-limits]').textContent='Snapshot '+label(marketStudy.cutoff)+' · '+available+' histories before screening. '+Object.entries(omit).map(([reason,n])=>reason+' ('+n+')').join(', ')+'. Below 240 positive-volume dates in this period ('+thin+'). Across all seven strategies, '+blocked+' orders were blocked and '+open+' positions ended open.';
   $('.tl-study tbody').replaceChildren(...Object.entries({...models,hold:benchmark}).map(([id,r])=>{
    const tr=document.createElement('tr');
    if(id===$('[name=model]').value)tr.className='chosen';
-   for(const t of [strategies[id]||'Buy & hold',pct(r.median),pct(r.beat),pct(r.drawdown),pct(r.stress),pct(sensitivity[id]),pct(id==='hold'?1:r.exposure)]){
+   for(const t of [strategies[id]||'Buy & hold',pct(r.median),pct(r.beat),pct(r.drawdown),pct(r.stress),pct(sensitivity[id]),pct(r.exposure)]){
     const cell=tr.insertCell();cell.textContent=t;
    }
    if(id!=='hold'){
@@ -185,7 +185,7 @@ export function mountTradingLab(host,instrument){
   const control=riskControl(daily,signals,$('[name=fee]').valueAsNumber,$('[name=slip]').valueAsNumber);
   current={test,hold};performanceChart();
   const metrics={net:'Net return',volatility:'Annual vol',drawdown:'Max DD',sharpe:'Sharpe',sortino:'Sortino',tail:'Tail 5%',worst:'Worst day',exposure:'Avg weight'};
-  const columns=[{...test.stats,exposure:test.exposure},{...hold,exposure:1},{...control.stats,exposure:control.exposure}];
+  const columns=[{...test.stats,exposure:test.exposure},{...hold,exposure:test.holdExposure},{...control.stats,exposure:control.exposure}];
   $('.tl-risk tbody').replaceChildren(...Object.entries(metrics).map(([key,title])=>{
    const tr=document.createElement('tr');
    tr.insertCell().textContent=title;
@@ -196,7 +196,12 @@ export function mountTradingLab(host,instrument){
    return tr;
   }));
   const missing=daily.slice(test.start).filter(b=>!b.volume).length;
-  $('[data-volume-warning]').textContent=missing?missing+' sessions with zero or missing volume. Simulated fills may be unavailable in practice.':'';
+  const open=[test.openWeight>0?'strategy':'',test.holdOpen?'hold':'',control.openWeight>0?'vol cap':''].filter(Boolean);
+  $('[data-volume-warning]').textContent=missing?[
+   missing+' sessions without volume',test.blocked+' strategy orders blocked',
+   test.holdEntry===null?'Hold stayed in cash':test.holdEntry>test.start?'Hold entered '+label(daily[test.holdEntry].date):'',
+   open.length?'Marked open · '+open.join(', '):''
+  ].filter(Boolean).join(' · '):'';
  }
  function strategy(){
   $('.tl-test h3').textContent='Strategy test · '+selected.ticker;
@@ -222,9 +227,9 @@ export function mountTradingLab(host,instrument){
    const ridge='Rolling ridge uses 5, 21 and 63 session log returns, 20-session volatility and distance from EMA 50. It forecasts five-session log returns with 252 matured samples, penalty 25 and a refit every 20 sessions. The forecast must exceed round-trip costs. ';
    const risk=' Size targets 15% annual volatility, capped at 100% invested. Daily volatility uses the largest of 20 and 63 session estimates and a 1% floor. Rebalance at a 10 percentage point gap or on entry and exit.';
    $('[data-fit]').textContent='Turnover '+fmt(test.turnover)+'× · '+(model==='consensus'?'5 / 20 sessions   '+pct(latest.five)+' / '+pct(latest.twenty)+' · Last fit '+label(latest.trainedThrough):
-    info[model]?'Latest risk cap '+pct(latest.riskWeight):model==='trend'?'EMA 20 '+(latest.trend?'above':'at or below')+' EMA 50':
+    model==='core'?'Latest target '+pct(test.latest):info[model]?'Latest risk cap '+pct(latest.riskWeight):model==='trend'?'EMA 20 '+(latest.trend?'above':'at or below')+' EMA 50':
     'Five-session estimate '+pct(latest.ridge)+' · Last fit '+label(latest.trainedThrough));
-   $('[data-model]').textContent=info[model]?info[model]+risk:(model==='trend'?'':ridge)+(model==='ridge'?'':'The 20-session EMA must exceed the 50-session EMA.');
+   $('[data-model]').textContent=model==='core'?'Core momentum targets 100% when at least two of the 63, 126 and 252 session adjusted returns are positive, otherwise 50%. Rebalance at a 10 percentage point gap. Experimental fixed rule, evaluated on historical data.':info[model]?info[model]+risk:(model==='trend'?'':ridge)+(model==='ridge'?'':'The 20-session EMA must exceed the 50-session EMA.');
    $('.tl-fills').replaceChildren(...test.events.map(event=>{
     const row=document.createElement('div');
     row.textContent=label(event.date)+' · '+event.side+' to '+pct(event.weight)+' · '+fmt(daily[event.index].adjusted)+' '+selected.currency;

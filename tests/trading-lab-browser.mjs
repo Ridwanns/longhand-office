@@ -89,7 +89,7 @@ export async function run(original,base){
    }
    await q('[name=style]').selectOption('line');
    await q('[name=lower]').selectOption('atr');
-   for(const model of ['managed','consensus','breakout']){
+   for(const model of ['core','managed','consensus','breakout']){
     await q('[name=model]').selectOption(model);
     check('Recompute '+model,await stats()!==snapshot&&await q('.tl-results').isVisible());
    }
@@ -99,11 +99,19 @@ export async function run(original,base){
    await q('[name=fee]').fill('10');
    await q('.tl-results').waitFor();
    check('Cost edits recalculate',snapshot!==await stats());
+   await input.fill('IDX:SMMA');await input.press('Enter');
+   await page.waitForFunction(()=>document.querySelector('#lab-trading [data-price]').textContent.includes('IDR'));
+   await q('[name=model]').selectOption('core');
+   check('No phantom liquidation on a zero-volume cutoff',(await q('[data-volume-warning]').innerText()).includes('Marked open · strategy, hold'));
+   await q('[name=window]').selectOption('2');
+   check('Earlier period displays its own sample', (await q('[data-sample]').innerText()).includes('654 stocks'));
+   await q('[name=window]').selectOption('1');
    await input.fill('BBCA');await input.press('Enter');
+   await page.waitForFunction(()=>document.querySelector('#lab-trading .tl-test h3').textContent.includes('BBCA'));
    await page.waitForFunction(()=>document.querySelector('#lab-trading [data-price]').textContent.includes('IDR'));
    check('IDX source identity',await input.inputValue()==='IDX:BBCA');
    const sample=()=>q('[data-sample]').innerText();
-   check('Market study follows IDX', (await sample()).includes('732')&&await q('.tl-table tbody tr').count()===7);
+   check('Market study follows IDX', (await sample()).includes('732')&&await q('.tl-table tbody tr').count()===8);
    await q('[data-market=US]').click();
    const latest=await q('.tl-table tbody').textContent();
    await q('[name=window]').selectOption('0');

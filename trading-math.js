@@ -167,11 +167,12 @@ export function forecasts(bars){
  });
 }
 export const strategies={
- managed:'Risk-managed momentum',consensus:'Dual-horizon ridge',breakout:'Channel breakout',
+ core:'Core momentum',managed:'Risk-managed momentum',consensus:'Dual-horizon ridge',breakout:'Channel breakout',
  blend:'Ridge + trend',ridge:'Rolling ridge',trend:'EMA trend'
 };
 function target(s,model,cost){
  switch(model){
+  case 'core':return s.momentum>=2/3?1:.5;
   case 'managed':return s.momentum*s.riskWeight;
   case 'consensus':return s.five>2*cost&&s.twenty>2*cost?s.riskWeight:0;
   case 'breakout':return s.breakout?s.riskWeight:0;
@@ -187,6 +188,11 @@ export function backtest(bars,signals,model,fee,slip){
  const start=Math.max(321,bars.length-253);
  let equity=1,position=0,trades=0,exposure=0,stress=1,turnover=0;
  const path=[],events=[];
+ let blocked=0,holdEntry=null,holdExposure=0,holdStress=1;
+ const final=bars.length-1;
+ // Buy on the first eligible close before the last session. Never
+ // backdate liquidation if the final close has no observable volume.
+ const benchmark=(price,c,sell)=>holdEntry===null?1:price/bars[holdEntry].adjusted/(1+c)*(sell?1-c:1);
  for(let i=start;i<bars.length;i++){
   const price=bars[i].adjusted,move=i===start?0:price/bars[i-1].adjusted-1;
   // Hold shares through today's close. Rebalance only on a material
@@ -194,8 +200,18 @@ export function backtest(bars,signals,model,fee,slip){
   const gross=1+position*move,drift=position*(1+move)/gross;
   const desired=i===bars.length-1?0:target(signals[i-1],model,cost);
   if(!Number.isFinite(desired)||desired<0||desired>1)throw Error('Invalid allocation.');
-  const next=desired>0&&position>0&&Math.abs(desired-drift)<.10?drift:desired;
+  const tradable=positive(bars[i].volume);
+  // Treat a mathematically exact 10 pp gap as a rebalance even if the
+  // share/cash representation rounded it down by a few ulps.
+  const planned=desired>0&&position>0&&Math.abs(desired-drift)<.10-1e-12?drift:desired;
+  // Blocked orders expire. Re-evaluate yesterday's signal at each close.
+  if(!tradable&&Math.abs(planned-drift)>1e-12)blocked++;
+  const next=tradable?planned:drift;
   const turn=Math.abs(next-drift);
+  if(holdEntry!==null)holdExposure++;
+  if(holdEntry===null&&tradable&&i<final)holdEntry=i;
+  const sell=tradable&&i===final;
+  holdStress=benchmark(price,2*cost,sell);
   // Solve costs on actual traded notional. After costs the risky share
   // of remaining equity equals the chosen weight, including a full exit.
   const factor=c=>1-c*turn/(1+Math.sign(next-drift)*c*next);
@@ -209,11 +225,12 @@ export function backtest(bars,signals,model,fee,slip){
    if(side==='Entry')trades++;
   }
   exposure+=position;position=next;
-  path.push({date:bars[i].date,equity,hold:price/bars[start].adjusted/(1+cost)*(i===bars.length-1?1-cost:1)});
+  path.push({date:bars[i].date,equity,hold:benchmark(price,cost,sell),tradable});
 
  }
  const stats=riskStats(path);
- return {start,path,events,trades,turnover,exposure:exposure/(bars.length-start-1),drawdown:stats.drawdown,net:equity-1,hold:path.at(-1).hold-1,stress:stress-1,
+ return {start,path,events,trades,turnover,blocked,openWeight:position,holdEntry,holdStress:holdStress-1,
+  holdOpen:holdEntry!==null&&!path.at(-1).tradable,holdExposure:holdExposure/(final-start),exposure:exposure/(bars.length-start-1),drawdown:stats.drawdown,net:equity-1,hold:path.at(-1).hold-1,stress:stress-1,
   stats,sharpe:stats.sharpe,latest:target(signals.at(-1),model,cost)};
 }
 
