@@ -16,6 +16,13 @@ const key=r=>r.market+':'+r.ticker;
 const read=async(file,signal)=>{
  const response=await fetch(new URL('./data/'+file,import.meta.url),{signal:AbortSignal.any([signal,AbortSignal.timeout(18000)]),credentials:'omit'});
  if(!response.ok)throw Error('Published history unavailable.');
+ if(file.startsWith('trading-bars/')){
+  const tuples=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+  const [,market,ticker]=file.match(/^trading-bars\/(US|IDX)-([A-Z0-9.-]+)\.bin$/);
+  return {metadata:{market,ticker,provider:'yahoo',currency:market==='US'?'USD':'IDR'},
+   rows:tuples.map(([date,open,high,low,rawClose,adjustedClose,volume])=>
+    ({complete:true,date,open,high,low,rawClose,adjustedClose,volume}))};
+ }
  return response.json();
 };
 const template=`<div class="tl-instrument">
@@ -351,8 +358,8 @@ export function mountTradingLab(host,instrument){
   $('.tl-data').hidden=true;status.textContent='Loading daily history…';
   for(const s of ['.tl-name','[data-price]','[data-change]','[data-asof]'])$(s).textContent='';
   try{
-   if(item.file!=='history/'+item.market+'-'+item.ticker+'.json')throw Error('Listing path mismatch.');
-   if(!/^history\/(US|IDX)-[A-Z0-9.-]+\.json$/.test(item.file))throw Error('Invalid history path.');
+   const id=item.market+'-'+item.ticker;
+   if(!/^(US|IDX)-[A-Z0-9.-]+$/.test(id)||!['history/'+id+'.json','trading-bars/'+id+'.bin'].includes(item.file))throw Error('Invalid history path.');
    const data=await read(item.file,own.signal);
    if(gone||request!==own)return;
    daily=sessions(data,item);signals=null;
@@ -449,6 +456,11 @@ export function mountTradingLab(host,instrument){
   if(gone)return;
   catalogue=data.histories.filter(r=>r.modelCutoff||r.lastUsableClose).map(r=>
    r.modelCutoff?r:{...r,modelCutoff:r.lastUsableClose,chartOnly:true});
+  if(data.tradingHistories){
+   const merged=new Map(catalogue.map(r=>[key(r),r]));
+   for(const r of data.tradingHistories)merged.set(key(r),r);
+   catalogue=[...merged.values()];
+  }
   const wanted=instrument?key(instrument):'US:NVDA';
   const item=catalogue.find(r=>key(r)===wanted);
   if(input.value){search();status.textContent='';return}
