@@ -5,13 +5,21 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 18 Desember 2026 13.54 WIB · Delapan suite browser, fixture valuasi dan UI Research Lab.** |
-| Commit aplikasi terakhir | Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
+| Giliran | **Bebas · ASTRA 01 menyerahkan giliran 18 Desember 2026 14.17 WIB · Tidak ada berkas aktif.** |
+| Commit aplikasi terakhir | Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Dua lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Periksa fixture FCFE di suite valuasi lama dan sesuaikan uji navigasi fase awal dengan Overview dan enam ruang saat ini. Uji tiga menu pada ponsel fisik. Jangan merge ke main. |
+| Langkah berikutnya | Verifikasi gesture dan layar penuh Trading Lab pada perangkat fisik. Uji kestabilan model pada semesta saham yang lebih luas sebelum menarik kesimpulan. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
+
+## ASTRA 01 · 18 Desember 2026 · Trading Lab dan delapan regresi Chrome
+
+- 2c87cf8 memperbarui tes lama untuk navigasi, formulir, data portofolio bertanggal dan tampilan aktif. Fixture arus kas tahunan sintetis hanya pada respons jaringan profil uji. Data produksi dan kontrak eligibility tidak berubah. c531b01 juga menguji penolakan arus kas tanpa capex dan pemulihan backup dengan modul aktif.
+- c531b01 menambahkan Trading Lab di Research Lab → Models. Tiga bab dan delapan tujuan. Canvas lokal, candlestick/garis, harian/mingguan, volume, EMA, Bollinger, RSI, MACD, ATR, trendline, crosshair, layar penuh. Tautan lokal http://127.0.0.1:4188/office/#quant/view/trading. Snapshot eb6b0096f3e0698d dengan 1.553 riwayat, harga hingga 17 Desember 2026.
+- Chart harga asli. Backtest harga disesuaikan dari sesi lengkap, posisi long atau kas, eksekusi penutupan sesi berikut, biaya 5 bp + slippage 5 bp per sisi secara default. Model ridge 252 sampel, refit 20 sesi, horizon 5 sesi. Simulasi gabungan 252 sesi rugi pada tiga dari empat contoh NVDA, AAPL, BBCA dan BBRI. Prediksi dan return dicek ulang via NumPy, selisih absolut di bawah 1e-10. Tidak ada klaim keuntungan, koneksi broker atau transaksi nyata.
+- Node 922/922. Delapan suite yang semula gagal kini lulus di Chrome pada build akhir. phase1-navigation 133, phase2-research 103, phase4-workspaces 49, simple-office 40, important-results 25, auto-valuation 27, valuation-analysis 34, phase5-source-safety 18. Total 429. trading-lab 30. Delapan suite pendamping juga lulus selama pengerjaan termasuk phase3-workflow dan macro-outlook. Belum menjalankan semua suite lain.
+- Audit Chrome 31 tampilan per ukuran di desktop 1440 dan mobile simulasi sentuh 390, tanpa overflow dokumen. Pengujian tambahan hingga 320 px. Belum diuji pada ponsel fisik. Tidak ada berkas aktif, merge ke main atau deploy. Perubahan lokal tests/native-prices-browser.mjs dan design/screens/ tetap dilindungi. ASTRA 01 menyerahkan giliran.
 
 ## ASTRA 01 · 18 Desember 2026 · Tiga bab Research Lab dan Macro
 
