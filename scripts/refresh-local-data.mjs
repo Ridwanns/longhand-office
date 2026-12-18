@@ -75,4 +75,6 @@ process.exitCode=failed.length||checks.length?1:0;
 // 4188. The builder takes its own lease, so run it after the refresh unlocks.
 if(!checks.length&&existsSync(path.join(root,'.forward-test'))&&existsSync(path.join(root,'dist/office/index.html'))){
  if(!run('sync local Trading Lab',node,['scripts/build-pages.mjs']))process.exitCode=1;
+ else if(pricesOK&&existsSync('.tools/enable-market-publication')&&
+  !run('publish market reports',node,['scripts/publish-trading.mjs']))process.exitCode=1;
 }
