@@ -5,13 +5,20 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 18 Desember 2026 15.50 WIB · Blok volume, model dan studi US IDX.** |
-| Commit aplikasi terakhir | Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
+| Giliran | **Bebas · ASTRA 01 menyerahkan giliran 18 Desember 2026 15.56 WIB · Tidak ada berkas aktif.** |
+| Commit aplikasi terakhir | Eksekusi volume dan Core 6a01aff · Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Dua lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Uji ulang dengan pembatasan transaksi pada volume nol dan data di luar snapshot. Jangan merge ke main. |
+| Langkah berikutnya | Bekukan aturan dan uji prospektif pada sesi setelah 17 Desember 2026 dengan data baru. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
+
+## ASTRA 01 · 18 Desember 2026 · Volume dan Core Momentum
+
+- 6a01aff memblokir beli, ubah bobot dan jual saat volume tidak positif atau tidak valid termasuk pembanding. Order kedaluwarsa, tidak ada biaya fiktif, posisi akhir yang tertahan tetap dinilai dan ditandai. Core Momentum eksperimental, target 100% jika mayoritas momentum 63/126/252 positif, selain itu 50%. Default tidak diganti.
+- Snapshot 17 Desember 2026, build f9ee9c70bc927307. `node scripts/backtest-trading.mjs validation/volume` sesudah build. 16.968 simulasi pada 1.212 saham, 7.917 pada periode lebih awal untuk 1.131 saham dan 686 pada 98 saham tambahan. 31 saham tidak memenuhi kriteria minimum atau cutoff. 18.898 kejadian order diblokir lintas simulasi. Core hanya mengungguli median hold di IDX periode terbaru. Semua periode retrospektif dan ada bias survivorship. ZIP lokal Longhand-Volume.zip.
+- Audit Python awal menemukan perbedaan ambang rebalance tepat 10 poin persentase. Setelah perbaikan dan pengujian ulang, 7.306 perbandingan Core dan hold berselisih maksimum 4,27e-14. Toleransi seri 1e-12. Node 936 lulus. Chrome trading-lab 83 lulus termasuk SMMA, office-controls 24, lab-workbench 66, research-intent 25 lulus sebelum koreksi pembulatan. Perangkat mobile simulasi.
+- ASTRA 01 menyerahkan giliran. Tidak ada berkas aktif, merge atau deploy. tests/native-prices-browser.mjs dan design/screens/ milik pengguna dilindungi.
 
 ## ASTRA 01 · 18 Desember 2026 · Risiko dan indikator
 
