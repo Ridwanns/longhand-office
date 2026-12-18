@@ -5,13 +5,20 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 18 Desember 2026 15.57 WIB · Forward test Trading Lab, sinyal dan koneksi Portfolio.** |
-| Commit aplikasi terakhir | Eksekusi volume dan Core 6a01aff · Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
+| Giliran | **Bebas · ASTRA 01 menyerahkan giliran 18 Desember 2026 16.09 WIB · Tidak ada berkas aktif.** |
+| Commit aplikasi terakhir | Forward test e2ed36c · Eksekusi volume dan Core 6a01aff · Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Dua lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Bekukan aturan dan uji prospektif pada sesi setelah 17 Desember 2026 dengan data baru. Jangan merge ke main. |
+| Langkah berikutnya | Verifikasi checkpoint berikut setelah pembaruan harga. Pertahankan .forward-test/ dan tiga berkas aturan terkunci, baca TRADING-FORWARD.md. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
+
+## ASTRA 01 · 18 Desember 2026 · Forward test dan Portfolio
+
+- e2ed36c mengaktifkan forward test lokal di Windows lewat jadwal refresh yang sudah ada pukul 06.00 dan 17.00 WIB. Snapshot 17 Desember, mulai 18 Desember 16.00 WIB. 489 US dan 820 IDX, 9.163 sinyal simulasi. 0 sesi dinilai. Tidak ada transaksi IDX surut. Label dan ekspor ada di Trading Lab → Forward test. Ledger lokal .forward-test/ diabaikan git, jangan hapus atau inisialisasi ulang. Tidak ikut deploy.
+- TRADING-FORWARD.md mencatat fingerprint. trading-math.js, scripts/forward-engine.mjs dan scripts/forward-test.mjs terkunci byte termasuk spasi, kecuali normalisasi CRLF. Satu baris kosong di akhir forward-engine sengaja dipertahankan setelah peringatan git diff --check agar hash tidak berubah. Pisahkan eksperimen baru bila aturan berubah. Build 214b15d0b79e0177 dan pemuatan ulang tidak menggandakan checkpoint b9b525804bbf.
+- Portfolio menampilkan total transaksi sebelum disimpan, harga, nilai dan P/L tanpa menimpa transaksi, tautan chart dan hitungan sinyal. Streaming Yahoo indikatif, tombol Stream prices di Portfolio, Trading Lab menunggu transaksi ketika dicek. Belum ada bukti tick langsung di pasar terbuka atau run terjadwal pertama dengan kode baru.
+- Node 943/943. Chrome trading-lab 91 dan office-personal 142 lulus sesudah perbaikan selector kolom mobile. Office-controls 24, lab-workbench 66, research-intent 25 juga lulus pada build awal. Uji tick sintetis, jam bursa, gap, blok volume, sesi terlambat dan duplikasi. Belum diuji ponsel fisik. Tidak ada merge, deploy atau berkas aktif. Perubahan pengguna tests/native-prices-browser.mjs dan design/screens/ dilindungi. ASTRA 01 menyerahkan giliran.
 
 ## ASTRA 01 · 18 Desember 2026 · Volume dan Core Momentum
 
