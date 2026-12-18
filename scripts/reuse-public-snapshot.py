@@ -10,7 +10,7 @@ import tarfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-allowed = re.compile(r'data/(?:manifest\.json|market\.json|fundamentals\.json|history/(?:US|IDX)-[A-Z]{1,6}(?:-[A-Z])?\.json)')
+allowed = re.compile(r'data/(?:manifest\.json|market\.json|fundamentals\.json|history/(?:US|IDX)-[A-Z]{1,6}(?:-(?:[A-Z]|P[A-Z]|WT|WTA|UN|RI))?\.json)')
 
 def retained_snapshot(archive):
     files = {}

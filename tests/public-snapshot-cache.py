@@ -55,6 +55,20 @@ class PublicSnapshotTests(unittest.TestCase):
                 archive.addfile(member, io.BytesIO(payload) if payload else None)
         return path
 
+    def test_market_suffixes_match_the_verified_pages_builder(self):
+        def preferred(files):
+            entry=files['data/manifest.json']['histories'][0]
+            entry.update(ticker='ALL-PH',file='history/US-ALL-PH.json')
+            record=files.pop('data/history/US-TEST.json')
+            record['metadata']['ticker']='ALL-PH'
+            files['data/'+entry['file']]=record
+        files,_=reuse.retained_snapshot(self.archive(edit=preferred))
+        self.assertIn('history/US-ALL-PH.json',files)
+        for suffix in ('PC','WT','WTA','UN','RI'):
+            self.assertTrue(reuse.allowed.fullmatch('data/history/US-WFC-'+suffix+'.json'))
+        for suffix in ('XYZ','../../private','PH.js','P1','P-'):
+            self.assertFalse(reuse.allowed.fullmatch('data/history/US-WFC-'+suffix+'.json'))
+
     def test_retains_exact_public_bytes_and_original_dates(self):
         files, manifest = reuse.retained_snapshot(self.archive())
         self.assertEqual(set(files), {'manifest.json', 'market.json', 'fundamentals.json', 'history/US-TEST.json'})
