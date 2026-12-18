@@ -2,7 +2,7 @@ import {createDrawings} from './trading-drawings.js';
 
 const overlays={ema:['short','long'],sma:['mid','sma50','sma200'],bands:['upper','mid','lower'],
  channel:['channelHigh','channelLow'],keltner:['kcHigh','basis','kcLow'],vwma:['vwma'],none:[]};
-const panels={rsi:'RSI 14',macd:'MACD',atr:'ATR 14',adx:'ADX 14',stoch:'Stoch 14 / 3',obv:'OBV',mfi:'MFI 14',cci:'CCI 20',roc:'ROC 12 %'};
+const panels={rv:'Realized vol 20 · annual %',rvol:'Relative volume 20 ×',zscore:'Z-score 20',dd63:'Drawdown 63 %',rsi:'RSI 14',macd:'MACD',atr:'ATR 14',adx:'ADX 14',stoch:'Stoch 14 / 3',obv:'OBV',mfi:'MFI 14',cci:'CCI 20',roc:'ROC 12 %'};
 const compact=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2});
 // Canvas renderer. CSS size and pointer coordinates always stay in CSS pixels.
 export function mountChart(canvas,readout,notify){
@@ -110,6 +110,8 @@ export function mountChart(canvas,readout,notify){
    const lines=macd?[k,'signal','hist']:stoch?[k,'d']:[k];
    const range=bounded?[0,100]:lines.flatMap(series).filter(Number.isFinite);
    if(k!=='obv'||!range.length)range.push(0);
+   if(k==='zscore')range.push(-2,2);
+   if(k==='rvol')range.push(1);
    const min=Math.min(...range),max=Math.max(...range);
    const z=t=>lowEnd-(t-min)/(max-min||1)*(lowEnd-lowTop);
    const number=t=>k==='obv'&&Number.isFinite(t)?compact.format(t):fmt(t);
@@ -121,9 +123,19 @@ export function mountChart(canvas,readout,notify){
     line(left,z(tick),right,z(tick),grid);label(number(tick),w-4,z(tick),muted,'right',w-right-4);
    }
    if(min<0&&max>0)line(left,z(0),right,z(0),grid);
+   for(const level of k==='zscore'?[-2,2]:k==='rvol'?[1]:[]){
+    if(level===min||level===max)continue;
+    ctx.setLineDash([3,5]);line(left,z(level),right,z(level),muted);ctx.setLineDash([]);
+    if(Math.min(lowEnd-z(level),z(level)-lowTop)>15)label(fmt(level),w-4,z(level),muted,'right');
+   }
    if(macd)series('hist').forEach((t,i)=>{if(t!==null){ctx.fillStyle=t>=0?up:down;ctx.fillRect(x(i)-candleWidth/2,z(0),candleWidth,z(t)-z(0))}});
    if(stoch||macd)path(series(lines[1]),z,blue);
-   path(series(k),z,gold);
+   if(k==='rvol'){
+    series(k).forEach((t,i)=>{
+     if(t===null)return;
+     ctx.fillStyle=t>=1?gold:muted;ctx.fillRect(x(i)-candleWidth/2,z(0),candleWidth,z(t)-z(0));
+    });
+   }else path(series(k),z,gold);
    label(panels[k]+'   '+lines.map(name=>number(v[name])).join('   '),left,bottom+23,ink);
    if(hover?.y>=lowTop&&hover.y<=lowEnd){
     ctx.setLineDash([4,4]);line(left,hover.y,right,hover.y,muted);ctx.setLineDash([]);

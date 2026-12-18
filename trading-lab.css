@@ -86,7 +86,17 @@ html:root body[data-sheet=research] main#main.cc .research-lab #lab-trading{
  & .tl-config input[type=number]{width:58px!important;min-width:0!important;color:var(--field-ink)!important;text-align:right;border-bottom:1px solid var(--field-rule)!important}
  & .tl-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 10px}
  & .tl-stats strong{display:block;font:500 clamp(20px,1.75vw,28px)/1.4 var(--lh-title);letter-spacing:-.03em;color:var(--field-ink);overflow-wrap:anywhere}
- & .tl-performance svg{display:block;width:100%;height:108px;margin:12px 0}
+ & .tl-switch{margin-top:14px}
+ & .tl-switch button[data-curve]{font-size:13px!important;min-height:34px;padding-inline:0!important;margin-right:18px!important}
+ & .tl-switch [data-comparison]{font-variant-numeric:tabular-nums}
+ & .tl-risk table{font:var(--field-label);font-variant-numeric:tabular-nums;min-width:0!important;width:100%;max-width:780px;margin:8px 0 18px;border-collapse:collapse}
+ & .tl-risk table :is(th,td){text-align:right;white-space:nowrap;padding:8px 4px!important;font:inherit;color:var(--trade-muted);background:none;border:0;border-bottom:1px solid var(--trade-grid)}
+ & .tl-risk table :is(th,td):first-child{text-align:left;padding-left:0!important}
+ & .tl-risk tr>:nth-child(2){color:var(--trade-gold)}
+ & .tl-risk tr>:nth-child(3){color:var(--trade-blue)}
+ & [data-volume-warning]{color:var(--trade-gold)}
+ & .tl-performance polyline.baseline{stroke:var(--trade-muted);stroke-width:1;stroke-dasharray:3 6;opacity:.5}
+ & .tl-performance svg{display:block;width:100%;height:108px;margin:4px 0}
  & .tl-performance polyline{fill:none;stroke:var(--trade-gold);stroke-width:1.8;vector-effect:non-scaling-stroke}
  & .tl-performance polyline.hold{stroke:var(--trade-blue);stroke-width:1.2}
  & details{border:0!important;background:none!important;padding:0!important;margin:0!important}
@@ -202,6 +212,7 @@ html:root body[data-sheet=research] main#main.cc .research-lab #lab-trading{
   & .tl-settings :is(button,label,input){font-size:13px!important}
  }
  @media(max-width:700px){
+  & .tl-risk table :is(th,td){font-size:12px!important;padding:7px 2px!important}
   & .tl-metrics{display:flex;justify-content:space-between;margin:8px 0}
   & .tl-metrics button[data-column]{font-size:12px!important;padding-inline:2px!important}
   & .tl-table table{min-width:0!important}

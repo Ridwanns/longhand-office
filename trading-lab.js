@@ -1,6 +1,6 @@
 import {rail} from './trading-drawings.js';
 import {marketStudy} from './trading-study.js';
-import {sessions,weekly,monthly,strategies,indicators,forecasts,backtest} from './trading-math.js';
+import {sessions,weekly,monthly,riskStats,riskControl,strategies,indicators,forecasts,backtest} from './trading-math.js';
 import {mountChart} from './trading-chart.js';
 
 const pct=v=>Number.isFinite(v)?(100*v).toFixed(2)+'%':'—';
@@ -26,7 +26,7 @@ const template=`<div class="tl-instrument">
   <div role="group" aria-label="Bar interval"><button data-period="day" aria-pressed="true">1D</button><button data-period="week" aria-pressed="false">1W</button><button data-period="month" aria-pressed="false">1M</button></div>
   <select aria-label="Chart type" name="style"><option value="candles">Candles</option><option value="bars">OHLC</option><option value="line">Line</option><option value="area">Area</option></select>
   <select aria-label="Price overlay" name="overlay"><option value="ema">EMA 20 / 50</option><option value="bands">Bollinger 20</option><option value="sma">SMA trio</option><option value="channel">Donchian 20</option><option value="keltner">Keltner 20</option><option value="vwma">VWMA 20</option><option value="none">No overlay</option></select>
-  <select aria-label="Lower indicator" name="lower"><option value="rsi">RSI</option><option value="macd">MACD</option><option value="atr">ATR</option><option value="adx">ADX</option><option value="stoch">Stoch</option><option value="mfi">MFI</option><option value="obv">OBV</option><option value="roc">ROC</option><option value="cci">CCI</option><option value="none">None</option></select>
+  <select aria-label="Lower indicator" name="lower"><optgroup label="Technical"><option value="rsi">RSI</option><option value="macd">MACD</option><option value="atr">ATR</option><option value="adx">ADX</option><option value="stoch">Stoch</option><option value="mfi">MFI</option><option value="obv">OBV</option><option value="roc">ROC</option><option value="cci">CCI</option></optgroup><optgroup label="Quant"><option value="rv">Vol 20</option><option value="zscore">Z 20</option><option value="dd63">DD 63</option><option value="rvol">RVOL</option></optgroup><option value="none">None</option></select>
   <button data-settings title="Chart settings" aria-label="Chart settings" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true"><path d="M2 7h4m6 0h10M2 17h10m6 0h4"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button>
   <div class="tl-zoom"><button data-zoom="1.35" aria-label="Zoom out">−</button><button data-zoom=".75" aria-label="Zoom in">+</button><button data-end aria-label="Return to latest bar">Latest</button>
    <button data-png title="Save PNG" aria-label="Save chart as PNG"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg></button>
@@ -56,8 +56,18 @@ const template=`<div class="tl-instrument">
   <p data-test-status role="status"></p>
   <div class="tl-results" hidden>
    <div class="tl-stats"></div>
+   <div class="tl-footer tl-switch">
+    <div role="group" aria-label="Performance measure"><button data-curve="return" aria-pressed="true">Return</button><button data-curve="dd" aria-pressed="false">Drawdown</button></div>
+    <span data-comparison></span>
+   </div>
    <div class="tl-performance"><svg viewBox="0 0 900 108" preserveAspectRatio="none" role="img" aria-label="Strategy in gold and buy and hold in blue, starting at one"></svg></div>
    <div class="tl-footer"><span data-window></span><span data-risk></span></div>
+   <p data-volume-warning role="status"></p>
+   <details class="tl-risk"><summary>Risk comparison</summary>
+    <table aria-label="Risk comparison"><thead><tr><th>Measure</th><th>Strategy</th><th>Hold</th><th>Vol cap</th></tr></thead><tbody></tbody></table>
+    <p>Vol cap applies the 15% volatility sizing rule every day without a directional signal. All three paths use the same test window and costs per unit traded.</p>
+    <p>Volatility and Sharpe use population standard deviation and 252 sessions. Sortino uses the root mean square of negative returns across all days. Cash and target return are zero. Tail 5% averages the worst 5% of daily returns, including a fractional boundary day.</p>
+   </details>
    <details><summary>Model &amp; fills</summary>
     <p data-fit></p><p data-model></p>
     <p>Long or cash. A close signal trades at the next daily close. Costs apply on each change in allocation, including liquidation on the last bar. The benchmark pays the same costs. Cash earns zero. Sharpe uses 252 sessions per year and a zero risk-free rate.</p>
@@ -85,6 +95,7 @@ const template=`<div class="tl-instrument">
   </details>
  </section>
  <details class="tl-method"><summary>Chart details</summary><p data-provider></p>
+ <p>Quant studies use raw bars. Vol 20 annualizes the sample deviation of 20 log returns by 252, 52 or 12 periods per year. Z 20 measures distance from the 20-close mean in population standard deviations. DD 63 measures the decline from the highest close over 63 bars. RVOL divides volume by the prior 20-bar average. Partial weeks or months can distort volumes.</p>
  <p>Drag to pan. Scroll or pinch to zoom. Use arrow keys to inspect bars. Drag a drawing handle to edit it. Drawings last while this lab is open. Weekly and monthly bars end on the last available session, so the current interval may be partial. Incomplete OHLC bars show only a closing tick.</p>
  <p>Volume uses the tallest visible bar as its scale. EMA lengths are adjustable. SMA uses 20, 50 and 200 bars. Donchian uses the 20-bar range. Keltner uses EMA 20 ± twice ATR 14. VWMA weights the last 20 closes by volume. Anchored VWAP starts at the chosen bar, weights typical prices by volume and stops at missing data. Bollinger bands use two population standard deviations. RSI and ATR use Wilder smoothing over 14 periods. MACD uses 12, 26 and 9. Triangles mark simulated daily buys and sells.</p></details>
 </div>`;
@@ -119,7 +130,7 @@ export function mountTradingLab(host,instrument){
  function draw(){
   bars=period==='week'?weekly(daily):period==='month'?monthly(daily):daily;
   const count=initialCount();syncRange(count);
-  chart.set(bars,indicators(bars,fast,slow),period==='day'?marks:[],{count,fast,slow,key:key(selected)+' '+period,overlayTitle:overlay.selectedOptions[0].text});
+  chart.set(bars,indicators(bars,fast,slow,period),period==='day'?marks:[],{count,fast,slow,key:key(selected)+' '+period,overlayTitle:overlay.selectedOptions[0].text});
   $('[data-note]').textContent=bars.length+({week:' weekly',month:' monthly',day:' daily'})[period]+' bars · Raw '+selected.currency;
  }
  const windowSelect=$('[name=window]');
@@ -151,6 +162,42 @@ export function mountTradingLab(host,instrument){
   }));
  }
  study('US');windowSelect.onchange=()=>study();
+ let curve='return',current;
+ function performanceChart(){
+  const {test,hold}=current,dd=curve==='dd';
+  const series=dd?[hold.underwater,test.stats.underwater]:
+   ['hold','equity'].map(k=>test.path.map(p=>p[k]-1));
+  const all=series.flat(),lo=Math.min(0,...all),hi=Math.max(0,...all);
+  const svg=$('.tl-performance svg'),y=v=>102-96*(v-lo)/(hi-lo||1);
+  const metric=dd?'drawdown':'return';
+  svg.setAttribute('aria-label','Strategy '+metric+' in gold and buy and hold in blue');
+  const lines=[[0,0],...series.map(a=>[0,...a])];
+  svg.replaceChildren(...lines.map((values,j)=>{
+   const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+   line.setAttribute('points',values.map((v,i)=>i*900/(values.length-1)+','+y(v)).join(' '));
+   line.setAttribute('class',['baseline','hold','equity'][j]);return line;
+  }));
+  $('[data-comparison]').textContent=dd?'Max DD   '+pct(test.drawdown)+'   /   '+pct(hold.drawdown):
+   'vs hold   '+(test.net>test.hold?'+':'')+((test.net-test.hold)*100).toFixed(2)+' pp';
+ }
+ function compare(test){
+  const hold=riskStats(test.path,'hold');
+  const control=riskControl(daily,signals,$('[name=fee]').valueAsNumber,$('[name=slip]').valueAsNumber);
+  current={test,hold};performanceChart();
+  const metrics={net:'Net return',volatility:'Annual vol',drawdown:'Max DD',sharpe:'Sharpe',sortino:'Sortino',tail:'Tail 5%',worst:'Worst day',exposure:'Avg weight'};
+  const columns=[{...test.stats,exposure:test.exposure},{...hold,exposure:1},{...control.stats,exposure:control.exposure}];
+  $('.tl-risk tbody').replaceChildren(...Object.entries(metrics).map(([key,title])=>{
+   const tr=document.createElement('tr');
+   tr.insertCell().textContent=title;
+   for(const row of columns){
+    const v=row[key];
+    tr.insertCell().textContent=['sortino','sharpe'].includes(key)?v?.toFixed(2)??'—':pct(v);
+   }
+   return tr;
+  }));
+  const missing=daily.slice(test.start).filter(b=>!b.volume).length;
+  $('[data-volume-warning]').textContent=missing?missing+' sessions with zero or missing volume. Simulated fills may be unavailable in practice.':'';
+ }
  function strategy(){
   $('.tl-test h3').textContent='Strategy test · '+selected.ticker;
   const results=$('.tl-results'),error=$('[data-test-status]'),model=$('[name=model]').value;
@@ -158,18 +205,12 @@ export function mountTradingLab(host,instrument){
    if(!signals)signals=forecasts(daily);
    const test=backtest(daily,signals,model,$('[name=fee]').valueAsNumber,$('[name=slip]').valueAsNumber);
    error.textContent='';results.hidden=false;marks=test.events;
-   const stats=[['Net return',pct(test.net)],['Buy & hold',pct(test.hold)],['Max drawdown',pct(test.drawdown)],['Sharpe',test.sharpe?.toFixed(2)??'—'],['Exposure',pct(test.exposure)],['Trades',test.trades]];
+   const stats=[['Net return',pct(test.net)],['Buy & hold',pct(test.hold)],['Max drawdown',pct(test.drawdown)],['Sharpe',test.sharpe?.toFixed(2)??'—'],['Exposure',pct(test.exposure)],['Entries',test.trades]];
    $('.tl-stats').replaceChildren(...stats.map(([title,val])=>{
     const box=document.createElement('div'),number=document.createElement('strong');
     box.textContent=title;number.textContent=val;box.append(number);return box;
    }));
-   const path=[{equity:1,hold:1},...test.path],all=path.flatMap(p=>[p.hold,p.equity]),min=Math.min(...all),max=Math.max(...all);
-   const svg=$('.tl-performance svg');
-   svg.replaceChildren(...['hold','equity'].map(field=>{
-    const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');
-    line.setAttribute('points',path.map((p,i)=>i*900/(path.length-1)+','+(102-96*(p[field]-min)/(max-min||1))).join(' '));
-    line.setAttribute('class',field);return line;
-   }));
+   compare(test);
    $('[data-window]').textContent=label(test.path[0].date)+' – '+label(test.path.at(-1).date);
    $('[data-risk]').textContent='Same trades at 2× costs   '+pct(test.stress);
    const latest=signals.at(-1);
@@ -251,6 +292,11 @@ export function mountTradingLab(host,instrument){
    const action=document.fullscreenElement===host?document.exitFullscreen():host.requestFullscreen();
    action.catch(()=>{status.textContent='Full screen unavailable in this window.'});
   }
+  if(btn.dataset.curve&&current){
+   curve=btn.dataset.curve;
+   for(const b of host.querySelectorAll('[data-curve]'))b.setAttribute('aria-pressed',String(b===btn));
+   performanceChart();
+  }
   if(btn.dataset.tool){chart.tool(btn.dataset.tool);$('canvas').focus({preventScroll:true})}
   if(btn.dataset.market)study(btn.dataset.market);
   if(btn.dataset.strategy){
@@ -279,7 +325,7 @@ export function mountTradingLab(host,instrument){
   if(!input.reportValidity()){input.value=name==='fast'?fast:slow;return}
   if(name==='fast')fast=input.valueAsNumber;else slow=input.valueAsNumber;
   overlay.options[0].text='EMA '+fast+' / '+slow;overlay.value='ema';chart.change({overlay:'ema'});
-  chart.set(bars,indicators(bars,fast,slow),period==='day'?marks:[],{fast,slow,key:key(selected)+' '+period});
+  chart.set(bars,indicators(bars,fast,slow,period),period==='day'?marks:[],{fast,slow,key:key(selected)+' '+period});
  };
  $('.tl-config').oninput=()=>{strategy();chart.fills(period==='day'?marks:[]);study()};
  status.textContent='Reading published symbols…';

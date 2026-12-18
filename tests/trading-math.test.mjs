@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {backtest,forecasts,indicators,sessions,monthly,weekly} from '../trading-math.js';
+import {riskStats,riskControl,backtest,forecasts,indicators,sessions,monthly,weekly} from '../trading-math.js';
 
 const sample=(count=650)=>Array.from({length:count},(_,i)=>{
  const close=100+Math.sin(i*.07)*8+Math.sin(i*.37)+i*.025;
@@ -117,4 +117,36 @@ test('Both ridge horizons must independently clear trading costs',()=>{
  assert.deepEqual(r.events.map(e=>[e.index,e.weight]),[[341,.6],[342,0]]);
  assert.equal(backtest(bars,s,'consensus',10,10).trades,0);
  assert.ok(Math.abs(r.net-((1+.6*(bars[342].adjusted/bars[341].adjusted-1)*.999-.0006)/1.0006-1))<1e-12);
+});
+
+const near=(x,y)=>assert.ok(Number.isFinite(x)&&Math.abs(x-y)<1e-10,`${x} differs from ${y}`);
+test('Quant indicators respect window boundaries and interval units',()=>{
+ const bars=sample(65).map((r,i)=>({...r,close:100-i,volume:100}));
+ bars[64].volume=200;
+ const out=indicators(bars);
+ assert.equal(out[19].rv,null);assert.equal(out[19].rvol,null);
+ assert.equal(out[61].dd63,null);
+ near(out[64].dd63,100*(36/98-1));near(out[64].rvol,2);
+ near(out[64].zscore,-9.5/Math.sqrt(33.25));
+ near(indicators(bars,20,50,'month')[64].rv,out[64].rv*Math.sqrt(12/252));
+ bars[63].volume=null;assert.equal(indicators(bars)[64].rvol,null);
+ assert.equal(indicators(bars.map(b=>({...b,close:20})))[64].zscore,null);
+});
+test('Historical tail weights the fractional boundary and counts entry costs once',()=>{
+ const path=[.99,.90,.855,...Array(28).fill(.855)].map(equity=>({equity}));
+ const r=riskStats(path);
+ near(r.tail,-.25/3);near(r.worst,-.10);near(r.drawdown,-.145);
+ near(r.sortino,-.005*Math.sqrt(252)/Math.sqrt(.0125/30));
+ near(r.volatility,Math.sqrt((.0125/30-.005**2)*252));
+ const flat=riskStats(path.map(()=>({equity:1})));
+ assert.equal(flat.sortino,null);assert.equal(flat.sharpe,null);
+ assert.throws(()=>riskStats([{equity:0}]),/Invalid/);
+});
+test('Sizing control ignores direction, uses next close and reconciles with hold',()=>{
+ const bars=sample(),signals=bars.map(()=>({momentum:0,riskWeight:1}));
+ const r=riskControl(bars,signals,4,5);
+ near(r.net,r.hold);near(r.stats.sharpe,riskStats(r.path,'hold').sharpe);
+ assert.equal(backtest(bars,signals,'managed',4,5).net,0);
+ signals[r.start].riskWeight=.25;
+ assert.equal(riskControl(bars,signals,4,5).events[1].index,r.start+1);
 });

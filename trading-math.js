@@ -42,7 +42,9 @@ function ema(values,n,alpha=2/(n+1)){
   return value;
  });
 }
-export function indicators(bars,fastPeriod=20,slowPeriod=50){
+export function indicators(bars,fastPeriod=20,slowPeriod=50,period='day'){
+ const annual={day:252,week:52,month:12}[period];
+ if(!annual)throw Error('Unknown interval.');
  if(![fastPeriod,slowPeriod].every(n=>Number.isInteger(n)&&n>=2&&n<=500))throw Error('EMA periods must be 2–500.');
  const px=bars.map(x=>x.close),diff=px.map((x,i)=>i?x-px[i-1]:null);
  const gains=ema(diff.map(x=>x===null?null:Math.max(0,x)),14,1/14);
@@ -70,6 +72,7 @@ export function indicators(bars,fastPeriod=20,slowPeriod=50){
   const lo=Math.min(...a.map(x=>x.low)),hi=Math.max(...a.map(x=>x.high));
   return hi===lo?50:100*(b.close-lo)/(hi-lo);
  });
+ const logReturn=px.map((v,i)=>i?Math.log(v/px[i-1]):null);
  let obv=0;
  return px.map((_,i)=>{
   const window=px.slice(Math.max(0,i-19),i+1),mid=i>=19?mean(window):null,spread=2*sd(window);
@@ -84,7 +87,15 @@ export function indicators(bars,fastPeriod=20,slowPeriod=50){
   const band=atr[i]===null||basis[i]===null?null:2*atr[i];
   const size=bars[i].volume;
   obv=size===null||obv===null?null:obv+(i?Math.sign(diff[i])*size:0);
-  return {obv,adx:adx[i],stoch:stochastic[i],d:k.length===3&&k.every(Number.isFinite)?mean(k):null,
+  const returns=i>=20?logReturn.slice(i-19,i+1):null;
+  const rv=returns?100*sd(returns)*Math.sqrt(annual*20/19):null;
+  const zscore=mid!==null&&spread>1e-12?2*(px[i]-mid)/spread:null;
+  const peak63=i>=62?Math.max(...px.slice(i-62,i+1)):null;
+  const dd63=peak63?100*(px[i]/peak63-1):null;
+  const priorVolume=i>=20?bars.slice(i-20,i).map(b=>b.volume):[];
+  const normal=priorVolume.length&&priorVolume.every(Number.isFinite)?mean(priorVolume):0;
+  const rvol=normal&&Number.isFinite(size)?size/normal:null;
+  return {rv,zscore,dd63,rvol,obv,adx:adx[i],stoch:stochastic[i],d:k.length===3&&k.every(Number.isFinite)?mean(k):null,
    mfi:money.length===14&&money.every(Number.isFinite)&&total?100*inflow/total:null,
    cci:!valid?null:dev?(typical[i]-avg)/(.015*dev):0,roc:i>=12?100*(px[i]/px[i-12]-1):null,
    sma50:i<49?null:mean(px.slice(i-49,i+1)),sma200:i<199?null:mean(px.slice(i-199,i+1)),
@@ -174,8 +185,8 @@ export function backtest(bars,signals,model,fee,slip){
  if(![fee,slip].every(x=>Number.isFinite(x)&&x>=0&&x<=200))throw Error('Each cost must be between 0 and 200 basis points.');
  const cost=(fee+slip)/10000;
  const start=Math.max(321,bars.length-253);
- let equity=1,peak=1,drawdown=0,position=0,trades=0,exposure=0,stress=1,turnover=0;
- const returns=[],path=[],events=[];
+ let equity=1,position=0,trades=0,exposure=0,stress=1,turnover=0;
+ const path=[],events=[];
  for(let i=start;i<bars.length;i++){
   const price=bars[i].adjusted,move=i===start?0:price/bars[i-1].adjusted-1;
   // Hold shares through today's close. Rebalance only on a material
@@ -190,7 +201,7 @@ export function backtest(bars,signals,model,fee,slip){
   const factor=c=>1-c*turn/(1+Math.sign(next-drift)*c*next);
   const r=gross*factor(cost)-1;
   equity*=1+r;stress*=gross*factor(2*cost);
-  peak=Math.max(peak,equity);drawdown=Math.min(drawdown,equity/peak-1);
+
   if(turn>1e-12){
    turnover+=turn/(1+Math.sign(next-drift)*cost*next);
    const side=!next?(i===bars.length-1?'End of test':'Exit'):!position?'Entry':next>drift?'Add':'Trim';
@@ -199,9 +210,35 @@ export function backtest(bars,signals,model,fee,slip){
   }
   exposure+=position;position=next;
   path.push({date:bars[i].date,equity,hold:price/bars[start].adjusted/(1+cost)*(i===bars.length-1?1-cost:1)});
-  if(i>start)returns.push(i===start+1?equity-1:r);
+
  }
- const vol=sd(returns);
- return {start,path,events,trades,turnover,exposure:exposure/(bars.length-start-1),drawdown,net:equity-1,hold:path.at(-1).hold-1,stress:stress-1,
-  sharpe:vol>1e-12?Math.sqrt(252)*mean(returns)/vol:null,latest:target(signals.at(-1),model,cost)};
+ const stats=riskStats(path);
+ return {start,path,events,trades,turnover,exposure:exposure/(bars.length-start-1),drawdown:stats.drawdown,net:equity-1,hold:path.at(-1).hold-1,stress:stress-1,
+  stats,sharpe:stats.sharpe,latest:target(signals.at(-1),model,cost)};
+}
+
+// Path starts at the execution close, after entry fees. Fold entry costs
+// into the first return and retain initial capital as the first peak.
+export function riskStats(path,key='equity'){
+ if(path.length<3||path.some(p=>!positive(p[key])))throw Error('Invalid equity path.');
+ let peak=1;
+ const underwater=path.map(row=>{
+  peak=Math.max(peak,row[key]);
+  return row[key]/peak-1;
+ });
+ const daily=path.slice(1).map((row,i)=>row[key]/(i?path[i][key]:1)-1);
+ const n=daily.length,avg=mean(daily),vol=sd(daily,avg);
+ const downside=Math.sqrt(mean(daily.map(x=>Math.min(x,0)**2)));
+ // Historical expected shortfall uses the exact worst 5% probability mass.
+ const sorted=daily.slice().sort((a,b)=>a-b),mass=n/20,whole=Math.floor(mass);
+ const tail=(sorted.slice(0,whole).reduce((a,x)=>a+x,0)+sorted[whole]*(mass-whole))/mass;
+ return {net:path.at(-1)[key]-1,underwater,drawdown:Math.min(...underwater),
+  volatility:vol*Math.sqrt(252),sharpe:vol>1e-12?avg*Math.sqrt(252)/vol:null,
+  sortino:downside>1e-12?avg*Math.sqrt(252)/downside:null,tail,worst:sorted[0]};
+}
+
+// Remove the directional gate while retaining the same allocation policy.
+// This is a separate investable simulation, never scaled on future volatility.
+export function riskControl(bars,signals,fee,slip){
+ return backtest(bars,signals.map(s=>s&&{...s,momentum:1}),'managed',fee,slip);
 }

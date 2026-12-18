@@ -61,13 +61,21 @@ export async function run(original,base){
    await page.waitForFunction(()=>document.querySelector('.tl-readout').innerText.includes('EMA 9 '));
    for(const flag of ['log','volume','fills'])await q('[data-flag='+flag+']').click();
    await q('[data-settings]').click();
-   for(const [name,options] of Object.entries({style:['bars','area'],overlay:['sma','channel','keltner','vwma'],lower:['adx','stoch','mfi','obv','roc','cci','none']})){
+   for(const [name,options] of Object.entries({style:['bars','area'],overlay:['sma','channel','keltner','vwma'],lower:['adx','stoch','mfi','obv','roc','cci','rv','dd63','rvol','zscore','none']})){
     for(const opt of options){
      await q('[name='+name+']').selectOption(opt);
      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
     }
    }
    check('Study changes preserve daily backtest',await stats()===snapshot);
+   const equity=()=>q('.tl-performance .equity').getAttribute('points');
+   const before=await equity();
+   await q('[data-curve=dd]').click();
+   check('Drawdown comparison changes the plotted path',before!==await equity());
+   await q('[data-curve=return]').click();
+   check('Switching metrics restores returns',before===await equity());
+   await q('.tl-risk summary').click();
+   check('Risk table includes sizing control',await q('.tl-risk tbody tr').count()===8&&await q('.tl-risk tr').first().locator('th').count()===4);
    const download=page.waitForEvent('download');await q('[data-png]').click();
    check('Export chart', (await download).suggestedFilename()==='US-NVDA day.png');
    if(mobile){
@@ -102,7 +110,7 @@ export async function run(original,base){
    check('Compare US windows',(await sample()).includes('480')&&latest!==await q('.tl-table tbody').textContent());
    if(mobile){
     await q('[data-column="5"]').click();
-    check('Mobile metric selection',await q('th:nth-child(5)').isVisible()&&!await q('th:nth-child(2)').isVisible());
+    check('Mobile metric selection',await q('.tl-table th:nth-child(5)').isVisible()&&!await q('.tl-table th:nth-child(2)').isVisible());
    }
    await q('[data-strategy=consensus]').click();
    check('Apply a study row to the current symbol',await q('[name=model]').inputValue()==='consensus'&&(await q('.tl-test h3').innerText()).includes('BBCA'));
@@ -114,7 +122,7 @@ export async function run(original,base){
     await page.setViewportSize({width,height:860});
     await page.waitForTimeout(180);
     check('Chart and controls fit '+width,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&
-     Array.from(document.querySelectorAll('#lab-trading canvas,#lab-trading .tl-toolbar button,#lab-trading .tl-rail button,#lab-trading select')).every(el=>{
+     Array.from(document.querySelectorAll('#lab-trading canvas,#lab-trading .tl-risk table,#lab-trading .tl-toolbar button,#lab-trading .tl-rail button,#lab-trading select')).every(el=>{
       const r=el.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth+1
      })));
    }
