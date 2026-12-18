@@ -5,13 +5,22 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 18 Desember 2026 13.29 WIB · Atas permintaan pemilik perbaiki tests/macro-outlook-browser.mjs (hash identik HEAD), audit desktop dan mobile, CSS dan modul navigasi.** |
-| Commit aplikasi terakhir | Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
+| Giliran | **Bebas · ASTRA 01 menyerahkan giliran 18 Desember 2026 13.49 WIB · Tidak ada berkas aktif.** |
+| Commit aplikasi terakhir | Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
-| Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Tinjau ekspektasi angka 31/32 dan enam kartu di uji lokal macro-outlook bersama pemilik. Uji Lab, Records, Portfolio, pemilih kontrak, peta dan Galaxy di ponsel fisik dengan keyboard virtual. Jangan merge ke main. |
+| Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Dua lokasi milik pengguna di bawah tetap dilindungi. |
+| Langkah berikutnya | Periksa fixture FCFE di suite valuasi lama dan sesuaikan uji navigasi fase awal dengan Overview dan enam ruang saat ini. Uji tiga menu pada ponsel fisik. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
+
+## ASTRA 01 · 18 Desember 2026 · Tiga bab Research Lab dan Macro
+
+- d02cac3 memperbaiki pencarian dan uji Macro Outlook. Periode survei, angka, perubahan CPI dan cakupan mengikuti snapshot. Indonesia 27/32, tiga indikator utama. Kosongkan pencarian untuk memulihkan daftar dan fokus. Chrome 71 pemeriksaan lulus.
+- ad0e8af menyatukan tujuh tujuan menjadi Company, Models dan Library di desktop dan ponsel. Study details dan Study actions merangkum metadata dan ekspor. URL studi lama tetap berfungsi. Transisi menu dan garis tab menghormati preferensi pengurangan gerak. Pengujian navigasi memakai helper chooseLab. Tidak mengubah rumus, input atau penyimpanan.
+- Build lokal 0df2046f69b98ca6 berisi 1.553 riwayat. Harga 17 Desember 2026, tanggal makro berbeda per seri. http://127.0.0.1:4188/office/#quant. Audit Chrome 114 tampilan per ukuran pada 1440/390 dan 1360/320 tanpa overflow dokumen. Setelah pemadatan terakhir, ulang 30 tampilan Lab per ukuran 1440/390. Mobile simulasi Chrome. Tidak ada merge atau deploy.
+- Node 915/915. Dua puluh suite utama Chrome 1.062 pemeriksaan lulus. Tujuh suite tambahan lulus termasuk phase3-workflow, total 1.365 pemeriksaan di 27 suite hijau. Navigasi Back/Forward menunggu hash, restore memakai modul backup yang sudah diinisialisasi. Data uji di profil terisolasi.
+- Delapan suite tambahan belum lulus. auto-valuation dan valuation-analysis mengharapkan FCFE AAPL saat snapshot tidak memenuhi syarat. phase5-source-safety berhenti saat tidak ada EPS TTM bertanggal atau FCFE lengkap. phase1-navigation dan phase4-workspaces menunggu h1 Overview yang tersembunyi. phase2-research berhenti dengan timeout saat membaca auto-value-status pada penanganan error. important-results mengharapkan form kalkulator terlihat di awal Workbench. simple-office gagal pada perbandingan historis. Investigasi terpisah tanpa melonggarkan pengamanan data.
+- Tidak ada berkas aktif. ASTRA 01 menyerahkan giliran. Perubahan lokal tests/native-prices-browser.mjs dan design/screens/ tidak disentuh.
 
 ## ASTRA 01 · 18 Desember 2026 · Audit Chrome menyeluruh
 
@@ -201,9 +210,9 @@ Satu penulis aktif per giliran. Ini koordinasi manual melalui GitHub. Tidak ada 
 
 ### Perubahan lokal yang dilindungi
 
-- `tests/macro-outlook-browser.mjs` dan `tests/native-prices-browser.mjs` sudah dimodifikasi pengguna.
+- `tests/native-prices-browser.mjs` sudah dimodifikasi pengguna. Untuk `tests/macro-outlook-browser.mjs` pemilik secara eksplisit meminta perbaikan. Sebelum diedit hash konten 429081ac1d0e74b9d526de7e8ab1f10cd3be54fa identik HEAD. Perbaikan sudah masuk d02cac3.
 - `design/screens/` merupakan folder lokal yang belum dilacak.
-- Jangan edit, stage, pulihkan, hapus, atau sertakan ketiganya dalam commit. Hindari `git add .` dan `git commit -a`. Checkout baru di GitHub tidak memuat perubahan lokal ini.
+- Jangan edit, stage, pulihkan, hapus, atau sertakan tests/native-prices-browser.mjs atau design/screens/ dalam commit. Hindari `git add .` dan `git commit -a`. Checkout baru di GitHub tidak memuat perubahan lokal ini.
 - Jangan unggah database, vault, kredensial, ekspor pribadi, isi `.tools/`, `.pages-data/`, `dist/` atau keluaran validasi lokal. Jangan melakukan transaksi riil atau menerbitkan perubahan produksi tanpa instruksi pemilik.
 
 ## Progres yang sudah masuk Git
