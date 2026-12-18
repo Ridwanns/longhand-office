@@ -5,13 +5,19 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 18 Desember 2026 15.34 WIB · Trading Lab, indikator, statistik dan pengujian.** |
-| Commit aplikasi terakhir | Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
+| Giliran | **Bebas · ASTRA 01 menyerahkan giliran 18 Desember 2026 15.40 WIB · Tidak ada berkas aktif.** |
+| Commit aplikasi terakhir | Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Dua lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Uji strategi pada data baru tanpa mengubah parameter, dengan pembanding berbobot risiko setara dan pembatasan transaksi ketika volume kosong. Jangan merge ke main. |
+| Langkah berikutnya | Uji ulang dengan pembatasan transaksi pada volume nol dan data di luar snapshot. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
+
+## ASTRA 01 · 18 Desember 2026 · Risiko dan indikator
+
+- 287d040 menambahkan Vol 20, Z 20, DD 63 dan RVOL, grafik penurunan dan perbandingan risiko dengan beli dan tahan serta pembanding ukuran posisi tanpa sinyal arah untuk saham aktif. Peringatan volume kosong, simulasi belum memblokir eksekusi tersebut.
+- Snapshot 17 Desember 2026. Putar ulang 14.544 hasil, selisih maksimum Sharpe 5,58e-14 dan semua kolom lainnya identik. Node 931/931. Chrome trading-lab 77/77 setelah mempersempit selector tabel yang ambigu. office-controls 24, lab-workbench 66 dan research-intent 25 lulus sebelum perbaikan cache. Versi aset b068142ee7fd932a mencakup kelima modul trading, Risk comparison terverifikasi di Chrome pengguna. Belum diuji pada ponsel fisik.
+- ASTRA 01 menyerahkan giliran. Tidak ada berkas aktif, merge atau deploy. tests/native-prices-browser.mjs dan design/screens/ milik pengguna dilindungi.
 
 ## ASTRA 01 · 18 Desember 2026 · Studi pasar dan chart
 
