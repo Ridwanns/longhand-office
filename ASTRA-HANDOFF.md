@@ -5,13 +5,21 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 18 Desember 2026 14.20 WIB · Quant, backtest US dan IDX, Trading Lab, chart dan pengujian.** |
-| Commit aplikasi terakhir | Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
+| Giliran | **Bebas · ASTRA 01 menyerahkan giliran 18 Desember 2026 14.35 WIB · Tidak ada berkas aktif.** |
+| Commit aplikasi terakhir | Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Dua lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Verifikasi gesture dan layar penuh Trading Lab pada perangkat fisik. Uji kestabilan model pada semesta saham yang lebih luas sebelum menarik kesimpulan. Jangan merge ke main. |
+| Langkah berikutnya | Uji strategi pada data baru tanpa mengubah parameter, dengan pembanding berbobot risiko setara dan pembatasan transaksi ketika volume kosong. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
+
+## ASTRA 01 · 18 Desember 2026 · Studi pasar dan chart
+
+- b7241c5 memperluas Trading Lab di http://127.0.0.1:4188/office/#quant/view/trading. Canvas dengan 1D, 1W, 1M, empat gaya, enam overlay, sembilan indikator bawah, skala log, ekspor PNG dan delapan alat termasuk Anchored VWAP dan Fibonacci. Gambar per simbol dan interval selama Lab terbuka. Chrome desktop dan simulasi sentuh hingga 320 px, belum perangkat fisik.
+- Data Yahoo Finance hingga 17 Desember 2026. Dari 1.553 riwayat tersisa 480 saham US dan 732 IDX dengan minimal 826 sesi dan tanggal seragam per pasar. Dua periode terpisah masing-masing 252 return harian, enam strategi dan 14.544 hasil. Studi statis di trading-study.js. Setelah build, jalankan `node scripts/backtest-trading.mjs validation/trading` untuk menghasilkan CSV hasil, eksklusi, JSON dan modul ringkasan. Periksa sebelum menyalin modul ke root dan build ulang. Data mentah dan CSV tetap lokal.
+- Strategi baru berupa momentum 63/126/252, ridge 5/20 dan breakout 55/20 dengan target volatilitas 15%. Transaksi pada penutupan berikutnya, biaya 5 bp dan slippage 5 bp per sisi, uji ulang biaya 2×. Ketiga model lama tetap tersedia. Semua median strategi di US tertinggal dari beli dan tahan. Pada periode IDX terakhir, breakout −1,83% dibanding beli dan tahan −27,41% dengan rata-rata investasi hanya 6,94%. Hasil simulasi per saham, bias survivorship dan likuiditas masih ada. Tidak ada eksekusi riil atau jaminan hasil.
+- Node 927/927. Chrome 325/325 dari trading-lab 71, office-personal 139, office-controls 24, lab-workbench 66 dan research-intent 25. Suite Chrome lain belum diulang giliran ini. Periksa silang 14.544 hasil dengan Python, 72 simulasi independen NumPy untuk tiga model baru pada enam saham dengan selisih absolut maksimum 3,11e-15. Build eb36e78b11577fda. Laporan lokal Trading-Pro.html dan dua CSV di folder visualisasi Longhand.
+- Tidak ada berkas aktif atau hambatan. Perubahan lokal tests/native-prices-browser.mjs dan design/screens/ tetap dilindungi. Tidak ada merge atau deploy. ASTRA 01 menyerahkan giliran.
 
 ## ASTRA 01 · 18 Desember 2026 · Trading Lab dan delapan regresi Chrome
 
