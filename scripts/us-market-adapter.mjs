@@ -5,7 +5,7 @@ import {yahooHistory,dailyChange} from './quote-history.mjs';
 const US_EXCHANGES=new Set(['NMS','NGM','NCM','NYQ','ASE','PCX','BATS','BTS']);
 export function normalizeUsSymbol(value){
  const symbol=String(value??'').trim().toUpperCase().replace('.', '-');
- if(!/^[A-Z]{1,6}(?:-[A-Z])?$/.test(symbol))throw Error('Use a US ticker such as AAPL, MSFT, NVDA or BRK-B.');
+ if(!/^[A-Z]{1,6}(?:-(?:[A-Z]|P[A-Z]|WT|WTA|UN|RI))?$/.test(symbol))throw Error('Use a US ticker such as AAPL, MSFT, NVDA or BRK-B.');
  return symbol;
 }
 export function projectUsSnapshot(body,symbol,retrievedAt){

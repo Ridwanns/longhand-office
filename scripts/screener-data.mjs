@@ -3,6 +3,7 @@ import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import {models,nextOrder,rules,settle} from './forward-engine.mjs';
+import {setupSeries,setupIds} from '../quant-setups.js';
 import {sessions,indicators,forecasts,target} from '../trading-math.js';
 import {names,consensus,changes} from '../screener-model.js';
 const json=async path=>JSON.parse(await readFile(path,'utf8'));
@@ -46,7 +47,7 @@ export async function publishScreener(root,base,m){
  if(old&&old.protocol!==f.protocol)throw Error('Screen requires a different signal baseline');
  if(old&&old.saved>f.saved)throw Error('Forward checkpoint moved backwards');
  let screen=old;
- if(!old||old.schema!==4||old.checkpoint!==f.checkpoint||old.published!==(m.historyRevision||m.publishedAt)){
+ if(!old||old.schema!==5||old.checkpoint!==f.checkpoint||old.published!==(m.historyRevision||m.publishedAt)){
   const frozen=JSON.parse(gunzipSync(await readFile(join(root,'.forward-test','seed.gz'))));
   const equities=new Map(m.instruments.filter(i=>i.instrumentType==='EQUITY').map(i=>[i.market+':'+i.ticker,i]));
   const rows=[];
@@ -56,7 +57,9 @@ export async function publishScreener(root,base,m){
    const market=f.markets[e.market],date=market.date,stock=market.symbols[e.ticker];
    const row={key,market:e.market,ticker:e.ticker,name:e.name||e.ticker,date,label:'Unrated',strength:0};
    rows.push(row);
-   if(!e.modelCutoff||e.modelCutoff<date||(!stock&&Object.hasOwn(frozen[e.market],e.ticker)))continue;
+   if(!e.modelCutoff||e.modelCutoff<date||(!stock&&Object.hasOwn(frozen[e.market],e.ticker))){
+    row.reason=!e.modelCutoff?'Insufficient history':e.modelCutoff<date?'Stale close':'Missing chain';continue;
+   }
    let bars;
    try{bars=sessions(await json(join(base,e.file)),e).filter(b=>b.date<=date)}
    catch(error){
@@ -66,7 +69,11 @@ export async function publishScreener(root,base,m){
    const last=bars.at(-1);
    if(last?.date!==date)continue;
    const orders=stock?stock.orders:replayOrders(bars);
-   if(!orders)continue;
+   if(!orders){row.reason=bars.length<382?'Under 382 sessions':'Adjusted data gap';continue}
+   const today=setupSeries(bars)?.at(-1);
+   if(today&&last.volume>0){
+    for(const id of setupIds)if(today[id].fresh)row[id]=round(today[id].score);
+   }
    if(!stock)row.replay=true;
    const values=indicators(bars).at(-1),score=consensus(orders);
    if(!score)throw Error('Unrecognized model vote');
@@ -76,9 +83,9 @@ export async function publishScreener(root,base,m){
   }
   const covered=new Set(rows.map(r=>r.key));
   for(const [key,i] of equities){
-   if(!covered.has(key))rows.push({key,market:i.market,ticker:i.ticker,name:i.name||i.ticker,label:'Unrated',strength:0});
+   if(!covered.has(key))rows.push({key,market:i.market,ticker:i.ticker,name:i.name||i.ticker,label:'Unrated',strength:0,reason:i.historyIssue||'No history'});
   }
-  screen={schema:4,protocol:f.protocol,checkpoint:f.checkpoint,saved:f.saved,published:m.historyRevision||m.publishedAt,rows,
+  screen={schema:5,protocol:f.protocol,checkpoint:f.checkpoint,saved:f.saved,published:m.historyRevision||m.publishedAt,rows,
    dates:{US:f.markets.US.date,IDX:f.markets.IDX.date},...updateSignals(old,rows,f.saved)};
  }
  const {latest,...report}=screen;

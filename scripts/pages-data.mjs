@@ -49,7 +49,7 @@ export async function generatePagesData(){
  // The local Trading Lab can keep the full equity universe on disk.
  // Leave the hosted publication and its size budget unchanged.
  const fullScreen=!process.env.CI&&existsSync(path.resolve('.forward-test','seed.gz'));
- const parse=(market,defaults,env)=>[...new Set([...defaults,...instruments.filter(i=>i.market===market&&/^[A-Z]{1,6}(?:-[A-Z])?$/.test(i.ticker)).sort((a,b)=>(b.marketCap??-1)-(a.marketCap??-1)).slice(0,market==='US'&&!fullScreen?500:20000).map(i=>i.ticker),...String(env||'').split(/[\s,]+/).filter(Boolean).map(t=>configFor({market,ticker:t,cutoff,horizon:5}).ticker)])];
+ const parse=(market,defaults,env)=>[...new Set([...defaults,...instruments.filter(i=>i.market===market&&/^[A-Z]{1,6}(?:-(?:[A-Z]|P[A-Z]|WT|WTA|UN|RI))?$/.test(i.ticker)).sort((a,b)=>(b.marketCap??-1)-(a.marketCap??-1)).slice(0,market==='US'&&!fullScreen?500:20000).map(i=>i.ticker),...String(env||'').split(/[\s,]+/).filter(Boolean).map(t=>configFor({market,ticker:t,cutoff,horizon:5}).ticker)])];
  seedPluangCatalogue(instruments);
  const us=parse('US',[...STOCK_UNIVERSE.US,...MARKET_CATEGORIES.bonds.instruments.map(i=>i.symbol),...PLUANG_ETF_CATALOGUE.records.map(i=>i.ticker)],process.env.OFFICE_US_TICKERS),idx=parse('IDX',STOCK_UNIVERSE.IDX,process.env.OFFICE_IDX_TICKERS);
  const tasks=[...us.map(ticker=>({category:'us',ticker,market:'US',history:true})),...idx.map(ticker=>({category:'idx',ticker,market:'IDX',history:true})),...['commodities','macro'].flatMap(category=>MARKET_CATEGORIES[category].instruments.map(i=>({category,ticker:i.symbol,history:false})))];
@@ -79,10 +79,21 @@ export async function generatePagesData(){
   const raw=await chart(t),retrievedAt=new Date().toISOString();
   const candidate=instruments.find(i=>i.market===t.market&&i.ticker===t.ticker),sourceType=raw?.chart?.result?.[0]?.meta?.instrumentType;
   if(candidate?.pluangListed&&sourceType!=='ETF')throw Error('Pluang fund listing could not be verified as an ETF at Yahoo. No substitute instrument was used.');
+  if(candidate&&t.market==='US'&&sourceType==='EQUITY'){
+   const meta=raw.chart.result[0].meta;
+   if(meta.symbol===t.ticker){
+    if(!meta.currency)candidate.historyIssue='Currency unverified';
+    else if(['PNK','OQB','OQX'].includes(meta.exchangeName))candidate.historyIssue='Venue mismatch · OTC';
+   }
+  }
   const quote=t.category==='us'?projectUsSnapshot(raw,t.ticker,retrievedAt):t.category==='idx'?projectPagesIdxSnapshot(raw,t.ticker,retrievedAt):projectMarketSnapshot(raw,t.category,t.ticker,retrievedAt);
   if(candidate){candidate.instrumentType=sourceType;candidate.name=quote.name||candidate.name;candidate.source='Yahoo chart';}
   quote.publishedSnapshot=true;const instrument=instruments.find(i=>i.ticker===t.ticker&&i.market===t.market);if(instrument){quote.marketCap=instrument.marketCap;quote.capitalizationRetrievedAt=instrument.capitalizationRetrievedAt;quote.averageDailyVolume3Month=instrument.averageDailyVolume3Month;}else if(t.history)instruments.push({ticker:t.ticker,market:t.market,name:quote.name,currency:quote.currency,marketCap:null,source:'Yahoo chart'});quotes[t.category+':'+t.ticker]={quote};
-  if(t.history){const config=configFor({market:t.market,ticker:t.ticker,cutoff,horizon:5}),input=projectPagesHistory(raw,config,retrievedAt),completed=input.rows.filter(r=>r.complete),latest=completed.at(-1),lastUsable=completed.findLast(usableClose);if(!lastUsable)throw Error('No usable completed history.');const selected=selectModelCutoff(input,config),file='history/'+t.market+'-'+t.ticker+'.json';await writeFile(path.join(output,file),JSON.stringify(input));histories.push({ticker:t.ticker,name:quote.name,market:t.market,currency:input.metadata.currency,liquidity20:recentLiquidity(input.rows),marketCap:null,file,rows:input.rows.length,retrievedAt,latestCompleted:latest.date,lastUsableClose:lastUsable.date,...selected,latestCompletedUsable:latest.date===lastUsable.date});}
+  if(t.history){const config=configFor({market:t.market,ticker:t.ticker,cutoff,horizon:5}),input=projectPagesHistory(raw,config,retrievedAt),completed=input.rows.filter(r=>r.complete),latest=completed.at(-1),lastUsable=completed.findLast(usableClose);if(!lastUsable){
+   if(candidate)candidate.historyIssue='Quote only · no usable bar';
+   throw Error('No usable completed history.');
+  }
+  const selected=selectModelCutoff(input,config),file='history/'+t.market+'-'+t.ticker+'.json';await writeFile(path.join(output,file),JSON.stringify(input));histories.push({ticker:t.ticker,name:quote.name,market:t.market,currency:input.metadata.currency,liquidity20:recentLiquidity(input.rows),marketCap:null,file,rows:input.rows.length,retrievedAt,latestCompleted:latest.date,lastUsableClose:lastUsable.date,...selected,latestCompletedUsable:latest.date===lastUsable.date});}
   }catch(e){if(!quotes[t.category+':'+t.ticker]?.quote)quotes[t.category+':'+t.ticker]={error:e.message};errors.push({category:t.category,ticker:t.ticker,error:e.message});}}}));
  // Preserve the exact previous retrieval date on failed or deferred symbols.
  // Stale entries remain chartable but do not qualify as current signals.
@@ -91,8 +102,8 @@ export async function generatePagesData(){
   const directory=new Map(instruments.map(i=>[i.market+':'+i.ticker,i]));
   for(const e of prior.histories){
    const key=e.market+':'+e.ticker,i=directory.get(key);
-   if(available.has(key)||!i||i.currency!==e.currency||!['US','IDX'].includes(e.market)||
-      !/^[A-Z]{1,6}(-[A-Z])?$/.test(e.ticker)||e.file!=='history/'+e.market+'-'+e.ticker+'.json')continue;
+   if(available.has(key)||!i||i.historyIssue||i.currency!==e.currency||!['US','IDX'].includes(e.market)||
+      !/^[A-Z]{1,6}(?:-(?:[A-Z]|P[A-Z]|WT|WTA|UN|RI))?$/.test(e.ticker)||e.file!=='history/'+e.market+'-'+e.ticker+'.json')continue;
    const raw=await readFile(path.join(output,e.file),'utf8').catch(()=>null);
    if(!raw)continue;
    const old=JSON.parse(raw);

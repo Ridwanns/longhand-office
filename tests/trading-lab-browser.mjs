@@ -25,6 +25,20 @@ export async function run(original,base){
     await q('[data-screen-toggle]').click();
     await q('.tl-screen tbody button').first().waitFor();
     check('Rankings replace chart within viewport',!await canvas.isVisible()&&await q('.tl-screen').evaluate(n=>n.getBoundingClientRect().right<=innerWidth+1));
+    const report=await (await page.request.get(base+'data/screener.json')).json();
+    for(const id of ['trend63','surge55','rebound']){
+     await q('[data-setup='+id+']').click();
+     const expected=report.rows.filter(r=>Number.isFinite(r[id])&&r.volume>0).sort((a,b)=>b[id]-a[id]||b.strength-a.strength||a.key.localeCompare(b.key));
+     const keys=await q('tbody [data-symbol]').evaluateAll(nodes=>nodes.map(b=>b.dataset.symbol));
+     assert.deepEqual(keys,expected.slice(0,15).map(r=>r.key));
+     if(report.schema===5&&await q('[data-evidence]').isVisible()){
+      await q('[data-evidence] summary').click();
+      check('Setup sample and benchmark '+id,(await q('[data-evidence]').innerText()).includes('beat hold'));
+      await q('[data-evidence] summary').click();
+     }
+     check('Setup ranking '+id,await q('[data-rule]').isVisible()&&await q('[data-rating=Buy]').isHidden());
+    }
+    await q('[data-setup=""]').click();
     await q('[data-universe=IDX]').click();
     await q('[data-rating=Buy]').click();
     await q('.tl-screen select').selectOption('rsi');
@@ -125,7 +139,7 @@ export async function run(original,base){
    }
    await q('[name=style]').selectOption('line');
    await q('[name=lower]').selectOption('atr');
-   for(const model of ['core','managed','consensus','breakout']){
+   for(const model of ['core','managed','consensus','breakout','trend63','surge55','rebound']){
     await q('[name=model]').selectOption(model);
     check('Recompute '+model,await stats()!==snapshot&&await q('.tl-results').isVisible());
    }
@@ -139,7 +153,8 @@ export async function run(original,base){
    await page.waitForFunction(()=>document.querySelector('#lab-trading [data-price]').textContent.includes('IDR'));
    await q('[name=model]').selectOption('core');
    check('No phantom liquidation on a zero-volume cutoff',(await q('[data-volume-warning]').innerText()).includes('Marked open · strategy, hold'));
-   const hasBoard=(await page.request.get(base+'data/leaderboard.json')).ok();
+   const boardResponse=await page.request.get(base+'data/leaderboard.json'),hasBoard=boardResponse.ok();
+   const modelCount=hasBoard?Object.keys((await boardResponse.json()).markets.IDX.periods[1].models).length:7;
    if(hasBoard){
     await q('[name=ranking]').waitFor();
     await q('[name=ranking]').selectOption('sharpe');
@@ -157,7 +172,7 @@ export async function run(original,base){
    await page.waitForFunction(()=>document.querySelector('#lab-trading [data-price]').textContent.includes('IDR'));
    check('IDX source identity',await input.inputValue()==='IDX:BBCA');
    const sample=()=>q('[data-sample]').innerText();
-   check('Market study follows IDX', /^[1-9]\d* stocks/.test(await sample())&&await q('[data-market=IDX]').getAttribute('aria-pressed')==='true'&&await q('.tl-study .tl-table tbody tr').count()===8);
+   check('Market study follows IDX', /^[1-9]\d* stocks/.test(await sample())&&await q('[data-market=IDX]').getAttribute('aria-pressed')==='true'&&await q('.tl-study .tl-table tbody tr').count()===modelCount+1);
    await q('[data-market=US]').click();
    const latest=await q('.tl-study .tl-table tbody').textContent();
    await q('[name=window]').selectOption('0');

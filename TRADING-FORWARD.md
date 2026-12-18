@@ -33,3 +33,23 @@ The separate local .forward-test/screener.json cache stores recent model votes. 
 - The paper plan uses the last matching close, a fixed two-ATR stop and a target twice the modeled risk after 10 bp costs per side. Default hypothetical budgets are USD 10,000 or IDR 10,000,000 with 0.5% risk. No short trades. Price levels are theoretical and do not apply exchange tick sizes. A zero or missing volume prevents entry. No transaction is placed.
 - Portfolio risk requires matching verified closes for all open positions. Simulated daily rebalancing maintains current invested weights over 63 aligned returns. Cash and costs are excluded. Effective holdings is the inverse sum of squared weights. Equal-weight differences are hypothetical. Portfolio data stays local.
 - Intraday candles summarize up to 5,000 incoming trade samples per selected chart in UTC buckets. No backfill. Delays, hidden tabs and connection gaps can omit trades. These quotes never feed the plan, forward experiment or historical results.
+
+## Three research screens
+
+Use Screener → Trend strength, Volume breakout or Pullback recovery. The results are new setup entries at the latest completed market close. The seven-model vote is shown separately and still controls the paper plan. Selecting an entry loads its rule in Strategy test. The three new screens do not vote, issue portfolio alerts, or enter the locked forward ledger.
+
+The rules in quant-setups.js use adjusted closing prices, positive current volume and a positive average of 20 complete prior volume observations. The first eligible close is observation 221. An active rule cannot trigger another entry before its exit.
+
+| Screen | Entry at the close | Exit signal | Rank |
+| --- | --- | --- | --- |
+| Trend strength | Price above SMA 200, SMA 200 rising versus 20 sessions ago, SMA 50 above SMA 200, positive 63-session return | Price below SMA 200 | 63-session return |
+| Volume breakout | Price above all prior 55 closes, volume at least 1.5 times its previous 20-session average | Price below all prior 20 closes | Relative volume |
+| Pullback recovery | Above SMA 200, Wilder RSI 14 moves from 40 or less to above 40 and below 60 | RSI at least 60 or price below SMA 200 | One-day RSI change |
+
+Research accounts target 100% while active and cash otherwise. The existing managed execution function receives a binary target and unit weight. Each evaluation window starts in cash and can enter an already active state on the first eligible close. In contrast, the screens list only new transitions. Blocked fills are skipped. The next close uses the next decision. Reported strategy returns include cash days, transaction costs and liquidation when possible. They are not average returns per alert.
+
+The three rules were specified after earlier experiments had already exposed market performance. They use the same settings in both markets without optimizing parameters on these results. The historical comparisons are exploratory. Current constituents, missing histories, correlated stocks and multiple tests limit what can be inferred. Evaluate on genuinely new data before considering promotion. Keep the original seven strategies and forward files unchanged.
+
+For a reproducible local comparison, run the pinned Node version with scripts/backtest-trading.mjs validation/trading .pages-data --parallel --publish under the local refresh lease. The optional parallel path splits eligible listings into six independent worker batches. Forecast and screening prefixes are checked at two historical boundaries, and every recorded strategy fill must have positive volume. Check the per-market as-of dates and exclusions before comparing samples.
+
+The supported US listing suffixes now include preferred series, warrants, rights and units. These instruments have different risks from common shares. Their own prices are used without substituting the issuer. Unverified currency, OTC venue mismatch and unusable bars stay unrated. A chart-only history never supplies a simulated order.

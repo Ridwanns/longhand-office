@@ -4,7 +4,7 @@ const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite
 const iso=s=>typeof s==='string'&&Number.isFinite(Date.parse(s));
 export function portfolioListing(symbol,currency){
  const market=currency==='USD'?'US':currency==='IDR'?'IDX':null,ticker=String(symbol).trim().toUpperCase().replace(market==='IDX'?/\.JK$/:/[.]/g,market==='IDX'?'':'-');
- if(!market||!(market==='IDX'?/^[A-Z]{4}$/:/^[A-Z]{1,6}(?:-[A-Z])?$/).test(ticker))throw Error('No supported same-currency stock/ETF listing for '+symbol+'. Supply a reviewed price instead.');
+ if(!market||!(market==='IDX'?/^[A-Z]{4}$/:/^[A-Z]{1,6}(?:-(?:[A-Z]|P[A-Z]|WT|WTA|UN|RI))?$/).test(ticker))throw Error('No supported same-currency stock/ETF listing for '+symbol+'. Supply a reviewed price instead.');
  return {market,ticker,currency,key:market+':'+ticker};
 }
 export function validateClosingHistory(h,entry,now=Date.now()){

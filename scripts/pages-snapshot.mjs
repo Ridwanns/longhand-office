@@ -32,7 +32,7 @@ export async function withVerifiedHistories(input,manifest,build){
  try{
   await mkdir(path.join(staged,'history'));
   for(const entry of manifest.histories){
-   if(!/^history\/(US|IDX)-[A-Z]{1,6}(-[A-Z])?\.json$/.test(entry.file)||
+   if(!/^history\/(US|IDX)-[A-Z]{1,6}(?:-(?:[A-Z]|P[A-Z]|WT|WTA|UN|RI))?\.json$/.test(entry.file)||
       entry.file!=='history/'+entry.market+'-'+entry.ticker+'.json')throw Error('Invalid public history path');
    const bytes=await readFile(path.join(input,entry.file));
    const {metadata:m,rows}=JSON.parse(bytes);

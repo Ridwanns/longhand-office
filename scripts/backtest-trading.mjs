@@ -1,16 +1,17 @@
-// Run after building Pages: node scripts/backtest-trading.mjs [output directory]
+// Usage: node scripts/backtest-trading.mjs [output] [snapshot] [--parallel] [--publish]
 // Outputs are derived statistics. No account data or raw price files are exported.
 import {readFile,mkdir,writeFile,rename} from 'node:fs/promises';
 import {join} from 'node:path';
 import {sessions,forecasts,backtest,strategies,riskStats} from '../trading-math.js';
 
-const dest=process.argv[2]||'validation/trading';
-const base=process.argv[3]||'dist/office/data';
+import {setupIds,setups,setupSeries} from '../quant-setups.js';
+const modelIds=[...Object.keys(strategies),...setupIds];
+const [dest='validation/trading',base='dist/office/data']=process.argv.slice(2).filter(a=>!a.startsWith('--'));
 const read=async file=>JSON.parse(await readFile(join(base,file),'utf8'));
 const manifest=await read('manifest.json');
 const instruments=new Map(manifest.instruments.map(r=>[r.market+':'+r.ticker,r.instrumentType]));
 const fee=5,slip=5;
-const report={cutoff:manifest.cutoff,published:manifest.historyRevision||manifest.publishedAt,fee,slip,markets:{}};
+const report={cutoff:manifest.cutoff,published:manifest.historyRevision||manifest.publishedAt,fee,slip,setups,markets:{}};
 const rows=[],excluded=[],extra=[];
 const average=a=>a.reduce((s,x)=>s+x,0)/a.length;
 const median=a=>{if(!a.length)return null;const s=a.toSorted((a,b)=>a-b);return (s[Math.floor((s.length-1)/2)]+s[Math.floor(s.length/2)])/2};
@@ -24,10 +25,12 @@ function summary(group){
 }
 const load=async r=>sessions(await read(r.file),r);
 async function simulate(entry,offsets,output){
- const bars=await load(entry),signals=forecasts(bars);
+ const bars=await load(entry),signals=forecasts(bars),rules=setupSeries(bars);
+ const mapped=Object.fromEntries(setupIds.map(k=>[k,rules.map(r=>({momentum:Number(!!r?.[k].active),riskWeight:1}))]));
  // Check the two evaluation boundaries against forecasts without any future bars.
  for(const offset of [252,504]){
   const end=bars.length-offset;
+  if(end>=382&&JSON.stringify(setupSeries(bars.slice(0,end)).at(-1))!==JSON.stringify(rules[end-1]))throw Error('Setup prefix changed '+entry.ticker);
   if(end>=382&&JSON.stringify(forecasts(bars.slice(0,end)).at(-1))!==JSON.stringify(signals[end-1]))throw Error('Forecast prefix changed '+entry.ticker);
  }
  for(const offset of offsets){
@@ -35,8 +38,9 @@ async function simulate(entry,offsets,output){
   const end=bars.length-offset,period=bars.slice(0,end);
   const available=signals.slice(0,end);
 
-  for(const model of Object.keys(strategies)){
-   const r=backtest(period,available,model,fee,slip);
+  for(const model of modelIds){
+   // Managed multiplies momentum by riskWeight. Binary states use unit riskWeight.
+   const r=mapped[model]?backtest(period,mapped[model].slice(0,end),'managed',fee,slip):backtest(period,available,model,fee,slip);
    if(!Number.isFinite(r.net)||r.path.length!==Math.min(253,end-321))throw Error('Invalid result for '+entry.ticker);
    let peak=1,holdDrawdown=0;
    for(const p of r.path){
@@ -53,6 +57,27 @@ async function simulate(entry,offsets,output){
  }
 }
 
+async function runBatch(eligible,output){
+ if(!isMainThread||!process.argv.includes('--parallel')){
+  for(const e of eligible)await simulate(e,[252,0,504],output);
+  return;
+ }
+ const {Worker}=await import('node:worker_threads');
+ const parts=Array.from({length:6},()=>[]);
+ eligible.forEach((entry,i)=>parts[i%parts.length].push(entry));
+ const results=await Promise.all(parts.map(batch=>new Promise((resolve,reject)=>{
+  const worker=new Worker(new URL(import.meta.url),{workerData:batch,argv:[dest,base]});
+  worker.once('message',resolve);
+  worker.once('error',reject);
+  worker.once('exit',code=>{if(code)reject(Error('Backtest worker exit '+code))});
+ })));
+ for(const part of results)for(const row of part)output.push(row);
+}
+const {workerData,isMainThread,parentPort}=await import('node:worker_threads');
+if(!isMainThread){
+ await runBatch(workerData,rows);
+ parentPort.postMessage(rows);
+}else{
 for(const market of ['US','IDX']){
  const universe=manifest.histories.filter(r=>r.market===market),dates=new Map(),omit={};
  const skip=(r,reason)=>{omit[reason]=(omit[reason]||0)+1;excluded.push({market,ticker:r.ticker,reason})};
@@ -83,14 +108,13 @@ for(const market of ['US','IDX']){
   dates.get(key).push(r);
  }
  // A common observed calendar per market (the mode, selected without returns).
+ if(!dates.size)throw Error('No eligible historical sample for '+market);
  const [[calendar,eligible],...others]=[...dates].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
  for(const [,entries] of others)for(const r of entries)skip(r,'Different session calendar');
  console.log(market,eligible.length,'eligible',omit);
  const result={cutoff,available:universe.length,count:eligible.length,omit,periods:[]};
  report.markets[market]=result;
- for(const entry of eligible){
-  await simulate(entry,[252,0,504],rows);
- }
+ await runBatch(eligible,rows);
  const starts=calendar.split(',');
  const early=rows.filter(r=>r.market===market&&r.end===starts[0]);
  const startsByDate=Object.groupBy(early,r=>r.start);
@@ -104,9 +128,9 @@ for(const market of ['US','IDX']){
   benchmark.exposure=round(average(sample.map(r=>r.holdExposure)));
   benchmark.drawdown=round(median(sample.map(r=>r.holdDrawdown)));
   benchmark.stress=round(median(sample.map(r=>r.holdStress)));
-  const models=Object.fromEntries(Object.keys(strategies).map(m=>[m,summary(group.filter(r=>r.model===m))]));
+  const models=Object.fromEntries(modelIds.map(m=>[m,summary(group.filter(r=>r.model===m))]));
   const liquid=group.filter(r=>r.positiveVolumeBars>=240);
-  const sensitivity=Object.fromEntries(Object.keys(strategies).map(m=>[m,round(median(liquid.filter(r=>r.model===m).map(r=>r.net)))]));
+  const sensitivity=Object.fromEntries(modelIds.map(m=>[m,round(median(liquid.filter(r=>r.model===m).map(r=>r.net)))]));
   sensitivity.hold=round(median(liquid.filter(r=>r.model==='blend').map(r=>r.hold)));
   result.periods.push({start,count:sample.length,blocked:group.reduce((s,r)=>s+r.blocked,0),
    open:group.filter(r=>r.openWeight>0).length,end:group[0].end,benchmark,models,sensitivity,thin:sample.filter(r=>r.positiveVolumeBars<240).length});
@@ -128,3 +152,4 @@ if(process.argv.includes('--publish')){
  await rename(file+'.tmp',file);
 }
 console.log(main.length,earlier.length,extra.length,'comparisons',excluded.length,'exclusions');
+}

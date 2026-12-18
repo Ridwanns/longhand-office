@@ -47,7 +47,7 @@ if(pricesOK&&!checks.length&&existsSync(path.join(root,'.forward-test'))){
  }catch(error){checks.push('forward-test');console.error('Forward test paused',error.message)}
 }
 if(pricesOK&&!checks.length&&existsSync(path.join(root,'.forward-test','seed.gz'))){
- run('historical leaderboard',node,['scripts/backtest-trading.mjs','validation/trading','.pages-data','--publish']);
+ run('historical leaderboard',node,['scripts/backtest-trading.mjs','validation/trading','.pages-data','--parallel','--publish']);
 }
 // 2. official rates, long market histories, FX
 run('official-rates-data (US Treasury)',node,['scripts/official-rates-data.mjs']);

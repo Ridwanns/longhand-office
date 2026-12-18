@@ -4,9 +4,11 @@ import {mountForward,forwardPanel} from './trading-forward.js';
 import {rail} from './trading-drawings.js';
 import {paperPlan,rankModels,quoteBars} from './trading-insights.js';
 import {marketStudy as baseline} from './trading-study.js';
-import {sessions,weekly,monthly,riskStats,riskControl,strategies,indicators,forecasts,backtest} from './trading-math.js';
+import {sessions,weekly,monthly,riskStats,riskControl,strategies as lockedStrategies,indicators,forecasts,backtest} from './trading-math.js';
 import {mountChart} from './trading-chart.js';
 
+import {setups,setupSeries,setupIds} from './quant-setups.js';
+const strategies={...lockedStrategies,...Object.fromEntries(setupIds.map(k=>[k,setups[k].name]))};
 const pct=v=>Number.isFinite(v)?(100*v).toFixed(2)+'%':'—';
 const fmt=v=>v.toLocaleString('en-US',{maximumFractionDigits:2});
 const label=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
@@ -111,7 +113,7 @@ const template=`<div class="tl-instrument">
   </div>
   <details><summary>Sample &amp; limitations</summary>
    <p data-limits></p><p data-liquid-check></p>
-   <p>Excess is the median paired difference against buy &amp; hold. Sharpe and Sortino are medians across stocks with defined ratios. Each period starts in cash. Returns and maximum drawdowns are medians across stocks. Beat hold counts stocks that did better than their own buy-and-hold return. Holding only cash returns 0%. Fixed rules use a zero risk-free rate. Results are descriptive across seven tested strategies.</p>
+   <p>Excess is the median paired difference against buy &amp; hold. Sharpe and Sortino are medians across stocks with defined ratios. Each period starts in cash. Returns and maximum drawdowns are medians across stocks. Beat hold counts stocks that did better than their own buy-and-hold return. Holding only cash returns 0%. Fixed rules use a zero risk-free rate. Three experimental screens use adjusted closes and sit outside the locked forward test. Rankings are historical.</p>
    <p>These are historical stock tests, not a portfolio. The sample requires a matching calendar, 826 sessions and adjusted prices through the cutoff. The earliest window requires 1,078 sessions and uses a smaller sample. These periods are historical checks, not prospective validation. Current listings can omit delisted stocks. All fills require positive reported volume. Open positions are marked if the final sale is blocked. Order size, taxes and partial fills are not modeled.</p>
   </details>
  </section>
@@ -183,7 +185,7 @@ export function mountTradingLab(host,instrument){
   const row=report?.rows.find(r=>r.key===key(selected));
   const plan=paperPlan(row,daily.at(-1),capital.valueAsNumber,risk.valueAsNumber);
   const brief=$('[data-brief]'),output=$('.plan-output');
-  brief.textContent=plan.message||'Buy · '+fmt(plan.shares)+' shares'+(row.replay?' · Replay':'');
+  brief.textContent='7-model vote · '+(plan.message||'Buy · '+fmt(plan.shares)+' shares'+(row.replay?' · Replay':''));
   output.replaceChildren();
   if(plan.message){
    output.textContent=row?.date&&row.date===daily.at(-1).date?row.date+' · '+(row.replay?'Historical replay':'Forward test'):'No current plan';return;
@@ -196,9 +198,10 @@ export function mountTradingLab(host,instrument){
  }
  capital.oninput=()=>{budgets[selected.market]=capital.value;showPlan()};
  risk.oninput=showPlan;
- const screen=mountScreener(host,controller.signal,id=>{
+ const screen=mountScreener(host,controller.signal,(id,setup)=>{
   const item=catalogue.find(r=>key(r)===id);
   if(!item)return false;
+  if(setup)$('[name=model]').value=setup;
   load(item);return true;
  },data=>{if(report!==data){report=data;showPlan()}});
  const syncRange=count=>host.querySelectorAll('[data-count]').forEach(btn=>btn.setAttribute('aria-pressed',String(+btn.dataset.count===count)));
@@ -226,9 +229,9 @@ export function mountTradingLab(host,instrument){
   }
   const {models,benchmark,thin,sensitivity,count,blocked,open}=periods[windowSelect.value];
   $('[data-sample]').textContent=count+' stocks · 252 sessions · Medians · Fixed '+marketStudy.fee+' bp fee + '+marketStudy.slip+' bp slippage per side';
-  $('[data-limits]').textContent='Snapshot '+label(marketStudy.cutoff)+' · '+available+' histories before screening. '+Object.entries(omit).map(([reason,n])=>reason+' ('+n+')').join(', ')+'. Below 240 positive-volume dates in this period ('+thin+'). Across all seven strategies, '+blocked+' orders were blocked and '+open+' positions ended open.';
+  $('[data-limits]').textContent='Snapshot '+label(marketStudy.cutoff)+' · '+available+' histories before screening. '+Object.entries(omit).map(([reason,n])=>reason+' ('+n+')').join(', ')+'. Below 240 positive-volume dates in this period ('+thin+'). Across all tested strategies, '+blocked+' orders were blocked and '+open+' positions ended open.';
   const chosen=$('[name=model]').value;
-  $('[data-liquid-check]').textContent=strategies[chosen]+' · Average weight '+pct(models[chosen].exposure)+' · Median return with at least 240 positive-volume closes '+pct(sensitivity[chosen])+' vs '+pct(sensitivity.hold)+' for hold.';
+  $('[data-liquid-check]').textContent=!models[chosen]?'No comparison on this snapshot.':strategies[chosen]+' · '+models[chosen].active+' / '+count+' traded · Average weight '+pct(models[chosen].exposure)+' · Median return with at least 240 positive-volume closes '+pct(sensitivity[chosen])+' vs '+pct(sensitivity.hold)+' for hold.';
   const modern=Number.isFinite(models.core.excess);
   $('[data-board]').hidden=!modern;
   const sort=modern?ranking.value:'median';
@@ -303,8 +306,11 @@ export function mountTradingLab(host,instrument){
   $('.tl-test h3').textContent='Strategy test · '+selected.ticker;
   const results=$('.tl-results'),error=$('[data-test-status]'),model=$('[name=model]').value;
   try{
+   if(selected.chartOnly)throw Error('Price history only · insufficient model observations');
    if(!signals)signals=forecasts(daily);
-   const test=backtest(daily,signals,model,$('[name=fee]').valueAsNumber,$('[name=slip]').valueAsNumber);
+   const screenModel=Object.hasOwn(setups,model);
+   const inputs=screenModel?setupSeries(daily).map(r=>({momentum:Number(!!r?.[model].active),riskWeight:1})):signals;
+   const test=backtest(daily,inputs,screenModel?'managed':model,$('[name=fee]').valueAsNumber,$('[name=slip]').valueAsNumber);
    error.textContent='';results.hidden=false;marks=test.events;
    const stats=[['Net return',pct(test.net)],['Buy & hold',pct(test.hold)],['Max drawdown',pct(test.drawdown)],['Sharpe',test.sharpe?.toFixed(2)??'—'],['Exposure',pct(test.exposure)],['Entries',test.trades]];
    $('.tl-stats').replaceChildren(...stats.map(([title,val])=>{
@@ -326,6 +332,10 @@ export function mountTradingLab(host,instrument){
     model==='core'?'Latest target '+pct(test.latest):info[model]?'Latest risk cap '+pct(latest.riskWeight):model==='trend'?'EMA 20 '+(latest.trend?'above':'at or below')+' EMA 50':
     'Five-session estimate '+pct(latest.ridge)+' · Last fit '+label(latest.trainedThrough));
    $('[data-model]').textContent=model==='core'?'Core momentum targets 100% when at least two of the 63, 126 and 252 session adjusted returns are positive, otherwise 50%. Rebalance at a 10 percentage point gap. Experimental fixed rule, evaluated on historical data.':info[model]?info[model]+risk:(model==='trend'?'':ridge)+(model==='ridge'?'':'The 20-session EMA must exceed the 50-session EMA.');
+   if(screenModel){
+    $('[data-fit]').textContent='Experimental · Target '+pct(test.latest)+' · Turnover '+fmt(test.turnover)+'×';
+    $('[data-model]').textContent=setups[model].rule+' Adjusted closes, long or cash. Portfolio plan follows the independent seven-model vote.';
+   }
    $('.tl-fills').replaceChildren(...test.events.map(event=>{
     const row=document.createElement('div');
     row.textContent=label(event.date)+' · '+event.side+' to '+pct(event.weight)+' · '+fmt(daily[event.index].adjusted)+' '+selected.currency;
@@ -346,6 +356,7 @@ export function mountTradingLab(host,instrument){
    const data=await read(item.file,own.signal);
    if(gone||request!==own)return;
    daily=sessions(data,item);signals=null;
+   current=null;
    const last=daily.at(-1),change=daily.length>1?last.close/daily.at(-2).close-1:null;
    capital.value=budgets[item.market];$('[data-currency]').textContent=item.currency;showPlan();
    $('.tl-name').textContent=item.name;
@@ -436,7 +447,8 @@ export function mountTradingLab(host,instrument){
  status.textContent='Reading published symbols…';
  read('manifest.json',controller.signal).then(data=>{
   if(gone)return;
-  catalogue=data.histories.filter(r=>r.modelCutoff);
+  catalogue=data.histories.filter(r=>r.modelCutoff||r.lastUsableClose).map(r=>
+   r.modelCutoff?r:{...r,modelCutoff:r.lastUsableClose,chartOnly:true});
   const wanted=instrument?key(instrument):'US:NVDA';
   const item=catalogue.find(r=>key(r)===wanted);
   if(input.value){search();status.textContent='';return}
