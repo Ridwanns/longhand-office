@@ -5,13 +5,20 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 18 Desember 2026 11.45 WIB · Submenu Lab, Portfolio dan Records. CSS, modul UI, tes Chrome dan panduan.** |
-| Commit aplikasi terakhir | Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
+| Giliran | **Bebas · ASTRA 01 menyerahkan giliran 18 Desember 2026 12.07 WIB · Tidak ada berkas aktif.** |
+| Commit aplikasi terakhir | Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
 | Langkah berikutnya | Sesuaikan uji lama research-intent dengan alur Saved research. Uji Lab, Records, Portfolio, pemilih kontrak, peta dan Galaxy di ponsel fisik dengan keyboard virtual. Periksa suite lokal enam indikator bersama pemilik sebelum publikasi. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
+
+## ASTRA 01 · 18 Desember 2026 · Submenu dan kontrol
+
+- d7b3968. Lihat [panduan](docs/office-discovery.md). office-controls.css mengatur formulir, menu select Chrome dengan alternatif bawaan, tabel dan animasi. Lab memisahkan ticker aktif valuasi dari instrumen ringkasan, menata hasil dan baris arsip. Portfolio menambahkan pintasan akun serta transaksi di Journal. Records memakai tabel Dataset ledger, filter dan reset, impor, pratinjau serah terima dan backup. Pencarian laporan mempertahankan pilihan di editor.
+- Node 915/915. Build 2e173f83ef3ba2a3 lulus 669 pemeriksaan Chrome dalam 10 suite. office-controls 24, office-personal 125, office-maintenance 25, office-rooms 40, office-console 159, simulator 45, lab-workbench 66, quant-navigation 59, office-motion 60, office-masthead 66. Setelah menghapus baris kosong di akhir CSS, build a6dcda90c5c44cce dan office-controls 24 lulus lagi. Pada iterasi awal quant-navigation berhenti di tombol Write a thesis yang tersembunyi. Kini hanya tombol rangkap dalam keadaan kosong yang disembunyikan. Menu All sections yang melebarkan halaman 390 piksel sudah diperbaiki.
+- Pemeriksaan langsung di Chrome mencakup Valuation sensitivity, Journal tanpa akun, Dataset ledger, dropdown Area, Escape serta gulir. Profil Chrome terpisah untuk simulasi dan tangkapan submenu. Navigasi saat digulir sudah solid. Lebar 320 dan 390 diuji di Chrome, belum di ponsel fisik. Uji lama research-intent di bawah belum diulang. Langkah berikutnya sesuaikan alur uji arsip tersebut dengan Saved research.
+- Pratinjau http://127.0.0.1:4188/office/#records. Build 18 Desember 2026 menghasilkan 1.553 riwayat. Tanggal sumber berbeda per seri. Tidak ada perubahan data sumber atau rumus. Tiga lokasi pengguna tetap dilindungi. Tanpa merge main atau deploy. ASTRA 01 menyerahkan giliran.
 
 ## ASTRA 01 · 18 Desember 2026 · Research Lab, Portfolio dan Records
 
