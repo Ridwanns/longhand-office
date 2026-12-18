@@ -170,7 +170,7 @@ export const strategies={
  core:'Core momentum',managed:'Risk-managed momentum',consensus:'Dual-horizon ridge',breakout:'Channel breakout',
  blend:'Ridge + trend',ridge:'Rolling ridge',trend:'EMA trend'
 };
-function target(s,model,cost){
+export function target(s,model,cost){
  switch(model){
   case 'core':return s.momentum>=2/3?1:.5;
   case 'managed':return s.momentum*s.riskWeight;

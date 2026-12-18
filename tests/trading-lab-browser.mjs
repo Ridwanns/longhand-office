@@ -22,6 +22,20 @@ export async function run(original,base){
    const bar=()=>q('.tl-readout').innerText(),stats=()=>q('.tl-stats').innerText();
    check('Native chart, no external frame',await canvas.isVisible()&&await q('iframe').count()===0);
    const snapshot=await stats(),last=await bar();
+   if((await page.request.get(base+'data/forward.json')).ok()){
+    await q('.tl-forward tbody tr').first().waitFor();
+    const locked=await q('.tl-forward tbody').innerText();
+    const file=page.waitForEvent('download');
+    await q('[data-export]').click();
+    check('Download all signals',(await file).suggestedFilename().startsWith('Longhand-signals-'));
+    check('Seven timestamped allocations',await q('.tl-forward tbody tr').count()===7&&/Buy|Hold|Sell/.test(locked));
+    await q('[data-forward=IDX]').click();
+    check('Forward benchmark and coverage',await q('.tl-forward tbody tr').count()===8&&(await q('[data-forward-status]').innerText()).includes('IDX'));
+    await q('[data-forward=signal]').click();
+    await q('[name=fee]').fill('100');
+    check('Historical costs leave the forward plan untouched',locked===await q('.tl-forward tbody').innerText());
+    await q('[name=fee]').fill('5');
+   }
    check('Published date, price and ticker',last.includes('Vol')&&await input.inputValue()==='US:NVDA');
    await canvas.press('ArrowLeft');await page.waitForFunction(old=>document.querySelector('.tl-readout').innerText!==old,last);
    check('Keyboard steps through completed bars',last!==await bar());
@@ -111,14 +125,14 @@ export async function run(original,base){
    await page.waitForFunction(()=>document.querySelector('#lab-trading [data-price]').textContent.includes('IDR'));
    check('IDX source identity',await input.inputValue()==='IDX:BBCA');
    const sample=()=>q('[data-sample]').innerText();
-   check('Market study follows IDX', (await sample()).includes('732')&&await q('.tl-table tbody tr').count()===8);
+   check('Market study follows IDX', (await sample()).includes('732')&&await q('.tl-study .tl-table tbody tr').count()===8);
    await q('[data-market=US]').click();
-   const latest=await q('.tl-table tbody').textContent();
+   const latest=await q('.tl-study .tl-table tbody').textContent();
    await q('[name=window]').selectOption('0');
-   check('Compare US windows',(await sample()).includes('480')&&latest!==await q('.tl-table tbody').textContent());
+   check('Compare US windows',(await sample()).includes('480')&&latest!==await q('.tl-study .tl-table tbody').textContent());
    if(mobile){
     await q('[data-column="5"]').click();
-    check('Mobile metric selection',await q('.tl-table th:nth-child(5)').isVisible()&&!await q('.tl-table th:nth-child(2)').isVisible());
+    check('Mobile metric selection',await q('.tl-study .tl-table th:nth-child(5)').isVisible()&&!await q('.tl-study .tl-table th:nth-child(2)').isVisible());
    }
    await q('[data-strategy=consensus]').click();
    check('Apply a study row to the current symbol',await q('[name=model]').inputValue()==='consensus'&&(await q('.tl-test h3').innerText()).includes('BBCA'));

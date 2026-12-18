@@ -1,3 +1,4 @@
+import {takeChartLink} from './linked-prices.js';
 import {mountTradingLab} from './trading-lab.js';
 import {mountSimulator} from './simulator-ui.js';
 import {mountWorkbench} from './lab-workbench.js';
@@ -71,7 +72,9 @@ export function showResearchView(view,{push=false,focus=false}={}){
  if(!simulate&&view==='tools'&&!panel('tools').querySelector('.wb'))mountWorkbench(panel('tools'));
  if(view==='trading'){
   const pane=panel('trading'),study=root.querySelector('#ticker-output');
-  const instrument=study?.hasChildNodes()?study._study?.instrument:root._marketIntent;
+  const linked=takeChartLink();
+  if(linked)pane._linked=linked;
+  const instrument=pane._linked||(study?.hasChildNodes()?study._study?.instrument:root._marketIntent);
   const source=instrument?instrument.market+':'+instrument.ticker:'';
   if(!root._stopChart||instrument&&pane.dataset.origin!==source){
    root._stopChart?.();

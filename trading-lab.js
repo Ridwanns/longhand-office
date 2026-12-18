@@ -1,3 +1,5 @@
+import {chartQuote} from './linked-prices.js';
+import {mountForward,forwardPanel} from './trading-forward.js';
 import {rail} from './trading-drawings.js';
 import {marketStudy} from './trading-study.js';
 import {sessions,weekly,monthly,riskStats,riskControl,strategies,indicators,forecasts,backtest} from './trading-math.js';
@@ -18,7 +20,7 @@ const template=`<div class="tl-instrument">
   <button type="submit" aria-label="Load chart"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button>
   <div class="tl-matches" hidden></div>
  </form>
- <div class="tl-name"></div><strong data-price></strong><span data-change></span><small data-asof></small>
+ <div class="tl-name"></div><strong data-price></strong><span data-change></span><small data-asof></small><small data-tick></small>
 </div>
 <p role="status" class="tl-status"></p>
 <div class="tl-data" hidden>
@@ -47,6 +49,7 @@ const template=`<div class="tl-instrument">
   <div class="tl-range" role="group" aria-label="Bars in view"><button data-count="30">30</button><button data-count="63">63</button><button data-count="126">126</button><button data-count="252">252</button><button data-count="5000">All</button></div>
   <span data-note></span>
  </div>
+ ${forwardPanel}
  <section class="tl-test" aria-label="Historical strategy test">
   <div class="tl-config"><h3>Strategy test</h3>
    <select name="model" aria-label="Strategy">${Object.entries(strategies).map(([id,title])=>`<option value="${id}" ${id==='blend'?'selected':''}>${title}</option>`).join('')}</select>
@@ -121,8 +124,10 @@ export function mountTradingLab(host,instrument){
   const label=document.fullscreenElement===host?'Exit full screen':'Full screen';
   expand.title=label;expand.setAttribute('aria-label',label);
  };
+ let stopQuote;
  let catalogue=[],selected,request,daily=[],bars=[],signals,period='day',marks=[],gone=false;
  const controller=new AbortController();
+ const showForward=mountForward(host,controller.signal);
  const syncRange=count=>host.querySelectorAll('[data-count]').forEach(btn=>btn.setAttribute('aria-pressed',String(+btn.dataset.count===count)));
  const initialCount=()=>host.clientWidth<600?63:126;
  let fast=20,slow=50;
@@ -240,7 +245,7 @@ export function mountTradingLab(host,instrument){
  async function load(item){
   request?.abort();request=new AbortController();
   const own=request;
-  selected=item;matches.hidden=true;input.value=key(item);
+  stopQuote?.();selected=item;matches.hidden=true;input.value=key(item);
   $('.tl-data').hidden=true;status.textContent='Loading daily history…';
   for(const s of ['.tl-name','[data-price]','[data-change]','[data-asof]'])$(s).textContent='';
   try{
@@ -256,7 +261,7 @@ export function mountTradingLab(host,instrument){
    $('[data-change]').className=change<0?'negative':'positive';
    $('[data-asof]').textContent='Daily close · '+label(last.date);
    $('[data-provider]').textContent=[data.metadata.provider,key(item),item.currency,'Published through '+item.modelCutoff].filter(Boolean).join(' · ');
-   status.textContent='';$('.tl-data').hidden=false;strategy();draw();study(item.market);
+   status.textContent='';$('.tl-data').hidden=false;strategy();draw();study(item.market);showForward(item);stopQuote=chartQuote($('[data-tick]'),item);
   }catch(e){if(request===own&&!gone)status.textContent=e.message+' Choose another symbol.'}
  }
  function search(){
@@ -310,7 +315,7 @@ export function mountTradingLab(host,instrument){
    model.focus({preventScroll:true});$('.tl-test').scrollIntoView({block:'start'});
   }
   if(btn.dataset.column){
-   $('.tl-table').dataset.visible=btn.dataset.column;
+   $('.tl-study .tl-table').dataset.visible=btn.dataset.column;
    for(const b of host.querySelectorAll('[data-column]'))b.setAttribute('aria-pressed',String(b===btn));
   }
   if(btn.hasAttribute('data-png'))chart.snapshot();
@@ -332,7 +337,7 @@ export function mountTradingLab(host,instrument){
   overlay.options[0].text='EMA '+fast+' / '+slow;overlay.value='ema';chart.change({overlay:'ema'});
   chart.set(bars,indicators(bars,fast,slow,period),period==='day'?marks:[],{fast,slow,key:key(selected)+' '+period});
  };
- $('.tl-config').oninput=()=>{strategy();chart.fills(period==='day'?marks:[]);study()};
+ $('.tl-test .tl-config').oninput=()=>{strategy();chart.fills(period==='day'?marks:[]);study()};
  status.textContent='Reading published symbols…';
  read('manifest.json',controller.signal).then(data=>{
   if(gone)return;
@@ -342,5 +347,5 @@ export function mountTradingLab(host,instrument){
   if(input.value){search();status.textContent='';return}
   if(item)load(item);else status.textContent=wanted+' has no completed history. Search for a symbol.';
  }).catch(e=>{if(!gone)status.textContent=e.message});
- return ()=>{gone=true;request?.abort();controller.abort();chart.destroy()};
+ return ()=>{stopQuote?.();gone=true;request?.abort();controller.abort();chart.destroy()};
 }

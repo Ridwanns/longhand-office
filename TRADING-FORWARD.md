@@ -1,0 +1,19 @@
+# Longhand forward test
+
+The local experiment started at 09:00:47 UTC on 18 December 2026 with the completed 17 December snapshot. The fixed cohort includes 489 US and 820 IDX equities with a current cutoff, at least 382 observations and valid adjusted prices. All seven strategy accounts and buy & hold start in cash for each symbol. These are separate paper simulations, independent of personal portfolios.
+
+## Audit trail
+
+- Rule fingerprint for this run is `24f186cf60efa0b33325f439cd37c577c49996db41697af060ba37b338d4eb31`.
+- First checkpoint is `b9b525804bbf001c51bd67b18021dffc53514c3e226f50f16407e484b4ec6183`.
+- The local `.forward-test/` directory holds the frozen adjusted history and compressed checkpoints. Back up the entire directory when migrating. Git excludes these local data files. A fresh checkout cannot reconstruct a previous run from today's prices.
+- `node scripts/forward-test.mjs --init` starts a new cohort in an uninitialized workspace. Running without the flag resumes the existing run. On this computer the existing Windows task runs the refresh script daily at 06:00 and 17:00 WIB. It needs a running machine, network access and valid price data. Verified local builds also check for new observations. Duplicate dates are ignored.
+- The fingerprints cover the trading math, engine and runner. A changed fingerprint halts the run. Preserve the frozen files and checkpoints before starting any separate experiment. The hash chain provides an audit trail, not a tamper-proof external timestamp. Only the derived forward summary and signal rows are served. No real order is sent.
+- A market advances when more than half the frozen cohort reports a completed date. A symbol missing part of its price chain stays out of the current comparison until the chain is complete. Each new mark uses the adjusted ratio between adjacent closes in the same snapshot. Prior ratios, forecasts and transactions remain frozen.
+- Only a target recorded before 09:00 Jakarta or 09:30 New York can execute at that session's close. The initial IDX snapshot was locked after the open. Its first incoming close updates the signal without a retroactive fill. A batch covering several dates may fill the previously recorded target on the first eligible date only. Intermediate prices mark existing positions without inventing trades. Zero or missing volume blocks a fill.
+- A 5 bp fee plus 5 bp slippage applies to notional traded on each side. The partial allocation rebalance threshold is 10 percentage points. The benchmark buys once at its first eligible liquid close. Open positions remain marked, without hypothetical liquidation costs. The ridge model refits on its original 20-session schedule with matured labels. No threshold is refit to the forward results.
+- The US and IDX tables compare cumulative marked returns on the same covered stocks. Excess is the median of per-stock differences. Beat counts strictly positive differences above 1e-12. Blocks pools paired wins over completed non-overlapping 21-session windows per stock. The first scored session includes entry costs. Cross-stock results are correlated. This is a descriptive comparison and provides no guarantee of future performance.
+
+## Price display
+
+Streaming uses the existing Yahoo price protocol. Quotes can be delayed or absent. The Portfolio stream is opt-in and transmits ticker symbols only. Prices, quantities and costs entered in the ledger are not transmitted. Closing-price previews use matching currency, listing and split checks. The Buy / Sell / Hold counts use the experimental accounts, independent of actual holdings. They do not submit transactions or automatically update recorded costs.

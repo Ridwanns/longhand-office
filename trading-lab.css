@@ -175,6 +175,18 @@ html:root body[data-sheet=research] main#main.cc .research-lab #lab-trading{
  & .tl-settings{display:flex;align-items:center;flex-wrap:wrap;gap:2px 14px;font:var(--field-label)}
  & .tl-settings label{margin:0!important;color:var(--trade-muted)!important}
  & .tl-settings input{min-width:0!important;width:65px!important;text-align:right;border-bottom:1px solid var(--field-rule)!important}
+ & .tl-forward{font:var(--field-label);color:var(--trade-muted);font-variant-numeric:tabular-nums}
+ & .tl-forward h3{color:var(--field-ink)}
+ & .tl-forward .tl-config{margin-bottom:4px}
+ & .tl-forward .tl-table td{padding-block:7px!important}
+ & .tl-forward .tl-table tbody tr:last-child td{color:var(--field-ink)}
+ & .tl-forward td[data-side=Buy]{color:var(--trade-up)!important}
+ & .tl-forward td[data-side=Sell]{color:var(--trade-down)!important}
+ @media(max-width:700px){
+  & .tl-forward .tl-config button{font-size:13px!important}
+  & .tl-forward .tl-table table{min-width:490px!important}
+  & .tl-forward .tl-table tr>:first-child{position:sticky;left:0;background:var(--trade-bg);white-space:normal;max-width:113px}
+ }
  & .tl-study{font:var(--field-label);font-variant-numeric:tabular-nums;color:var(--trade-muted)}
  & .tl-metrics{display:none}
  & .tl-study h3{color:var(--field-ink)}
@@ -245,3 +257,14 @@ html:root body[data-sheet=research] main#main.cc .research-lab #lab-trading{
   }
  }
 }
+
+#lab-trading [data-tick]{font:var(--field-label);color:var(--trade-muted);font-variant-numeric:tabular-nums}
+@media(max-width:760px){#lab-trading [data-tick]{order:6;flex-basis:100%;font-size:12px}}
+[data-position-preview] .position-caption{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;margin-block:16px 6px}
+[data-position-preview] .position-caption h3{margin:0}
+[data-position-preview] small{color:var(--field-muted)}
+[data-position-preview] button:not([hidden]){background:none!important;color:var(--field-accent)!important;box-shadow:none!important;border:none!important;padding-inline:0!important}
+[data-position-preview] .table-wrap{max-width:100%;overflow:auto;font-variant-numeric:tabular-nums}
+[data-position-preview] :is(th,td){white-space:nowrap;text-align:right}
+[data-position-preview] :is(th,td):first-child{text-align:left}
+[data-position-preview][hidden],[data-position-preview] [hidden]{display:none!important}

@@ -60,7 +60,7 @@ export function mountPortfolioSheet(){
   }
   if(eyebrow)root.querySelector('[data-portfolio-kicker]').textContent=eyebrow;
   if(lede)root.querySelector('[data-portfolio-dek]').textContent=lede;
-  for(const s of ['a.back-link','.page-heading .toolbar','.toolbar','dl.ledger-summary.paper-balance'])move(holder,slot('groups'),s);
+  for(const s of ['a.back-link','.page-heading .toolbar','.toolbar','dl.ledger-summary.paper-balance','[data-position-preview]'])move(holder,slot('groups'),s);
   move(holder,slot('pricing'),'.published-portfolio-prices');
   move(holder,slot('holdings'),'#manual-valuation');
   move(holder,slot('journal'),'#ledger-details',{open:true});

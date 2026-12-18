@@ -98,6 +98,15 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await fill({side:'Buy',symbol:'AAPL',quantity:5,price:100,fee:5,date:'2026-01-02'});
   await p.waitForFunction(()=>document.querySelector('[data-value=cash]')?.innerText.replaceAll(',','')==='9495');
   check('Trade reduces cash including fee',(await q('[data-value=cash]').innerText()).replaceAll(',','')==='9495');
+  await q('[data-position-preview] tbody tr').first().waitFor();
+  check('Linked positions retain weighted purchase cost',(await q('[data-position-preview] td').nth(2).innerText())==='101');
+  check('Position preview calculates P/L from the dated close',(await q('[data-position-preview] td').nth(5).innerText())!=='—');
+  await q('[data-position-preview] td button').first().click();
+  await p.waitForFunction(()=>document.querySelector('#lab-trading [type=search]')?.value==='US:AAPL');
+  await q('#lab-trading canvas').waitFor();
+  check('Portfolio opens the same ticker in Trading Lab',await q('#lab-trading canvas').isVisible());
+  await p.goBack();
+  await q('[data-position-preview] tbody tr').first().waitFor();
   await tabs('Portfolio');
   await p.goto(base+'#records');
   await q('.lh-record-links [data-view=backup]').click();

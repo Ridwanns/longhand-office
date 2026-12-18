@@ -30,8 +30,18 @@ await cp(path.join(root,'.pages-data'),path.join(root,PREVIOUS),{recursive:true}
 const directory=run('yahoo-stock-directory',python,['-I','scripts/yahoo-stock-directory.py']);
 if(directory)run('valuation cash flows',python,['-I','scripts/collect-valuation-cashflows.py']);
 // The parent holds the lease for the entire refresh, including child jobs.
-js('pages-data (quotes, histories, fundamentals)',"import('./scripts/pages-data.mjs').then(m=>m.generatePagesData())");
+const pricesOK=js('pages-data (quotes, histories, fundamentals)',"import('./scripts/pages-data.mjs').then(m=>m.generatePagesData())");
 for(const s of ['verify-valuation-data','verify-advanced-publication','verify-pages-universe'])run(s,node,['scripts/'+s+'.mjs'],{check:true});
+// Under the parent snapshot lease, independent of slower macro jobs.
+if(pricesOK&&!checks.length&&existsSync(path.join(root,'.forward-test'))){
+ try{
+  const {readFile}=await import('node:fs/promises');
+  const {withVerifiedHistories}=await import('./pages-snapshot.mjs');
+  const {publishForward}=await import('./forward-test.mjs');
+  const input=path.join(root,'.pages-data'),manifest=JSON.parse(await readFile(path.join(input,'manifest.json'),'utf8'));
+  await withVerifiedHistories(input,manifest,base=>publishForward(base,manifest));
+ }catch(error){checks.push('forward-test');console.error('Forward test paused',error.message)}
+}
 // 2. official rates, long market histories, FX
 run('official-rates-data (US Treasury)',node,['scripts/official-rates-data.mjs']);
 js('retain previous Treasury years that failed',`import('./scripts/official-rates-data.mjs').then(m=>m.retainOfficialRatesFile('.pages-data','${PREVIOUS}'))`);
@@ -53,3 +63,9 @@ const minutes=((Date.now()-started)/60000).toFixed(1);
 console.log('\n'+(failed.length?'Done in '+minutes+' min with '+failed.length+' failed source step(s): '+failed.join(', ')+'. Their previous data was kept.':'Done in '+minutes+' min. Every source step succeeded.')+(checks.length?' Checks that failed: '+checks.join(', ')+'.':' Every check passed.')+' Reload the Office page; the running server reads the new files.');
 process.exitCode=failed.length||checks.length?1:0;
 });
+
+// Serve the same completed histories in the local static edition on port
+// 4188. The builder takes its own lease, so run it after the refresh unlocks.
+if(!checks.length&&existsSync(path.join(root,'.forward-test'))&&existsSync(path.join(root,'dist/office/index.html'))){
+ if(!run('sync local Trading Lab',node,['scripts/build-pages.mjs']))process.exitCode=1;
+}
