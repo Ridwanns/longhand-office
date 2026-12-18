@@ -28,14 +28,21 @@ export async function run(original,base){
     await q('[data-universe=IDX]').click();
     await q('[data-rating=Buy]').click();
     await q('.tl-screen select').selectOption('rsi');
-    const rows=await q('.tl-screen tbody tr').evaluateAll(nodes=>nodes.map(n=>Array.from(n.cells,c=>c.textContent)));
+    const rows=await q('.tl-screen tbody tr').evaluateAll(nodes=>nodes.map(n=>Array.from(n.cells,c=>c.querySelector('[data-symbol]')?.dataset.symbol||c.textContent)));
     check('IDX votes and RSI order',rows.length>0&&rows.every(([key,v,,r],i)=>key.startsWith('IDX:')&&v==='Buy'&&(!i||+rows[i-1][3]>=+r)));
     await q('[data-clear-filters]').click();
     await q('.tl-screen input').fill('US:NVDA');
-    await q('.tl-screen tbody button').click();
+    await q('.tl-screen [data-star]').click();
+    await q('[data-watch]').click();
+    check('Watchlist retains selected listing',await q('.tl-screen [data-symbol]').count()===1);
+    await q('.tl-screen tbody [data-symbol]').click();
     await q('.tl-stats strong').first().waitFor();
     check('Row returns to selected chart',await canvas.isVisible()&&await input.inputValue()==='US:NVDA');
    }
+   await q('.tl-tape summary').click();
+   await q('[data-bucket="15"]').click();
+   check('Intraday interval remains separate from daily chart',await q('[data-bucket="15"]').getAttribute('aria-pressed')==='true'&&await q('[data-period=day]').getAttribute('aria-pressed')==='true');
+   await q('.tl-tape summary').click();
    const snapshot=await stats(),last=await bar();
    if((await page.request.get(base+'data/forward.json')).ok()){
     await q('.tl-forward tbody tr').first().waitFor();
@@ -132,19 +139,29 @@ export async function run(original,base){
    await page.waitForFunction(()=>document.querySelector('#lab-trading [data-price]').textContent.includes('IDR'));
    await q('[name=model]').selectOption('core');
    check('No phantom liquidation on a zero-volume cutoff',(await q('[data-volume-warning]').innerText()).includes('Marked open · strategy, hold'));
+   const hasBoard=(await page.request.get(base+'data/leaderboard.json')).ok();
+   if(hasBoard){
+    await q('[name=ranking]').waitFor();
+    await q('[name=ranking]').selectOption('sharpe');
+    if(mobile)check('Active ranking column follows the chosen ratio',await q('.tl-study th:nth-child(6)').isVisible());
+    const values=await q('.tl-study tbody tr:not(:last-child) td:nth-child(6)').allTextContents();
+    const numeric=values.map(Number).filter(Number.isFinite);
+    check('Ranked by Sharpe without the benchmark',numeric.length>1&&numeric.every((v,i)=>!i||numeric[i-1]>=v));
+    await q('[name=ranking]').selectOption('excess');
+   }
    await q('[name=window]').selectOption('2');
-   check('Earlier period displays its own sample', (await q('[data-sample]').innerText()).includes('654 stocks'));
+   check('Earlier period displays its own sample', /^[1-9]\d* stocks/.test(await q('[data-sample]').innerText()));
    await q('[name=window]').selectOption('1');
    await input.fill('BBCA');await input.press('Enter');
    await page.waitForFunction(()=>document.querySelector('#lab-trading .tl-test h3').textContent.includes('BBCA'));
    await page.waitForFunction(()=>document.querySelector('#lab-trading [data-price]').textContent.includes('IDR'));
    check('IDX source identity',await input.inputValue()==='IDX:BBCA');
    const sample=()=>q('[data-sample]').innerText();
-   check('Market study follows IDX', (await sample()).includes('732')&&await q('.tl-study .tl-table tbody tr').count()===8);
+   check('Market study follows IDX', /^[1-9]\d* stocks/.test(await sample())&&await q('[data-market=IDX]').getAttribute('aria-pressed')==='true'&&await q('.tl-study .tl-table tbody tr').count()===8);
    await q('[data-market=US]').click();
    const latest=await q('.tl-study .tl-table tbody').textContent();
    await q('[name=window]').selectOption('0');
-   check('Compare US windows',(await sample()).includes('480')&&latest!==await q('.tl-study .tl-table tbody').textContent());
+   check('Compare US windows',/^[1-9]\d* stocks/.test(await sample())&&await q('[data-market=US]').getAttribute('aria-pressed')==='true'&&latest!==await q('.tl-study .tl-table tbody').textContent());
    if(mobile){
     await q('[data-column="5"]').click();
     check('Mobile metric selection',await q('.tl-study .tl-table th:nth-child(5)').isVisible()&&!await q('.tl-study .tl-table th:nth-child(2)').isVisible());

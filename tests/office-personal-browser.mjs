@@ -32,6 +32,14 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await q('#mtabs [role=tab][data-view=overview]').click();
  }
  try{
+  await p.addInitScript(()=>{
+   window.testNotices=[];
+   Object.defineProperty(window,'Notification',{configurable:true,value:class {
+    static permission='default';
+    static async requestPermission(){return this.permission='granted'}
+    constructor(title,options){window.testNotices.push([title,options.body])}
+   }});
+  });
   const stamp='2026-02-02T00:00:00Z';
   await p.route('**/data/screener.json',route=>route.fulfill({json:{
    saved:stamp,checkpoint:'fixture',dates:{US:'2026-02-01'},rows:[],
@@ -106,6 +114,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await q('[data-position-preview] tbody tr').first().waitFor();
   check('Linked positions retain weighted purchase cost',(await q('[data-position-preview] td').nth(2).innerText())==='101');
   check('Position preview calculates P/L from the dated close',(await q('[data-position-preview] td').nth(5).innerText())!=='—');
+  check('Real ledger preview shows single position concentration', (await q('.basket-risk summary').innerText()).includes('AAPL 100.0%'));
   await q('[data-position-preview] td button').first().click();
   await p.waitForFunction(()=>document.querySelector('#lab-trading [type=search]')?.value==='US:AAPL');
   await q('#lab-trading canvas').waitFor();
@@ -120,6 +129,9 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await q('.signal-notice').click();
   await q('.tl-screen tbody button').first().waitFor();
   check('Banner opens alert history from Portfolio',await q('[data-alerts]').getAttribute('aria-pressed')==='true');
+  await q('[data-notify]').click();
+  check('One opt-in desktop alert without ticker or position details',await p.evaluate(()=>window.testNotices.length===1&&!JSON.stringify(window.testNotices).includes('AAPL')));
+  await q('[data-notify]').click();
   await q('[data-clear-filters]').click();
   check('Portfolio alert acknowledged locally',await q('[data-alerts]').innerText()==='Alerts');
   await p.goBack();

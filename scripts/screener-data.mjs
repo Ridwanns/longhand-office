@@ -46,7 +46,7 @@ export async function publishScreener(root,base,m){
  if(old&&old.protocol!==f.protocol)throw Error('Screen requires a different signal baseline');
  if(old&&old.saved>f.saved)throw Error('Forward checkpoint moved backwards');
  let screen=old;
- if(!old||old.schema!==3||old.checkpoint!==f.checkpoint||old.published!==m.publishedAt){
+ if(!old||old.schema!==4||old.checkpoint!==f.checkpoint||old.published!==(m.historyRevision||m.publishedAt)){
   const frozen=JSON.parse(gunzipSync(await readFile(join(root,'.forward-test','seed.gz'))));
   const equities=new Map(m.instruments.filter(i=>i.instrumentType==='EQUITY').map(i=>[i.market+':'+i.ticker,i]));
   const rows=[];
@@ -57,7 +57,12 @@ export async function publishScreener(root,base,m){
    const row={key,market:e.market,ticker:e.ticker,name:e.name||e.ticker,date,label:'Unrated',strength:0};
    rows.push(row);
    if(!e.modelCutoff||e.modelCutoff<date||(!stock&&Object.hasOwn(frozen[e.market],e.ticker)))continue;
-   const bars=sessions(await json(join(base,e.file)),e).filter(b=>b.date<=date);
+   let bars;
+   try{bars=sessions(await json(join(base,e.file)),e).filter(b=>b.date<=date)}
+   catch(error){
+    if(error.message!=='Invalid closing price or session order.')throw error;
+    row.reason='Invalid closing history';continue;
+   }
    const last=bars.at(-1);
    if(last?.date!==date)continue;
    const orders=stock?stock.orders:replayOrders(bars);
@@ -65,7 +70,7 @@ export async function publishScreener(root,base,m){
    if(!stock)row.replay=true;
    const values=indicators(bars).at(-1),score=consensus(orders);
    if(!score)throw Error('Unrecognized model vote');
-   Object.assign(row,score,{volume:last.volume,price:round(last.close),rsi:round(values.rsi),z:round(values.zscore),
+   Object.assign(row,score,{atr:round(values.atr),volume:last.volume,price:round(last.close),rsi:round(values.rsi),z:round(values.zscore),
     vol:round(values.rv),rvol:round(values.rvol),dd:round(values.dd63),adx:round(values.adx),
     momentum:bars.length>63?round(100*(last.adjusted/bars.at(-64).adjusted-1)):null});
   }
@@ -73,7 +78,7 @@ export async function publishScreener(root,base,m){
   for(const [key,i] of equities){
    if(!covered.has(key))rows.push({key,market:i.market,ticker:i.ticker,name:i.name||i.ticker,label:'Unrated',strength:0});
   }
-  screen={schema:3,protocol:f.protocol,checkpoint:f.checkpoint,saved:f.saved,published:m.publishedAt,rows,
+  screen={schema:4,protocol:f.protocol,checkpoint:f.checkpoint,saved:f.saved,published:m.historyRevision||m.publishedAt,rows,
    dates:{US:f.markets.US.date,IDX:f.markets.IDX.date},...updateSignals(old,rows,f.saved)};
  }
  const {latest,...report}=screen;

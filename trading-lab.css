@@ -311,3 +311,19 @@ body button.signal-notice:not([hidden]){
  border:none;background:#eac579;color:#141212;padding:12px 18px;border-radius:30px;font:600 14px system-ui;cursor:pointer
 }
 body button.signal-notice[hidden],body:has(#lab-trading[data-screen=open]) button.signal-notice{display:none!important}
+html:root body[data-sheet=research] main#main.cc .research-lab #lab-trading {
+ & .tl-study{scroll-margin-top:126px}
+ & .tl-plan{font:var(--field-label);color:var(--trade-muted);margin-block:12px 18px}
+ & .tl-plan summary{font:var(--field-type);color:var(--field-ink)}
+ & .tl-plan [data-brief]{font:var(--field-label);color:var(--trade-gold);margin-left:12px}
+ & .tl-plan .tl-config input[name=capital]{width:110px!important}
+ & .plan-output{display:flex;gap:12px 4vw;flex-wrap:wrap;margin:14px 0;font-variant-numeric:tabular-nums}
+ & .plan-output strong{display:block;font:var(--field-type);color:var(--field-ink);margin-top:5px}
+ & .tl-plan p{max-width:80ch}
+ & .tl-study [data-board][hidden]{display:none!important}
+ & .tl-study [data-board]{gap:12px}
+ & [data-jump-board]{color:var(--trade-gold)!important}
+}
+[data-position-preview] details.basket-risk{margin:12px 0;font:var(--field-label);font-variant-numeric:tabular-nums}
+[data-position-preview] details.basket-risk summary{cursor:pointer;padding:10px 0;color:var(--field-ink)}
+[data-position-preview] details.basket-risk p{max-width:80ch;color:var(--field-muted)}

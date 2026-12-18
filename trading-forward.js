@@ -40,10 +40,11 @@ export function mountForward(host,signal){
   const info=m.covered+' / '+m.total+' stocks · '+m.days+' sessions';
   const stamp=s?new Date(s.stamp).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'';
   status.textContent=signals?(s?item.ticker+' · Close '+m.date+' · Recorded '+stamp+' · Paper only':item.ticker+' has no current signal in the locked sample.'):
-   name+' · '+m.date+' · '+info+(ready?'':' · Awaiting return observations');
+   name+' · '+m.date+' · '+info+(ready?' · Ranked by median excess':' · Awaiting return observations');
   $('[data-lock]').textContent='Start '+data.started.slice(0,10)+' · Data anchor '+data.baseline+' · '+info+' · '+m.skipped+' closes without a scheduled decision · '+m.late+' late histories · Rules '+data.protocol.slice(0,12)+' · Checkpoint '+data.checkpoint.slice(0,12);
   $('table').hidden=signals&&!s;
-  const ids=signals?(s?data.models:[]):[...data.models,'hold'];
+  const order=ready?[...data.models].sort((a,b)=>m.models[b].excess-m.models[a].excess):data.models;
+  const ids=signals?(s?data.models:[]):[...order,'hold'];
   $('tbody').replaceChildren(...ids.map((k,i)=>{
    const title=strategies[k]||'Buy & hold';
    if(signals){

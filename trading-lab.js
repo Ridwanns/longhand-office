@@ -2,7 +2,8 @@ import {mountScreener} from './trading-screener.js';
 import {chartQuote} from './linked-prices.js';
 import {mountForward,forwardPanel} from './trading-forward.js';
 import {rail} from './trading-drawings.js';
-import {marketStudy} from './trading-study.js';
+import {paperPlan,rankModels,quoteBars} from './trading-insights.js';
+import {marketStudy as baseline} from './trading-study.js';
 import {sessions,weekly,monthly,riskStats,riskControl,strategies,indicators,forecasts,backtest} from './trading-math.js';
 import {mountChart} from './trading-chart.js';
 
@@ -21,7 +22,7 @@ const template=`<div class="tl-instrument">
   <button type="submit" aria-label="Load chart"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button>
   <div class="tl-matches" hidden></div>
  </form>
- <button type="button" data-screen-toggle aria-expanded="false">Screener</button>
+ <button type="button" data-screen-toggle aria-expanded="false">Screener</button><button type="button" data-jump-board>Leaderboard</button>
  <div class="tl-name"></div><strong data-price></strong><span data-change></span><small data-asof></small><small data-tick></small>
 </div>
 <section class="tl-screen" aria-label="Stock screener" hidden></section>
@@ -52,6 +53,19 @@ const template=`<div class="tl-instrument">
   <div class="tl-range" role="group" aria-label="Bars in view"><button data-count="30">30</button><button data-count="63">63</button><button data-count="126">126</button><button data-count="252">252</button><button data-count="5000">All</button></div>
   <span data-note></span>
  </div>
+ <details class="tl-plan tl-tape">
+  <summary>Intraday <span data-tape-status>Waiting for quotes</span></summary>
+  <div class="tl-config" role="group" aria-label="Sample interval"><button data-bucket="1" aria-pressed="true">1m</button><button data-bucket="5">5m</button><button data-bucket="15">15m</button><button data-bucket="60">1h</button><button data-bucket="240">4h</button></div>
+  <svg viewBox="0 0 700 116" width="100%" hidden role="img" aria-label="Sampled intraday candles"></svg>
+  <p data-tape-info>Only quotes received while this chart is open. Gaps are left empty. The feed can be delayed.</p>
+ </details>
+ <details class="tl-plan" data-paper>
+  <summary>Trading plan <span data-brief></span></summary>
+  <div class="tl-config"><label>Paper capital <span data-currency></span><input type="number" name="capital" min="0.01" step="any"></label>
+  <label>Risk % <input type="number" name="risk" min="0.01" max="100" step="any" value="0.5"></label></div>
+  <div class="plan-output" aria-live="polite"></div>
+  <p>Simulation · Last close as reference, stop 2 × ATR 14 below, target 2× net risk. Costs 10 bp per side. Whole US shares or 100-share IDX lots. Gaps can increase loss. No orders sent.</p>
+ </details>
  ${forwardPanel}
  <section class="tl-test" aria-label="Historical strategy test">
   <div class="tl-config"><h3>Strategy test</h3>
@@ -83,20 +97,21 @@ const template=`<div class="tl-instrument">
   </div>
  </section>
  <section class="tl-study" aria-label="Market study">
-  <div class="tl-config"><h3>Market study</h3>
+  <div class="tl-config"><h3>Strategy leaderboard</h3>
    <div><button data-market="US" aria-pressed="true">US</button><button data-market="IDX" aria-pressed="false">IDX</button></div>
    <select name="window" aria-label="Historical test period"></select>
   </div>
+  <div class="tl-config" data-board><label>Rank by <select name="ranking"><option value="excess">Excess return</option><option value="median">Net return</option><option value="beat">Beat hold</option><option value="sharpe">Sharpe</option><option value="sortino">Sortino</option><option value="drawdown">Smaller drawdown</option></select></label><span data-rank-note></span></div>
   <p data-sample></p>
   <div class="tl-metrics" role="group" aria-label="Displayed statistic">
-   <button data-column="2" aria-pressed="true">Net</button><button data-column="3">Beat hold</button><button data-column="4">DD</button><button data-column="5">2× cost</button><button data-column="6">240+</button><button data-column="7">Weight</button>
+   <button data-column="2" aria-pressed="true">Net</button><button data-column="3">Beat hold</button><button data-column="4">DD</button><button data-column="5">2× cost</button><button data-column="6">Sharpe</button><button data-column="7">Sortino</button>
   </div>
   <div class="tl-table" data-visible="2" role="region" aria-label="Strategy comparison" tabindex="0">
-   <table><thead><tr><th>Strategy</th><th>Net</th><th>Beat hold</th><th>Max DD</th><th>2× costs</th><th>240+ days</th><th>Avg weight</th></tr></thead><tbody></tbody></table>
+   <table><thead><tr><th>Strategy</th><th>Net</th><th>Beat hold</th><th>Max DD</th><th>2× costs</th><th>Sharpe</th><th>Sortino</th></tr></thead><tbody></tbody></table>
   </div>
   <details><summary>Sample &amp; limitations</summary>
-   <p data-limits></p>
-   <p>Each period starts in cash. Returns and maximum drawdowns are medians across stocks. Beat hold counts stocks that did better than their own buy-and-hold return. Avg weight is the mean fraction invested over time and across stocks. Holding only cash returns 0%. The 240+ column recalculates median return for stocks with positive volume on 240 or more of the 253 dates.</p>
+   <p data-limits></p><p data-liquid-check></p>
+   <p>Excess is the median paired difference against buy &amp; hold. Sharpe and Sortino are medians across stocks with defined ratios. Each period starts in cash. Returns and maximum drawdowns are medians across stocks. Beat hold counts stocks that did better than their own buy-and-hold return. Holding only cash returns 0%. Fixed rules use a zero risk-free rate. Results are descriptive across seven tested strategies.</p>
    <p>These are historical stock tests, not a portfolio. The sample requires a matching calendar, 826 sessions and adjusted prices through the cutoff. The earliest window requires 1,078 sessions and uses a smaller sample. These periods are historical checks, not prospective validation. Current listings can omit delisted stocks. All fills require positive reported volume. Open positions are marked if the final sale is blocked. Order size, taxes and partial fills are not modeled.</p>
   </details>
  </section>
@@ -131,11 +146,61 @@ export function mountTradingLab(host,instrument){
  let catalogue=[],selected,request,daily=[],bars=[],signals,period='day',marks=[],gone=false;
  const controller=new AbortController();
  const showForward=mountForward(host,controller.signal);
+ let samples=[],minutes=1;
+ function tape(q){
+  if(q){
+   samples.push(q);
+   if(samples.length>5000)samples.shift();
+  }
+  const svg=$('.tl-tape svg'),last=samples.at(-1);
+  $('[data-tape-status]').textContent=last?'Sampled · '+new Date(last.time).toISOString().slice(11,19)+' UTC':'Waiting for quotes';
+  svg.toggleAttribute('hidden',!last);
+  svg.style.display=last?'block':'none';
+  if(!last||!$('.tl-tape').open)return;
+  const bars=quoteBars(samples,minutes),end=bars.at(-1).start;
+  const x=b=>685-14*(end-b.start)/(minutes*60000);
+  const visible=bars.filter(b=>x(b)>0);
+  const lo=Math.min(...visible.map(b=>b.low)),hi=Math.max(...visible.map(b=>b.high));
+  const y=p=>hi===lo?55:106-96*(p-lo)/(hi-lo);
+  svg.replaceChildren(...visible.map(b=>{
+   const path=document.createElementNS(svg.namespaceURI,'path'),a=x(b),u=y(b.open),v=y(b.close);
+   path.setAttribute('d',`M${a} ${y(b.high)}V${y(b.low)} M${a-4} ${u}H${a+4}V${u===v?u+1:v}H${a-4}Z`);
+   path.setAttribute('fill',b.close>=b.open?'var(--trade-up)':'var(--trade-down)');
+   path.setAttribute('stroke',path.getAttribute('fill'));return path;
+  }));
+  $('[data-tape-info]').textContent='Low '+fmt(lo)+' · High '+fmt(hi)+' · '+visible.length+' sampled bars · UTC intervals · Quotes may be delayed';
+ }
+ $('.tl-tape').ontoggle=()=>tape();
+ for(const btn of host.querySelectorAll('[data-bucket]'))btn.onclick=()=>{
+  minutes=Number(btn.dataset.bucket);
+  for(const b of host.querySelectorAll('[data-bucket]'))b.setAttribute('aria-pressed',String(b===btn));
+  tape();
+ };
+ const capital=$('[name=capital]'),risk=$('[name=risk]'),budgets={US:10000,IDX:10000000};
+ let report;
+ function showPlan(){
+  if(!selected||!daily.length)return;
+  const row=report?.rows.find(r=>r.key===key(selected));
+  const plan=paperPlan(row,daily.at(-1),capital.valueAsNumber,risk.valueAsNumber);
+  const brief=$('[data-brief]'),output=$('.plan-output');
+  brief.textContent=plan.message||'Buy · '+fmt(plan.shares)+' shares'+(row.replay?' · Replay':'');
+  output.replaceChildren();
+  if(plan.message){
+   output.textContent=row?.date&&row.date===daily.at(-1).date?row.date+' · '+(row.replay?'Historical replay':'Forward test'):'No current plan';return;
+  }
+  for(const [name,v] of [['Entry',plan.entry],['Stop',plan.stop],['Target',plan.target],['Shares',plan.shares],['Planned loss',plan.loss]]){
+   const el=document.createElement('span'),value=document.createElement('strong');
+   value.textContent=v.toLocaleString('en-US',{maximumFractionDigits:v<1?6:3});
+   el.append(name,value);output.append(el);
+  }
+ }
+ capital.oninput=()=>{budgets[selected.market]=capital.value;showPlan()};
+ risk.oninput=showPlan;
  const screen=mountScreener(host,controller.signal,id=>{
   const item=catalogue.find(r=>key(r)===id);
   if(!item)return false;
   load(item);return true;
- });
+ },data=>{if(report!==data){report=data;showPlan()}});
  const syncRange=count=>host.querySelectorAll('[data-count]').forEach(btn=>btn.setAttribute('aria-pressed',String(+btn.dataset.count===count)));
  const initialCount=()=>host.clientWidth<600?63:126;
  let fast=20,slow=50;
@@ -147,8 +212,10 @@ export function mountTradingLab(host,instrument){
   $('[data-note]').textContent=bars.length+({week:' weekly',month:' monthly',day:' daily'})[period]+' bars · Raw '+selected.currency;
  }
  const windowSelect=$('[name=window]');
- let market='US';
- function study(next){
+ let market='US',marketStudy=baseline;
+ const ranking=$('[name=ranking]');
+ ranking.onchange=()=>study(null,true);
+ function study(next,rankChanged=false){
   if(next)market=next;
   const {available,periods,omit}=marketStudy.markets[market];
   if(next){
@@ -160,10 +227,22 @@ export function mountTradingLab(host,instrument){
   const {models,benchmark,thin,sensitivity,count,blocked,open}=periods[windowSelect.value];
   $('[data-sample]').textContent=count+' stocks · 252 sessions · Medians · Fixed '+marketStudy.fee+' bp fee + '+marketStudy.slip+' bp slippage per side';
   $('[data-limits]').textContent='Snapshot '+label(marketStudy.cutoff)+' · '+available+' histories before screening. '+Object.entries(omit).map(([reason,n])=>reason+' ('+n+')').join(', ')+'. Below 240 positive-volume dates in this period ('+thin+'). Across all seven strategies, '+blocked+' orders were blocked and '+open+' positions ended open.';
-  $('.tl-study tbody').replaceChildren(...Object.entries({...models,hold:benchmark}).map(([id,r])=>{
+  const chosen=$('[name=model]').value;
+  $('[data-liquid-check]').textContent=strategies[chosen]+' · Average weight '+pct(models[chosen].exposure)+' · Median return with at least 240 positive-volume closes '+pct(sensitivity[chosen])+' vs '+pct(sensitivity.hold)+' for hold.';
+  const modern=Number.isFinite(models.core.excess);
+  $('[data-board]').hidden=!modern;
+  const sort=modern?ranking.value:'median';
+  const display=sort==='excess'||sort==='median'?'2':({beat:'3',drawdown:'4',sharpe:'6',sortino:'7'})[sort];
+  if(display&&rankChanged)$('[data-column="'+display+'"]').click();
+  $('[data-rank-note]').textContent='Historical · '+market;
+  const ratio=n=>Number.isFinite(n)?n.toFixed(2):'—';
+  const ordered=rankModels(models,sort);
+  $('.tl-study th:nth-child(2)').textContent=sort==='excess'?'Excess':'Net';
+  $('.tl-study [data-column="2"]').textContent=sort==='excess'?'Excess':'Net';
+  $('.tl-study tbody').replaceChildren(...[...ordered,['hold',benchmark]].map(([id,r])=>{
    const tr=document.createElement('tr');
    if(id===$('[name=model]').value)tr.className='chosen';
-   for(const t of [strategies[id]||'Buy & hold',pct(r.median),pct(r.beat),pct(r.drawdown),pct(r.stress),pct(sensitivity[id]),pct(r.exposure)]){
+   for(const t of [strategies[id]||'Buy & hold',pct(sort==='excess'?(id==='hold'?0:r.excess):r.median),pct(r.beat),pct(r.drawdown),pct(r.stress),ratio(r.sharpe),ratio(r.sortino)]){
     const cell=tr.insertCell();cell.textContent=t;
    }
    if(id!=='hold'){
@@ -174,6 +253,10 @@ export function mountTradingLab(host,instrument){
    return tr;
   }));
  }
+ read('leaderboard.json',controller.signal).then(result=>{
+  if(gone||!['US','IDX'].every(k=>result.markets?.[k]?.periods?.length>=2))return;
+  marketStudy=result;study(market);
+ }).catch(()=>{});
  study('US');windowSelect.onchange=()=>study();
  let curve='return',current;
  function performanceChart(){
@@ -264,13 +347,15 @@ export function mountTradingLab(host,instrument){
    if(gone||request!==own)return;
    daily=sessions(data,item);signals=null;
    const last=daily.at(-1),change=daily.length>1?last.close/daily.at(-2).close-1:null;
+   capital.value=budgets[item.market];$('[data-currency]').textContent=item.currency;showPlan();
    $('.tl-name').textContent=item.name;
    $('[data-price]').textContent=fmt(last.close)+' '+item.currency;
    $('[data-change]').textContent=change===null?'':(change>0?'+':'')+pct(change);
    $('[data-change]').className=change<0?'negative':'positive';
    $('[data-asof]').textContent='Daily close · '+label(last.date);
    $('[data-provider]').textContent=[data.metadata.provider,key(item),item.currency,'Published through '+item.modelCutoff].filter(Boolean).join(' · ');
-   status.textContent='';$('.tl-data').hidden=false;strategy();draw();study(item.market);showForward(item);stopQuote=chartQuote($('[data-tick]'),item);
+   status.textContent='';$('.tl-data').hidden=false;strategy();draw();study(item.market);showForward(item);samples=[];tape();$('[data-tape-info]').textContent='Only quotes received on this chart. The feed can be delayed.';
+   stopQuote=chartQuote($('[data-tick]'),item,tape);
   }catch(e){if(request===own&&!gone)status.textContent=e.message+' Choose another symbol.'}
  }
  function search(){
@@ -317,6 +402,7 @@ export function mountTradingLab(host,instrument){
    performanceChart();
   }
   if(btn.dataset.tool){chart.tool(btn.dataset.tool);$('canvas').focus({preventScroll:true})}
+  if(btn.hasAttribute('data-jump-board'))$('.tl-study').scrollIntoView({block:'start'});
   if(btn.dataset.market)study(btn.dataset.market);
   if(btn.dataset.strategy){
    const model=$('[name=model]');

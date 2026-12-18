@@ -53,9 +53,30 @@ export async function generatePagesData(){
  seedPluangCatalogue(instruments);
  const us=parse('US',[...STOCK_UNIVERSE.US,...MARKET_CATEGORIES.bonds.instruments.map(i=>i.symbol),...PLUANG_ETF_CATALOGUE.records.map(i=>i.ticker)],process.env.OFFICE_US_TICKERS),idx=parse('IDX',STOCK_UNIVERSE.IDX,process.env.OFFICE_IDX_TICKERS);
  const tasks=[...us.map(ticker=>({category:'us',ticker,market:'US',history:true})),...idx.map(ticker=>({category:'idx',ticker,market:'IDX',history:true})),...['commodities','macro'].flatMap(category=>MARKET_CATEGORIES[category].instruments.map(i=>({category,ticker:i.symbol,history:false})))];
- let next=0;
+ const prior=fullScreen?await readFile(path.join(output,'manifest.json'),'utf8').then(JSON.parse).catch(e=>{if(e.code!=='ENOENT')throw e}):null;
+ // Complete the core and IDX first. Back off together when the feed throttles.
+ if(fullScreen){
+  const core=new Set([...STOCK_UNIVERSE.US,...PLUANG_ETF_CATALOGUE.records.map(i=>i.ticker)]);
+  const held=new Set((prior?.histories||[]).filter(e=>e.market==='US').map(e=>e.ticker));
+  const locked=JSON.parse(await readFile(path.resolve('.forward-test','screener.json'),'utf8').catch(e=>{if(e.code!=='ENOENT')throw e;return '{}'}));
+  for(const row of locked.rows||[])if(row.market==='US'&&row.votes&&!row.replay)core.add(row.ticker);
+  const priority=t=>t.market!=='US'||core.has(t.ticker)?0:held.has(t.ticker)?2:1;
+  tasks.sort((a,b)=>priority(a)-priority(b));
+ }
+ let next=0,resume=0;
+ async function chart(t){
+  for(let attempt=0;;attempt++){
+   if(fullScreen)await new Promise(r=>setTimeout(r,Math.max(160,resume-Date.now())));
+   try{return await fetchChart(t.ticker+(t.market==='IDX'?'.JK':''),cutoff,t.history)}
+   catch(e){
+    if(!fullScreen||!e.message.includes('HTTP 429'))throw e;
+    resume=Date.now()+60000;
+    if(attempt>=2){next=tasks.length;throw e}
+   }
+  }
+ }
  await Promise.all(Array.from({length:3},async()=>{while(next<tasks.length){const t=tasks[next++];try{
-  const raw=await fetchChart(t.ticker+(t.market==='IDX'?'.JK':''),cutoff,t.history),retrievedAt=new Date().toISOString();
+  const raw=await chart(t),retrievedAt=new Date().toISOString();
   const candidate=instruments.find(i=>i.market===t.market&&i.ticker===t.ticker),sourceType=raw?.chart?.result?.[0]?.meta?.instrumentType;
   if(candidate?.pluangListed&&sourceType!=='ETF')throw Error('Pluang fund listing could not be verified as an ETF at Yahoo. No substitute instrument was used.');
   const quote=t.category==='us'?projectUsSnapshot(raw,t.ticker,retrievedAt):t.category==='idx'?projectPagesIdxSnapshot(raw,t.ticker,retrievedAt):projectMarketSnapshot(raw,t.category,t.ticker,retrievedAt);
@@ -63,6 +84,23 @@ export async function generatePagesData(){
   quote.publishedSnapshot=true;const instrument=instruments.find(i=>i.ticker===t.ticker&&i.market===t.market);if(instrument){quote.marketCap=instrument.marketCap;quote.capitalizationRetrievedAt=instrument.capitalizationRetrievedAt;quote.averageDailyVolume3Month=instrument.averageDailyVolume3Month;}else if(t.history)instruments.push({ticker:t.ticker,market:t.market,name:quote.name,currency:quote.currency,marketCap:null,source:'Yahoo chart'});quotes[t.category+':'+t.ticker]={quote};
   if(t.history){const config=configFor({market:t.market,ticker:t.ticker,cutoff,horizon:5}),input=projectPagesHistory(raw,config,retrievedAt),completed=input.rows.filter(r=>r.complete),latest=completed.at(-1),lastUsable=completed.findLast(usableClose);if(!lastUsable)throw Error('No usable completed history.');const selected=selectModelCutoff(input,config),file='history/'+t.market+'-'+t.ticker+'.json';await writeFile(path.join(output,file),JSON.stringify(input));histories.push({ticker:t.ticker,name:quote.name,market:t.market,currency:input.metadata.currency,liquidity20:recentLiquidity(input.rows),marketCap:null,file,rows:input.rows.length,retrievedAt,latestCompleted:latest.date,lastUsableClose:lastUsable.date,...selected,latestCompletedUsable:latest.date===lastUsable.date});}
   }catch(e){if(!quotes[t.category+':'+t.ticker]?.quote)quotes[t.category+':'+t.ticker]={error:e.message};errors.push({category:t.category,ticker:t.ticker,error:e.message});}}}));
+ // Preserve the exact previous retrieval date on failed or deferred symbols.
+ // Stale entries remain chartable but do not qualify as current signals.
+ if(prior){
+  const available=new Set(histories.map(h=>h.market+':'+h.ticker));
+  const directory=new Map(instruments.map(i=>[i.market+':'+i.ticker,i]));
+  for(const e of prior.histories){
+   const key=e.market+':'+e.ticker,i=directory.get(key);
+   if(available.has(key)||!i||i.currency!==e.currency||!['US','IDX'].includes(e.market)||
+      !/^[A-Z]{1,6}(-[A-Z])?$/.test(e.ticker)||e.file!=='history/'+e.market+'-'+e.ticker+'.json')continue;
+   const raw=await readFile(path.join(output,e.file),'utf8').catch(()=>null);
+   if(!raw)continue;
+   const old=JSON.parse(raw);
+   if(old.metadata.retrievedAt!==e.retrievedAt||old.metadata.instrumentType!==i.instrumentType||
+     old.metadata.ticker!==i.ticker||old.metadata.market!==i.market||old.rows.length!==e.rows)continue;
+   histories.push({...e,retained:true});available.add(key);
+  }
+ }
  for(const instrument of MARKET_CATEGORIES.bonds.instruments)quotes['bonds:'+instrument.symbol]=quotes['us:'+instrument.symbol]?.quote?{quote:{...quotes['us:'+instrument.symbol].quote,category:'bonds',name:instrument.name,unit:instrument.unit,instrumentType:'ETF',priceKind:'source-snapshot'}}:quotes['us:'+instrument.symbol]||{error:'Snapshot unavailable.'};
  for(const instrument of instruments){const h=histories.find(h=>h.market===instrument.market&&h.ticker===instrument.ticker),item=quotes[(instrument.market==='US'?'us':'idx')+':'+instrument.ticker];instrument.priceAvailable=!!item?.quote;instrument.modelCutoff=h?.modelCutoff||null;instrument.historyPublished=!!h;}
  for(const market of ['US','IDX']){coverage[market].coreAdditions=instruments.filter(i=>i.market===market).length-coverage[market].published;coverage[market].published=instruments.filter(i=>i.market===market).length;}

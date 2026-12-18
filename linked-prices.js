@@ -1,3 +1,4 @@
+import {basketRisk} from './trading-insights.js';
 import {readTrade} from './market-stream.js';
 import {forwardData} from './trading-forward.js';
 import {loadClosingHistories,closingPriceRecord,portfolioListing} from './portfolio-close-prices.js';
@@ -52,13 +53,13 @@ export function subscribePrices(list,onTrade,status){
  return ()=>{stopped=true;stop();document.removeEventListener('visibilitychange',sync)};
 }
 
-export function chartQuote(el,l){
+export function chartQuote(el,l,sample=()=>{}){
  let tick,caption='';
  function render(){
   const age=tick?Date.now()-tick.time:0;
   el.textContent=tick&&age<1800000?'Yahoo · '+fmt(tick.price)+' '+l.currency+' · '+stamp(tick.time)+(age>=60000?' · delayed':' · indicative'):caption;
  }
- const close=subscribePrices([l],(_,q)=>{tick=q;render()},s=>{caption=s;render()});
+ const close=subscribePrices([l],(_,q)=>{tick=q;sample(q);render()},s=>{caption=s;render()});
  const timer=setInterval(render,15000);
  return ()=>{clearInterval(timer);close();el.textContent=''};
 }
@@ -93,7 +94,7 @@ export async function portfolioMarks(p){
  status.textContent='Loading closing prices…';
  const [data,forward]=await Promise.all([loadClosingHistories(p,[today],{signal:controller.signal}).catch(()=>null),forwardData(controller.signal).catch(()=>null)]);
  if(!root.isConnected)return;
- const linked=new Map();
+ const linked=new Map(),assets=[],pending=new Map();
  for(const h of positions){
   const tr=slot.insertRow();
   const [name,qty,cost,mark,value,pnl,signal]=Array.from({length:7},()=>tr.insertCell());
@@ -109,6 +110,7 @@ export async function portfolioMarks(p){
     const counts=['Buy','Sell','Hold'].map(id=>row.orders.filter(o=>(['Enter','Add'].includes(o)?'Buy':['Exit','Trim'].includes(o)?'Sell':'Hold')===id).length);
     signal.textContent=counts.join(' / ');signal.title='Buy / Sell / Hold · '+market.date;
    }
+   if(!row)pending.set(l.key,signal);
    const pack=data?.histories.get(l.key);
    if(!pack?.history)continue;
    const {history,entry}=pack;
@@ -127,10 +129,36 @@ export async function portfolioMarks(p){
     else{mark.textContent='Awaiting close';value.textContent=pnl.textContent='—'}
    };
    restore();
+   if(record&&!changed)assets.push({symbol:h.symbol,date,value:record.price*h.quantity,bars:history.rows});
    if(!linked.has(l.key))linked.set(l.key,{l,draws:[]});
    linked.get(l.key).draws.push({draw,restore,latest});
   }catch{mark.title='Check purchase dates, price history and share splits.'}
  }
+ if(pending.size){
+  fetch(new URL('./data/screener.json',import.meta.url),{signal:controller.signal,credentials:'omit',cache:'no-store'})
+   .then(r=>r.ok?r.json():null).then(feed=>{
+    if(!root.isConnected||!feed||feed.checkpoint!==forward?.checkpoint)return;
+    for(const row of feed.rows){
+     const cell=pending.get(row.key);
+     if(!cell||!row.replay||!row.votes)continue;
+     const {Buy,Sell,Hold}=row.counts;
+     cell.textContent=[Buy,Sell,Hold].join(' / ')+' †';cell.title='Historical replay · '+row.date;
+    }
+   }).catch(()=>{});
+ }
+ const risk=basketRisk(assets,positions.length);
+ const details=document.createElement('details'),caption=document.createElement('summary'),text=document.createElement('p');
+ details.className='basket-risk';
+ const percent=x=>(100*x).toFixed(1)+'%';
+ caption.textContent=risk?'Portfolio risk · '+risk.top+' '+percent(risk.share)+
+  (risk.volatility!=null?' · Vol '+percent(risk.volatility)+' · Drawdown '+percent(risk.drawdown):''):'Portfolio risk · Awaiting matching closes';
+ text.textContent=risk?[
+  'Holdings '+fmt(risk.total)+' '+p.currency+' · '+risk.date,
+  positions.length>1?'Effective holdings '+risk.effective.toFixed(1)+' of '+positions.length+' · '+risk.top+' is '+fmt(risk.equalGap)+' '+p.currency+' above an equal split before costs':'',
+  risk.pair?'Highest correlation '+risk.pair.a+' / '+risk.pair.b+' '+risk.pair.r.toFixed(2):'',
+  risk.volatility!=null?'63-session simulation at current weights, rebalanced daily without cash or costs. Annualized volatility and peak-to-trough drawdown.':'Requires 64 aligned adjusted closes for each holding.'
+ ].filter(Boolean).join(' · '):'Every open position needs a verified close on the same day after its latest trade.';
+ details.append(caption,text);root.append(details);
  const summary='Dated closes · '+p.currency+' · Preview only';
  status.textContent=summary;
  if(!linked.size)return;
