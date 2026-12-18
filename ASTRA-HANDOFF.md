@@ -5,13 +5,20 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 18 Desember 2026 20.30 WIB · Cakupan 492, kandidat quant, scripts, UI dan tes.** |
-| Commit aplikasi terakhir | Trading insights 3ac3139 · Screener 2811e17 · Forward test e2ed36c · Eksekusi volume dan Core 6a01aff · Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
+| Giliran | **Bebas · ASTRA 01 menyerahkan giliran 18 Desember 2026 20.45 WIB · Tidak ada berkas aktif.** |
+| Commit aplikasi terakhir | Quant screens fe8d20a · Trading insights 3ac3139 · Screener 2811e17 · Forward test e2ed36c · Eksekusi volume dan Core 6a01aff · Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Dua lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Cek refresh 19 Desember 06 WIB untuk riwayat tertahan, pasokan Yahoo dan leaderboard. Jaga ledger dan tiga berkas terkunci sesuai TRADING-FORWARD.md. Jangan merge ke main. |
+| Langkah berikutnya | Audit refresh berikut, cek 34 pengecualian, uji tiga aturan pada data baru secara terpisah. Pertahankan ledger dan tiga berkas terkunci. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
+
+## ASTRA 01 · 18 Desember 2026 · Tiga screener dan 492 instrumen
+
+- fe8d20a. Trading Lab → Screener memuat Trend strength, Volume breakout dan Pullback recovery. Sinyal baru dihitung saat transisi. Klik ticker mengatur Strategy Test. Tujuh suara, trading plan dan ledger forward tetap terpisah. Belum ada bukti konsisten pada data baru. Jangan tuning terhadap periode yang sudah dilihat.
+- Dari 492 instrumen ada 458 dengan minimal satu bar termasuk 78 observasi tunggal. 295 sinyal tambahan. 20 tanpa mata uang, 9 venue OTC tidak cocok, 5 quote tanpa bar layak. 8.190 dari 8.224 ekuitas direktori mempunyai data, 6.663 berperingkat. US 17 Desember dan IDX 18 Desember. Tiga aturan memberi 37, 18 dan 97 kandidat. Sufiks preferred, unit, rights, warrant bukan saham biasa. Periksa lagi setelah refresh lokal penuh.
+- Perintah backtest parallel dalam TRADING-FORWARD.md. Sampel utama 5.269 US dan 729 IDX. 177.540 hasil tiga jendela dan 6.940 kasus pendek atau tertinggal. Python .tools/check492.py memverifikasi 420 agregat dan 118.776 baris lama, tanpa perubahan pada baris lama. Laporan lokal validation/screen492/{audit.csv,Longhand-comparison.csv,Longhand-signals.csv}. Checkpoint tetap 096eb02cf021.
+- Node 959 lulus. Preview awal mencampur versi modul dan gagal pada notifikasi, preview diselaraskan dan lulus. Build lokal 99795084aa928b48 sudah diuji di Chrome 390 dan 1360, 384 cek lulus dari lima suite (122,147,24,66,25). Tidak merge atau deploy. Dua perubahan milik pengguna tetap dilindungi.
 
 ## ASTRA 01 · 18 Desember 2026 · Cakupan, validasi dan Trading Lab
 
