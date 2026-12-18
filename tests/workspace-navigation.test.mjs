@@ -15,10 +15,11 @@ test('legacy destinations, nested macro and retained run routes retain their wor
 });
 test('finder aliases resolve to real existing controls or working navigation routes',()=>{
  for(const word of ['Valuation','Quant','Forecast','Options','Research','Portfolio','Backup','DCF','Greeks','theme','restore','Pluang','CSV','Data Sources'])assert.ok(findDestinations(word).length,word);
+ assert.ok(findDestinations('candlestick').some(p=>p.route==='#quant/view/trading'));
  assert.deepEqual(findDestinations('macro').map(p=>p.route),['#macro','#market/macro']);
  assert.equal(findDestinations('no-such-page-test-only').length,0);
  assert.ok(findDestinations('saved valuations').some(p=>p.id==='valuations'));
- assert.ok(WORKSPACE_PAGES.every(p=>p.action==='appearance'||/^#(?:overview|macro|markets|market(?:\/.*)?|quant(?:\/section\/\w+)?|portfolios(?:\/real)?|theses|library|decisions|records|data-sources)$/.test(p.route)));
+ assert.ok(WORKSPACE_PAGES.every(p=>p.action==='appearance'||/^#(?:overview|macro|markets|market(?:\/.*)?|quant(?:\/section\/\w+|\/view\/trading)?|portfolios(?:\/real)?|theses|library|decisions|records|data-sources)$/.test(p.route)));
 });
 test('section links use existing Quant jump keys, with no dynamic or executable targets',()=>{
  const keys=new Set(['ticker','valuation','models','research','predictions','manual','advanced','valuations','tickers','calculator','reference']);

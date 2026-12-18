@@ -1,3 +1,4 @@
+import {mountTradingLab} from './trading-lab.js';
 import {mountSimulator} from './simulator-ui.js';
 import {mountWorkbench} from './lab-workbench.js';
 import {studyDestination,studyThesisSeed} from './workflow-continuity.js';
@@ -19,7 +20,7 @@ const routeView=route=>!/\/view\/|^quant\/section\//.test(route)&&Object.hasOwn(
 // exact run/source URL, even when a link opens in a second browser tab.
 const chapters=[
  ['Company',{overview:'Instrument brief',valuation:'Valuation'}],
- ['Models',{models:'Quant models',validation:'Forecast review',tools:'Workbench'}],
+ ['Models',{models:'Quant models',trading:'Trading Lab',validation:'Forecast review',tools:'Workbench'}],
  ['Library',{thesis:'Investment thesis',saved:'Saved research'}]
 ];
 function mountChapters(head,route){
@@ -68,6 +69,17 @@ export function showResearchView(view,{push=false,focus=false}={}){
  }else panel('tools').querySelector('.sim')?.dispatchEvent(new Event('pause'));
  if(!simulate&&view==='tools'&&root.querySelector('#atlas-calculator').hidden&&root.querySelector('#atlas-reference').hidden)root.querySelector('[data-atlas-view=calculator]')?.click();
  if(!simulate&&view==='tools'&&!panel('tools').querySelector('.wb'))mountWorkbench(panel('tools'));
+ if(view==='trading'){
+  const pane=panel('trading'),study=root.querySelector('#ticker-output');
+  const instrument=study?.hasChildNodes()?study._study?.instrument:root._marketIntent;
+  const source=instrument?instrument.market+':'+instrument.ticker:'';
+  if(!root._stopChart||instrument&&pane.dataset.origin!==source){
+   root._stopChart?.();
+   pane.replaceChildren(pane.querySelector('.lab-section-title'));
+   pane.dataset.origin=source;
+   root._stopChart=mountTradingLab(pane,instrument);
+  }
+ }
  if(view==='saved')readSavedResearch();
  if(focus){const title=view==='overview'?root.querySelector('#automatic-ticker'):panel(view).querySelector(simulate?'.sim h2':'.wb h2,.lab-section-title');title.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
  drawContext();
@@ -82,16 +94,20 @@ export function retainResearchLab(route){
  if(/^quant\/run\/[^/]+$/.test(route)&&(root.querySelector('#quant-results').hidden||root.querySelector('#advanced-output')?._study?.sourceRunId&&root.querySelector('#advanced-output')._study.sourceRunId!==runFromRoute(route)))return false;
  showResearchView(routeView(route),{focus:true});return true;
 }
-export function releaseResearchLab(){observer?.disconnect();cancelAnimationFrame(frame);readTicket++;root=null;index=[];}
+export function releaseResearchLab(){root?._stopChart?.();observer?.disconnect();cancelAnimationFrame(frame);readTicket++;root=null;index=[];}
 function move(selector,view){const el=root.querySelector(selector);if(el)panel(view).append(el);return el;}
 export function mountResearchLab(route){
  const next=document.querySelector('.quant-room');if(!next)return;
  if(root===next&&next.dataset.labMounted)return;
- observer?.disconnect();cancelAnimationFrame(frame);readTicket++;root=next;index=[];root.dataset.labMounted='true';root.classList.add('research-lab');
+ root?._stopChart?.();observer?.disconnect();cancelAnimationFrame(frame);readTicket++;root=next;index=[];root.dataset.labMounted='true';root.classList.add('research-lab');
  const content=root.querySelector('.quant-content'),head=content.querySelector(':scope>.quant-head');
  head.querySelector('h1').textContent='Research Lab';head.querySelector(':scope>p:last-child').textContent='Study the evidence. Keep assumptions and retained research in view.';
  const context=document.createElement('div');context.className='lab-context';context.innerHTML='<strong data-lab-instrument>No instrument selected</strong><div data-lab-source>Choose a ticker in Research overview, or open a retained study.</div><p data-lab-job role="status"></p><details class="lab-source-audit" hidden><summary>Study details</summary><div data-lab-source-audit></div></details>';head.after(context);
  mountChapters(head,route);
+ const shortcut=document.createElement('button');
+ shortcut.type='button';shortcut.textContent='Trading Lab ↗';shortcut.dataset.labViewNext='trading';
+ shortcut.className='lab-chart-link';
+ context.append(shortcut);
  const actions=root.querySelector('.ticker-archive-actions');
  if(actions){
   const drawer=document.createElement('details');
@@ -195,7 +211,7 @@ function drawContext(){
  root.querySelector('[data-lab-job]').textContent=run&&root.dataset.labView==='models'?'Core analysis '+run.status+(run.config.ticker!==i?.ticker?' for '+run.config.ticker+' as a separate retained study':''):'';
  root.querySelector('[data-lab-model-availability]').textContent=study&&!study.runId?'Core models unavailable for this selected source study. '+(study.historyError||'No eligible published model cutoff.'):run?(run.status==='completed'?'':'Retained '+run.config.ticker+' analysis '+run.status+'.'):'Choose an instrument or open a retained run.';
  const brief=root.querySelector('[data-summary-body]')?._brief,el=root.querySelector('[data-lab-thesis]');
- const use=root.querySelector('[data-lab-use-current]'),view=root.dataset.labView;use.textContent=view==='valuation'?'Use displayed valuation in a thesis':view==='models'&&advanced?'Use displayed advanced study in a thesis':view==='models'?'Use completed core model in a thesis':'Use instrument brief in a thesis';use.hidden=!['models','valuation'].includes(view);use.disabled=view==='valuation'?!v:view==='models'?(!advanced&&run?.status!=='completed'):view==='overview'?!brief:true;
+ const use=root.querySelector('[data-lab-use-current]'),view=root.dataset.labView;use.textContent=view==='valuation'?'Use valuation in thesis':view==='models'&&advanced?'Use study in thesis':view==='models'?'Use model in thesis':'Use instrument brief in a thesis';use.hidden=!['models','valuation'].includes(view);use.disabled=view==='valuation'?!v:view==='models'?(!advanced&&run?.status!=='completed'):view==='overview'?!brief:true;
  if(root.dataset.labView!=='thesis')return;
  el.innerHTML=brief?'<h3>'+esc(brief.instrument.market+' · '+brief.instrument.ticker)+'</h3><p>Evidence is prepared from the existing Investment brief. Review source dates, model cutoff and valuation assumptions before saving.</p><p class="quiet-note">'+esc(dates)+'</p>':'<p>Choose a ticker in Research overview or open a saved thesis.</p>';
  root.querySelector('[data-lab-thesis-write]').disabled=!brief;
