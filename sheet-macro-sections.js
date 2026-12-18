@@ -1,3 +1,4 @@
+import {mountSourceSearch} from './sheet-host.js';
 import {MAP_COUNTRIES} from './macro-map-data.js';
 // Sheet 02 Macro: the detail sections. Ported from design/preview/macro-sections.js.
 // Sheet 02 Macro — renders every section of the original Office macro page from window.MACRO (+ window.COUNTRIES).
@@ -334,14 +335,51 @@ function compare(){
   const cols=[['gdp','GDP growth','% YoY'],['cpi','Inflation','% YoY'],['policy','Policy rate','%'],['yield','10Y yield','% per year']];
   const rows=Object.entries(C).map(([iso,c])=>({iso,name:c.name,reg:false,...Object.fromEntries(cols.map(([k])=>[k,c[k]&&Number.isFinite(c[k].v)?{v:c[k].v,per:c[k].per,src:c[k].src,stale:c[k].stale}:null]))}));
   const regional=M.compareRegional.map(r=>({iso:'',name:r.name,reg:true,...Object.fromEntries(cols.map(([k])=>[k,r[k]?{v:+r[k][0],per:r[k][1],src:r[k][2],stale:/Outdated/.test(r[k][1])}:null]))}));
-  const sorted=rows.sort((a,b)=>cmpSort==='name'?a.name.localeCompare(b.name)*cmpDir:((b[cmpSort]?.v??-1e9)-(a[cmpSort]?.v??-1e9))*cmpDir);
-  const cell=x=>x?`<td><b class="num">${f2(x.v)}</b><small class="${x.stale?'o':''}">${esc(x.per)}${x.stale?' · Outdated':''}</small><small>${esc(x.src||'')}</small></td>`:'<td><span class="src">—</span></td>';
-  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Compare economies</div><h2>Latest available, periods may differ</h2><p>${rows.length} countries and ${regional.length} regional series. Click a column to sort, a row to open its dossier.</p></div></div>
-    <div class="cmpwrap"><table class="cmp"><thead><tr><th data-s="name" class="${cmpSort==='name'?'on':''}">Country / regional series</th>${cols.map(([k,t,u])=>`<th data-s="${k}" class="${cmpSort===k?'on':''}">${t}<br><span data-css="font-size:9.5px">${u}</span></th>`).join('')}</tr></thead>
-    <tbody>${regional.map(r=>`<tr class="reg"><td>${esc(r.name)}<small>${r.reg?'Regional series':''}</small></td>${cols.map(([k])=>cell(r[k])).join('')}</tr>`).join('')}${sorted.map(r=>`<tr data-iso="${r.iso}"><td>${esc(r.name)}<small>Country</small></td>${cols.map(([k])=>cell(r[k])).join('')}</tr>`).join('')}</tbody></table></div>
-    <details class="more"><summary>Coverage gaps &amp; unavailable indicators</summary><p class="src" data-css="font-size:13px;line-height:1.5;padding-bottom:12px">${esc(M.coverageNote)}</p></details>`;
-  $$('#compare th[data-s]').forEach(th=>th.onclick=()=>{const s=th.dataset.s;cmpDir=cmpSort===s?-cmpDir:1;cmpSort=s;compare()});
-  $$('#compare tbody tr[data-iso]').forEach(tr=>tr.onclick=()=>{if(window.selectEconomy)window.selectEconomy(tr.dataset.iso,true);showView('overview');window.scrollTo({top:0,behavior:'smooth'})});
+  const cell=entry=>entry?`<td><b class="num">${f2(entry.v)}</b><small class="${entry.stale?'o':''}">${esc(entry.per)}${entry.stale?' · Outdated':''}</small><small>${esc(entry.src||'')}</small></td>`:'<td><span class="src">—</span></td>';
+  const headers=[['name','Economy',''],...cols];
+  const metric=cmpSort==='name'?'gdp':cmpSort;
+  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Global data</div><h2>Compare economies</h2><p>${rows.length} countries and ${regional.length} regional series. Latest periods vary.</p></div></div>
+    <label class="cmp-picker">Indicator<select>${cols.map(([k,t])=>`<option value="${k}"${k===metric?' selected':''}>${t}</option>`).join('')}</select></label>
+    <div class="cmpwrap"><table class="cmp" aria-label="Latest economic readings">
+    <thead><tr>${headers.map(([k,t,u])=>`<th scope="col" data-s="${k}"><button type="button">${t}${u?`<small>${u}</small>`:''}</button></th>`).join('')}</tr></thead>
+    <tbody></tbody></table></div>
+    <details class="more"><summary>Coverage gaps &amp; unavailable indicators</summary><p class="src">${esc(M.coverageNote)}</p></details>`;
+  const table=el.querySelector('.cmp'),picker=el.querySelector('.cmp-picker select');
+  const update=()=>{
+    // Keep missing observations last in both directions. Regions are benchmarks.
+    rows.sort((a,b)=>{
+      if(cmpSort==='name')return a.name.localeCompare(b.name)*cmpDir;
+      const x=a[cmpSort]?.v,y=b[cmpSort]?.v;
+      if(x==null||y==null)return Number(x==null)-Number(y==null);
+      return (y-x)*cmpDir;
+    });
+    const ascending=cmpSort==='name'?cmpDir===1:cmpDir===-1;
+    for(const th of table.querySelectorAll('th')){
+      const on=th.dataset.s===cmpSort;
+      th.classList.toggle('on',on);
+      if(on)th.setAttribute('aria-sort',ascending?'ascending':'descending');
+      else th.removeAttribute('aria-sort');
+    }
+    table.tBodies[0].innerHTML=[...regional,...rows].map(r=>`<tr ${r.reg?'class="reg"':`data-iso="${esc(r.iso)}"`}><td>${r.reg?esc(r.name)+'<small>Regional series</small>':`<button type="button">${esc(r.name)}</button>`}</td>${cols.map(([k])=>cell(r[k])).join('')}</tr>`).join('');
+    const index=headers.findIndex(([key])=>key===picker.value);
+    for(const tr of table.rows)for(const cell of tr.cells)cell.classList.toggle('cmp-other',cell.cellIndex>0&&cell.cellIndex!==index);
+    el.querySelector('.cmpwrap').scrollTop=0;
+  };
+  picker.onchange=()=>{cmpSort=picker.value;cmpDir=1;update()};
+  table.onclick=event=>{
+    const th=event.target.closest('th[data-s]');
+    if(th){
+      const key=th.dataset.s;
+      cmpDir=cmpSort===key?-cmpDir:1;cmpSort=key;
+      if(key!=='name')picker.value=key;
+      update();return;
+    }
+    const row=event.target.closest('tr[data-iso]');if(!row)return;
+    window.selectEconomy?.(row.dataset.iso,true);
+    showView('overview');
+    $('#mtabs [data-view="overview"][role=tab]')?.focus({preventScroll:true});
+  };
+  update();
 }
 
 /* ---------- 6. Regional context ---------- */
@@ -372,8 +410,9 @@ function sources(){
   const el=$('#sources .panel');if(!el)return;
   el.innerHTML=`<div class="sec-head"><div><div class="kicker">Sources and methods</div><h2>Public-data provenance</h2><p>${M.ledger.length} connected series behind this sheet. Every value keeps its source, unit, frequency and acquisition date.</p></div></div>
     <div class="ledgerwrap"><table class="ledger"><thead><tr><th>Series</th><th>Unit</th><th>Freq.</th><th>Obs.</th><th>Coverage</th><th>Acquired</th><th>Source</th></tr></thead>
-    <tbody>${M.ledger.map(s=>`<tr><td><code>${esc(s.id)}</code></td><td>${esc(s.unit)}</td><td>${esc(s.freq)}</td><td class="num">${s.n}</td><td class="num">${esc(s.first)} → ${esc(s.last)}</td><td class="num">${esc((s.retrieved||'').slice(0,10))}</td><td>${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">open</a>`:'—'}</td></tr>`).join('')}</tbody></table></div>
+    <tbody>${M.ledger.map(s=>`<tr><td><code>${esc(s.id)}</code></td><td>${esc(s.unit||'—')}</td><td>${esc(s.freq||'—')}</td><td class="num">${s.n}</td><td class="num">${esc(s.first)} → ${esc(s.last)}</td><td class="num">${esc((s.retrieved||'').slice(0,10))}</td><td>${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">open</a>`:'—'}</td></tr>`).join('')}</tbody></table></div>
     <div class="src" data-css="margin-top:8px">${esc(M.builtFrom)}.</div>`;
+  mountSourceSearch(el,'Find a series or unit');
 }
 
 /* ---------- in-page tabs (original Macro tabs) ---------- */
@@ -398,7 +437,7 @@ function tileFacts(){
   return {
     cycle:{fig:`Quad ${top[0]}`,line:`${top[1]} of ${Object.keys(CY).length} economies sit here on their latest releases. ${QTXT[top[0]]}.`,glyph:+top[0],
       foot:`Q1 ${by[1]} · Q2 ${by[2]} · Q3 ${by[3]} · Q4 ${by[4]}${none?` · ${none} without enough data`:''}`},
-    pulse:{fig:gd?`${gd.v}%`:'—',line:`Real GDP growth, ${gd?gd.per.split(' ·')[0]:''}${cp?`. Inflation ${cp.v}% in ${cp.per.split(' ·')[0]}`:''}.`,foot:M.pulse.summary},
+    pulse:{fig:gd?`${gd.v}%`:'—',line:`Real GDP growth, ${gd?gd.per.split(' ·')[0]:''}${cp?`. Inflation ${cp.v}% in ${cp.per.split(' ·')[0]}`:''}.`,foot:M.pulse.summary.replace(/^\d+ priority indicators/,Math.min(3,P.length)+' key indicators')},
     winds:{fig:M.winds.score.split(' tail')[0],line:'The broad US dollar, the US 10-year yield and the rupiah, each read against its own typical 30-day move.',foot:'Tailwind, calm or headwind, never a forecast'},
     rates:{fig:`${f2(dec[1])}%`,line:`BI rate after the ${dLabel(dec[0])} decision. Policy path, money-market rates and the US Treasury curve.`,foot:`${M.rates.decisions.length} decisions since ${dLabel(M.rates.decisions[0][0])}`},
     compare:{fig:`${Object.keys(C).length}`,line:'Economies side by side on growth, inflation, policy rate and 10-year yield, plus the Euro area and the World.',foot:'Each value keeps its own period and source'},
@@ -414,6 +453,7 @@ function deep(){
 }
 function showView(v,{push=true,scroll=true}={}){
   if(!viewIds.includes(v))v='overview';const prev=VIEW;VIEW=v;
+  if(push)history.replaceState({...history.state,officeSheet:{page:'macro',view:v}},'');
   const ov=v==='overview';$('#top').hidden=!ov;$('#deep').hidden=!ov;
   for(const id of viewIds.slice(1)){const s=$('#'+id);if(s)s.hidden=id!==v}
   if(!ov){VIEWS.find(x=>x[0]===v)[2]();details()}
@@ -445,7 +485,8 @@ function details(){ // number every section like a detail on a drawing sheet
 }
 // showView builds each detail with the current economy and visible chart width.
 tabs();
-showView('overview',{push:false,scroll:false});
+const saved=history.state?.officeSheet;
+showView(saved?.page==='macro'?saved.view:'overview',{push:false,scroll:false});
 const owner=$('[data-sheet="macro"]');
 let rz;listen(window,'resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!owner.isConnected)return;if(VIEW==='cycle'){histCharts();annual()}
  else if(VIEW==='rates'||VIEW==='tools'){if(VIEW==='rates')rates();else tools();details()}},180)});

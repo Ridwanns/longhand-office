@@ -81,7 +81,17 @@ export function mountResearchLab(route){
  panel('tools').insertAdjacentHTML('afterbegin','<div class="lab-tool-links"><button type="button" class="secondary" data-lab-jump="calculator">Decision calculators</button><button type="button" class="secondary" data-lab-jump="research">Options, bonds & portfolio risk</button><button type="button" class="secondary" data-lab-jump="reference">Historical Atlas reference</button></div>');
  panel('thesis').insertAdjacentHTML('beforeend','<div data-lab-thesis></div><div class="lab-tool-links"><button type="button" class="primary" data-lab-thesis-write disabled>Review evidence & write thesis</button><a class="secondary" href="#theses">Open existing investment theses</a><a class="secondary" href="#library">Research Galaxy</a></div><p class="quiet-note">Review the evidence and assumptions before saving. Earlier revisions stay in the editor.</p>');
  panel('saved').insertAdjacentHTML('beforeend','<p class="quiet-note">Search by ticker, method or study name.</p><div class="lab-saved-controls"><label>Search retained research<input type="search" id="research-saved-query" placeholder="Ticker, study or method"></label><label>Archive<select id="research-saved-kind"><option value="">All research</option>'+Object.entries(labels).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label><button type="button" class="secondary" data-lab-saved-refresh>Refresh index</button></div><p data-lab-saved-status role="status"></p><div id="research-saved-index"></div><details class="lab-original-archives"><summary>Original archives & export controls</summary><div data-lab-original-archives></div></details>');
- const original=root.querySelector('[data-lab-original-archives]');for(const selector of ['#quant-archive','#advanced-archive','#manual-archive']){const el=root.querySelector(selector);if(el)original.append(el.closest('details'));}
+ const original=root.querySelector('[data-lab-original-archives]');
+ // An original archive button must expose its destination before the
+ // asynchronous reader captures the active URL and revision.
+ original.addEventListener('click',event=>{
+  if(root?.dataset.labView!=='saved')return;
+  const target=event.target.closest('[data-auto-value-open],[data-ticker-open],[data-advanced-open]');
+  if(!target)return;
+  const view=target.hasAttribute('data-ticker-open')?'overview':target.hasAttribute('data-auto-value-open')?'valuation':'models';
+  showResearchView(view,{push:true,focus:true});
+ });
+ for(const selector of ['#quant-archive','#advanced-archive','#manual-archive']){const el=root.querySelector(selector);if(el)original.append(el.closest('details'));}
  const tickerArchive=root.querySelector('.ticker-retained');if(tickerArchive)original.append(tickerArchive);
  const valuationArchive=root.querySelector('#auto-value-archive');if(valuationArchive)original.append(valuationArchive.closest('details'));
  // Keep the legacy 22-section controls as an optional, collapsed precision navigator.
@@ -151,7 +161,7 @@ async function readSavedResearch(){
 }
 function renderSaved(){if(!root?.isConnected)return;const q=root.querySelector('#research-saved-query').value.trim().toLowerCase(),kind=root.querySelector('#research-saved-kind').value,rows=index.filter(r=>(!kind||r.kind===kind)&&(r.ticker+' '+r.market+' '+r.label+' '+labels[r.kind]).toLowerCase().includes(q)),el=root.querySelector('#research-saved-index'),groups=new Map();
  for(const row of rows){const key=row.market+'|'+row.ticker;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}
- el.innerHTML=rows.length?'<p class="quiet-note">'+groups.size+' instruments · '+rows.length+' matching studies</p><div class="saved-study-grid">'+[...groups.values()].map(studies=>{const selected=studies[0];return '<article class="saved-study-group"><h3><small>'+esc(selected.market)+'</small> '+esc(selected.ticker)+'</h3><label><span class="sr-only">Study for '+esc(selected.ticker)+'</span><select data-lab-artifact>'+studies.map(r=>'<option value="'+esc(r.kind+'|'+r.id)+'">'+esc(labels[r.kind]+' · '+researchDate(r.date,{time:true})+' · '+r.status)+'</option>').join('')+'</select></label><div class="summary-links"><button type="button" class="secondary" data-lab-open-kind="'+selected.kind+'" data-lab-open-id="'+esc(selected.id)+'">Open study</button><button type="button" class="secondary" data-lab-use-kind="'+selected.kind+'" data-lab-use-id="'+esc(selected.id)+'">Use in thesis</button></div></article>';}).join('')+'</div>':'<p class="quiet-note">'+(index.length?'No retained research matches these filters.':'Analyse a ticker to save your first study here.')+'</p>';
+ el.innerHTML=rows.length?'<p class="quiet-note">'+groups.size+(groups.size===1?' instrument':' instruments')+' · '+rows.length+(rows.length===1?' matching study':' matching studies')+'</p><div class="saved-study-grid">'+[...groups.values()].map(studies=>{const selected=studies[0];return '<article class="saved-study-group"><h3><small>'+esc(selected.market)+'</small> '+esc(selected.ticker)+'</h3><label><span class="sr-only">Study for '+esc(selected.ticker)+'</span><select data-lab-artifact>'+studies.map(r=>'<option value="'+esc(r.kind+'|'+r.id)+'">'+esc(labels[r.kind]+' · '+researchDate(r.date,{time:true})+' · '+r.status)+'</option>').join('')+'</select></label><div class="summary-links"><button type="button" class="secondary" data-lab-open-kind="'+selected.kind+'" data-lab-open-id="'+esc(selected.id)+'">Open study</button><button type="button" class="secondary" data-lab-use-kind="'+selected.kind+'" data-lab-use-id="'+esc(selected.id)+'">Use in thesis</button></div></article>';}).join('')+'</div>':'<p class="quiet-note">'+(index.length?'No retained research matches these filters.':'Analyse a ticker to save your first study here.')+'</p>';
 }
 
 document.addEventListener('office:quant-navigation',e=>{if(root?.isConnected){showResearchView(viewForJump(e.detail.key));const kind={models:'core',advanced:'advanced',valuations:'valuations',tickers:'tickers',manual:'manual'}[e.detail.key];if(kind){root.querySelector('#research-saved-kind').value=kind;renderSaved();}}});
@@ -177,7 +187,7 @@ document.addEventListener('click',e=>{
  const open=e.target.closest('[data-lab-open-kind]');if(open){const row=index.find(r=>r.kind===open.dataset.labOpenKind&&r.id===open.dataset.labOpenId);if(!row)return;if(row.kind==='core'){location.hash='#quant/run/'+encodeURIComponent(row.id);return;}const cfg={advanced:['models','data-advanced-open'],valuations:['valuation','data-auto-value-open'],manual:['tools','data-manual-open'],tickers:['overview','data-ticker-open'],predictions:['models',null]}[row.kind];
   const button=cfg[1]?[...root.querySelectorAll('['+cfg[1]+']')].find(b=>b.getAttribute(cfg[1])===row.id):null;
   if(cfg[1]&&!button){root.querySelector('[data-lab-saved-status]').textContent='Original archive controls are not ready. Refresh the index and retry.';return;}
-  showResearchView(cfg[0],{push:true});
+  showResearchView(cfg[0],{push:true,focus:true});
   if(button)button.click();
   else root.querySelector('[data-quant-jump=predictions]')?.click();
  }

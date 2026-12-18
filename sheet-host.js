@@ -37,3 +37,39 @@ export function hostSheet(root){
  function stop(){watcher.disconnect();stops.splice(0).forEach(f=>f());}
  return {listen,stop};
 }
+
+// Share the original table between screen sizes and filter existing rows only.
+export function mountSourceSearch(panel,label){
+ const table=panel.querySelector('table.ledger'),wrap=table.parentElement;
+ const headers=Array.from(table.tHead.rows[0].cells,cell=>{
+  cell.scope='col';
+  return cell.textContent;
+ });
+ const rows=Array.from(table.tBodies[0].rows,row=>{
+  const cells=Array.from(row.cells);
+  cells.forEach((cell,i)=>cell.dataset.column=headers[i]);
+  const link=row.querySelector('a');
+  if(link)link.setAttribute('aria-label','Open source for '+cells[0].textContent);
+  return {row,terms:cells.map(cell=>cell.textContent).join(' ').toLowerCase()};
+ });
+ const tools=document.createElement('div');
+ tools.className='ledger-search';
+ tools.innerHTML='<input type="search" autocomplete="off"><span role="status"></span>';
+ const input=tools.querySelector('input'),status=tools.querySelector('span');
+ input.placeholder='Search '+(headers[0]==='Series'?'series':'instruments');
+ input.setAttribute('aria-label',label);
+ wrap.before(tools);
+ table.setAttribute('aria-label',headers[0]+' coverage');
+ const filter=()=>{
+  const words=input.value.toLowerCase().trim().split(/\s+/);
+  let count=0;
+  for(const {row,terms} of rows){
+   row.hidden=!words.every(word=>terms.includes(word));
+   if(!row.hidden)count++;
+  }
+  wrap.scrollTop=0;
+  status.textContent=count?count+' of '+rows.length:'No matches. Try another search.';
+ };
+ input.addEventListener('input',filter);
+ filter();
+}

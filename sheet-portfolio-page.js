@@ -24,7 +24,17 @@ export function portfolioSheetPage(live,{kind,route}){
 }
 let host=null;
 const move=(holder,slot,selector,{intro=false,open=false}={})=>{const el=holder.querySelector(selector);if(!el)return false;if(intro)el.classList.add('lh-intro-hidden');if(open&&el.tagName==='DETAILS')el.open=true;slot.append(el);return true;};
+// Follow an ordinary account link into the chosen tool, once. New tabs
+// still open the account summary and never inherit a different selection.
+let nextTool;
 function choose(holder,root){
+ root.addEventListener('click',event=>{
+  const account=event.target.closest('.lh-portfolio-list a');
+  if(!account||event.defaultPrevented||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
+  const view=account.closest('[data-embed]')?.dataset.embed;
+  nextTool={hash:account.hash,view};
+  window.addEventListener('hashchange',()=>{nextTool=null},{once:true});
+ });
  // list and decision pages: the per-portfolio views point to the portfolios themselves
  const links=[...holder.querySelectorAll('a[href^="#portfolio/"]')].filter((a,i,all)=>all.findIndex(b=>b.getAttribute('href')===a.getAttribute('href'))===i);
  const list=links.length?`<ul class="lh-portfolio-list">${links.map(a=>`<li><a href="${esc(a.getAttribute('href'))}"><span>${esc(a.textContent.trim())}</span><span>Open →</span></a></li>`).join('')}</ul>`:'';
@@ -71,7 +81,9 @@ export function mountPortfolioSheet(){
  }else{
   choose(holder,root);
   if(kind==='decisions'){
-   root.querySelector('[data-portfolio-kicker]').textContent='Sheet 05 · Portfolio · decision room';
+   // Decision journal is already its own destination in the Portfolio nav.
+   // The account-specific tabs here used to open a blank group.
+   root.querySelector('#mtabs').hidden=true;
    // Keep the primary action when the list replaces its empty state.
    if(!holder.querySelector('.empty-state [data-action=decision]'))move(holder,slot('decisions'),'.page-heading [data-action=decision]');
    [...holder.children].forEach(el=>{if(!el.matches('.page-heading'))slot('decisions').append(el);});
@@ -108,6 +120,7 @@ export function mountPortfolioSheet(){
  }
  if(!slot('decisions').children.length)slot('decisions').innerHTML='<p class="lh-sheet-empty"><a href="#decisions">Open the decision journal →</a></p>';
  else if(kind!=='decisions')slot('decisions').insertAdjacentHTML('beforeend','<p class="lh-sheet-empty"><a href="#decisions">Open the decision journal →</a></p>');
- mountSheetViews(host.listen,'portfolio');
- if(kind==='decisions'&&typeof window.showView==='function')window.showView('decisions',{push:false,scroll:false});
+ const initial=kind==='detail'&&nextTool?.hash===location.hash?nextTool.view:undefined;
+ nextTool=null;
+ mountSheetViews(host.listen,'portfolio',null,kind==='decisions'?'decisions':initial);
 }

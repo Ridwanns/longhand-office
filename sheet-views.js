@@ -3,7 +3,7 @@
 // Shared sheet views: each sheet opens on an overview (its lead section plus a "Deep analysis" chooser),
 // and every other section opens on its own. Used by Markets, Research Lab, Portfolio and Records.
 // Hidden views stay laid out off-screen at full width, so their charts keep the right size.
-export function mountSheetViews(listen,page,ensureDesk){
+export function mountSheetViews(listen,page,ensureDesk,initialView){
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pc=v=>v==null||!Number.isFinite(v)?'—':(v>=0?'+':'−')+Math.abs(v).toFixed(2)+'%';
@@ -83,6 +83,9 @@ function init(){
   let VIEW=null;
   function show(v,{push=true,scroll=true}={}){
     if(!allIds.includes(v))v='overview';const prev=VIEW;VIEW=v;
+    // Preserve this entry when the user follows a link, then presses Back.
+    // Do not put account IDs or drafts in history, or add a step per tab.
+    if(push||initialView)history.replaceState({...history.state,officeSheet:{page,view:v}},'');
     const on=new Set([...secsOf(v),...(v==='overview'?[deep]:[])]);
     const tabs=[...nav.querySelectorAll('[role=tab][data-view]')];
     const active=tabs.find(tab=>tab.dataset.view===v);
@@ -96,12 +99,14 @@ function init(){
     if(prev!==null)setTimeout(()=>dispatchEvent(new Event('resize')),30);
   }
   listen(document,'click',e=>{const b=e.target.closest('[data-view]');if(!b||!allIds.includes(b.dataset.view))return;e.preventDefault();show(b.dataset.view)});
-  show('overview',{push:false,scroll:false});
+  const saved=history.state?.officeSheet;
+  show(initialView||(saved?.page===page?saved.view:'overview'),{push:false,scroll:false});
   window.showView=show;
 }
 // run after the sheet's own script has rendered its sections
 // wait until the sheet has rendered every section (some sheets build asynchronously), then take over the tab bar
 function whenReady(){const t0=Date.now();const ids=$$('.lh-sheet-body > section[id]').map(s=>s.id);
-  const tick=()=>{const done=ids.every(id=>$('#'+id+' .sec-head'))&&$('#mtabs .seg');if(done||Date.now()-t0>4000){init();if(window.lhLiquid)window.lhLiquid()}else setTimeout(tick,40)};tick()}
+  const owner=$('.lh-sheet-body');
+  const tick=()=>{if(!owner?.isConnected)return;const done=ids.every(id=>$('#'+id+' .sec-head'))&&$('#mtabs .seg');if(done||Date.now()-t0>4000){init();if(window.lhLiquid)window.lhLiquid()}else setTimeout(tick,40)};tick()}
 if(ensureDesk)init();else whenReady();
 }

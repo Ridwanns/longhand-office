@@ -1759,7 +1759,11 @@ html:root body #page-finder-title,html:root body #page-finder #page-finder-resul
  html:root body main#main .command-center .cc-bar-date{grid-column:1/-1}
  html:root body main#main .command-center .lh-overview-jumps{gap:0 12px}
  html:root body main#main .lh-overview-jumps button:not(.lh-explore){font-size:14px}
- html:root body main#main .lh-overview-jumps button:nth-child(n+4):not(.lh-explore){display:none}
+ html:root body main#main .command-center .cc-grid>.cc-bar .lh-overview-jumps{
+  display:grid;grid-template-columns:repeat(3,max-content) 1fr;align-items:center;gap:0 clamp(9px,3.1vw,20px);overflow:visible
+ }
+ html:root body main#main .lh-overview-jumps button:not(.lh-explore){justify-self:start}
+ html:root body main#main .lh-overview-jumps .lh-explore{grid-area:1/4/3/5;justify-self:end;align-self:center;margin:0}
 }
 @media(max-width:355px){
  html:root body main#main .command-center .lh-overview-jumps{gap:0 8px}

@@ -1,3 +1,4 @@
+import {mountSourceSearch} from './sheet-host.js';
 import {mountTape} from './market-stream.js';
 import {watchSourcePrice} from './native-prices.js';
 // Sheet 03 Markets: every desk, rendered from the published sheet data. Ported from design/preview/markets.js.
@@ -224,6 +225,7 @@ function sources(){
     <div class="ledgerwrap"><table class="ledger"><thead><tr><th>Instrument</th><th>Symbol</th><th>Unit</th><th>Coverage</th><th>Closes</th><th>Last close</th></tr></thead><tbody>${all.map(x=>`<tr><td>${esc(x.name)}</td><td><code>${esc(x.sym)}</code></td><td>${esc(x.unit||'')}</td><td class="num">${x.first} → ${x.date}</td><td class="num">${nf(x.n,0)}</td><td class="num">${nf(x.last,dec(x.last))}</td></tr>`).join('')}
     <tr><td>US Treasury par yield curve</td><td><code>UST</code></td><td>${esc(K.ust.unit)}</td><td class="num">${K.ust.first} → ${K.ust.date}</td><td class="num">${nf(K.ust.n,0)}</td><td class="num">10Y ${K.ust.latest.find(p=>p[0]==='10 Yr')?.[2]??'Unavailable'}</td></tr></tbody></table></div>
     <p class="src" data-css="margin-top:8px">${esc(K.builtFrom)}. Quotes and eligible histories have different coverage. Adjusted closes are retrieval-vintage proxies; raw closes exclude dividends and can show split jumps.</p>`;
+  mountSourceSearch(host,'Find an instrument or symbol');
 }
 
 // The overview needs only the index chart. Mount each desk at its first
