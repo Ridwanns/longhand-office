@@ -5,13 +5,19 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 18 Desember 2026 12.34 WIB · Audit Chrome Overview hingga Records, modul UI, CSS, navigasi, tes dan catatan audit.** |
-| Commit aplikasi terakhir | Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
+| Giliran | **Bebas · ASTRA 01 menyerahkan giliran 18 Desember 2026 13.00 WIB · Tidak ada berkas aktif.** |
+| Commit aplikasi terakhir | Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Tiga lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Sesuaikan uji lama research-intent dengan alur Saved research. Uji Lab, Records, Portfolio, pemilih kontrak, peta dan Galaxy di ponsel fisik dengan keyboard virtual. Periksa suite lokal enam indikator bersama pemilik sebelum publikasi. Jangan merge ke main. |
+| Langkah berikutnya | Tinjau ekspektasi angka 31/32 dan enam kartu di uji lokal macro-outlook bersama pemilik. Uji Lab, Records, Portfolio, pemilih kontrak, peta dan Galaxy di ponsel fisik dengan keyboard virtual. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Main tetap 5d8e28f.
+
+## ASTRA 01 · 18 Desember 2026 · Audit Chrome menyeluruh
+
+- 2ebd506. [Temuan, pengujian dan batas cakupan](docs/office-audit-2026-12-18.md). Navigasi antarhalaman mengingat tab. Pemilih akun masuk ke alat Portfolio yang diminta. Arsip asli membuka panel yang sesuai. Macro membandingkan negara lewat keyboard dan satu metrik pada ponsel. Macro dan Markets menyediakan pencarian di Sources. Overview, Markets, Macro monitor, Lab dan Data Sources menerima perbaikan kontrol dan tipografi.
+- Chrome pengguna diperiksa langsung via jendela Windows. Chrome profil terpisah mencakup 114 kombinasi rute dan tampilan di dua ukuran, tanpa luapan dokumen. Pada iterasi sebelumnya label ETF membuat lebar Bonds 363 px di viewport 320 px. Sudah diperbaiki. Tes research-intent lama kini lulus 25 pemeriksaan. Total 980 pemeriksaan lulus dalam 19 suite di build 7154fc5aee0e779b, unit 915/915. Setelah revisi kecil teks, build 58b20e89ba6a2609 lulus lagi pada office-paths 30, office-personal 125, office-console 159 dan research-intent 25.
+- Suite tambahan macro-outlook milik pengguna berhenti pada ekspektasi lama 31/32. Snapshot menunjukkan 27/32 dan tiga indikator awal. Uji dinamis di office-paths lulus. Jangan ubah tes pengguna tanpa koordinasi. Langkah berikutnya periksa ekspektasi itu bersama pemilik dan lakukan uji keyboard virtual. Build 18 Desember 2026, 1.553 riwayat, tanggal sumber sesuai seri. Tiga lokasi kerja pengguna tetap utuh. Tanpa merge main atau deploy. ASTRA 01 menyerahkan giliran.
 
 ## ASTRA 01 · 18 Desember 2026 · Submenu dan kontrol
 
