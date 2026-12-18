@@ -15,7 +15,15 @@ export async function run(original){
   return {publication:manifest.publishedAt,cases,quotes,priceOnly};
  });
  const failures=verification.cases.filter(r=>r.status!=='completed'||r.observations<350),quoteFailures=verification.quotes.filter(r=>!r.passed);if(failures.length||quoteFailures.length||errors.length)throw Error(JSON.stringify({failures,quoteFailures,errors}));
- const layouts=[];for(const category of ['us','idx','bonds','commodities','macro']){await p.goto('http://127.0.0.1:4175/office/#market/'+category);await p.locator('#watchlist-rows .watch-price').first().waitFor();await p.waitForFunction(()=>!document.querySelector('#watchlist-rows .quote-loading'));for(const width of [1440,390,320]){await p.setViewportSize({width,height:900});const passed=await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);if(!passed)throw Error('Market overflow '+category+' '+width);layouts.push({category,width,passed});}}
+ const layouts=[];for(const category of ['us','idx','bonds','commodities','macro']){await p.goto('http://127.0.0.1:4175/office/#market/'+category);if(category==='macro'){
+   await p.locator('.macro-monitor #macro-country').waitFor();
+   await p.locator('#macro-atlas[data-ready=true]').waitFor();
+  }else{
+   await p.locator('#watchlist-rows .watch-price').first().waitFor();
+   await p.waitForFunction(()=>!document.querySelector('#watchlist-rows .quote-loading'));
+  }
+  if(errors.length)throw Error(errors.join(' / '));
+  for(const width of [1440,390,320]){await p.setViewportSize({width,height:900});const passed=await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);if(!passed)throw Error('Market overflow '+category+' '+width);layouts.push({category,width,passed});}}
  return {...verification,layouts,errors};
  }finally{await c.close();}
 }

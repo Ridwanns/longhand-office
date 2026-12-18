@@ -1,3 +1,4 @@
+import {reloadAndReopen} from './room-navigation.mjs';
 // TEST ONLY. All browser storage and records live in a newly created isolated context.
 export async function run(original,base='http://127.0.0.1:4175/office/'){
  const c=await original.context().browser().newContext({viewport:{width:1440,height:1050},reducedMotion:'reduce',hasTouch:true}),p=await c.newPage(),checks=[],errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -15,6 +16,6 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await p.setViewportSize({width:390,height:900});await p.waitForTimeout(200);await p.locator('#theme-toggle').click();check('Dark theme uses the same source data',await p.locator('html').getAttribute('data-theme')==='dark'&&await p.evaluate(()=>JSON.stringify(document.querySelector('#macro-content')._macroContext))===before);check('Reduced motion has no running animations',await p.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches&&document.getAnimations().every(a=>a.playState!=='running')));
   await p.locator('[data-macro-chart]').first().evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));await p.screenshot({path:'C:/Users/user/OneDrive/Documents/Longhand Office/validation/macro-history-mobile.png'});
   await p.setViewportSize({width:1440,height:1050});await p.waitForTimeout(200);await p.locator('#theme-toggle').click();await p.locator('[data-context-metric]').selectOption('gdp');await p.locator('[data-macro-chart]').first().evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));await p.screenshot({path:'C:/Users/user/OneDrive/Documents/Longhand Office/validation/macro-history-desktop.png'});
-  await p.reload();await p.locator('#macro-context[data-ready=true]').waitFor();check('Reload retains the working route and leaves private TEST ONLY bytes untouched',await p.evaluate(k=>localStorage.getItem(k),key)===seed);check('No uncaught application errors',errors.length===0);return{checks,errors};
+  await reloadAndReopen(p);await p.locator('#macro-context[data-ready=true]').waitFor();check('Reload retains the working route and leaves private TEST ONLY bytes untouched',await p.evaluate(k=>localStorage.getItem(k),key)===seed);check('No uncaught application errors',errors.length===0);return{checks,errors};
  }finally{await c.close();}
 }

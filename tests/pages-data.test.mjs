@@ -3,7 +3,18 @@ import assert from 'node:assert/strict';
 import {projectPagesHistory,projectPagesIdxSnapshot} from '../scripts/pages-data.mjs';
 import {configFor,normalizeHistory,hash} from '../scripts/quant-data.mjs';
 import {prepareHistory} from '../quant-history.js';
-import {selectModelCutoff} from '../scripts/select-pages-cutoff.mjs';
+import {selectModelCutoff,usableClose} from '../scripts/select-pages-cutoff.mjs';
+test('published cutoff requires a valid raw close, without comparing adjusted prices to daily bounds',()=>{
+ const rows=Array.from({length:351},(_,i)=>({date:new Date(Date.UTC(2025,0,1+i)).toISOString().slice(0,10),rawClose:100,adjustedClose:50,low:98,high:101,complete:true}));
+ const last=rows.at(-1);
+ assert.ok(usableClose(last));
+ for(const rawClose of [null,97,102]){
+  const input={rows:[...rows.slice(0,-1),{...last,rawClose}],metadata:{provider:'yahoo'}};
+  assert.equal(usableClose(input.rows.at(-1)),false);
+  assert.deepEqual(selectModelCutoff(input,{...config,cutoff:last.date}),{modelCutoff:rows.at(-2).date,modelObservations:350});
+  assert.equal(input.rows.at(-1).rawClose,rawClose);
+ }
+});
 const config=configFor({ticker:'BBCA',market:'IDX',cutoff:'2026-10-13',horizon:5});
 const raw=()=>({chart:{result:[{meta:{symbol:'BBCA.JK',currency:'IDR',exchangeName:'JKT',instrumentType:'EQUITY',exchangeTimezoneName:'Asia/Jakarta',regularMarketPrice:5950,regularMarketTime:Date.parse('2026-10-13T09:00:00Z')/1000,currentTradingPeriod:{regular:{end:Date.parse('2026-10-13T09:00:00Z')/1000}}},timestamp:['2026-10-09','2026-10-12','2026-10-13'].map(d=>Date.parse(d+'T02:00:00Z')/1000),indicators:{quote:[{close:[6050,null,5950],volume:[100,null,120]}],adjclose:[{adjclose:[6050,null,5950]}]}}]}});
 test('published IDX snapshots retain real timestamp, IDR and unverified status',()=>{const q=projectPagesIdxSnapshot(raw(),'BBCA','2026-10-13T09:05:00Z');assert.equal(q.symbol,'BBCA');assert.equal(q.market,'IDX');assert.equal(q.currency,'IDR');assert.equal(q.price,5950);assert.equal(q.realtimeVerified,false);assert.equal(q.timestamp,'2026-10-13T09:00:00.000Z');assert.equal(q.priceKind,'regular-session-snapshot');});

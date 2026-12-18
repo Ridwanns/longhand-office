@@ -1,3 +1,7 @@
+import {takeChartLink} from './linked-prices.js';
+import {mountTradingLab} from './trading-lab.js';
+import {mountSimulator} from './simulator-ui.js';
+import {mountWorkbench} from './lab-workbench.js';
 import {studyDestination,studyThesisSeed} from './workflow-continuity.js';
 import {mountMarketDataLab,selectedMarketSource} from './market-data-ui.js';
 import {captureResearchAction} from './research-intent.js';
@@ -13,6 +17,38 @@ const labels={core:'Core analysis',advanced:'Advanced study',predictions:'Regist
 let root,observer,frame,readTicket=0,index=[];
 const panel=view=>root?.querySelector('[data-lab-pane="'+view+'"]');
 const routeView=route=>!/\/view\/|^quant\/section\//.test(route)&&Object.hasOwn(RESEARCH_VIEWS,history.state?.researchView)?history.state.researchView:viewFromRoute(route);
+// The three chapters share their links across screen sizes and retain the
+// exact run/source URL, even when a link opens in a second browser tab.
+const chapters=[
+ ['Company',{overview:'Instrument brief',valuation:'Valuation'}],
+ ['Models',{models:'Quant models',trading:'Trading Lab',validation:'Forecast review',tools:'Workbench'}],
+ ['Library',{thesis:'Investment thesis',saved:'Saved research'}]
+];
+function mountChapters(head,route){
+ const nav=document.createElement('nav');
+ nav.className='research-views';
+ nav.setAttribute('aria-label','Research Lab sections');
+ nav.innerHTML=chapters.map(([title,links])=>`<details name="lab-chapters" class="lab-chapter">
+  <summary>${title}</summary><div class="lab-links">${Object.entries(links).map(([id,label])=>
+   `<a href="#${esc(researchRoute(route,id))}" data-lab-view="${id}">${label}</a>`).join('')}</div>
+ </details>`).join('');
+ head.before(nav);
+ nav.addEventListener('keydown',event=>{
+  const chapter=event.target.closest('.lab-chapter');
+  if(!chapter)return;
+  if(event.key==='Escape'&&chapter.open){
+   event.preventDefault();event.stopPropagation();chapter.open=false;chapter.querySelector('summary').focus();
+  }else if(event.key==='ArrowDown'&&event.target.matches('summary')){
+   event.preventDefault();chapter.open=true;chapter.querySelector('a').focus();
+  }
+ });
+ nav.addEventListener('focusout',event=>{
+  if(event.relatedTarget&&!nav.contains(event.relatedTarget))closeChapters();
+ });
+}
+function closeChapters(){
+ root?.querySelectorAll('.lab-chapter[open]').forEach(chapter=>chapter.open=false);
+}
 export function showResearchView(view,{push=false,focus=false}={}){
  if(!root?.isConnected||!Object.hasOwn(RESEARCH_VIEWS,view))return;
  const previous=root.dataset.labView;
@@ -20,12 +56,35 @@ export function showResearchView(view,{push=false,focus=false}={}){
  root.dataset.labView=view;
  root.querySelectorAll('[data-lab-pane]').forEach(p=>p.hidden=p.dataset.labPane!==view);
  root.querySelectorAll('a[data-lab-view]').forEach(a=>{if(a.dataset.labView===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');a.href='#'+researchRoute(location.hash.slice(1),a.dataset.labView);});
- root.querySelector('#research-view-menu').value=view;
- const locationLabel=document.querySelector('#office-location');if(locationLabel)locationLabel.textContent=RESEARCH_VIEWS[view];
+ closeChapters();
+ root.querySelectorAll('.lab-chapter').forEach(chapter=>{
+  chapter.toggleAttribute('data-current',!!chapter.querySelector('[aria-current]'));
+ });
+ const locationLabel=document.querySelector('#office-location');if(locationLabel)locationLabel.textContent=chapters.find(([,items])=>items[view])[1][view];
  if(view==='valuation')root.querySelector('[data-atlas-view=automatic]')?.click();
- if(view==='tools'&&root.querySelector('#atlas-calculator').hidden&&root.querySelector('#atlas-reference').hidden)root.querySelector('[data-atlas-view=calculator]')?.click();
+ const simulate=view==='tools'&&location.hash.endsWith('/section/simulators');
+ panel('tools').classList.toggle('sim-open',simulate);
+ if(simulate){
+  if(!panel('tools').querySelector('.sim'))mountSimulator(panel('tools'));
+  if(locationLabel)locationLabel.textContent='Simulators';
+ }else panel('tools').querySelector('.sim')?.dispatchEvent(new Event('pause'));
+ if(!simulate&&view==='tools'&&root.querySelector('#atlas-calculator').hidden&&root.querySelector('#atlas-reference').hidden)root.querySelector('[data-atlas-view=calculator]')?.click();
+ if(!simulate&&view==='tools'&&!panel('tools').querySelector('.wb'))mountWorkbench(panel('tools'));
+ if(view==='trading'){
+  const pane=panel('trading'),study=root.querySelector('#ticker-output');
+  const linked=takeChartLink();
+  if(linked)pane._linked=linked;
+  const instrument=pane._linked||(study?.hasChildNodes()?study._study?.instrument:root._marketIntent);
+  const source=instrument?instrument.market+':'+instrument.ticker:'';
+  if(!root._stopChart||instrument&&pane.dataset.origin!==source){
+   root._stopChart?.();
+   pane.replaceChildren(pane.querySelector('.lab-section-title'));
+   pane.dataset.origin=source;
+   root._stopChart=mountTradingLab(pane,instrument);
+  }
+ }
  if(view==='saved')readSavedResearch();
- if(focus){const title=panel(view).querySelector('.lab-section-title');title.focus({preventScroll:true});title.scrollIntoView({block:'start',behavior:'auto'});}
+ if(focus){const title=view==='overview'?root.querySelector('#automatic-ticker'):panel(view).querySelector(simulate?'.sim h2':'.wb h2,.lab-section-title');title.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
  drawContext();
  if(previous!==view&&view==='models')root.querySelector('#advanced-view')?.dispatchEvent(new Event('change',{bubbles:true}));
 }
@@ -38,33 +97,64 @@ export function retainResearchLab(route){
  if(/^quant\/run\/[^/]+$/.test(route)&&(root.querySelector('#quant-results').hidden||root.querySelector('#advanced-output')?._study?.sourceRunId&&root.querySelector('#advanced-output')._study.sourceRunId!==runFromRoute(route)))return false;
  showResearchView(routeView(route),{focus:true});return true;
 }
-export function releaseResearchLab(){observer?.disconnect();cancelAnimationFrame(frame);readTicket++;root=null;index=[];}
+export function releaseResearchLab(){root?._stopChart?.();observer?.disconnect();cancelAnimationFrame(frame);readTicket++;root=null;index=[];}
 function move(selector,view){const el=root.querySelector(selector);if(el)panel(view).append(el);return el;}
 export function mountResearchLab(route){
  const next=document.querySelector('.quant-room');if(!next)return;
  if(root===next&&next.dataset.labMounted)return;
- observer?.disconnect();cancelAnimationFrame(frame);readTicket++;root=next;index=[];root.dataset.labMounted='true';root.classList.add('research-lab');
+ root?._stopChart?.();observer?.disconnect();cancelAnimationFrame(frame);readTicket++;root=next;index=[];root.dataset.labMounted='true';root.classList.add('research-lab');
  const content=root.querySelector('.quant-content'),head=content.querySelector(':scope>.quant-head');
  head.querySelector('h1').textContent='Research Lab';head.querySelector(':scope>p:last-child').textContent='Study the evidence. Keep assumptions and retained research in view.';
- const context=document.createElement('div');context.className='lab-context';context.innerHTML='<strong data-lab-instrument>No instrument selected</strong><div data-lab-source>Choose a ticker in Research overview, or open a retained study.</div><p data-lab-job role="status"></p><details class="lab-source-audit" hidden><summary>Source and study details</summary><div data-lab-source-audit></div></details>';head.after(context);
- const nav=document.createElement('nav');nav.className='research-views';nav.setAttribute('aria-label','Research Lab sections');nav.innerHTML=Object.entries(RESEARCH_VIEWS).map(([key,label])=>'<a href="#'+researchRoute(route,key)+'" data-lab-view="'+key+'">'+label+'</a>').join('');context.after(nav);
+ const context=document.createElement('div');context.className='lab-context';context.innerHTML='<strong data-lab-instrument>No instrument selected</strong><div data-lab-source>Choose a ticker in Research overview, or open a retained study.</div><p data-lab-job role="status"></p><details class="lab-source-audit" hidden><summary>Study details</summary><div data-lab-source-audit></div></details>';head.after(context);
+ mountChapters(head,route);
+ const shortcut=document.createElement('button');
+ shortcut.type='button';shortcut.textContent='Trading Lab ↗';shortcut.dataset.labViewNext='trading';
+ shortcut.className='lab-chart-link';
+ context.append(shortcut);
+ const actions=root.querySelector('.ticker-archive-actions');
+ if(actions){
+  const drawer=document.createElement('details');
+  drawer.className='lab-file-actions';
+  drawer.innerHTML='<summary>Study actions</summary>';
+  actions.before(drawer);drawer.append(actions);
+ }
  const nextStep=document.createElement('nav');nextStep.className='workflow-links';nextStep.setAttribute('aria-label','Research next steps');nextStep.innerHTML='<button type="button" class="secondary" data-lab-use-current>Use displayed study in a thesis</button>';context.append(nextStep);
- const mobile=document.createElement('label');mobile.className='research-mobile-view';mobile.innerHTML='Research section<select id="research-view-menu">'+Object.entries(RESEARCH_VIEWS).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select>';nav.after(mobile);
  for(const [key,label]of Object.entries(RESEARCH_VIEWS)){const p=document.createElement('section');p.dataset.labPane=key;p.id='lab-'+key;p.hidden=true;p.setAttribute('aria-labelledby','lab-title-'+key);p.innerHTML='<h2 class="lab-section-title" id="lab-title-'+key+'" tabindex="-1">'+label+'</h2>';content.append(p);}
  move('.ticker-desk','overview');move('#ticker-summary','overview');move('#stock-comparison','overview');
  move('#quant-run-notice','models');move('.quant-custom','models');move('#quant-launch-status','models');move('#quant-results','models');move('#prediction-desk','validation');
  move('#atlas-desk','valuation');root.querySelector('#atlas-desk').open=true;
  const atlasTabs=root.querySelector('.atlas-tabs');atlasTabs.hidden=true;panel('tools').append(atlasTabs);move('#atlas-calculator','tools');move('#atlas-reference','tools');move('#research-desk','tools');
  root.querySelector('#lab-title-models').insertAdjacentHTML('afterend','<p data-lab-model-availability role="status">Choose an instrument or open a retained run.</p><details class="lab-model-coverage"><summary>Available methods and data requirements</summary><p>Core methods include AR(1), Ridge, Mean and Zero. Advanced methods cover return forecasts, volatility, market regimes, tail risk and scenarios.</p><p>OLS, KNN, Boosting, GARCH, EWMA and HMM remain available. HAR and Kalman beta require matching source data. Unavailable analyses explain what is missing.</p></details><div class="lab-model-controls"><button type="button" class="secondary" data-lab-jump="ticker">Choose an instrument</button></div>');
- panel('valuation').insertAdjacentHTML('afterbegin','<button type="button" class="secondary" data-lab-saved-kind="valuations">Saved valuation studies</button>');
- panel('tools').insertAdjacentHTML('afterbegin','<p class="quiet-note">Input-driven decision mathematics, options, fixed income and portfolio-risk studies. Atlas reference results remain historical. Opening them does not refit a model.</p><div class="lab-tool-links"><button type="button" class="secondary" data-lab-jump="calculator">Decision calculators</button><button type="button" class="secondary" data-lab-jump="research">Options, bonds & portfolio risk</button><button type="button" class="secondary" data-lab-jump="reference">Historical Atlas reference</button></div>');
- panel('thesis').insertAdjacentHTML('beforeend','<div data-lab-thesis></div><div class="lab-tool-links"><button type="button" class="primary" data-lab-thesis-write disabled>Review evidence & write thesis</button><a class="secondary" href="#theses">Open existing investment theses</a><a class="secondary" href="#library">Research Library</a></div><p class="quiet-note">The existing editor retains reports, assumptions, risks, invalidation conditions, reviews and revision history. Opening the editor saves nothing.</p>');
- panel('saved').insertAdjacentHTML('beforeend','<p class="quiet-note">One discovery index over existing archives. No databases are merged. Original inputs, sources, cutoffs, seeds and hashes stay in their original artifacts.</p><div class="lab-saved-controls"><label>Search retained research<input type="search" id="research-saved-query" placeholder="Ticker, study or method"></label><label>Archive<select id="research-saved-kind"><option value="">All research</option>'+Object.entries(labels).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label><button type="button" class="secondary" data-lab-saved-refresh>Refresh index</button></div><p data-lab-saved-status role="status"></p><div id="research-saved-index"></div><details class="lab-original-archives"><summary>Original archives & export controls</summary><div data-lab-original-archives></div></details>');
- const original=root.querySelector('[data-lab-original-archives]');for(const selector of ['#quant-archive','#advanced-archive','#manual-archive']){const el=root.querySelector(selector);if(el)original.append(el.closest('details'));}
+ panel('valuation').querySelector('.lab-section-title').insertAdjacentHTML('afterend','<button type="button" class="secondary" data-lab-saved-kind="valuations">Saved valuation studies</button>');
+ const methods=root.querySelector('#research-form [name=method]');
+ if(methods){
+  const picker=document.createElement('div');
+  picker.className='lh-methods';
+  for(const option of methods.options){
+   const b=document.createElement('button');
+   b.type='button';b.dataset.studyMethod=option.value;b.textContent=option.text;
+   picker.append(b);
+  }
+  panel('tools').prepend(picker);
+ }
+ panel('tools').insertAdjacentHTML('afterbegin','<div class="lab-tool-links"><button type="button" class="secondary" data-lab-jump="calculator">Decision calculators</button><button type="button" class="secondary" data-lab-jump="research">Options, bonds & portfolio risk</button><button type="button" class="secondary" data-lab-jump="reference">Historical Atlas reference</button></div>');
+ panel('thesis').insertAdjacentHTML('beforeend','<div data-lab-thesis></div><div class="lab-tool-links"><button type="button" class="primary" data-lab-thesis-write disabled>Review evidence & write thesis</button><a class="secondary" href="#theses">Open existing investment theses</a><a class="secondary" href="#library">Research Galaxy</a></div><p class="quiet-note">Review the evidence and assumptions before saving. Earlier revisions stay in the editor.</p>');
+ panel('saved').insertAdjacentHTML('beforeend','<div class="lab-saved-controls"><label>Search<input type="search" id="research-saved-query" placeholder="Ticker, study or method"></label><label>Archive<select id="research-saved-kind"><option value="">All research</option>'+Object.entries(labels).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label><button type="button" class="secondary" data-lab-saved-refresh>Refresh</button></div><p data-lab-saved-status role="status"></p><div id="research-saved-index"></div><details class="lab-original-archives"><summary>Original archives & export controls</summary><div data-lab-original-archives></div></details>');
+ const original=root.querySelector('[data-lab-original-archives]');
+ // An original archive button must expose its destination before the
+ // asynchronous reader captures the active URL and revision.
+ original.addEventListener('click',event=>{
+  if(root?.dataset.labView!=='saved')return;
+  const target=event.target.closest('[data-auto-value-open],[data-ticker-open],[data-advanced-open]');
+  if(!target)return;
+  const view=target.hasAttribute('data-ticker-open')?'overview':target.hasAttribute('data-auto-value-open')?'valuation':'models';
+  showResearchView(view,{push:true,focus:true});
+ });
+ for(const selector of ['#quant-archive','#advanced-archive','#manual-archive']){const el=root.querySelector(selector);if(el)original.append(el.closest('details'));}
  const tickerArchive=root.querySelector('.ticker-retained');if(tickerArchive)original.append(tickerArchive);
  const valuationArchive=root.querySelector('#auto-value-archive');if(valuationArchive)original.append(valuationArchive.closest('details'));
  // Keep the legacy 22-section controls as an optional, collapsed precision navigator.
- const shortcuts=document.createElement('details');shortcuts.className='lab-precision';shortcuts.hidden=true;shortcuts.innerHTML='<summary>Detailed section shortcuts</summary>';root.querySelector('.quant-layout').append(shortcuts);shortcuts.append(root.querySelector('.quant-sidebar'),root.querySelector('.quant-mobile-nav'));
+ const shortcuts=document.createElement('details');shortcuts.className='lab-precision';shortcuts.innerHTML='<summary>Detailed section shortcuts</summary>';root.querySelector('.quant-layout').append(shortcuts);shortcuts.append(root.querySelector('.quant-sidebar'),root.querySelector('.quant-mobile-nav'));
  observer=new MutationObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(drawContext);});for(const selector of ['#ticker-output','#quant-run','#auto-value-output','[data-summary-body]'])observer.observe(root.querySelector(selector),{childList:true,subtree:true});
  const intent=takeMarketInstrument();if(intent&&!runFromRoute(route)&&!studyDestination(route)){root.querySelector('#automatic-ticker').value=intent.market+':'+intent.ticker;root._marketIntent=intent;root._marketOrigin=intent;}
  showResearchView(routeView(route));drawContext();mountMarketDataLab(root,route).then(()=>{if(root?.isConnected)drawContext();});
@@ -73,6 +163,10 @@ export function finishResearchMount(){const destination=studyDestination(locatio
 function contextFacts(facts,audit=[]){
  const source=root.querySelector('[data-lab-source]'),detail=root.querySelector('[data-lab-source-audit]');
  source.innerHTML=facts.map(([label,value])=>'<span class="lab-fact"><b>'+esc(label)+'</b><span>'+esc(value)+'</span></span>').join('');
+ // Keep the active company visible while its acquisition details stay together.
+ const compact=['overview','valuation'].includes(root.dataset.labView)&&!root.dataset.marketSourceHash;
+ if(compact)detail.before(source);
+ else root.querySelector('[data-lab-job]').before(source);
  const markup=audit.map(text=>'<p>'+esc(text)+'</p>').join('');
  if(detail.innerHTML!==markup)detail.innerHTML=markup;
  detail.closest('details').hidden=!audit.length;
@@ -93,48 +187,66 @@ function drawContext(){
   return;
  }
  const ticker=root.querySelector('#ticker-output'),study=ticker.hasChildNodes()?ticker._study:null,run=root.querySelector('#quant-run')?._run,valuation=root.querySelector('#auto-value-output'),v=valuation.hasChildNodes()?valuation._study:null;
- const target=root._studyTarget,preferred=target?.kind==='valuations'&&v?.id===target.id?v.fundamental:target?.kind==='advanced'&&root.querySelector('#advanced-output')?._study?.id===target.id?root.querySelector('#advanced-output')._study.source:null;
+ // A valuation can use a different ticker from the brief or the model run.
+ const valuationView=root.dataset.labView==='valuation'&&v;
+ const target=root._studyTarget,preferred=valuationView?v.fundamental:root.dataset.labView==='models'&&target?.kind==='advanced'&&root.querySelector('#advanced-output')?._study?.id===target.id?root.querySelector('#advanced-output')._study.source:null;
  const i=preferred||study?.instrument||(run?{ticker:run.config.ticker,market:run.config.market,name:run.dataset?.metadata?.listing||'',currency:run.dataset?.metadata?.currency||''}:null);
  root.dataset.hasInstrument=String(Boolean(i));
  root.querySelector('[data-lab-instrument]').textContent=i?i.ticker+(i.name?' '+i.name:''):'No instrument selected';
- const dates=preferred?'Retained '+labels[target.kind]+' for '+i.ticker+'. Source date '+researchDate(i.cutoff||v?.quote?.marketDate)+'. Other panels may retain separate studies.':study?'Price observed '+researchDate(study.quote?.marketDate||study.quote?.date)+'. Model history through '+researchDate(study.modelCutoff)+'.':run?'Retained run through '+researchDate(run.config.cutoff)+'. '+run.config.basis+' prices.':'Choose a ticker in Research overview, or open a retained study.';
+ const dates=valuationView?'Valuation for '+i.ticker+'. Price date '+researchDate(v.quote?.marketDate)+'.':preferred?'Retained '+labels[target.kind]+' for '+i.ticker+'. Source date '+researchDate(i.cutoff||v?.quote?.marketDate)+'. Other panels may retain separate studies.':study?'Price observed '+researchDate(study.quote?.marketDate||study.quote?.date)+'. Model history through '+researchDate(study.modelCutoff)+'.':run?'Retained run through '+researchDate(run.config.cutoff)+'. '+run.config.basis+' prices.':'Choose a ticker in Research overview, or open a retained study.';
  const advanced=root.querySelector('#advanced-output')?._study,origin=root._marketOrigin;
  root.querySelector('[data-lab-source]').dataset.marketOrigin=origin?JSON.stringify(origin):'';
  if(i){
   const matchingStudy=study?.instrument?.market===i.market&&study?.instrument?.ticker===i.ticker?study:null,matchingValuation=v?.fundamental?.market===i.market&&v?.fundamental?.ticker===i.ticker?v:null;
-  const priceDate=preferred&&target.kind==='valuations'?matchingValuation?.quote?.marketDate:matchingStudy?.quote?.marketDate||matchingStudy?.quote?.date;
+  const priceDate=valuationView?matchingValuation?.quote?.marketDate:matchingStudy?.quote?.marketDate||matchingStudy?.quote?.date;
   const historyDate=preferred?preferred.cutoff:matchingStudy?.modelCutoff||run?.config.cutoff;
-  const facts=[['Market',i.market],['Price date',researchDate(priceDate)],['Model history',preferred&&target.kind==='valuations'?'Separate from valuation inputs':researchDate(historyDate)]];
+  const facts=[['Market',i.market],['Price date',researchDate(priceDate)],['Model history',valuationView?'Separate from valuation inputs':researchDate(historyDate)]];
   const audit=[dates];
-  if(study?.publishedAt)audit.push('Source publication '+study.publishedAt);
+  if(matchingStudy?.publishedAt&&!valuationView)audit.push('Source publication '+study.publishedAt);
   if(origin?.source)audit.push('Arrived from Markets. Provider '+(origin.source.provider||'unavailable')+'. Observation '+(origin.source.observationDate||'unavailable')+'. This source is separate from retained model inputs.');
   if(v)audit.push('Valuation study for '+v.fundamental.market+' '+v.fundamental.ticker+'. Created '+v.createdAt);
   if(advanced)audit.push('Advanced study for '+advanced.source.market+' '+advanced.source.ticker+'. History through '+advanced.source.cutoff);
   contextFacts(facts,audit);
- }else{root.querySelector('[data-lab-source]').textContent=dates;root.querySelector('.lab-source-audit').hidden=true;}
+ }else{
+  const source=root.querySelector('[data-lab-source]');
+  root.querySelector('[data-lab-job]').before(source);
+  source.textContent=dates;root.querySelector('.lab-source-audit').hidden=true;}
  root.querySelector('[data-lab-job]').textContent=run&&root.dataset.labView==='models'?'Core analysis '+run.status+(run.config.ticker!==i?.ticker?' for '+run.config.ticker+' as a separate retained study':''):'';
  root.querySelector('[data-lab-model-availability]').textContent=study&&!study.runId?'Core models unavailable for this selected source study. '+(study.historyError||'No eligible published model cutoff.'):run?(run.status==='completed'?'':'Retained '+run.config.ticker+' analysis '+run.status+'.'):'Choose an instrument or open a retained run.';
  const brief=root.querySelector('[data-summary-body]')?._brief,el=root.querySelector('[data-lab-thesis]');
- const use=root.querySelector('[data-lab-use-current]'),view=root.dataset.labView;use.textContent=view==='valuation'?'Use displayed valuation in a thesis':view==='models'&&advanced?'Use displayed advanced study in a thesis':view==='models'?'Use completed core model in a thesis':'Use instrument brief in a thesis';use.hidden=!['models','valuation'].includes(view);use.disabled=view==='valuation'?!v:view==='models'?(!advanced&&run?.status!=='completed'):view==='overview'?!brief:true;
- el.innerHTML=brief?'<h3>'+esc(brief.instrument.market+' · '+brief.instrument.ticker)+'</h3><p>Evidence is prepared from the existing Investment brief. Review source dates, model cutoff and valuation assumptions before saving.</p><p class="quiet-note">'+esc(dates)+'</p>':'<p>No instrument brief is ready. Choose an instrument in Research overview, or open an existing thesis. No investment argument is generated.</p>';
+ const use=root.querySelector('[data-lab-use-current]'),view=root.dataset.labView;use.textContent=view==='valuation'?'Use valuation in thesis':view==='models'&&advanced?'Use study in thesis':view==='models'?'Use model in thesis':'Use instrument brief in a thesis';use.hidden=!['models','valuation'].includes(view);use.disabled=view==='valuation'?!v:view==='models'?(!advanced&&run?.status!=='completed'):view==='overview'?!brief:true;
+ if(root.dataset.labView!=='thesis')return;
+ el.innerHTML=brief?'<h3>'+esc(brief.instrument.market+' · '+brief.instrument.ticker)+'</h3><p>Evidence is prepared from the existing Investment brief. Review source dates, model cutoff and valuation assumptions before saving.</p><p class="quiet-note">'+esc(dates)+'</p>':'<p>Choose a ticker in Research overview or open a saved thesis.</p>';
  root.querySelector('[data-lab-thesis-write]').disabled=!brief;
 }
 async function readSavedResearch(){
  const own=++readTicket,el=root.querySelector('#research-saved-index'),status=root.querySelector('[data-lab-saved-status]');status.textContent='Reading existing archives…';
  const jobs={core:()=>api('runs'),advanced:listAdvancedStudies,predictions:()=>continuityList('predictions'),valuations:savedAutoValuations,manual:()=>continuityList('manual'),tickers:listTickerStudies};
  const results=await Promise.allSettled(Object.values(jobs).map(fn=>fn()));if(own!==readTicket||!el.isConnected)return;
- const groups={},failed=[];Object.keys(jobs).forEach((key,n)=>{if(results[n].status==='fulfilled')groups[key]=results[n].value;else failed.push(labels[key]+': '+results[n].reason.message);});index=researchIndex(groups);status.textContent=root._missingStudy||index.length+' retained artifacts.'+(failed.length?' Incomplete index — '+failed.join('; '):' Original archives remain separate.');renderSaved();
+ const groups={},failed=[];Object.keys(jobs).forEach((key,n)=>{if(results[n].status==='fulfilled')groups[key]=results[n].value;else failed.push(labels[key]+': '+results[n].reason.message);});index=researchIndex(groups);status.textContent=root._missingStudy||(failed.length?'Incomplete index — '+failed.join('; '):'');renderSaved();
 }
 function renderSaved(){if(!root?.isConnected)return;const q=root.querySelector('#research-saved-query').value.trim().toLowerCase(),kind=root.querySelector('#research-saved-kind').value,rows=index.filter(r=>(!kind||r.kind===kind)&&(r.ticker+' '+r.market+' '+r.label+' '+labels[r.kind]).toLowerCase().includes(q)),el=root.querySelector('#research-saved-index'),groups=new Map();
  for(const row of rows){const key=row.market+'|'+row.ticker;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}
- el.innerHTML=rows.length?'<p class="quiet-note">'+groups.size+' instrument groups · '+rows.length+' retained studies</p><div class="saved-study-grid">'+[...groups.values()].map(studies=>{const selected=studies[0];return '<article class="saved-study-group"><h3>'+esc(selected.market+' · '+selected.ticker)+'</h3><label>Retained study<select data-lab-artifact>'+studies.map(r=>'<option value="'+esc(r.kind+'|'+r.id)+'">'+esc(labels[r.kind]+' · '+researchDate(r.date,{time:true})+' · '+r.status)+'</option>').join('')+'</select></label><div class="summary-links"><button type="button" class="secondary" data-lab-open-kind="'+selected.kind+'" data-lab-open-id="'+esc(selected.id)+'">Open study</button><button type="button" class="secondary" data-lab-use-kind="'+selected.kind+'" data-lab-use-id="'+esc(selected.id)+'">Use in thesis</button></div></article>';}).join('')+'</div>':'<p class="quiet-note">'+(index.length?'No retained research matches these filters.':'No saved research in the available archives. No demonstration studies are inserted.')+'</p>';
+ el.innerHTML=rows.length?'<p class="quiet-note">'+groups.size+(groups.size===1?' instrument':' instruments')+' · '+rows.length+(rows.length===1?' matching study':' matching studies')+'</p><div class="saved-study-grid">'+[...groups.values()].map(studies=>{const selected=studies[0];return '<article class="saved-study-group"><h3><small>'+esc(selected.market)+'</small> '+esc(selected.ticker)+'</h3><label><span class="sr-only">Study for '+esc(selected.ticker)+'</span><select data-lab-artifact>'+studies.map(r=>'<option value="'+esc(r.kind+'|'+r.id)+'">'+esc(labels[r.kind]+' · '+researchDate(r.date,{time:true})+' · '+r.status)+'</option>').join('')+'</select></label><div class="summary-links"><button type="button" class="secondary" data-lab-open-kind="'+selected.kind+'" data-lab-open-id="'+esc(selected.id)+'">Open study</button><button type="button" class="secondary" data-lab-use-kind="'+selected.kind+'" data-lab-use-id="'+esc(selected.id)+'">Use in thesis</button></div></article>';}).join('')+'</div>':'<p class="quiet-note">'+(index.length?'No retained research matches these filters.':'Analyse a ticker to save your first study here.')+'</p>';
 }
 
 document.addEventListener('office:quant-navigation',e=>{if(root?.isConnected){showResearchView(viewForJump(e.detail.key));const kind={models:'core',advanced:'advanced',valuations:'valuations',tickers:'tickers',manual:'manual'}[e.detail.key];if(kind){root.querySelector('#research-saved-kind').value=kind;renderSaved();}}});
 document.addEventListener('click',e=>{
+ if(!e.target.closest('.lab-chapter'))closeChapters();
  const a=e.target.closest('a[data-lab-view]');if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();showResearchView(a.dataset.labView,{push:true,focus:true});return;}
  const step=e.target.closest('[data-lab-view-next]');if(step){showResearchView(step.dataset.labViewNext,{push:true,focus:true});return;}
  const evidence=e.target.closest('[data-lab-use-kind],[data-lab-use-current]');if(evidence){useResearchEvidence(evidence);return;}
+ const method=e.target.closest('[data-study-method]');
+ if(method){
+  const choice=root.querySelector('#research-form [name=method]');
+  if(choice.value!==method.dataset.studyMethod){
+   choice.value=method.dataset.studyMethod;
+   choice.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  root.querySelector('[data-lab-jump=research]').click();
+  choice.focus({preventScroll:true});
+  return;
+ }
  const jump=e.target.closest('[data-lab-jump]');if(jump){const toolkit=root?.querySelector('#research-desk');if(toolkit)toolkit.open=jump.dataset.labJump==='research';root?.querySelector('[data-quant-jump="'+jump.dataset.labJump+'"]')?.click();return;}
  if(e.target.closest('[data-lab-thesis-write]')){root?.querySelector('[data-start-investment-flow]')?.click();return;}
  if(e.target.closest('[data-lab-saved-refresh]'))readSavedResearch();
@@ -142,14 +254,14 @@ document.addEventListener('click',e=>{
  const open=e.target.closest('[data-lab-open-kind]');if(open){const row=index.find(r=>r.kind===open.dataset.labOpenKind&&r.id===open.dataset.labOpenId);if(!row)return;if(row.kind==='core'){location.hash='#quant/run/'+encodeURIComponent(row.id);return;}const cfg={advanced:['models','data-advanced-open'],valuations:['valuation','data-auto-value-open'],manual:['tools','data-manual-open'],tickers:['overview','data-ticker-open'],predictions:['models',null]}[row.kind];
   const button=cfg[1]?[...root.querySelectorAll('['+cfg[1]+']')].find(b=>b.getAttribute(cfg[1])===row.id):null;
   if(cfg[1]&&!button){root.querySelector('[data-lab-saved-status]').textContent='Original archive controls are not ready. Refresh the index and retry.';return;}
-  showResearchView(cfg[0],{push:true});
+  showResearchView(cfg[0],{push:true,focus:true});
   if(button)button.click();
   else root.querySelector('[data-quant-jump=predictions]')?.click();
  }
  // Existing Atlas view buttons continue to control the same original sections.
  const atlas=e.target.closest('[data-atlas-view]');if(atlas&&e.isTrusted){showResearchView(atlas.dataset.atlasView==='automatic'?'valuation':'tools');}
 });
-document.addEventListener('change',e=>{if(e.target.id==='research-view-menu')showResearchView(e.target.value,{push:true,focus:true});if(e.target.id==='research-saved-kind')renderSaved();});
+document.addEventListener('change',e=>{if(e.target.id==='research-saved-kind')renderSaved();});
 document.addEventListener('input',e=>{if(e.target.id==='research-saved-query')renderSaved();});
 window.addEventListener('hashchange',()=>{if(!root?.isConnected){observer?.disconnect();readTicket++;root=null;}});
 

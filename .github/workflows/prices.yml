@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || 'main' }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
@@ -40,7 +40,9 @@ jobs:
         run: node scripts/native-prices-site.mjs restore
       - name: Acquire exact source prices for the complete published catalogue
         if: steps.source.outputs.ready == 'true'
-        run: node scripts/native-prices-data.mjs dist/office/data
+        run: |
+          node scripts/native-prices-data.mjs dist/office/data
+          node scripts/world-indices.mjs dist/office/data/world-indices.json
       - name: Check release identity and give interface releases priority
         id: ready
         if: steps.source.outputs.ready == 'true'
@@ -64,14 +66,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || 'main' }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '24'
           check-latest: true
       - run: node scripts/node-security.mjs
-      - name: Recheck current main revision before publishing
+      - name: Recheck current release revision before publishing
         id: final
         env:
           GH_TOKEN: ${{ github.token }}

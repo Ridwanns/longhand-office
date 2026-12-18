@@ -1,14 +1,29 @@
 export async function run(original,base='http://127.0.0.1:4175/office/'){
  const browser=original.context().browser(),context=await browser.newContext({viewport:{width:1440,height:1100},reducedMotion:'reduce'}),p=await context.newPage(),checks=[],errors=[];p.on('pageerror',e=>errors.push(e.message));
  const check=(name,ok)=>{if(!ok)throw Error(name+' '+JSON.stringify(errors));checks.push({name,passed:true});};
- const ready=async()=>{await p.locator('.command-center').waitFor();await p.locator('[data-command-comparison] svg').waitFor({timeout:30000});await p.locator('[data-command-regime] .command-regime-reading').waitFor();};
+ const ready=async()=>{
+  await p.locator('.command-center').waitFor();
+  const chart=p.locator('[data-command-comparison] svg'),toggle=p.locator('[data-archive-toggle]');
+  await p.locator('[data-command-comparison] svg:visible, [data-archive-toggle]:visible, [data-command-comparison] .command-empty:visible').first().waitFor();
+  if(await toggle.isVisible()){
+   check('Archive starts closed and dated',await chart.count()===0&&await p.locator('.comparison-archive').innerText().then(t=>/Unavailable.*through \d{1,2}\s[A-Za-z]+\s\d{4}/.test(t)));
+   await toggle.click();
+   await chart.waitFor();
+   await toggle.click();
+   check('Hiding history clears prices',await chart.count()===0);
+   await toggle.focus();await p.keyboard.press('Enter');
+   check('Keyboard opens historical comparison',await toggle.getAttribute('aria-expanded')==='true');
+  }
+  await chart.waitFor();
+  await p.locator('[data-command-regime] .command-regime-reading').waitFor();
+ };
  async function portfolio(name,currency,cash,real=true){await p.goto(base+(real?'#portfolios/real':'#portfolios'));await p.getByRole('button',{name:real?'＋ Create real portfolio':'＋ Create paper portfolio',exact:true}).click();await p.locator('#record-form [name=name]').fill(name);await p.locator('#record-form [name=currency]').selectOption(currency);await p.locator('#record-form [name=openingCash]').fill(cash);await p.locator('#record-form [type=submit]').click();await p.locator('#editor').waitFor({state:'hidden'});}
  try{
-  await p.goto(base+'#overview');await ready();check('Command Center replaces the landing hero without a password gate',await p.locator('.entrance').count()===0&&await p.locator('#secure-gate').count()===0&&await p.locator('[data-desk-headline]').innerText().then(t=>/^IHSG (is|at)/.test(t)));
-  check('Market schedule shows four rows with a sparkline per available market and a dated opening paragraph',await p.locator('.desk-table tbody tr').count()===4&&await p.locator('.desk-spark').count()>=1&&await p.locator('[data-desk-dek]').innerText().then(t=>t.startsWith('It closed at')&&t.includes('The peak was')));
+  await p.goto(base+'#overview');await ready();check('Command Center replaces the landing hero without a password gate',await p.locator('.entrance').count()===0&&await p.locator('#secure-gate').count()===0&&await p.locator('[data-desk-headline]').innerText().then(t=>t==='Global macro'));
+  check('Market schedule shows four rows with a sparkline per available market and a dated market focus',await p.locator('.desk-table tbody tr').count()===4&&await p.locator('.desk-spark').count()>=1&&await p.locator('[data-desk-dek]').innerText().then(t=>/\d{1,2} [A-Za-z]+ \d{4}/.test(t)&&t.includes('1D')));
   check('Featured chart plots published closes with a high and a low mark',await p.locator('.desk-feature-plot .desk-line').count()===1&&await p.locator('.desk-feature-plot .desk-mark').count()===2);
   const before2=await p.locator('[data-desk-feature-name]').innerText();await p.locator('.desk-spark').last().click();check('Choosing a market in the schedule features it',await p.locator('[data-desk-feature-name]').innerText()!==before2);
-  check('Model links each room to its workspace',await p.locator('.desk-callout').count()===4&&await p.locator('.desk-callout[href="#records"]').count()===1);
+  check('Overview shortcuts link to all four workspaces',await p.locator('.desk-callout').count()===4&&await p.locator('.desk-callout[href="#records"]').count()===1);
   check('Four actual market instruments and dated source context load',await p.locator('.command-market-card').count()===4&&await p.locator('.command-market-card time').count()===4&&await p.locator('.command-context-row time').count()===1);
   check('No empty account invents NAV or risk',await p.locator('[data-command-summary]').innerText().then(t=>t.includes('No Real records')&&t.includes('Not calculated')));
   check('Comparison uses actual matching source dates and price-return labels',await p.locator('[data-command-comparison]').innerText().then(t=>t.includes('no currency conversion')&&t.includes('excludes income')));
@@ -20,6 +35,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   check('Date scrubber reads actual aligned numerical series with a visible crosshair',await p.locator('[data-command-readout]').innerText().then(t=>t.includes('IHSG:')&&t.includes('Gold futures:'))&&await p.locator('.plot-crosshair').getAttribute('visibility')==='visible');
   await p.locator('[data-command-scrub]').evaluate(e=>{e.value='0';e.dispatchEvent(new Event('input',{bubbles:true}));});
   check('Every series starts at exactly zero percent on its shared base date',await p.locator('[data-command-readout] b').allTextContents().then(values=>values.length===4&&values.every(v=>v==='0.00%')));
+  check('The inspected date labels both the slider and the visible legend',await p.locator('[data-inspected-date]').evaluate(t=>!!t.dateTime&&t.textContent===document.querySelector('[data-command-scrub]').getAttribute('aria-valuetext')));
   check('The Treasury 10Y quote is not repeated below the market comparison',await p.locator('.command-context-row').innerText().then(t=>!t.includes('Treasury')));
   const before=await p.locator('.command-period-returns').innerText();await p.locator('[data-command-range="30"]').click();check('Time-range control recomputes the plotted source comparison',await p.locator('.command-period-returns').innerText()!==before);
   const idn=await p.locator('[data-command-regime]').innerText();await p.locator('[data-command-economy="USA"]').click();check('Economy selector changes the computed matched regime',await p.locator('[data-command-regime]').innerText()!==idn&&await p.locator('[data-command-economy="USA"]').getAttribute('aria-pressed')==='true');

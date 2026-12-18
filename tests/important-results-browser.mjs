@@ -1,6 +1,7 @@
+import {chooseLab} from './choose-lab.mjs';
 export async function run(original,base='http://127.0.0.1:4175/office/'){
  const browser=original.context().browser(),c=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),p=await c.newPage(),checks=[],errors=[];p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message));const check=(name,ok)=>{if(!ok)throw Error(name);checks.push({name,passed:true});};
- const view=async name=>{if(await p.locator('#research-view-menu').isVisible())await p.locator('#research-view-menu').selectOption(name);else await p.locator('a[data-lab-view='+name+']').click();};
+ const view=async name=>{await chooseLab(p,name);};
  try{await p.goto(base+'#quant');await p.locator('#automatic-ticker').fill('AAPL');await p.locator('#ticker-form').evaluate(f=>f.requestSubmit());await p.waitForFunction(()=>document.querySelector('#advanced-status')?.textContent.includes('saved on this browser'),null,{timeout:120000});
  const before=await p.locator('#quant-run').evaluate(e=>JSON.stringify(e._run)),source=await p.locator('#ticker-output').evaluate(e=>e._study);
  check('Overview has one visible instrument price/risk surface in both detail modes',!await p.locator('#ticker-output').isVisible()&&await p.locator('#ticker-summary').isVisible());
@@ -22,7 +23,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  const forecasts=await p.locator('#quant-run').evaluate(e=>e._run.results.forecasts);
  check('Forecast display preserves the saved model arrays and mathematically consistent implied returns',forecasts.every(f=>f.models.every(m=>Math.abs(Math.expm1(m.prediction)-m.priceReturn)<1e-10))&&await p.locator('.core-forecast-grid tbody tr').count()===forecasts.reduce((n,f)=>n+f.models.length,0));
  check('Core study retains its own ticker and cutoff identity',await p.locator('.core-forecast-summary').innerText().then(t=>t.includes(source.instrument.ticker)&&t.includes('History through')));
- await view('tools');check('One tool navigation remains and essential inputs open directly',!await p.locator('.atlas-tabs').isVisible()&&!await p.locator('.lab-precision').isVisible()&&await p.locator('#atlas-form').isVisible());
+ await view('tools');check('One tool navigation remains and essential inputs open directly',!await p.locator('.atlas-tabs').isVisible()&&!await p.locator('.lab-precision').evaluate(el=>el.open)&&await p.locator('[data-wb-id]').isVisible()&&await p.locator('#atlas-form').isVisible());
  await p.locator('[data-lab-jump=research]').click();check('Choosing options and bonds reveals their inputs without another disclosure click',await p.locator('#research-form').isVisible());
  await p.locator('[data-lab-jump=calculator]').click();check('Returning to the calculator closes the secondary toolkit',await p.locator('#atlas-form').isVisible()&&!await p.locator('#research-form').isVisible());
  await view('saved');await p.locator('.saved-study-group').waitFor();const count=await p.locator('.saved-study-group').count();
@@ -31,7 +32,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  check('Changing a saved version points actions to that exact archive record',await p.locator('.saved-study-group [data-lab-open-kind]').getAttribute('data-lab-open-kind')==='core'&&await p.locator('.saved-study-group [data-lab-open-id]').getAttribute('data-lab-open-id')===core.split('|')[1]);
  await p.locator('.saved-study-group [data-lab-open-kind]').click();await p.locator('.core-forecast-summary').waitFor();check('Opening a retained core version restores it without altering the run',await p.locator('#quant-run').evaluate(e=>JSON.stringify(e._run))===before);
  for(const width of [1440,768,390,320]){await p.setViewportSize({width,height:1000});await p.waitForTimeout(150);check('Important model results remain visible and contained at '+width+'px',await p.locator('.core-forecast-summary').isVisible()&&await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
- await p.setViewportSize({width:1440,height:1000});await p.waitForTimeout(300);await p.screenshot({path:'C:/Users/user/OneDrive/Documents/Longhand Office/validation/important-models-desktop.png',fullPage:true});
+ await p.setViewportSize({width:1440,height:1000});await p.waitForTimeout(300);await p.screenshot({path:'validation/important-models-desktop.png',fullPage:true});
  await p.goto(base+'#market/macro/id/economy');await p.locator('.monitor-source-histories').waitFor();check('GDP and CPI histories are immediately visible without an accordion',await p.locator('.monitor-source-histories').evaluate(e=>e.tagName==='SECTION')&&await p.locator('.monitor-source-histories svg[data-macro-surface]:visible').count()===2);
  await p.goto(base+'#market/macro/id/outlook');await p.locator('.macro-outlook').waitFor();check('The forecast pair has one shared legend',await p.locator('.outlook-legend:visible').count()===1&&await p.locator('.outlook-chart:visible').count()===2);
  check('No browser errors',errors.length===0);return {checks,errors};

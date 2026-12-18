@@ -42,3 +42,14 @@ test('New performance, accountability and vault modules share their installed ba
  for(const n of names)assert.ok(assets[n+'.js'].includes(`./complete-backup.js?office=${version}`));
  assert.equal(assets['quant-math.js'],input['quant-math.js']);
 });
+
+test('Trading Lab and nested chart imports refresh with the workspace',()=>{
+ const names=['math','study','chart','drawings'];
+ const input={...fixture(),'research-lab.js':"import './trading-lab.js';",
+  'trading-lab.js':names.map(n=>"import './trading-"+n+".js';").join(' '),
+  'trading-chart.js':"import './trading-drawings.js';"};
+ const {version,assets}=versionMacroAssets(input);
+ assert.ok(assets['research-lab.js'].includes('trading-lab.js?office='+version));
+ assert.ok(assets['trading-chart.js'].includes('trading-drawings.js?office='+version));
+ for(const n of names)assert.ok(assets['trading-lab.js'].includes('trading-'+n+'.js?office='+version));
+});

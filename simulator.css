@@ -1,0 +1,124 @@
+html:root body main#main #lab-tools.sim-open>:not(.sim),
+html:root body main#main #lab-tools:not(.sim-open)>.sim{display:none!important}
+html:root body main#main.cc .sim{
+ display:block;min-width:0;margin:12px auto 32px;line-height:1.45;
+ color:var(--cc-ink);font:400 14px/1.5 var(--lh-body);font-variant-numeric:tabular-nums;
+ & *{min-width:0;box-sizing:border-box}
+ & :is(h2,h3){margin:0 auto 0 0;font:450 clamp(26px,2.7vw,44px)/1.15 var(--lh-title)!important;letter-spacing:-.035em}
+ & h3{font-size:24px!important}
+ & [data-price]{font:500 17px var(--lh-mono);color:var(--cc-brass);letter-spacing:0}
+ & :is(small,label,summary,footer,p,a){font:450 13px/1.5 var(--lh-body);color:var(--cc-ink2);text-transform:none;letter-spacing:0}
+ & label{display:grid;gap:5px;flex:1 1 116px}
+ & label.sim-grow{flex-grow:2}
+ & :is(input,select,button){
+  width:auto;height:auto;min-height:39px;max-width:100%;padding:9px 13px;
+  background:var(--cc-panel-2);border:1px solid var(--cc-edge);border-radius:8px;
+  font:500 14px/1.25 var(--lh-body);letter-spacing:0;text-transform:none;color:var(--cc-ink)
+ }
+ & :is(select,input){width:100%}
+ & :is(select,input):focus-visible,& button:focus-visible{outline:2px solid var(--cc-brass);outline-offset:2px}
+ & button:disabled{opacity:.5;cursor:default}
+ & button:is(:hover,[aria-pressed=true]),& :is([data-sim=step],[data-sim=queue],[data-sim=load]){
+  color:var(--cc-ink);background:color-mix(in srgb,var(--cc-brass) 18%,transparent);border-color:var(--cc-brass)
+ }
+ & .sim-row,& footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+ & .sim-row>select{width:auto}
+ & [data-tabs]{margin:18px 0}
+ & [data-tabs] button:not(:hover,[aria-pressed=true]){background:transparent;border-color:transparent}
+ & [data-tabs] select, & footer button{margin-left:auto}
+ & [data-setup] .sim-row{align-items:end;margin-bottom:18px}
+ & .sim-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(268px,27%);gap:clamp(14px,2vw,32px);margin-bottom:20px}
+ & .sim-grid>*{background:none;padding:8px 0}
+ & .sim-grid .sim-comparison{display:flex;align-items:center;gap:9px;cursor:pointer;width:fit-content;min-height:40px}
+ & .sim-comparison input{width:18px;min-height:18px;margin:0;accent-color:var(--cc-brass)}
+ & [data-tabs] button{border:0;background:none;border-radius:0}
+ & [data-tabs] button[aria-pressed=true]{background:none;color:var(--cc-brass);box-shadow:inset 0 -2px currentColor}
+ & [data-costs],& [data-equal]{font-variant-numeric:tabular-nums;color:var(--cc-ink2)}
+ & .sim-pair,& [data-stats]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 8px;margin:16px 0}
+ & [data-stats]{grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));margin-bottom:0}
+ & strong{display:block;font:500 clamp(15px,1.25vw,21px)/1.6 var(--lh-mono);overflow-wrap:anywhere}
+ & .sim-pos{color:var(--gain)}
+ & .sim-neg{color:var(--loss)}
+ & [data-sim=queue]{width:100%}
+ & [data-pending]{padding:8px 0 20px;color:var(--cc-ink2)}
+ & [data-plot] svg{display:block;width:100%;height:auto;touch-action:pan-y;color:var(--cc-ink2);cursor:crosshair}
+ & [data-plot] text{fill:currentColor;font:11px var(--lh-mono)}
+ & output,& [data-log]{display:block;font:12px/1.75 var(--lh-mono);white-space:pre-wrap;margin:12px 0;color:var(--cc-ink2)}
+ & [data-log]{max-height:230px;overflow:auto}
+ & [data-impact] b{margin-right:auto}
+ & [role=status]{color:var(--cc-brass)}
+ & details{padding:8px 0;background:none;border:0}
+ & summary{cursor:pointer}
+ @media(max-width:1050px){& .sim-grid{grid-template-columns:minmax(0,1fr)}}
+ @media(max-width:560px){
+  & [data-tabs] select,& footer button{margin-left:0}
+  & :is(input,select,button){padding:8px;font-size:13px}
+  & [data-stats]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ }
+ @media(prefers-reduced-motion:no-preference){
+  & .sim-grid>*{animation:sim-enter .32s ease-out both}
+  & .sim-grid aside{animation-delay:.08s}
+ }
+}
+@keyframes sim-enter{from{opacity:0;transform:translateY(6px)}}
+html:root body main#main.cc .research-lab:has(#lab-tools.sim-open) .lab-context{display:none!important}
+html:root body main#main.cc .sim{
+ scroll-margin-top:125px;
+ & h2{scroll-margin-top:125px}
+ & .sim-grid .sim-row>label{flex:0 1 150px}
+ & [data-stats]{grid-template-columns:repeat(4,minmax(0,1fr))}
+ @media(max-width:680px){& [data-stats]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+}
+html:root body main#main.cc .sim .sim-grid .sim-row>label.sim-scrub{flex:1 1 160px}
+html:root body main#main.cc .sim input[type=range]{padding:0;min-height:24px;accent-color:var(--cc-brass);cursor:ew-resize}
+html:root body main#main.cc .sim [data-key] b,
+html:root body main#main.cc .sim [data-audit] a{color:var(--cc-brass)}
+html:root body main#main.cc .sim [data-audit] p{overflow-wrap:anywhere}
+html:root body main#main.cc .sim [data-audit] a{text-decoration:underline;text-underline-offset:3px}
+html:root body main#main.cc .sim [hidden]{display:none!important}
+html:root body main#main.cc .sim [data-tabs] [data-exchange]{margin-left:0}
+html:root body main#main.cc .sim [data-session-note]{color:var(--cc-brass);font:500 13px/1.5 var(--lh-body)}
+html:root body main#main.cc .sim{
+ & [data-plot]:focus-visible{outline:2px solid var(--cc-brass);outline-offset:4px}
+ & .sim-periods{margin:20px 0;padding-top:8px}
+ & .sim-periods button{
+  display:grid;width:100%;grid-template-columns:auto 1fr 76px;align-items:center;
+  gap:14px;padding:9px 6px;border-color:transparent;background:transparent;
+  text-align:left;font-size:13px;font-variant-numeric:tabular-nums
+ }
+ & .sim-periods button[aria-pressed=true]{color:var(--cc-brass);border-color:var(--cc-edge);background:var(--lh-wash)}
+ & .sim-periods button:hover{border-color:var(--cc-brass)}
+ & .sim-periods svg{display:block;width:100%;height:5px;fill:var(--loss);opacity:.76}
+ & .sim-periods b{text-align:right;font:500 13px var(--lh-mono);color:var(--loss)}
+ & .sim-periods small{display:block;margin-top:8px}
+ @media(max-width:600px){
+  & .sim-periods button{grid-template-columns:1fr auto;gap:5px;padding:10px 4px;font-size:12px}
+  & .sim-periods svg{grid-column:1/-1;grid-row:2;height:3px}
+ }
+}
+html:root body main#main.cc .sim [data-provenance] p{overflow-wrap:anywhere}
+
+html:root body main#main.cc .sim .sim-depth{
+ margin-top:28px;
+ & svg{display:block;width:100%;height:90px;margin:18px 0 6px;border-top:1px solid var(--cc-edge)}
+ & polygon{fill:var(--loss);opacity:.14}
+ & polyline{fill:none;stroke:var(--loss);stroke-width:1.35;stroke-linejoin:round}
+ & .sim-dates{display:flex;justify-content:space-between;margin-bottom:12px}
+ & details{background:none;border:0;border-top:1px solid var(--cc-edge);padding:0;margin:0;border-radius:0}
+ & summary{cursor:pointer;padding:10px 0;font:500 13px var(--lh-mono);color:var(--cc-ink)}
+ & summary:hover,& details[open] summary{color:var(--cc-brass)}
+ & summary strong{float:right;color:var(--loss)}
+ & details p{line-height:1.75;margin:0 0 12px}
+ &>small{display:block;margin-top:12px}
+}
+
+html:root body main#main.cc .sim .sim-days{
+ border-top:1px solid var(--cc-edge);margin-top:16px;
+ & summary{cursor:pointer;color:var(--cc-brass);padding:8px 0}
+ & table{width:100%;max-width:640px;table-layout:fixed;border-collapse:collapse;font:inherit;font-size:13px}
+ & :is(th,td){text-align:right;padding:7px 2px;border-bottom:1px solid var(--cc-edge);white-space:normal;overflow-wrap:anywhere}
+ & th:first-child{text-align:left}
+ & tbody tr:first-child td{background:var(--cc-panel-2)}
+ & td svg{display:block;width:100%;height:7px;margin:4px 0}
+ & p,& small{display:block;max-width:78ch}
+}

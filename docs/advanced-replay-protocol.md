@@ -1,0 +1,9 @@
+# Precommitted advanced return evaluation
+
+The published Yahoo adjusted history through 11 December 2026 is a retrospective sample. Previous core results for this period are known. Do not treat this as a prospective test. The eight advanced pilot tickers AAPL, MSFT, NVDA, SPY, ASII, BBCA, BBRI and TLKM are excluded from primary scoring, as are ETFs. Report these separately. No model search, reranking or retuning on the evaluation outcomes.
+
+Use the existing advanced suite's 200-session feature warmup, 252 or 756 matured training labels, cap of 756 training labels, last 40 nonoverlapping test targets at most, and 5 and 20 session horizons. Include every published history eligible for each horizon, with reasons for exclusions. Only use the prefix ending at each prediction origin. Never impute or winsorize observations.
+
+One new candidate: zero-intercept AR(1), last 756 observed one-session log returns, lag product sum divided by twice the lag sum of squares (fixed 50% shrinkage). Clip the coefficient to [-0.25, 0.25] for stability. A constant zero history yields a zero forecast. Iterate from the most recent return and sum h predicted log returns. No fitted drift. Same parameters for all instruments and horizons.
+
+Primary comparison: paired pooled RMSE against zero for stock forecasts originating on or after 1 July 2026. Report US and IDX separately at each horizon, with historical mean as a second comparator. Report full replay as descriptive only. Aggregate by calendar month of target to preserve cross-sectional dependence when checking robustness. Require lower RMSE in all four primary groups and in each leave-one-month-out check before considering a default change. Even passing this rule requires future validation. Treat partial wins as experimental. No transaction or profit claim.

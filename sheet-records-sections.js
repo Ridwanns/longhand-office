@@ -1,6 +1,21 @@
 // Sheet 06 Records & Data Sources: every section, rendered from the published sheet data (window.RECORDS).
 // Ported from design/preview/records.js. Backup, sync and vault hold the Office's own working components.
 // Sheet 06 Records & Data Sources — every section of the Office Data Sources and Records pages.
+// A draft belongs to this open document only. No account, vault or quote data is read.
+let handoffDraft;
+const roles=['ASTRA 01','ASTRA 02','Claude','Owner'];
+export function handoffText({owner,next,task,done,checks,action,reference}){
+ if(!roles.includes(owner)||!roles.includes(next)||owner===next)throw Error('Choose two different participants.');
+ const fields=[task,done,checks,action,reference];
+ if(fields.some(s=>typeof s!=='string'||s.length>2000))throw Error('Check the handoff fields.');
+ if(!task.trim()||!action.trim())throw Error('Add a task and a next action.');
+ const lines=['Longhand Office · '+task.trim(),owner+' → '+next];
+ for(const [label,value] of [['Completed',done],['Checks and blockers',checks],['Next action',action],['Reference',reference]]){
+  if(value.trim())lines.push(label+'\n'+value.trim());
+ }
+ return lines.join('\n\n');
+}
+
 export function mountRecordsSections(){
 const D=window.RECORDS;if(!D)return;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -12,51 +27,129 @@ const S=D.summary;
 /* 1. coverage census */
 function coverage(){
   const A=Object.entries(D.areas).sort((a,b)=>b[1].total-a[1].total);
-  $('#coverage .panel').innerHTML=head('Coverage · dates · source gaps','Know what is available.',`Inspect missing sources, observation dates and acquisition dates before using a number. A connected or structurally valid source is not an independent accuracy certificate. Checked ${D.checkedAt.slice(0,10)} against the report assembled ${D.generatedAt.replace('T',' ').slice(0,16)} UTC.`)+
-  `<div class="tally">${[['Published quotes',`${nf(S.quoted)} / ${nf(S.quoteEntries)}`,`${nf(S.listed)} listed instruments. Listing does not guarantee data.`],['Stock / ETF histories',nf(S.histories),`${nf(S.modelEligible)} meet model cutoff requirements.`],['Connected series',`${nf(S.available)} available`,`${nf(S.unavailable)} unavailable of ${nf(S.series)}.`],['Valuation input eligibility',`${nf(S.earningsEligible)} earnings`,`${nf(S.fcfeEligible)} FCFE · default sensitivity rules; not verified fair values.`]].map(([k,v,n])=>`<div><small>${k}</small><b class="num">${v}</b><span>${n}</span></div>`).join('')}</div>
-  <div class="sub">Census by area · ${nf(S.series)} connected series</div>
+  const lead=document.querySelector('.lh-sheet-records .lead-sec');
+  lead.querySelector('.kicker').textContent='Coverage · '+D.checkedAt.slice(0,10);
+  lead.querySelector('.dek').innerHTML=`<strong>${nf(S.available)}</strong> of ${nf(S.series)} series available`;
+  lead.insertAdjacentHTML('beforeend',`<div class="lh-record-links"><button type="button" data-view="ledger">Review ledger →</button><button type="button" data-view="backup">Back up records ↗</button></div>`);
+  $('#coverage .panel').innerHTML=`<div class="tally">${[
+    ['Published quotes',nf(S.quoted),'of '+nf(S.quoteEntries)+' entries'],
+    ['Stock & ETF histories',nf(S.histories),nf(S.modelEligible)+' model eligible'],
+    ['Earnings inputs',nf(S.earningsEligible),nf(S.fcfeEligible)+' FCFE eligible'],
+    ['Unavailable series',nf(S.unavailable),'of '+nf(S.series)+' connected']
+   ].map(([k,v,n])=>`<div><small>${k}</small><b class="num">${v}</b><span>${n}</span></div>`).join('')}</div>
+  <div class="sec-head"><div><h2>Source coverage</h2></div></div>
   <div class="census"><div class="crow head"><span>Area</span><span>Series</span><span>Available · needs attention · unavailable</span><span>Attention</span></div>
-  ${A.map(([g,a])=>{const ok=a.available-(a.attention-a.unavailable),att=a.attention-a.unavailable;return `<div class="crow" data-g="${esc(g)}" tabindex="0" role="button" aria-label="Show ${esc(g)} in the dataset ledger"><span><b>${esc(g)}</b></span><span class="num">${nf(a.total)}</span><span class="cen" title="${ok} available without notes, ${att} available but needing attention, ${a.unavailable} unavailable"><i class="ok" data-css="width:${ok/a.total*100}%"></i><i class="at" data-css="width:${att/a.total*100}%"></i><i class="un" data-css="width:${a.unavailable/a.total*100}%"></i></span><span class="num">${nf(a.attention)}${a.unavailable?` <small>${a.unavailable} unavailable</small>`:''}</span></div>`}).join('')}</div>
+  ${A.map(([g,a])=>{const ok=a.available-(a.attention-a.unavailable),att=a.attention-a.unavailable;return `<div class="crow" data-g="${esc(g)}" tabindex="0" role="button" aria-label="Show ${esc(g)} in the dataset ledger. ${nf(a.total)} series, ${nf(a.attention)} need attention, ${nf(a.unavailable)} unavailable."><span><b>${esc(g)}</b></span><span class="num">${nf(a.total)}</span><span class="cen" title="${ok} available without notes, ${att} available but needing attention, ${a.unavailable} unavailable"><i class="ok" data-css="width:${ok/a.total*100}%"></i><i class="at" data-css="width:${att/a.total*100}%"></i><i class="un" data-css="width:${a.unavailable/a.total*100}%"></i></span><span class="num">${nf(a.attention)}${a.unavailable?` <small>${a.unavailable} unavailable</small>`:''}</span></div>`}).join('')}</div>
   <div class="ckey"><span><i class="ok"></i>available, no note</span><span><i class="at"></i>available, needs attention</span><span><i class="un"></i>unavailable</span><span class="src">Click an area to open it in the ledger.</span></div>
-  <p class="src" data-css="margin-top:8px">${esc(D.policy)}</p>`;
-  $$('#coverage .crow[data-g]').forEach(r=>{r.onclick=()=>{state.area=r.dataset.g;state.show='attention';state.page=0;ledger();$('#ledger').scrollIntoView({behavior:'smooth'})};r.onkeydown=e=>{if(e.key==='Enter')r.click()}});
+  <details class="lh-start"><summary>Coverage &amp; eligibility</summary>
+  <p>Report assembled ${esc(D.generatedAt.replace('T',' ').slice(0,16))} UTC. Coverage does not verify accuracy. Listing among ${nf(S.listed)} instruments does not guarantee data. Valuation inputs use default sensitivity rules and do not establish fair value.</p>
+  <p class="src">${esc(D.policy)}</p></details>`;
+  $$('#coverage .crow[data-g]').forEach(row=>{
+    row.onclick=()=>{
+      state.area=row.dataset.g;state.show='attention';state.page=0;state.q='';
+      if($('#lq'))$('#lq').value='';
+      ledger();
+      const tab=$('#mtabs [role=tab][data-view=ledger]');
+      if(tab)tab.click();
+      else $('#ledger').scrollIntoView({behavior:'instant'});
+      $('#lq').focus({preventScroll:true});
+    };
+    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click()}};
+  });
 }
 
 /* 2. publication ruler */
 function publications(){
-  const P=D.publications.map(p=>({...p,t:Date.parse(p.publishedAt)})).sort((a,b)=>a.t-b.t),gen=Date.parse(D.generatedAt);
-  const t0=Math.floor(Math.min(...P.map(p=>p.t))/6e4/5)*5*6e4,t1=Math.ceil(Math.max(gen,...P.map(p=>p.t))/6e4/5)*5*6e4,X=t=>(t-t0)/(t1-t0)*100;
-  const ticks=[];for(let t=t0;t<=t1;t+=6e4)ticks.push(t);
-  $('#publications .panel').innerHTML=head('Publication dates & coverage boundaries','Eleven publications, one morning.',`Every public input carries its own publication time. The coverage report was assembled at ${new Date(gen).toISOString().slice(11,16)} UTC on ${D.generatedAt.slice(0,10)}; assembling it is not a new source acquisition.`)+
-  `<div class="ruler2"><div class="axis">${ticks.map(t=>{const m=new Date(t).getUTCMinutes();return `<i class="${m%5===0?'maj':''}" data-css="left:${X(t)}%">${m%5===0?`<span>${new Date(t).toISOString().slice(11,16)}</span>`:''}</i>`}).join('')}</div>
-   ${P.map((p,i)=>`<div class="pubrow"><span class="pl">${esc(p.label)}</span><span class="pt"><b data-css="left:${X(p.t)}%" title="${p.publishedAt}"></b></span><span class="pd num">${p.publishedAt.slice(11,19)}</span></div>`).join('')}
-   <div class="pubrow gen"><span class="pl">Coverage report assembled</span><span class="pt"><b data-css="left:${X(gen)}%"></b></span><span class="pd num">${D.generatedAt.slice(11,19)}</span></div></div>
-  <p class="src" data-css="margin-top:8px">Times are UTC on ${D.generatedAt.slice(0,10)}. Source comparison unavailable: source comparison HTTP 404. A missing report is not a clean source check.</p>`;
+  const panel=$('#publications .panel');
+  panel.innerHTML=head('Publication dates & coverage boundaries','Publication timeline',
+   'Each source has its own publication time. Assembling the coverage report does not refresh the underlying data.');
+  const rows=D.publications.map(p=>({label:p.label,stamp:p.publishedAt})).sort((a,b)=>Date.parse(a.stamp)-Date.parse(b.stamp));
+  rows.push({label:'Coverage report assembled',stamp:D.generatedAt,report:true});
+  const times=rows.map(r=>Date.parse(r.stamp)).filter(Number.isFinite);
+  const first=Math.min(...times),last=Math.max(...times);
+  // Keep the axis independent of the age of the snapshot. A tick per minute
+  // previously created thousands of hidden nodes on the Records landing page.
+  const axis=last>first?Array.from({length:13},(_,i)=>{
+   const tick=new Date(first+(last-first)*i/12).toISOString();
+   const label=last-first>=86400000?tick.slice(5,10):tick.slice(11,16);
+   return `<i class="${i%6?'':'maj'}" data-css="left:${100*i/12}%">${i%6?'':'<span>'+label+'</span>'}</i>`;
+  }).join(''):'';
+  panel.insertAdjacentHTML('beforeend',`<div class="ruler2"><div class="axis" aria-hidden="true">${axis}</div>
+   ${rows.map(({label,stamp,report})=>{
+    const t=Date.parse(stamp),valid=Number.isFinite(t);
+    const pos=last>first?100*(t-first)/(last-first):50;
+    const iso=valid?new Date(t).toISOString():'';
+    return `<div class="pubrow${report?' gen':''}"><span class="pl">${esc(label)}</span>
+     <span class="pt">${valid?`<b data-css="left:${pos}%"></b>`:''}</span>
+     <span class="pd num">${valid?`<time datetime="${esc(stamp)}">${iso.slice(0,10)}<br>${iso.slice(11,19)} UTC</time>`:'Unavailable'}</span></div>`;
+   }).join('')}</div><p class="src">Publication times do not establish the accuracy of individual observations.</p>`);
 }
 
 /* 3. dataset ledger */
 const state={show:'attention',area:'All areas',q:'',page:0};
-const SHOW=[['attention','Needs attention'],['all','All connected series'],['Unavailable','Unavailable'],['Older acquisition','Older acquisition'],['Older observation','Older observation'],['Stock/ETF model inputs not ready','Stock/ETF model inputs not ready'],['Gap with another connected series','Gap with another connected series']];
-function ledger(){
+const SHOW=[['attention','Needs attention'],['all','All listed records'],['Unavailable','Unavailable'],['Older acquisition','Older acquisition'],['Older observation','Older observation'],['Stock/ETF model inputs not ready','Stock/ETF model inputs not ready'],['Gap with another connected series','Gap with another connected series']];
+let searchTimer;
+function ledger(prepareOnly=false){
+  clearTimeout(searchTimer);
   const el=$('#ledger .panel');const areas=['All areas',...Object.keys(D.areas).sort()];
+  if(prepareOnly){
+   el.innerHTML=head('Dataset ledger','Dataset ledger','Filter by metric, country or provider. Each series keeps its original source.');
+   return;
+  }
   const pool=state.show==='all'?[...D.attention,...Object.values(D.healthy).flat()]:D.attention;
   let rows=pool.filter(r=>(state.show==='attention'||state.show==='all'||r.fl.includes(state.show))&&(state.area==='All areas'||r.g===state.area)&&(!state.q||(r.l+' '+r.s+' '+r.src+' '+r.m).toLowerCase().includes(state.q)));
   rows.sort((a,b)=>Number(a.av)-Number(b.av)||a.s.localeCompare(b.s)||a.l.localeCompare(b.l));
   const per=30,pages=Math.max(1,Math.ceil(rows.length/per));state.page=Math.min(state.page,pages-1);const view=rows.slice(state.page*per,state.page*per+per);
-  el.innerHTML=head('Dataset ledger','Inspect individual series &amp; gaps.','Different providers remain separate; no provider values are combined.')+
+  if(!el.querySelector('.lfilters'))el.insertAdjacentHTML('beforeend',
   `<div class="lfilters"><label>Find a dataset<input id="lq" type="search" value="${esc(state.q)}" placeholder="Label, country, source"></label>
    <label>Show<select id="ls">${SHOW.map(([v,t])=>`<option value="${v}" ${v===state.show?'selected':''}>${t}</option>`).join('')}</select></label>
-   <label>Area<select id="la">${areas.map(a=>`<option ${a===state.area?'selected':''}>${esc(a)}</option>`).join('')}</select></label></div>
-  <div class="src" data-css="margin:8px 0">${nf(rows.length)} matching source record(s). Showing ${rows.length?state.page*per+1:0}–${Math.min(rows.length,state.page*per+per)}.${state.show==='all'?' This sheet lists every record that needs attention plus up to 40 healthy records per area; <a href="#data-sources">Data Sources</a> lists them all.':''}</div>
-  <div class="dl">${view.map(r=>`<div class="dr ${r.av?'':'na'}"><span class="dn2"><b>${esc(r.l)}</b><small>${esc(r.s)} · ${esc(r.g)}</small></span>
-   <span class="da"><b class="${r.av?'':'dn'}">${r.av?'Available':'Unavailable'}</b><small>${nf(r.n)} numeric observations · ${esc(r.f||'')}${r.u?' · '+esc(r.u):''}</small>${r.why?`<small>${esc(r.why)}</small>`:''}${r.alt?`<small>${r.alt} other connected series for this metric.</small>`:''}${r.cov?`<small>History ${r.cov.history?'published':'not published'} · model ${r.cov.modelReady?'ready':'not ready'} · earnings ${r.cov.earnings?'eligible':'ineligible'} · FCFE ${r.cov.fcfe?'eligible':'ineligible'}</small>`:''}</span>
-   <span class="do"><small>${r.ob?'Observed '+esc(r.ob):'No reported observation'}</small><small>Acquired ${esc((r.rt||'').replace('T',' ').slice(0,16))}</small>${r.fl.filter(f=>f!=='Unavailable').map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</span>
-   <span class="ds">${esc(r.src)}${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Original source ↗</a>`:''}</span></div>`).join('')||'<p class="src">No records match.</p>'}</div>
+   <label>Area<select id="la">${areas.map(a=>`<option ${a===state.area?'selected':''}>${esc(a)}</option>`).join('')}</select></label><button type="button" id="ledger-clear">Reset filters</button></div>
+  <div data-ledger-results></div>`);
+  const query=el.querySelector('#lq'),show=el.querySelector('#ls'),area=el.querySelector('#la');
+  show.value=state.show;
+  area.value=state.area;
+  el.querySelector('[data-ledger-results]').innerHTML=`<div class="src" role="status" data-css="margin:8px 0">${rows.length?`${state.page*per+1}–${Math.min(rows.length,state.page*per+per)} of ${nf(rows.length)} records`:'No results'}${state.show==='all'?' · Includes every flagged series and up to 40 healthy records per area. <a href="#data-sources">Data Sources</a> lists them all.':''}</div>
+  ${view.length?`<table class="source-ledger">
+  <caption class="sr-only">Dataset availability and observation dates</caption>
+  <thead><tr><th scope="col">Dataset</th><th scope="col">Availability</th><th scope="col">Dates</th><th scope="col">Provider</th></tr></thead>
+  <tbody>${view.map(r=>`<tr>
+   <th scope="row">${esc(r.l)}<small>${esc(r.s)} · ${esc(r.g)}</small></th>
+   <td><strong class="${r.av?'':'dn'}">${r.av?'Available':'Unavailable'}</strong>
+    <small>${nf(r.n)} observations${r.f?' · '+esc(r.f):''}${r.u?' · '+esc(r.u):''}</small>
+    ${r.why?`<small>${esc(r.why)}</small>`:''}
+    ${r.alt||r.cov?`<details><summary>Coverage details</summary>
+    ${r.alt?`<small>${nf(r.alt)} other series for this metric.</small>`:''}
+    ${r.cov?`<small>History ${r.cov.history?'published':'not published'} · model ${r.cov.modelReady?'ready':'not ready'} · earnings ${r.cov.earnings?'eligible':'ineligible'} · FCFE ${r.cov.fcfe?'eligible':'ineligible'}</small>`:''}</details>`:''}
+   </td>
+   <td>${r.ob?'Observed '+esc(r.ob):'No reported observation'}<small>Acquired ${esc((r.rt||'').replace('T',' ').slice(0,16))}</small>
+   ${r.fl.filter(f=>f!=='Unavailable').map(f=>`<small class="attention-note">${esc(f)}</small>`).join('')}</td>
+   <td>${esc(r.src)}${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Original source ↗</a>`:''}</td>
+  </tr>`).join('')}</tbody></table>`:'<p class="ledger-empty">No matching datasets. Try a different name or area.</p>'}
   <div class="pager"><button class="btn-line" id="lprev" ${state.page?'':'disabled'}>Previous datasets</button><span class="src">Page ${state.page+1} of ${pages}</span><button class="btn-line" id="lnext" ${state.page<pages-1?'':'disabled'}>Next datasets</button></div>
   <p class="src">Age flags use descriptive thresholds (10 days for acquisition; observation thresholds by cadence, measured from the end of the reported period). They do not establish that a scheduled release is late.</p>`;
-  let tq;$('#lq').oninput=e=>{clearTimeout(tq);tq=setTimeout(()=>{state.q=e.target.value.trim().toLowerCase();state.page=0;ledger();$('#lq').focus();const v=$('#lq').value;$('#lq').setSelectionRange(v.length,v.length)},180)};
-  $('#ls').onchange=e=>{state.show=e.target.value;state.page=0;ledger()};$('#la').onchange=e=>{state.area=e.target.value;state.page=0;ledger()};
-  $('#lprev').onclick=()=>{state.page--;ledger()};$('#lnext').onclick=()=>{state.page++;ledger()};
+  // Keep the controls mounted so a search never steals focus or moves the caret.
+  const refresh=()=>{
+    if(!el.isConnected||!query.isConnected)return;
+    state.q=query.value.trim().toLowerCase();
+    state.page=0;
+    ledger();
+  };
+  query.oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(refresh,180)};
+  show.onchange=()=>{state.show=show.value;refresh()};
+  area.onchange=()=>{state.area=area.value;refresh()};
+  $('#ledger-clear').onclick=()=>{
+   query.value='';state.area='All areas';state.show='attention';
+   refresh();query.focus({preventScroll:true});
+  };
+  const move=delta=>{
+    if(query.value.trim().toLowerCase()!==state.q)return refresh();
+    state.page+=delta;
+    ledger();
+    const next=el.querySelector(delta>0?'#lnext':'#lprev');
+    (next.disabled?el.querySelector('.pager button:enabled'):next)?.focus({preventScroll:true});
+  };
+  $('#lprev').onclick=()=>move(-1);
+  $('#lnext').onclick=()=>move(1);
 }
 
 /* 4. providers */
@@ -65,7 +158,7 @@ function providers(){
    ['Pluang','US / IDX where supplied','Validated JSON / CSV imports; supplied intervals only','Direct Office connection not authorized','Official MCP documented; a separate Office grant and permitted data use remain unresolved','Manual imports only; the chat connector is not an Office background feed'],
    ['Flowless','IDX · local edition','Existing daily-close reference read','Checked only when selected','Owner-operated local source; no new ingestion','Reads the existing local service; no silent Yahoo substitution'],
    ['SEC filings','US · existing filing subset','Annual same-filing evidence where available','Existing dated publication','Official filing evidence; annual is not TTM','Reloads existing evidence files; does not acquire new filings']];
-  $('#providers .panel').innerHTML=head('Provider coverage & authorization','Four providers, never spliced.','Pluang’s official MCP is documented. Office has no independent OAuth grant, and persistent-use and rate-limit terms remain unresolved. Imports are inspected on this device. This page never reads accounts or places orders.')+
+  $('#providers .panel').innerHTML=head('Provider coverage & authorization','Data providers','Pluang’s official MCP is documented. Office has no independent OAuth grant, and persistent-use and rate-limit terms remain unresolved. Imports are inspected on this device. This page never reads accounts or places orders.')+
   `<div class="prov">${P.map(([n,c,cd,st,sn,rf])=>`<div class="pr"><span class="pn"><b>${n}</b><small>${c}</small></span><span><small>Coverage</small>${cd}</span><span><small>Connection / authorization</small><b class="st ${/not authorized/.test(st)?'dn':''}">${st}</b>${sn}</span><span><small>Refresh</small>${rf}<em>Sources are read in Data Sources, on request</em></span></div>`).join('')}</div>
   <p class="src" data-css="margin-top:8px">The official Pluang MCP endpoint is not a grant to this application, a redistribution licence or a streaming-price guarantee.</p>`;
 }
@@ -73,10 +166,10 @@ function providers(){
 /* 5. inspect an instrument or import */
 function inspect(){
   const cols=D.csvColumns;
-  $('#inspect .panel').innerHTML=head('Inspect an instrument or import','Check a market file before you trust it.','Market data only. Credential and account fields are rejected. Inspection does not retain the file and nothing is uploaded.')+
-  `<div class="two"><div><div class="tgrid tg3"><label>Market<select disabled><option>United States</option><option>Indonesia</option></select></label><label>Instrument<input disabled placeholder="AAPL"></label><label>Data provider<select disabled><option>Yahoo Finance</option><option>Pluang</option><option>Flowless</option><option>SEC filings</option></select></label></div>
-   <a class="btn-line" href="#data-sources">Load a source in Data Sources →</a><p class="src" data-css="margin-top:6px">Select an existing source or inspect an authorized market-only import. No data is loaded from Pluang automatically.</p>
-   <div class="sub">CSV template · ${cols.length} columns</div><div class="colist">${cols.map(c=>`<code>${c}</code>`).join('')}</div>
+  $('#inspect .panel').innerHTML=head('Inspect an instrument or import','Inspect &amp; import','Market data only. Credential and account fields are rejected. Inspection does not retain the file and nothing is uploaded.')+
+  `<div class="two"><div><h3>Published data</h3>
+   <a class="btn-line" href="#data-sources">Load a source in Data Sources →</a><p class="src" data-css="margin-top:6px">Choose a provider and instrument in Data Sources. Pluang requires a manual import.</p>
+   <details class="csv-fields"><summary>CSV template · ${cols.length} columns</summary><div class="colist">${cols.map(c=>`<code>${c}</code>`).join('')}</div></details>
    <button class="btn-line" id="tpl" data-css="margin-top:10px">Download TEST ONLY CSV template</button><p class="src" data-css="margin-top:6px">JSON: longhand-market-dataset v1, or longhand-pluang-market-import v1. CSV: one listing / provider / interval, with explicit currency, timezone, completeness and source metadata.</p></div>
    <div><label class="drop" id="drop"><input type="file" id="mfile" accept=".csv,.json,text/csv,application/json"><b>Inspect JSON / CSV market data</b><span class="src">Choose or drop a file. It is read in this browser only.</span></label><div id="insp"></div></div></div>`;
   $('#tpl').onclick=()=>{const row='TEST,US,,USD,manual,'+new Date().toISOString()+',America/New_York,1d,regular,2026-01-02,100,101,99,100.5,1000,true,none,,,TEST ONLY,https://example.com';
@@ -104,32 +197,77 @@ function inspect(){
 /* 6. official economic sources */
 function official(){
   const O=[['Indonesia','BPS Statistics Indonesia','GDP, consumer prices and national statistical releases.','https://www.bps.go.id/en/pressrelease','Browse BPS releases','#macro'],['Indonesia','Bank Indonesia','BI-Rate decisions and official exchange-rate references.','https://www.bi.go.id/en/','Check BI-Rate','#macro'],['United States','Bureau of Labor Statistics','Consumer prices and the official economic release calendar.','https://www.bls.gov/cpi/','Browse CPI releases','#macro'],['United States','US Treasury','Daily Treasury par yields by maturity, separate from bond ETF prices.','https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics','Check Treasury rates','#markets'],['Euro area','European Central Bank','Official policy rates and monetary-policy announcements.','https://www.ecb.europa.eu/stats/policy_and_exchange_rates/key_ecb_interest_rates/html/index.en.html','Check ECB rates','#macro'],['Global','World Bank','Annual country indicators; reporting years and availability differ.','https://data.worldbank.org/','Explore World Bank data','#macro']];
-  $('#official .panel').innerHTML=head('Official economic sources','Inflation, growth, policy and yields.','Open the issuing institution to check a release. Office coverage and observation dates are shown separately; a source link does not imply every dataset is connected.')+
-  `<div class="off">${O.map(([r,n,d,u,ut,inn])=>`<div class="or"><small>${r}</small><b>${n}</b><p>${d}</p><span><a href="${u}" target="_blank" rel="noopener noreferrer">${ut} ↗</a><a href="${inn}">In the Office →</a></span></div>`).join('')}</div>`;
+  $('#official .panel').innerHTML=head('Official economic sources','Official sources','Open the issuing institution to check a release. Office coverage and observation dates are shown separately; a source link does not imply every dataset is connected.')+
+  `<div class="off">${O.map(([r,n,d,u,ut,inn])=>`<div class="or"><small>${r}</small><b>${n}</b><p>${d}</p><span><a href="${u}" target="_blank" rel="noopener noreferrer">${ut} <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M2 10 10 2M3 2h7v7"/></svg></a><a href="${inn}">In the Office →</a></span></div>`).join('')}</div>`;
 }
 
 /* 7–9. records, backups, vault */
+function teamHandoff(){
+ const panel=$('#handoff .panel');
+ const choices=roles.map(role=>'<option>'+role+'</option>').join('');
+ panel.innerHTML=head('Workspace · collaboration','Team handoff','Draft a brief in this tab. Only the text you enter is included.')+
+ `<div class="handoff-layout">
+ <form autocomplete="off">
+  <div class="handoff-pair"><label>From<select name="owner">${choices}</select></label>
+  <label>Next turn<select name="next">${choices}</select></label></div>
+  <label>Task<input name="task" maxlength="180" required></label>
+  <label>Completed<textarea name="done" rows="2" maxlength="2000"></textarea></label>
+  <label>Checks and blockers<textarea name="checks" rows="2" maxlength="2000"></textarea></label>
+  <label>Next action<textarea name="action" rows="2" maxlength="2000" required></textarea></label>
+  <label>Reference or commit<input name="reference" maxlength="500"></label>
+ </form>
+ <aside><h3>Preview</h3><pre></pre>
+ <div class="handoff-actions"><button type="button" data-copy>Copy brief</button>
+ <button type="button" data-download>Download .txt</button></div>
+ <p role="status"></p>
+ <small>Nothing is sent automatically. Do not include private records or credentials. Reloading clears the draft.</small></aside></div>`;
+ const form=panel.querySelector('form'),preview=panel.querySelector('pre'),status=panel.querySelector('[role=status]');
+ const copy=panel.querySelector('[data-copy]'),download=panel.querySelector('[data-download]');
+ form.addEventListener('submit',event=>event.preventDefault());
+ for(const [key,value] of Object.entries(handoffDraft||{next:roles[1]}))form.elements.namedItem(key).value=value;
+ function update(){
+  handoffDraft=Object.fromEntries(new FormData(form));
+  status.textContent='';
+  try{
+   preview.textContent=handoffText(handoffDraft);
+   copy.disabled=download.disabled=false;
+  }catch(error){
+   preview.textContent=error.message;
+   copy.disabled=download.disabled=true;
+  }
+ }
+ form.addEventListener('input',update);
+ copy.onclick=async()=>{
+  try{await navigator.clipboard.writeText(preview.textContent);status.textContent='Copied to clipboard.'}
+  catch{status.textContent='Clipboard unavailable. Select the preview or download the text.'}
+ };
+ download.onclick=()=>{
+  const link=document.createElement('a');
+  link.download='Longhand-handoff.txt';
+  link.href=URL.createObjectURL(new Blob([preview.textContent],{type:'text/plain;charset=utf-8'}));
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+ };
+ update();
+}
 function backup(){
-  $('#backup .panel').innerHTML=head('Records · all research archives','Workspace backup &amp; recovery.','One file includes Office records, every completed core run, advanced models, valuations, ticker studies, calculator drafts, saved manual studies, registered predictions, theme, watchlists, retained Data Sources datasets and their saved source studies. Incomplete model requests are retained as audit notes; they never restart on restore.')+'<div class="lh-embedded" data-embed="backup"></div>';
+  $('#backup .panel').innerHTML=head('Records · all research archives','Backup &amp; recovery','A workspace backup includes records, research, retained datasets and preferences. A records export covers a smaller set.')+'<details class="csv-fields backup-contents"><summary>What the workspace backup includes</summary><p>Office records, completed core runs, advanced models, valuations, ticker studies, calculator drafts, saved manual studies, registered predictions, theme, watchlists, retained datasets and their saved source studies. Incomplete requests remain as audit notes and never restart on restore.</p></details><div class="lh-embedded" data-embed="backup"></div>';
 }
 function sync(){
-  $('#sync .panel').innerHTML=head('Optional · encrypted checkpoint sync','Move a private workspace between devices.','GitHub Pages does not host a private vault. A compatible private service can retain encrypted checkpoints and their revision history; the passphrase decrypts them on this device only.')+'<div class="lh-embedded" data-embed="sync"></div>';
+  $('#sync .panel').innerHTML=head('Optional · encrypted checkpoint sync','Checkpoint sync','GitHub Pages does not host a private vault. A compatible private service can retain encrypted checkpoints and their revision history; the passphrase decrypts them on this device only.')+'<div class="lh-embedded" data-embed="sync"></div>';
 }
 function vault(){
-  $('#vault .panel').innerHTML=head('This workspace','Where your records live.','Records stay on this device unless you explicitly export or save an encrypted checkpoint to a service you connect. This app has no analytics or tracking.')+'<div class="lh-embedded" data-embed="vault"></div>';
+  $('#vault .panel').innerHTML=head('This workspace','This workspace','Records stay on this device unless you explicitly export or save an encrypted checkpoint to a service you connect. This app has no analytics or tracking.')+'<div class="lh-embedded" data-embed="vault"></div>';
 }
 
 function tabs(){
-  const T=[['Coverage','#coverage'],['Publications','#publications'],['Dataset ledger','#ledger'],['Providers','#providers'],['Inspect & import','#inspect'],['Official sources','#official'],['Backup & recovery','#backup'],['Checkpoint sync','#sync'],['This workspace','#vault']];
+  const T=[['Coverage','#coverage'],['Publications','#publications'],['Dataset ledger','#ledger'],['Providers','#providers'],['Inspect & import','#inspect'],['Official sources','#official'],['Team handoff','#handoff'],['Backup & recovery','#backup'],['Checkpoint sync','#sync'],['This workspace','#vault']];
   const nav=$('#mtabs');nav.innerHTML=`<span class="kicker">Sheet 06 — details 1–${T.length}</span><div class="seg" role="tablist">${T.map(([t,h],i)=>`<button role="tab" data-h="${h}" class="${i?'':'on'}"><span class="dn">${i+1}</span>${t}</button>`).join('')}</div>`;
   nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=$(b.dataset.h);if(t)window.scrollTo({top:t.getBoundingClientRect().top+scrollY-118,behavior:'smooth'})});
   const secs=T.map(([,h])=>$(h));const spy=()=>{let cur=secs[0];for(const s of secs)if(s.getBoundingClientRect().top<170)cur=s;nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.h==='#'+cur.id))};/* scroll spy replaced by sheet-views.js */
   T.forEach(([,h],i)=>{const d=$(h+' .sec-head>div:first-child');if(!d||d.querySelector('.dbub'))return;const inner=d.innerHTML;d.innerHTML=`<span class="dbub" aria-label="Detail ${i+1} of sheet 06"><b>${i+1}</b><i>06</i></span><div class="ttl">${inner}</div>`;const k=d.querySelector('.kicker');if(k)k.textContent=`Detail ${i+1} · `+k.textContent});
 }
-const _ledger=ledger;
-function all(){coverage();publications();ledger();providers();inspect();official();backup();sync();vault();tabs()}
+function all(){coverage();publications();ledger(true);providers();inspect();official();teamHandoff();backup();sync();vault();tabs()}
 all();
-// keep the ledger's detail bubble after re-render
-const relabel=()=>{const d=$('#ledger .sec-head>div:first-child');if(d&&!d.querySelector('.dbub')){const inner=d.innerHTML;d.innerHTML=`<span class="dbub" aria-label="Detail 3 of sheet 06"><b>3</b><i>06</i></span><div class="ttl">${inner}</div>`;const k=d.querySelector('.kicker');if(k)k.textContent='Detail 3 · '+k.textContent}};
-new MutationObserver(relabel).observe(document.getElementById('ledger'),{childList:true,subtree:true});
+return view=>{if(view==='ledger'&&!$('#lq'))ledger();};
 }

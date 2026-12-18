@@ -31,7 +31,7 @@ peak=p[0];dd=[]
 for value in p:
  peak=max(peak,value);dd.append(value/peak-1)
 same('maximum drawdown',min(dd),hist['maxDrawdown'])
-h=hist['risk']['horizon'];loss=[-math.expm1(math.fsum(r[i-h:i])) for i in range(h,len(r)+1)]
+h=hist['risk']['horizon'];loss=[1-p[i]/p[i-h] for i in range(h,len(p))]
 threshold=q(loss,.95)
 same('historical VaR interpolated 95% simple loss',threshold,hist['risk']['var'])
 same('historical ES at or beyond VaR',statistics.mean(x for x in loss if x>=threshold),hist['risk']['expectedShortfall'])

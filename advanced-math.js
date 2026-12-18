@@ -1,3 +1,4 @@
+import {materialGap} from './quant-history.js';
 // Office-owned causal models. Separate contract: immutable core-v1 runs are unchanged.
 import {mean,variance,quantile} from './quant-math.js';
 export const ADVANCED_VERSION='longhand-advanced-1.0.0';
@@ -6,7 +7,7 @@ const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),sum=a=>a.reduce((s,v)=>s+v,0),sig
 export function normalizedAdvancedSource(input){
  need(input&&['US','IDX'].includes(input.market)&&/^[A-Z]{1,6}(-[A-Z])?$/.test(input.ticker),'Invalid advanced instrument identity.');
  need(input.currency===(input.market==='US'?'USD':'IDR')&&['raw','adjusted'].includes(input.basis),'Incompatible advanced currency / price basis.');
- const normalize=rows=>{need(Array.isArray(rows)&&rows.length>=350&&rows.length<=10000,'Advanced models need 350–10000 actual completed prices.');return rows.map((r,i)=>{need(r&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&finite(Date.parse(r.date))&&new Date(r.date).toISOString().slice(0,10)===r.date&&r.date<=input.cutoff&&(!i||r.date>rows[i-1].date)&&finite(r.price)&&r.price>0,'Invalid, missing, duplicate or future advanced price.');need(!i||Date.parse(r.date)-Date.parse(rows[i-1].date)<=864000000,'Advanced history contains a gap longer than ten calendar days.');const x={date:r.date,price:r.price};if(r.ohlc!==undefined){const o=r.ohlc;need(o&&['open','high','low','close'].every(k=>finite(o[k])&&o[k]>0)&&o.low<=Math.min(o.open,o.close)&&o.high>=Math.max(o.open,o.close)&&o.low<=o.high,'Invalid observed OHLC.');x.ohlc={open:o.open,high:o.high,low:o.low,close:o.close};}return x;});};
+ const normalize=rows=>{need(Array.isArray(rows)&&rows.length>=350&&rows.length<=10000,'Advanced models need 350–10000 actual completed prices.');return rows.map((r,i)=>{need(r&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&finite(Date.parse(r.date))&&new Date(r.date).toISOString().slice(0,10)===r.date&&r.date<=input.cutoff&&(!i||r.date>rows[i-1].date)&&finite(r.price)&&r.price>0,'Invalid, missing, duplicate or future advanced price.');need(!i||!materialGap(input.market,rows[i-1].date,r.date),'Advanced history contains a gap longer than ten calendar days.');const x={date:r.date,price:r.price};if(r.ohlc!==undefined){const o=r.ohlc;need(o&&['open','high','low','close'].every(k=>finite(o[k])&&o[k]>0)&&o.low<=Math.min(o.open,o.close)&&o.high>=Math.max(o.open,o.close)&&o.low<=o.high,'Invalid observed OHLC.');x.ohlc={open:o.open,high:o.high,low:o.low,close:o.close};}return x;});};
  need(/^\d{4}-\d{2}-\d{2}$/.test(input.cutoff)&&finite(Date.parse(input.cutoff))&&input.cutoff<=new Date().toISOString().slice(0,10),'Invalid or future cutoff.');
  need(typeof input.provider==='string'&&input.provider.length<=2000&&finite(Date.parse(input.retrievedAt))&&Date.parse(input.retrievedAt)<=Date.now()+300000,'Invalid source provenance.');
  const out={ticker:input.ticker,market:input.market,currency:input.currency,basis:input.basis,cutoff:input.cutoff,provider:input.provider,retrievedAt:input.retrievedAt,rows:normalize(input.rows)};
@@ -31,9 +32,9 @@ function linear(X,y,penalty=10){
 }
 export function fitStumps(X,y){
  const k=X[0].length,bins=32,rounds=80,rate=.05,l2=10,minLeaf=40,intercept=mean(y),pred=Array(y.length).fill(intercept),sorted=Array.from({length:k},(_,j)=>X.map((_,i)=>i).sort((a,b)=>X[a][j]-X[b][j]||a-b)),cuts=sorted.map((ids,j)=>{const values=[...new Set(Array.from({length:bins-1},(_,i)=>X[ids[Math.floor((i+1)*ids.length/bins)]][j]))];let n=0;return values.map(cut=>{while(n<ids.length&&X[ids[n]][j]<=cut)n++;return {cut,count:n};});});
- const stumps=[];
+ const stumps=[],prefix=new Float64Array(X.length+1);
  for(let iter=0;iter<rounds;iter++){const residual=y.map((v,i)=>v-pred[i]),total=sum(residual);let best=null,bestScore=0;
-  for(let j=0;j<k;j++){const prefix=[0];for(const i of sorted[j])prefix.push(prefix.at(-1)+residual[i]);for(const {cut,count} of cuts[j]){const left=prefix[count],rightCount=X.length-count;if(count<minLeaf||rightCount<minLeaf)continue;const right=total-left,score=left*left/(count+l2)+right*right/(rightCount+l2);if(score>bestScore){bestScore=score;best={j,cut,left:rate*left/(count+l2),right:rate*right/(rightCount+l2)};}}}
+  for(let j=0;j<k;j++){let partial=0,pos=0;for(const i of sorted[j]){partial+=residual[i];prefix[++pos]=partial;}for(const {cut,count} of cuts[j]){const left=prefix[count],rightCount=X.length-count;if(count<minLeaf||rightCount<minLeaf)continue;const right=total-left,score=left*left/(count+l2)+right*right/(rightCount+l2);if(score>bestScore){bestScore=score;best={j,cut,left:rate*left/(count+l2),right:rate*right/(rightCount+l2)};}}}
   if(!best)break;stumps.push(best);for(let i=0;i<X.length;i++)pred[i]+=X[i][best.j]<=best.cut?best.left:best.right;
  }
  return {predict:x=>intercept+sum(stumps.map(s=>x[s.j]<=s.cut?s.left:s.right)),parameters:{intercept,rounds:stumps.length,learningRate:rate,bins,minLeaf,l2,stumps}};
@@ -44,20 +45,60 @@ export function fitAdvancedForecast(prices,features,origin,h,minimum){
  const predictions={Ridge:ridge.predict(features[origin]),OLS:ols?.predict(features[origin])??null,KNN50:mean(nearest.map(v=>y[v.i])),Boosting:boost.predict(features[origin]),AR1:ar,Mean:mean(y),Zero:0};
  need(Object.values(predictions).every(v=>v===null||finite(v)),'Forecast overflow.');return {predictions,audit:{origin,lastTrainingTarget:retained.at(-1)+h,firstTrainingOrigin:retained[0],labels:retained.length},parameters:{ridge:ridge.parameters,ols:ols?.parameters??null,boosting:boost.parameters,ar:{phi,intercept}}};
 }
-function forecastSuite(prices,dates,stage){
+// Experimental candidate. No future rows are inspected, even for scale estimation.
+export function dampedAR(prices,origin,horizon){
+ need(Number.isInteger(origin)&&origin>=2&&origin<prices.length&&[5,20].includes(horizon),'Invalid damped AR origin or horizon.');
+ let last,xy=0,xx=0;
+ for(let i=Math.max(1,origin-755);i<=origin;i++){
+  need(finite(prices[i])&&prices[i]>0&&finite(prices[i-1])&&prices[i-1]>0,'Missing AR observation.');
+  const r=Math.log(prices[i]/prices[i-1]);
+  need(finite(r),'Invalid log return.');
+  if(last!==undefined){xy+=last*r;xx+=last*last;}
+  last=r;
+ }
+ const phi=xx?Math.max(-.25,Math.min(.25,.5*xy/xx)):0;
+ let prediction=0;
+ for(let i=0;i<horizon;i++){last*=phi;prediction+=last;}
+ return {phi,prediction};
+}
+
+// Supplemental comparison for existing archived studies. Keep saved predictions and
+// hashes untouched. A missing outcome cannot be silently dropped from the baseline.
+export function dampedReplay(sourceRows,forecast){
+ if(!forecast?.rows?.length)return null;
+ const rows=sourceRows.slice(-3000),prices=rows.map(r=>r.price),h=forecast.horizon;
+ let squared=0,zero=0,absolute=0,last=-1;
+ for(const row of forecast.rows){
+  const o=row.origin,t=row.target;
+  need(o>=last&&t===o+h&&rows[o]?.date===row.date&&rows[t]?.date===row.targetDate,'Unmatched forecast dates.');
+  const actual=Math.log(prices[t]/prices[o]);
+  need(finite(actual)&&Math.abs(actual-row.actual)<1e-10,'Invalid forecast outcome.');
+  const error=dampedAR(prices,o,h).prediction-actual;
+  squared+=error*error;
+  absolute+=Math.abs(error);
+  zero+=actual*actual;
+  last=t;
+ }
+ const count=forecast.rows.length;
+ return {count,rmse:Math.sqrt(squared/count),mae:absolute/count,zeroRMSE:Math.sqrt(zero/count),
+  improvement:zero>0?1-Math.sqrt(squared/zero):null,
+  prediction:dampedAR(prices,prices.length-1,h).prediction};
+}
+
+export function forecastSuite(prices,dates,stage=()=>{}){
  const features=advancedFeatures(prices),minimum=prices.length<1200?252:756,out=[];
  for(const h of [5,20]){stage('Return models · '+h+' sessions');const first=Math.max(200+minimum-1+h,prices.length-1-40*h),rows=[],errors=Object.fromEntries(['Ridge','OLS','KNN50','Boosting','AR1','Mean','Zero'].map(k=>[k,[]]));
   for(let o=first;o+h<prices.length;o+=h){const fit=fitAdvancedForecast(prices,features,o,h,minimum),actual=Math.log(prices[o+h]/prices[o]),intervals={};for(const [k,p]of Object.entries(fit.predictions)){intervals[k]=p!==null&&errors[k].length>=30?{lower:p+quantile(errors[k],.05),upper:p+quantile(errors[k],.95),calibrationErrors:errors[k].length}:null;if(p!==null)errors[k].push(actual-p);}rows.push({origin:o,date:dates[o],target:o+h,targetDate:dates[o+h],actual,predictions:fit.predictions,intervals,audit:fit.audit});}
   if(200+minimum-1+h>prices.length-1){out.push({horizon:h,available:false,reason:'Needs '+minimum+' matured labels after the 200-session feature warmup.',rows:[],models:[],conformal:null});continue;}
-  const final=fitAdvancedForecast(prices,features,prices.length-1,h,minimum),baseline=rows.length?Math.sqrt(mean(rows.map(r=>(r.actual-r.predictions.Mean)**2))):null;
-  const models=Object.entries(final.predictions).map(([name,prediction])=>{const valid=rows.filter(r=>r.predictions[name]!==null),e=valid.map(r=>r.actual-r.predictions[name]),rmse=e.length?Math.sqrt(mean(e.map(v=>v*v))):null,covered=valid.filter(r=>r.intervals[name]);return {name,prediction,simpleReturn:prediction===null?null:Math.expm1(prediction),rmse,mae:e.length?mean(e.map(Math.abs)):null,count:e.length,direction:e.length?mean(valid.map(r=>Number(sign(r.actual)===sign(r.predictions[name])))):null,improvementVsMean:baseline>0&&rmse!==null?1-rmse/baseline:null,coverage:covered.length?mean(covered.map(r=>Number(r.actual>=r.intervals[name].lower&&r.actual<=r.intervals[name].upper))):null,coverageCount:covered.length,interval:prediction!==null&&e.length>=30?{lower:prediction+quantile(e,.05),upper:prediction+quantile(e,.95),errors:e.length}:null};});
+  const final=fitAdvancedForecast(prices,features,prices.length-1,h,minimum),scoreBaseline=sample=>sample.length?Math.sqrt(mean(sample.map(r=>(r.actual-r.predictions.Mean)**2))):null;
+  const models=Object.entries(final.predictions).map(([name,prediction])=>{const valid=rows.filter(r=>r.predictions[name]!==null),e=valid.map(r=>r.actual-r.predictions[name]),rmse=e.length?Math.sqrt(mean(e.map(v=>v*v))):null,covered=valid.filter(r=>r.intervals[name]),baseline=scoreBaseline(valid);return {name,prediction,simpleReturn:prediction===null?null:Math.expm1(prediction),rmse,mae:e.length?mean(e.map(Math.abs)):null,count:e.length,direction:e.length?mean(valid.map(r=>Number(sign(r.actual)===sign(r.predictions[name])))):null,improvementVsMean:baseline>0&&rmse!==null?1-rmse/baseline:null,coverage:covered.length?mean(covered.map(r=>Number(r.actual>=r.intervals[name].lower&&r.actual<=r.intervals[name].upper))):null,coverageCount:covered.length,interval:prediction!==null&&e.length>=30?{lower:prediction+quantile(e,.05),upper:prediction+quantile(e,.95),errors:e.length}:null};});
   const o=prices.length-1,cal=Array.from({length:20},(_,i)=>o-20*h+i*h),proper=[];for(let i=200;i+h<cal[0];i++)proper.push(i);let conformal=null;
   if(proper.length>=minimum){const kept=proper.slice(-756),fit=fitStumps(kept.map(i=>features[i]),kept.map(i=>Math.log(prices[i+h]/prices[i]))),res=cal.map(i=>Math.abs(Math.log(prices[i+h]/prices[i])-fit.predict(features[i]))).sort((a,b)=>a-b),q=res[18],pred=fit.predict(features[o]);conformal={prediction:pred,lower:pred-q,upper:pred+q,rank:19,calibrationOrigins:cal,lastProperTarget:kept.at(-1)+h,firstCalibration:cal[0],calibrationCount:20,level:.9};}
   out.push({horizon:h,available:true,minimumLabels:minimum,training:final.audit,parameters:final.parameters,models,rows,conformal,ranking:[...models].filter(m=>m.rmse!==null).sort((a,b)=>a.rmse-b.rmse).map(m=>m.name)});
  }
  return out;
 }
-export function garchFilter(r,parameters){const {omega,alpha,beta,backcast}=parameters;need(omega>0&&alpha>=0&&beta>=0&&alpha+beta<=.999000001&&backcast>0,'Invalid stationary GARCH parameters.');const values=[backcast];for(let t=1;t<r.length;t++)values.push(omega+alpha*r[t-1]**2+beta*values[t-1]);return values;}
+export function garchFilter(r,parameters){const {omega,alpha,beta,backcast}=parameters;need(Array.isArray(r)&&r.length>0&&r.every(finite)&&[omega,alpha,beta,backcast].every(finite),'Invalid GARCH sample.');need(omega>0&&alpha>=0&&beta>=0&&alpha+beta<=.999000001&&backcast>0,'Invalid stationary GARCH parameters.');const values=[backcast];for(let t=1;t<r.length;t++)values.push(omega+alpha*r[t-1]**2+beta*values[t-1]);need(values.every(finite),'GARCH variance overflow.');return values;}
 export function fitGarch(returns){
  const r=returns.map(v=>v*100),backcast=Math.max(mean(r.map(v=>v*v)),1e-8),loss=p=>{if(p[1]<0||p[2]<0||p[1]+p[2]>.999)return Infinity;const params={omega:Math.exp(p[0])*(1-p[1]-p[2]),alpha:p[1],beta:p[2],backcast},h=garchFilter(r,params);return mean(h.map((v,i)=>.5*(Math.log(v)+r[i]*r[i]/v)));};let best=null;
  for(const start of [[.05,.9],[.15,.75],[.02,.97]]){let p=[Math.log(backcast),...start],score=loss(p),steps=[.5,.05,.05],iterations=0;for(;iterations<240;iterations++){let improved=false;for(let j=0;j<3;j++)for(const direction of [-1,1]){const q=[...p];q[j]+=direction*steps[j];if(q[0]<Math.log(backcast)-5||q[0]>Math.log(backcast)+5)continue;const value=loss(q);if(value<score-1e-10){p=q;score=value;improved=true;}}if(!improved)steps=steps.map(s=>s*.5);if(Math.max(...steps)<1e-5)break;}const candidate={omega:Math.exp(p[0])*(1-p[1]-p[2])/10000,alpha:p[1],beta:p[2],backcast:backcast/10000,objective:score,iterations,converged:Math.max(...steps)<1e-5};if(!best||score<best.objective)best=candidate;}

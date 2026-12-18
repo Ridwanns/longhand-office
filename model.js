@@ -35,7 +35,7 @@ function validTransaction(t,ids) {
  ids?.add(t.id);
 }
 
-export function ledger(portfolio,{referenceTransactions=portfolio.transactions}={}) {
+export function ledger(portfolio,{referenceTransactions=portfolio.transactions,onPositionOpened}={}) {
  // Preserve older higher-precision records without rewriting their original values.
  const precision=portfolio.transactions.reduce((n,t)=>Math.max(n,decimals(t.quantity),decimals(t.price),decimals(t.fee)),(portfolio.cashFlows||[]).reduce((n,f)=>Math.max(n,decimals(f.amount)),Math.max(portfolio.corporateActions?.length?12:6,decimals(portfolio.openingCash??0))));
  const scale=10n**BigInt(precision),toUnits=(v,l)=>units(v,l,scale),toAmount=v=>amount(v,scale);
@@ -56,7 +56,9 @@ export function ledger(portfolio,{referenceTransactions=portfolio.transactions}=
   const gross=roundedDivide(quantity*price,scale);
   const p=positions.get(t.symbol)||{symbol:t.symbol,quantity:0n,cost:0n,outlay:0n,fees:0n,realized:0n};
   let profit=0n,flow;
-  if(t.side==='Buy') {p.quantity+=quantity; p.cost+=gross+fee; flow=-gross-fee;}
+  if(t.side==='Buy') {
+   if(!p.quantity)onPositionOpened?.(t.symbol,t.date);
+   p.quantity+=quantity; p.cost+=gross+fee; flow=-gross-fee;}
   else {
    if(quantity>p.quantity) throw Error('This sale exceeds recorded holdings on that date. Short selling is not supported.');
    const released=quantity===p.quantity?p.cost:roundedDivide(p.cost*quantity,p.quantity);

@@ -1,0 +1,31 @@
+ZipLime Institutional Fund Portfolios
+Copyright 2026 ZipLime
+
+This distribution contains ZipLime-authored recipe software, documentation,
+schemas, and a normalized factual database compilation derived from public
+institutional holdings disclosures made available through U.S. SEC EDGAR.
+
+The Apache License 2.0 applies only to rights that ZipLime can grant in those
+materials. Source filings are authored and submitted by institutional
+investment managers and their agents under Section 13(f) of the Securities
+Exchange Act. Their availability on an SEC system does not by itself make them
+U.S. Government works, transfer their rights to ZipLime, or place them under
+the Apache License. Each normalized record retains SEC source provenance,
+including the accession number and the URL of the complete submission, so users
+can inspect the underlying filing and determine any terms relevant to their own
+use.
+
+CUSIP identifiers appear in this compilation as they appear in the public
+filings from which they were extracted. CUSIP Global Services asserts
+proprietary rights in the CUSIP database and its identifiers. ZipLime makes no
+claim to those rights and grants none; users who redistribute or otherwise
+exploit CUSIP identifiers should determine whether their use requires a licence
+from CUSIP Global Services.
+
+U.S. Securities and Exchange Commission and SEC are names of the source agency.
+This project is independent of, and is not endorsed by, sponsored by, or
+affiliated with the SEC. Users accessing SEC systems are responsible for
+following the SEC Fair Access guidance and applicable terms.
+
+The dataset and recipe are provided without investment, legal, or compliance
+advice and without warranty, as stated in the LICENSE.

@@ -15,3 +15,12 @@ test('archive summaries retain relevant state without datasets/results or event 
 test('an existing request ID stays idempotent across implementation hash changes',()=>{const r=completed(),store=new LocalStore(':memory:');r.fingerprint='0'.repeat(64);store.putJob(r);const queue=new JobQueue(store,{concurrency:0});const recovered=queue.submit({id:r.id,...r.config});assert.equal(recovered.resultHash,r.resultHash);assert.equal(store.listJobs().length,1);queue.close();store.close();});
 test('forged fingerprint never makes another ticker a cache hit',()=>{const store=new LocalStore(':memory:'),queue=new JobQueue(store,{concurrency:0,fixture:c=>fixture(c.ticker)});const request={ticker:'MSFT',market:'US',cutoff:'2026-10-12',horizon:5},probe=queue.submit({id:randomUUID(),...request});queue.cancel(probe.id);const wrong=completed();wrong.fingerprint=probe.fingerprint;wrong.codeHash=probe.codeHash;store.putJob(wrong);const actual=queue.submit({id:randomUUID(),...request});assert.equal(actual.cachedFrom,null);assert.equal(actual.status,'queued');queue.close();store.close();});
 test('variance optimization retains exact arithmetic; extreme histories fail with a numerical explanation',()=>{const r=Array.from({length:600},(_,i)=>Math.sin(i)*.03);const reference=r.reduce((sum,x)=>sum+(x-mean(r))**2,0)/(r.length-1);assert.equal(variance(r),reference);const d=fixture();d.observations.forEach((x,i)=>{x.price=i%2?1e300:1e-300;});assert.throws(()=>analyze(d,{horizon:5,seed:42}),/non-finite|numerical/);});
+
+test('The preceding core engine remains readable with its original hashes',()=>{
+ const run=completed();
+ run.config.modelVersion='longhand-core-1.0.0';
+ run.configHash=run.fingerprint=hash(run.config);
+ run.results=analyze(run.dataset,run.config);
+ run.resultHash=hash(run.results);
+ assert.doesNotThrow(()=>validateAnalysis(run));
+});

@@ -1,3 +1,4 @@
+import {mountTape} from './market-stream.js';
 import {FX_SERIES,validateFxHistory} from './fx-history-contract.js';
 import {MARKET_CATEGORIES} from './market-catalogue.js';
 import {nativeMacroChart,mountMacroChartInspectors} from './macro-chart.js';
@@ -72,6 +73,8 @@ async function loadFxHistory(desk,symbol,range,frequency,force,ticket){
 }
 async function loadChart(desk,force=false){
  const symbol=desk.querySelector('[data-chart-instrument]').value,list=desk._chartInstruments||CHART_INSTRUMENTS[desk.dataset.chartCategory];if(!list?.some(i=>i[0]===symbol))return;const range=desk.querySelector('[data-chart-range]').value,frequency=desk.querySelector('[data-chart-frequency]').value,ticket=desk._chartTicket=(desk._chartTicket||0)+1,slot=desk.querySelector('.market-embed-slot'),name=list.find(i=>i[0]===symbol)[1];
+ if(['us','idx'].includes(desk.dataset.chartCategory))
+  mountTape(desk,desk.dataset.chartCategory,symbol.split(':')[1].replace('.','-'),desk.querySelector('.market-chart-controls'));
  desk._nativeHistory=null;desk._fxHistory=null;desk.querySelector('[data-chart-provider]').textContent='Office chart · source observations';desk.querySelector('[data-chart-external-slot]').replaceChildren();slot.innerHTML='<p role="status">Reading '+esc(name)+' source history…</p>';desk.querySelector('.market-chart-availability').textContent='Reading only the selected instrument. No source or instrument substitution.';
  try{if(desk.dataset.chartCategory==='fx'){await loadFxHistory(desk,symbol,range,frequency,force,ticket);return;}let q,error=null;if(['us','idx'].includes(desk.dataset.chartCategory))q=await readStockHistory(desk.dataset.chartCategory,symbol,force);else{const source=SNAPSHOT_SYMBOLS[symbol];if(!source)throw Error('No native price history is connected for this currency pair. Its optional provider chart remains available below.');try{q=await readHistoricalQuote(...source,force);}catch(e){error=e.message;if(!readSnapshot)throw e;const r=await readSnapshot(...source,force);if(!r.quote)throw Error(r.error||error);q=r.quote;}}
   if(!desk.isConnected||desk._chartTicket!==ticket||desk.querySelector('[data-chart-instrument]').value!==symbol)return;renderHistory(desk,q,name,range,frequency,error);

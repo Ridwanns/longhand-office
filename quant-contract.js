@@ -4,7 +4,7 @@ export const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!i
 export function configFor(input){
  if(!input||!['US','IDX'].includes(input.market))throw Error('Choose US or IDX.');
  let ticker=String(input.ticker||'').trim().toUpperCase();ticker=input.market==='IDX'?ticker.replace(/\.JK$/,''):ticker.replace('.','-');
- if(!(input.market==='US'?/^[A-Z]{1,6}(?:-[A-Z])?$/:/^[A-Z]{4}$/).test(ticker))throw Error('Invalid supported equity / ETF ticker.');
+ if(!(input.market==='US'?/^[A-Z]{1,6}(?:-(?:[A-Z]|P[A-Z]|WT|WTA|UN|RI))?$/:/^[A-Z]{4}$/).test(ticker))throw Error('Invalid supported equity / ETF ticker.');
  if(!validDate(input.cutoff)||input.cutoff>new Date().toISOString().slice(0,10))throw Error('Choose a valid cutoff no later than today UTC.');
  if(![5,20].includes(Number(input.horizon)))throw Error('Horizon must be 5 or 20 observed trading sessions.');
  const basis=input.basis||'adjusted';if(!['raw','adjusted'].includes(basis))throw Error('Choose raw or adjusted closes.');

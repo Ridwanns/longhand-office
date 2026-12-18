@@ -28,8 +28,91 @@ export function mountWorkspaceDestination(route){
  });
 }
 function setMenu(open,restoreFocus=true){if(!sidebar||!menu)return;const expanded=mobile.matches&&open;document.body.classList.toggle('office-menu-open',expanded);menu.setAttribute('aria-expanded',String(expanded));sidebar.inert=mobile.matches&&!expanded;if(expanded){sidebar.setAttribute('role','dialog');sidebar.setAttribute('aria-modal','true');sidebar.querySelector('a[aria-current]')?.focus();}else{sidebar.removeAttribute('role');sidebar.removeAttribute('aria-modal');if(restoreFocus&&mobile.matches)menu.focus();}}
-function renderResults(){const pages=findDestinations(input.value);results.innerHTML=pages.map(p=>destinationLink(p).replace('</span>','<small>'+p.group+'</small></span>')).join('')||'<p>No matching page. Try “Valuation”, “Macro”, “Paper” or “Backup”.</p>';document.querySelector('#page-finder-status').textContent=pages.length+' destinations';}
-function openFinder(){if(!finder||finder.open||document.querySelector('dialog[open]:not(#page-finder)'))return;setMenu(false,false);input.value='';renderResults();finder.showModal();input.focus();}
+// The finder and the room directory share one list of real destinations.
+// Local headings are read on demand, never persisted or interpolated as HTML.
+function pageJumps(){
+ const main=document.querySelector('#main');
+ const jumps=new Map([['Back to top',main]]);
+ for(const node of main.querySelectorAll('[data-page-section],h2,.sec-head h3,.lh-directory,.deep-head h3,.cc-feature-tools h3')){
+  if(node.parentElement.closest('[data-page-section]'))continue;
+  if(node.closest('[hidden],[inert],[aria-hidden="true"],.sr-only,dialog,.cc-tile')||!node.checkVisibility()||node.offsetHeight<3)continue;
+  const label=node.matches('.lh-directory')?'Explore Longhand':node.dataset.pageSection||node.innerText.trim().split('\n')[0];
+  if(label&&!jumps.has(label))jumps.set(label,node);
+ }
+ // Responsive grids can place Explore below the data despite its DOM order.
+ const ordered=Array.from(jumps,([label,node])=>({label,node,top:node.getBoundingClientRect().top}));
+ return new Map(ordered.sort((a,b)=>a.top-b.top).map(({label,node})=>[label,node]));
+}
+function prepareMap(){
+ if(finder.querySelector('.office-map-key'))return;
+ const key=document.createElement('div');
+ key.className='office-map-key';
+ finder.prepend(key);
+ key.append(finder.querySelector('.office-finder-heading'),finder.querySelector('label'),input,finder.querySelector('#page-finder-status'));
+ const ticks=Array.from({length:72},(_,i)=>
+  `<path transform="rotate(${5*i})" d="M0 -100v${i%6?3:8}"/>`).join('');
+ const meridians=Array.from({length:19},(_,i)=>`<ellipse rx="${(78*Math.cos(i*.08)).toFixed(2)}" ry="78"/>`).join('');
+ key.insertAdjacentHTML('beforeend',`
+  <label class="office-jump-label" for="office-jump">On this page</label>
+  <select id="office-jump" aria-label="On this page"></select>
+  <svg class="office-astrolabe" viewBox="-156 -114 312 228" aria-hidden="true" fill="none" stroke="currentColor">
+   <g opacity=".6" stroke-width=".7"><circle r="104"/>${ticks}<circle r="86"/></g>
+   <g transform="rotate(29)" stroke-width=".65" opacity=".55">${meridians}</g>
+   <g transform="rotate(-23)"><ellipse rx="149" ry="42" stroke-width=".8"/>
+    <ellipse class="office-orbit" rx="149" ry="42" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray=".01 99.99"/>
+   </g>
+   <circle r="50" fill="var(--cc-ground)" stroke-width="1.5"/>
+   <path d="M0 -33 19 8 9 22H-9L-19 8Z M0 -33V1 M-9 28H9" stroke-width="2.4" stroke-linejoin="round"/>
+   <circle r="4" fill="currentColor"/>
+  </svg>
+  <button type="button" id="office-motion">Pause background motion</button>`);
+ key.querySelector('#office-motion').onclick=e=>{
+  const still=document.body.classList.toggle('lh-still');
+  e.currentTarget.textContent=still?'Resume background motion':'Pause background motion';
+ };
+}
+function updateJumps(){
+ const select=finder.querySelector('#office-jump'),jumps=pageJumps();
+ select.replaceChildren(new Option('Jump to section…',''),...[...jumps.keys()].map(label=>new Option(label,label)));
+ select.onchange=()=>{
+  const node=jumps.get(select.value);
+  if(!node)return;
+  finderReturnFocus=false;
+  finder.close();
+  const target=node.isConnected&&node.checkVisibility()?node:pageJumps().get(select.value)||document.querySelector('#main');
+  if(!target.hasAttribute('tabindex'))target.tabIndex=-1;
+  target.focus({preventScroll:true});
+  if(target.id==='main')window.scrollTo({top:0,behavior:'instant'});
+  else target.scrollIntoView({block:target.hasAttribute('data-page-section')?'start':'center',behavior:'instant'});
+ };
+}
+function renderResults(){
+ const pages=findDestinations(input.value),browse=!input.value.trim();
+ results.classList.toggle('office-directory',browse);
+ if(browse){
+  const groups=new Map();
+  for(const page of pages){
+   const name=['tools','calculators','reference','valuation','simulators'].includes(page.id)?'Tools':
+    ['saved','advanced','manual','valuations','tickers'].includes(page.id)?'Archives':
+    ['Overview','Macro'].includes(page.group)?'Overview & Macro':page.group;
+   if(!groups.has(name))groups.set(name,[]);
+   groups.get(name).push(page);
+  }
+  results.innerHTML=[...groups].map(([name,items])=>`<section><h3>${name}<small>${items.length}</small></h3>${items.map(destinationLink).join('')}</section>`).join('');
+  const active=navigationState(location.hash.slice(1)).page;
+  results.querySelector(`[data-office-destination="${active.id}"]`)?.setAttribute('aria-current','page');
+ }else{
+  results.innerHTML=pages.map(p=>destinationLink(p).replace('</span>','<small>'+p.group+'</small></span>')).join('')||'<p>No matching page. Try “Valuation”, “Macro”, “Paper” or “Backup”.</p>';
+ }
+ results.scrollTop=0;
+ document.querySelector('#page-finder-status').textContent=pages.length+' destinations';
+}
+function openFinder(){
+ if(!finder||finder.open||document.querySelector('dialog[open]:not(#page-finder)'))return;
+ setMenu(false,false);
+ prepareMap();updateJumps();
+ input.value='';renderResults();finder.showModal();finder.scrollTop=0;input.focus();
+}
 document.addEventListener('click',e=>{
  if(e.target.closest('#office-menu'))setMenu(!document.body.classList.contains('office-menu-open'));
  if(e.target.closest('[data-office-menu-close]'))setMenu(false);
@@ -53,9 +136,16 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&finder?.open){e.preventDefault();finder.close();return;}
  if(e.key==='Escape'&&document.body.classList.contains('office-menu-open')){e.preventDefault();setMenu(false);}
  if(e.key==='Tab'&&document.body.classList.contains('office-menu-open')){const items=[...sidebar.querySelectorAll('a,button,summary')].filter(e=>e.getClientRects().length&&e.checkVisibility()),first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
- if(e.key==='Tab'&&finder?.open){const items=[...finder.querySelectorAll('input,a,button')].filter(e=>e.getClientRects().length&&e.checkVisibility()),first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
- if(e.key==='ArrowDown'&&finder?.open&&document.activeElement===input){e.preventDefault();results.querySelector('a,button')?.focus();}
- if(e.key==='Enter'&&finder?.open&&document.activeElement===input){const links=results.querySelectorAll('a,button');if(links.length===1){e.preventDefault();links[0].click();}}
+ if(e.key==='Tab'&&finder?.open){const items=[...finder.querySelectorAll('input,select,a,button')].filter(e=>e.getClientRects().length&&e.checkVisibility()),first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
+ if(finder?.open&&!e.isComposing&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&['ArrowDown','ArrowUp'].includes(e.key)){
+  const links=[...results.querySelectorAll('a,button')],index=links.indexOf(document.activeElement);
+  if(links.length&&(document.activeElement===input||index>=0)){
+   e.preventDefault();
+   const next=e.key==='ArrowDown'?links[index+1]:index<0?links.at(-1):links[index-1];
+   (next||input).focus();
+  }
+ }
+ if(!e.isComposing&&e.key==='Enter'&&finder?.open&&document.activeElement===input){const links=results.querySelectorAll('a,button');if(links.length===1){e.preventDefault();links[0].click();}}
 });
 input?.addEventListener('input',renderResults);finder?.addEventListener('close',()=>{if(finderReturnFocus)document.querySelector('#office-search')?.focus();finderReturnFocus=true;});
 mobile.addEventListener('change',()=>setMenu(false,false));window.addEventListener('hashchange',()=>{setMenu(false,false);syncWorkspaceShell();});setMenu(false,false);syncWorkspaceShell();

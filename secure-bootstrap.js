@@ -180,7 +180,11 @@ async function mountSessionControls(){
   // Normal browser storage is the default. Never overwrite an existing encrypted vault.
   if(info.exists){
    const button=document.createElement('button');button.type='button';button.textContent='Open saved vault';
-   button.addEventListener('click',()=>{sessionStorage.setItem('office.open-private-vault','1');location.reload();});
+   button.addEventListener('click',()=>{sessionStorage.setItem('office.open-private-vault','1');
+    // Start a fresh vault login at the top of Overview without rendering the old room.
+    history.replaceState(history.state,'','#overview');
+    history.scrollRestoration='manual';
+    location.reload();});
    sessionBar=document.createElement('div');sessionBar.id='secure-session-controls';sessionBar.append(button);
    (document.querySelector('.office-topbar')||document.body).append(sessionBar);
   }
@@ -228,6 +232,31 @@ async function startOffice(){
  if(window.top!==window.self){await showGate();return;}
  let openPrivate=false;
  try{openPrivate=sessionStorage.getItem('office.open-private-vault')==='1';sessionStorage.removeItem('office.open-private-vault');}catch{}
+ // Chrome may reopen a tab with its previous sheet and scroll offset intact.
+ // Apply the landing policy only on document entry. In-app hash navigation
+ // and fresh links to a specific instrument or research run stay addressable.
+ const navigation=performance.getEntriesByType('navigation')[0];
+ const returning=navigation?.type==='reload'||navigation?.type==='back_forward'||document.wasDiscarded||history.state?.officeDesk;
+ const landing=!location.hash||location.hash==='#overview'||/^#(?:markets?|macro)\/?$/.test(location.hash)
+  ||(returning&&location.hash.startsWith('#market/'));
+ if(landing||openPrivate){
+  history.scrollRestoration='manual';
+  history.replaceState({...history.state,officeDesk:false},'','#overview');
+  window.scrollTo({top:0,behavior:'instant'});
+ }
+ const rememberDesk=()=>{
+  const desk=/^#(?:markets?|macro)(?:\/|$)/.test(location.hash);
+  if(!!history.state?.officeDesk!==desk)history.replaceState({...history.state,officeDesk:desk},'',location.href);
+ };
+ rememberDesk();
+ window.addEventListener('hashchange',rememberDesk);
+ window.addEventListener('pageshow',event=>{
+  // A back/forward cache restore reuses the document without calling startOffice.
+  if(event.persisted&&history.state?.officeDesk){
+   history.scrollRestoration='manual';
+   location.replace('#overview');
+  }
+ });
  if(openPrivate)await showGate();else await openWorkspace();
 }
 void startOffice();

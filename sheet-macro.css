@@ -42,7 +42,7 @@ html[data-theme=dark] .lh-sheet-macro{--paper:#0d1628; --grid:rgba(150,185,235,.
 .lh-sheet-macro .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font:12px var(--cond);color:var(--ink2);letter-spacing:.02em;margin:10px 0 0}
 .lh-sheet-macro .legend span{display:flex;align-items:center;gap:6px}
 .lh-sheet-macro .sw{width:14px;height:10px;border-radius:2px;border:1px solid var(--rule)}
-.lh-sheet-macro .sw.hatch{background:repeating-linear-gradient(135deg,transparent 0 2px,var(--ink2) 2px 3px)}
+.lh-sheet-macro .sw.hatch{border-radius:0;background:repeating-linear-gradient(135deg,transparent 0 2px,var(--ink2) 2px 3px)}
 .lh-sheet-macro .mapcard{position:relative;margin-top:14px;padding:0;overflow:hidden}
 .lh-sheet-macro .map{display:block;width:100%;height:auto;aspect-ratio:2/1;cursor:grab;touch-action:none;background:var(--ocean)}
 .lh-sheet-macro .map.drag{cursor:grabbing}

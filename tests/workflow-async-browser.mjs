@@ -1,3 +1,4 @@
+import {chooseLab} from './choose-lab.mjs';
 // Delay real archive responses in a fresh context to exercise navigation races.
 export async function run(original,base='http://127.0.0.1:4174/'){
  const c=await original.context().browser().newContext({viewport:{width:1280,height:900},reducedMotion:'reduce'}),p=await c.newPage(),checks=[],errors=[];p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(e.message));
@@ -12,7 +13,7 @@ export async function run(original,base='http://127.0.0.1:4174/'){
   await p.goto(base+'#library');await p.evaluate(()=>window.TEST_ONLY_PAUSE_TICKER=true);await p.goto(base+'#quant');await p.waitForFunction(()=>window.TEST_ONLY_TICKER_RELEASE?.length>0);await p.locator('#automatic-ticker').fill('MSFT');await p.evaluate(()=>{window.TEST_ONLY_PAUSE_TICKER=false;for(const release of window.TEST_ONLY_TICKER_RELEASE)release();});await p.locator('#ticker-archive [data-ticker-open]').first().waitFor({state:'attached'});
   await p.locator('#automatic-tickers option').first().waitFor({state:'attached'});check('Guarded archive recovery still loads the instrument suggestion directory',await p.locator('#automatic-tickers option').count()>0);
   check('Delayed archive recovery cannot append its old ticker to focused input',await p.locator('#automatic-ticker').inputValue()==='MSFT');check('Delayed old source study cannot replace a newly entered instrument',await p.locator('#ticker-output').evaluate(e=>!e.hasChildNodes()));await p.locator('#automatic-ticker').fill('');
-  await p.locator('a[data-lab-view=saved]').click();await p.locator('#research-saved-kind').selectOption('core');const button=p.locator('[data-lab-use-kind=core][data-lab-use-id="'+run.id+'"]');await button.waitFor();
+  await chooseLab(p,'saved');await p.locator('#research-saved-kind').selectOption('core');const button=p.locator('[data-lab-use-kind=core][data-lab-use-id="'+run.id+'"]');await button.waitFor();
   let release,held=false;
   if(base.includes('4174')){const gate=new Promise(resolve=>release=resolve);await p.route('**/api/local/run/'+run.id,async route=>{const response=await route.fetch();held=true;await gate;await route.fulfill({response});});}
   else await p.evaluate(id=>window.TEST_ONLY_CORE_ID=id,run.id);

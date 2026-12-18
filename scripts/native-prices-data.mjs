@@ -25,7 +25,7 @@ export async function collectNativePrices(base,previous=null,{fetcher=fetch,now=
   const [category,symbol]=key.split(':');if(!['us','idx','bonds','commodities','macro'].includes(category)||!symbol||!/^[A-Za-z0-9^=._-]{1,24}$/.test(symbol))throw Error('Unexpected published instrument key.');
   const sourceSymbol=category==='idx'?symbol+'.JK':symbol;
   if(!bySymbol.has(sourceSymbol))bySymbol.set(sourceSymbol,[]);bySymbol.get(sourceSymbol).push({key,category,symbol});
-  const old=previous?.quotes[key];quotes[key]=old?.quote&&(!item.quote||Date.parse(old.quote.timestamp)>=Date.parse(item.quote.timestamp))?old:item;
+  const old=previous?.quotes[key];quotes[key]=old?.quote&&(!item.quote||!olderObservation(old.quote,item.quote))?old:item;
  }
  const symbols=[...bySymbol.keys()],batches=[];for(let i=0;i<symbols.length;i+=batchSize)batches.push(symbols.slice(i,i+batchSize));summary.requested=Object.keys(quotes).length;let next=0,stopped=false;
  const failure=(batch,message)=>{for(const symbol of batch)for(const {key}of bySymbol.get(symbol)){quotes[key]={...quotes[key],error:message};summary.failures++;}};
@@ -49,7 +49,7 @@ export async function collectNativePrices(base,previous=null,{fetcher=fetch,now=
  }catch(error){failure(batch,error.message.slice(0,240));}await pause(250);}}));
  for(const batch of batches.slice(next))failure(batch,'Collection stopped after source access restriction; retaining dated observations.');
  for(const item of Object.values(quotes)){if(item.quote&&item.error)summary.retained++;if(!item.quote)summary.unavailable++;}
- const feed={format:'longhand-native-prices',version:1,generatedAt:now(),source:'Yahoo Finance spark · source regular-session snapshots',schedule:'Every 5 minutes; scheduler delays and source outages are possible. Not a guaranteed real-time feed.',summary,quotes};validateNativePriceFeed(feed);return feed;
+ const feed={format:'longhand-native-prices',version:1,generatedAt:now(),source:'Yahoo Finance spark · source regular-session snapshots',schedule:'Scheduled snapshots may be delayed. Check each source observation time.',summary,quotes};validateNativePriceFeed(feed);return feed;
 }
 export async function writeNativePriceFiles(feed,root){
  validateNativePriceFeed(feed);await mkdir(root+'/native-prices',{recursive:true});const buckets=Array.from({length:128},(_,i)=>({...feed,bucket:i.toString(16).padStart(2,'0'),quotes:{}}));

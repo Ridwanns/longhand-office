@@ -1,3 +1,5 @@
+import {mountSourceSearch} from './sheet-host.js';
+import {MAP_COUNTRIES} from './macro-map-data.js';
 // Sheet 02 Macro: the detail sections. Ported from design/preview/macro-sections.js.
 // Sheet 02 Macro — renders every section of the original Office macro page from window.MACRO (+ window.COUNTRIES).
 export function mountMacroSections(listen){
@@ -52,30 +54,40 @@ function card(r,small){
   </article>`;
 }
 
-function rec(r){
+function rec(r,priority=false){
   const na=!/\d/.test(r.v);
-  return `<div class="rec ${na?'na':''}" role="row" data-q="${esc((r.t+' '+r.u+' '+(r.g||'')).toLowerCase())}">
-    <span class="rt"><b>${esc(r.t)}</b><small>${esc(r.per)}${r.src?` · ${esc(r.src.id)}${r.src.url?` · <a href="${esc(r.src.url)}" target="_blank" rel="noopener noreferrer">source</a>`:''}`:''}</small>${(r.flags||[]).map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</span>
-    <span class="rv"><b class="num">${esc(r.v)}</b><small>${esc(r.u)}</small></span>
-    <span class="rc ch">${glyph(r.ch)}${esc(r.ch)}${r.note?`<small>${esc(r.note)}</small>`:''}</span>
-    <span class="rs">${spark(r)}${r.range?`<small><span>${esc(r.range[0])}</span><span>${esc(r.range[1])}</span></small>`:''}</span>
+  return `<div class="rec ${priority?'ic ':''}${na?'na':''}" role="row" data-q="${esc((r.t+' '+r.u+' '+(r.g||'')).toLowerCase())}">
+    <span role="cell" class="rt"><b class="t">${esc(r.t.split(', ')[0])}</b><small>${esc(r.per)}</small>${(r.flags||[]).map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</span>
+    <span role="cell" class="rv v"><b class="num">${esc(r.v)}</b><small>${esc(r.u)}</small></span>
+    <span role="cell" class="rc ch">${glyph(r.ch)}${esc(r.ch)}${r.note?`<small>${esc(r.note)}</small>`:''}</span>
+    <span role="cell" class="rs">${spark(r)||'Unavailable'}${r.range?`<small><span>${esc(r.range[0])}</span><span>${esc(r.range[1])}</span></small>`:''}</span>
   </div>`;
 }
 /* ---------- 1. Economic pulse ---------- */
 function pulse(){
-  const el=$('#pulse .panel');if(!el)return;const P=M.pulse,n=P.groups.reduce((a,g)=>a+g.items.length,0);
-  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Economic pulse · IDN</div><h2>High-impact focus <span class="stars">★★★</span></h2><p>${esc(P.summary)}</p></div>
+  const el=$('#pulse .panel');if(!el)return;const P=M.pulse,groups=[{g:'Other readings',items:P.priority.slice(3)},...P.groups];
+  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Economic pulse</div><h2>Indonesia</h2></div>
     <input class="filter" id="indfind" type="search" placeholder="Find an indicator" aria-label="Find an indicator"></div>
-    <div class="cards prio">${P.priority.map(r=>card(r)).join('')}</div>
-    <details class="more" open><summary>More indicators &amp; separate source records<small>${n} records</small></summary>
+    <div class="cards prio recs" role="table" aria-label="Priority indicators">${P.priority.slice(0,3).map(r=>rec(r,true)).join('')}</div>
+    <details class="more"><summary>More indicators</summary>
       <div class="recs" role="table" aria-label="More indicators and separate source records">
         <div class="rec head" role="row"><span>Indicator</span><span>Latest</span><span>Change</span><span>History</span></div>
-        ${P.groups.map(g=>`<div class="rgrp" role="rowgroup"><div class="sub">${esc(g.g)}</div>${g.items.map(r=>rec({...r,g:g.g})).join('')}</div>`).join('')}
+        ${groups.map(g=>`<div class="rgrp" role="rowgroup"><div class="sub">${esc(g.g)}</div>${g.items.map(r=>rec({...r,g:g.g})).join('')}</div>`).join('')}
       </div>
       <div class="sub">Coverage still missing</div><ul class="missing">${P.missing.map(m=>`<li><b>${esc(m[0])}</b><span>${esc(m[1])}</span></li>`).join('')}</ul>
-    </details>`;
-  $('#indfind').oninput=e=>{const q=e.target.value.trim().toLowerCase();$$('#pulse .ic,#pulse .rec:not(.head)').forEach(c=>c.hidden=!!q&&!c.dataset.q.includes(q));
-    $$('#pulse .rgrp').forEach(g=>g.hidden=g.querySelectorAll('.rec:not([hidden])').length===0)};
+    </details>
+    <details class="more"><summary>Methodology</summary><p>${esc(P.summary)}</p>
+    ${[...P.priority,...P.groups.flatMap(g=>g.items)].filter(r=>r.src).map(r=>`<p>${esc(r.t)} · ${r.src.url?`<a href="${esc(r.src.url)}" target="_blank" rel="noopener noreferrer">${esc(r.src.id)} ↗</a>`:esc(r.src.id)}</p>`).join('')}</details>`;
+  const more=el.querySelector('details.more');
+  let wasOpen=false,searching=false;
+  $('#indfind').oninput=e=>{
+    const q=e.target.value.trim().toLowerCase();
+    if(q&&!searching)wasOpen=more.open;
+    el.querySelectorAll('.rec:not(.head)').forEach(c=>c.hidden=!!q&&!c.dataset.q.includes(q));
+    el.querySelectorAll('.rgrp').forEach(g=>g.hidden=!g.querySelector('.rec:not([hidden])'));
+    more.open=q?!!more.querySelector('.rgrp:not([hidden])'):wasOpen;
+    searching=!!q;
+  };
 }
 
 /* ---------- 2. Cycle analysis ---------- */
@@ -89,7 +101,7 @@ function quadSVG(o){
   s+=`<text class="tick" x="${pad}" y="${S-pad+14}" text-anchor="start">${(-o.xr).toFixed(1)}</text><text class="tick" x="${cx}" y="${S-pad+14}" text-anchor="middle">0</text><text class="tick" x="${S-pad}" y="${S-pad+14}" text-anchor="end">${o.xr.toFixed(1)}</text>`;
   s+=`<text class="tick" x="${pad-4}" y="${pad+4}" text-anchor="end">${o.yr.toFixed(1)}</text><text class="tick" x="${pad-4}" y="${S-pad}" text-anchor="end">${(-o.yr).toFixed(1)}</text>`;
   s+=`<text class="tick" x="${S/2}" y="${S-6}" text-anchor="middle">Growth change (pp) →</text><text class="tick" transform="translate(10 ${S/2}) rotate(-90)" text-anchor="middle">Inflation change (pp) →</text>`;
-  if(o.path)s+=`<path class="path" d="${o.path.map((p,i)=>(i?'L':'M')+X(p[0])+' '+Y(p[1])).join('')}"/>`;
+  if(o.path)s+=`<path class="path" d="${o.path.map((p,i)=>(i&&p[2]===o.path[i-1][2]+1?'L':'M')+X(p[0])+' '+Y(p[1])).join('')}"/>`;
   for(const p of o.points)s+=p.annual?`<circle class="apt ${p.sel?'sel':''}" data-y="${p.label}" cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.sel?6:4.2}"><title>${p.label}: growth ${f2(p.x)} pp, inflation ${f2(p.y)} pp</title></circle>${p.sel||p.show?`<text class="yr" x="${X(p.x)+8}" y="${Y(p.y)-6}">${p.label}</text>`:''}`
     :`<circle class="pt" cx="${X(p.x)}" cy="${Y(p.y)}" r="7"/><text class="yr" x="${X(p.x)+11}" y="${Y(p.y)+4}">${esc(p.label)}</text>`;
   return `<svg class="quadchart" viewBox="0 0 ${S} ${S}">${s}</svg>`;
@@ -122,7 +134,7 @@ window.cycleChip=iso=>{const k=cyc(iso);if(!k)return '';const L=k.latest;
 function goCycle(iso){setCycle(iso,true);if(window.showView)window.showView('cycle')}
 listen(document,'click',e=>{const b=e.target.closest('[data-cyc]');if(!b)return;e.preventDefault();const iso=b.dataset.cyc;
   if(b.closest('#qboard')&&window.selectEconomy)window.selectEconomy(iso,false);goCycle(iso)});
-function setCycle(iso,force){if(!cyc(iso)||(iso===CYC&&!force&&$('#cycle .cyc')))return;CYC=iso;annualSel=-1;cycle()}
+function setCycle(iso,force){if(!cyc(iso)||(iso===CYC&&!force&&$('#cycle .cyc')))return;CYC=iso;annualSel=-1;if(VIEW==='cycle')cycle()}
 window.setCycle=setCycle;
 function board(){
   const isos=Object.keys(CY).sort((a,b)=>CY[a].name.localeCompare(CY[b].name)),by={1:[],2:[],3:[],4:[],x:[]};
@@ -132,15 +144,96 @@ function board(){
   return `<div class="qboard" id="qboard"><div class="qb-axis y">Inflation rising ↑</div><div class="qb-grid">${cellB(3,'Growth slowing','inflation rising')}${cellB(2,'Growth accelerating','inflation rising')}${cellB(4,'Growth slowing','inflation easing')}${cellB(1,'Growth accelerating','inflation easing')}</div><div class="qb-axis x">Growth accelerating →</div>
     ${by.x.length?`<div class="qb-none"><small>Not enough comparable observations</small>${by.x.map(btn).join('')}</div>`:''}</div>`;
 }
+let archiveYear=null;
+function cycleWorld(){
+ const host=$('#cycle .cycle-world');
+ const all=Object.keys(CY).map(cyc).filter(Boolean);
+ const years=[...new Set(all.flatMap(k=>k.annual.map(row=>+row[0])))].sort((a,b)=>a-b);
+ const shapes=MAP_COUNTRIES.map(c=>`<path data-world-iso="${c.id}" d="${c.d}"/>`).join('');
+ host.innerHTML=`<div class="cycle-stage">
+  <div class="cycle-time"><button type="button" data-latest-cycle>Latest releases</button>
+  <button type="button" data-year-cycle>Annual WDI</button><button type="button" data-play-cycle>Play years</button>
+  <input type="range" aria-label="Annual cycle year" min="0" max="${Math.max(0,years.length-1)}"><output></output></div>
+  <svg viewBox="0 0 1000 475" aria-label="Growth and inflation quadrants by economy" role="group">${shapes}<circle cx="788.39" cy="246.25" r="3" data-world-iso="SGP"/></svg></div>
+  <div class="cycle-side"><div class="cycle-focus"></div><div class="cycle-counts"></div><div class="cycle-members"></div></div>`;
+ const play=host.querySelector('[data-play-cycle]');
+ let timer;
+ function stopPlayback(){
+  clearInterval(timer);timer=null;play.textContent='Play years';
+ }
+ play.disabled=years.length<2;
+ play.onclick=()=>{
+  if(timer){stopPlayback();return}
+  if(archiveYear===null||archiveYear===years.at(-1))archiveYear=years[0];
+  draw();play.textContent='Pause';
+  timer=setInterval(()=>{
+   if(!play.isConnected||host.closest('[hidden]')||document.hidden){stopPlayback();return}
+   const next=years[years.indexOf(archiveYear)+1];
+   if(next){archiveYear=next;draw()}
+   if(archiveYear===years.at(-1))stopPlayback();
+  },1350);
+ };
+ const latest=host.querySelector('[data-latest-cycle]'),archive=host.querySelector('[data-year-cycle]'),slider=host.querySelector('input');
+ archive.disabled=slider.disabled=!years.length;
+ let group=null;
+ function draw(){
+  const recent=archiveYear===null,points=new Map();
+  const by=[[],[],[],[],[]];
+  latest.setAttribute('aria-pressed',String(recent));
+  archive.setAttribute('aria-pressed',String(!recent));
+  slider.value=recent?years.length-1:years.indexOf(archiveYear);
+  slider.setAttribute('aria-valuetext',String(archiveYear??'Latest releases'));
+  host.querySelector('output').textContent=recent?'Mixed periods':archiveYear;
+  for(const k of all){
+   const row=k.annual.find(a=>+a[0]===archiveYear),l=k.latest;
+   const point=recent?!l.missing&&{q:l.quad,g:l.gdp.ch,c:l.cpi.ch,period:l.note}:row&&{q:row[3],g:row[1],c:row[2],period:'WDI · '+archiveYear+' vs '+(archiveYear-1)};
+   if(point&&Number.isFinite(point.g)&&Number.isFinite(point.c)){
+    points.set(k.iso,point);
+   }
+   by[points.get(k.iso)?.q||0].push(k);
+  }
+  for(const option of $('#cycEco').options){
+   const q=points.get(option.value)?.q;
+   option.textContent=CY[option.value].name+(q?' · Quad '+q:'');
+  }
+  for(const el of host.querySelectorAll('[data-world-iso]')){
+   const iso=el.dataset.worldIso,q=points.get(iso)?.q||0;
+   el.dataset.quad=q;
+   el.classList.toggle('chosen',iso===CYC);
+   el.classList.toggle('muted',group!==null&&q!==group);
+  }
+  const describe=iso=>{
+   const k=CY[iso],p=points.get(iso);
+   host.querySelector('.cycle-focus').innerHTML=`<h3>${esc(k?.name||iso)}</h3>`+
+    (p?`<p>${p.q?'Quad '+p.q+' · '+QTXT[p.q]:axisTxt}</p><b>GDP ${sp(p.g)} pp</b> · <b>CPI ${sp(p.c)} pp</b><p class="src">${esc(p.period||'Unavailable')}</p>`:'<p>Unavailable</p>');
+  };
+  describe(CYC);
+  host.querySelector('.cycle-counts').innerHTML=[1,2,3,4,0].map(q=>`<button type="button" aria-pressed="${group===q}" data-pick-q="${q}"><i data-quad="${q}"></i><span>${q?'Q'+q+' · '+QTXT[q]:'On an axis or unavailable'}</span><b>${by[q].length}</b></button>`).join('');
+  host.querySelector('.cycle-members').innerHTML=group===null?'':by[group].map(k=>`<button type="button" data-cycle-member="${k.iso}">${esc(k.name)}</button>`).join('');
+  host.onpointerover=e=>{const iso=e.target.dataset.worldIso;if(iso&&CY[iso])describe(iso)};
+  host.querySelector('svg').onpointerleave=()=>describe(CYC);
+  host.onclick=e=>{
+   const b=e.target.closest('[data-pick-q]');
+   if(b){const q=+b.dataset.pickQ;group=group===q?null:q;draw();host.querySelector('[data-pick-q="'+q+'"]').focus({preventScroll:true});return}
+   const iso=e.target.dataset.worldIso||e.target.dataset.cycleMember;
+   if(iso&&CY[iso]){window.selectEconomy?.(iso,false);if(CYC!==iso)setCycle(iso,true);else describe(iso)}
+  };
+ }
+ latest.onclick=()=>{stopPlayback();archiveYear=null;draw()};
+ archive.onclick=()=>{stopPlayback();archiveYear=archiveYear??years.at(-1);draw()};
+ slider.oninput=()=>{stopPlayback();archiveYear=years[+slider.value];draw()};
+ draw();
+}
 function cycle(){
   const el=$('#cycle .panel');if(!el)return;const K=cyc(CYC),R=K.regime,Lt=K.latest;
   if(annualSel<0||annualSel>=K.annual.length)annualSel=K.annual.length-1;
   const opts=Object.keys(CY).sort((a,b)=>CY[a].name.localeCompare(CY[b].name)).map(i=>{const q=latestQuad(i);return `<option value="${i}" ${i===CYC?'selected':''}>${esc(CY[i].name)}${q?' · Quad '+q:''}</option>`}).join('');
   const missing=(t,why)=>`<div class="kicker">${t} · ${esc(K.name)}</div><div data-css="font:500 15px var(--body);margin:4px 0 2px">Not enough comparable observations</div><div class="src">${esc(why)}. The annual archive below is a separate view.</div>`;
   const bx=Lt.missing?2:Math.max(2,Math.ceil(Math.max(Math.abs(Lt.gdp.ch),Math.abs(Lt.cpi.ch))*1.8));
-  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Cycle analysis</div><h2>Growth and inflation quad, every economy</h2><p>Where each economy sits on its latest releases. Pick one to see its quarter-aligned regime, annual path and history.</p></div>
+  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Cycle analysis</div><h2>Growth and inflation</h2><p>Compare releases or replay annual WDI changes. Pick one to see its quarter-aligned regime, annual path and history.</p></div>
     <label class="cyc-pick"><span>Economy</span><select id="cycEco">${opts}</select></label></div>
-  ${board()}
+  <div class="cycle-world"></div>
+  <details class="cycle-list"><summary>All economies by latest release</summary>${board()}</details>
   <div class="sub">${esc(K.name)} · regime, latest releases and annual archive</div>
   <div class="cyc">
     <div class="box regime">${R.missing?missing('Synchronized quarterly regime',R.missing):`<div class="kicker">Synchronized quarterly regime · ${esc(K.name)}</div><div class="q">${esc(R.label)} <em>${R.quad?'Quad '+R.quad:'On an axis'}</em></div><div class="src" data-css="font-size:13px;color:var(--ink2)">${esc(R.text)}</div>
@@ -171,13 +264,13 @@ function cycle(){
   $$('#cycle .seg[data-r]').forEach(sg=>{const cur=sg.dataset.r==='gdp'?gdpRange:cpiRange;sg.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.v===cur);b.onclick=()=>{sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(sg.dataset.r==='gdp')gdpRange=b.dataset.v;else cpiRange=b.dataset.v;histCharts()}})});
   $('#fullpath').onchange=e=>{showPath=e.target.checked;annual()};
   $('#cycEco').onchange=e=>{if(window.selectEconomy)window.selectEconomy(e.target.value,false);setCycle(e.target.value,true)};
-  annual();histCharts();
+  cycleWorld();annual();histCharts();
 }
 function annual(){
   const K=cyc(CYC),A=K.annual;
   if(!A.length){['annualChart','years','annualInfo','states','pathrow'].forEach(i=>$('#'+i).innerHTML='');$('#annualInfo').innerHTML='<div class="src">No World Bank WDI annual pair for this economy.</div>';return}
   const sel=A[annualSel],ax=Math.max(2,Math.ceil(Math.max(...A.map(a=>Math.abs(a[1])))*1.1)),ay=Math.max(1,Math.ceil(Math.max(...A.map(a=>Math.abs(a[2])))*1.1));
-  const path=showPath?A.map(a=>[a[1],a[2]]):annualSel>0?[[A[annualSel-1][1],A[annualSel-1][2]],[sel[1],sel[2]]]:null;
+  const path=showPath?A.map(a=>[a[1],a[2],+a[0]]):annualSel>0?A.slice(annualSel-1,annualSel+1).map(a=>[a[1],a[2],+a[0]]):null;
   $('#annualChart').innerHTML=quadSVG({xr:ax,yr:ay,active:sel[3],path,points:A.map((a,i)=>({x:a[1],y:a[2],label:a[0],annual:true,sel:i===annualSel,show:showPath&&(i===0||i===A.length-1)}))});
   $$('#annualChart .apt').forEach(c=>c.onclick=()=>{annualSel=A.findIndex(a=>String(a[0])===c.dataset.y);annual()});
   $('#years').innerHTML=A.map((a,i)=>`<button class="${i===annualSel?'on':''}" data-i="${i}">${a[0]}${i===A.length-1?' (latest)':''}</button>`).join('');
@@ -242,14 +335,51 @@ function compare(){
   const cols=[['gdp','GDP growth','% YoY'],['cpi','Inflation','% YoY'],['policy','Policy rate','%'],['yield','10Y yield','% per year']];
   const rows=Object.entries(C).map(([iso,c])=>({iso,name:c.name,reg:false,...Object.fromEntries(cols.map(([k])=>[k,c[k]&&Number.isFinite(c[k].v)?{v:c[k].v,per:c[k].per,src:c[k].src,stale:c[k].stale}:null]))}));
   const regional=M.compareRegional.map(r=>({iso:'',name:r.name,reg:true,...Object.fromEntries(cols.map(([k])=>[k,r[k]?{v:+r[k][0],per:r[k][1],src:r[k][2],stale:/Outdated/.test(r[k][1])}:null]))}));
-  const sorted=rows.sort((a,b)=>cmpSort==='name'?a.name.localeCompare(b.name)*cmpDir:((b[cmpSort]?.v??-1e9)-(a[cmpSort]?.v??-1e9))*cmpDir);
-  const cell=x=>x?`<td><b class="num">${f2(x.v)}</b><small class="${x.stale?'o':''}">${esc(x.per)}${x.stale?' · Outdated':''}</small><small>${esc(x.src||'')}</small></td>`:'<td><span class="src">—</span></td>';
-  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Compare economies</div><h2>Latest available, periods may differ</h2><p>${rows.length} countries and ${regional.length} regional series. Click a column to sort, a row to open its dossier.</p></div></div>
-    <div class="cmpwrap"><table class="cmp"><thead><tr><th data-s="name" class="${cmpSort==='name'?'on':''}">Country / regional series</th>${cols.map(([k,t,u])=>`<th data-s="${k}" class="${cmpSort===k?'on':''}">${t}<br><span data-css="font-size:9.5px">${u}</span></th>`).join('')}</tr></thead>
-    <tbody>${regional.map(r=>`<tr class="reg"><td>${esc(r.name)}<small>${r.reg?'Regional series':''}</small></td>${cols.map(([k])=>cell(r[k])).join('')}</tr>`).join('')}${sorted.map(r=>`<tr data-iso="${r.iso}"><td>${esc(r.name)}<small>Country</small></td>${cols.map(([k])=>cell(r[k])).join('')}</tr>`).join('')}</tbody></table></div>
-    <details class="more"><summary>Coverage gaps &amp; unavailable indicators</summary><p class="src" data-css="font-size:13px;line-height:1.5;padding-bottom:12px">${esc(M.coverageNote)}</p></details>`;
-  $$('#compare th[data-s]').forEach(th=>th.onclick=()=>{const s=th.dataset.s;cmpDir=cmpSort===s?-cmpDir:1;cmpSort=s;compare()});
-  $$('#compare tbody tr[data-iso]').forEach(tr=>tr.onclick=()=>{if(window.selectEconomy)window.selectEconomy(tr.dataset.iso,true);showView('overview');window.scrollTo({top:0,behavior:'smooth'})});
+  const cell=entry=>entry?`<td><b class="num">${f2(entry.v)}</b><small class="${entry.stale?'o':''}">${esc(entry.per)}${entry.stale?' · Outdated':''}</small><small>${esc(entry.src||'')}</small></td>`:'<td><span class="src">—</span></td>';
+  const headers=[['name','Economy',''],...cols];
+  const metric=cmpSort==='name'?'gdp':cmpSort;
+  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Global data</div><h2>Compare economies</h2><p>${rows.length} countries and ${regional.length} regional series. Latest periods vary.</p></div></div>
+    <label class="cmp-picker">Indicator<select>${cols.map(([k,t])=>`<option value="${k}"${k===metric?' selected':''}>${t}</option>`).join('')}</select></label>
+    <div class="cmpwrap"><table class="cmp" aria-label="Latest economic readings">
+    <thead><tr>${headers.map(([k,t,u])=>`<th scope="col" data-s="${k}"><button type="button">${t}${u?`<small>${u}</small>`:''}</button></th>`).join('')}</tr></thead>
+    <tbody></tbody></table></div>
+    <details class="more"><summary>Coverage gaps &amp; unavailable indicators</summary><p class="src">${esc(M.coverageNote)}</p></details>`;
+  const table=el.querySelector('.cmp'),picker=el.querySelector('.cmp-picker select');
+  const update=()=>{
+    // Keep missing observations last in both directions. Regions are benchmarks.
+    rows.sort((a,b)=>{
+      if(cmpSort==='name')return a.name.localeCompare(b.name)*cmpDir;
+      const x=a[cmpSort]?.v,y=b[cmpSort]?.v;
+      if(x==null||y==null)return Number(x==null)-Number(y==null);
+      return (y-x)*cmpDir;
+    });
+    const ascending=cmpSort==='name'?cmpDir===1:cmpDir===-1;
+    for(const th of table.querySelectorAll('th')){
+      const on=th.dataset.s===cmpSort;
+      th.classList.toggle('on',on);
+      if(on)th.setAttribute('aria-sort',ascending?'ascending':'descending');
+      else th.removeAttribute('aria-sort');
+    }
+    table.tBodies[0].innerHTML=[...regional,...rows].map(r=>`<tr ${r.reg?'class="reg"':`data-iso="${esc(r.iso)}"`}><td>${r.reg?esc(r.name)+'<small>Regional series</small>':`<button type="button">${esc(r.name)}</button>`}</td>${cols.map(([k])=>cell(r[k])).join('')}</tr>`).join('');
+    const index=headers.findIndex(([key])=>key===picker.value);
+    for(const tr of table.rows)for(const cell of tr.cells)cell.classList.toggle('cmp-other',cell.cellIndex>0&&cell.cellIndex!==index);
+    el.querySelector('.cmpwrap').scrollTop=0;
+  };
+  picker.onchange=()=>{cmpSort=picker.value;cmpDir=1;update()};
+  table.onclick=event=>{
+    const th=event.target.closest('th[data-s]');
+    if(th){
+      const key=th.dataset.s;
+      cmpDir=cmpSort===key?-cmpDir:1;cmpSort=key;
+      if(key!=='name')picker.value=key;
+      update();return;
+    }
+    const row=event.target.closest('tr[data-iso]');if(!row)return;
+    window.selectEconomy?.(row.dataset.iso,true);
+    showView('overview');
+    $('#mtabs [data-view="overview"][role=tab]')?.focus({preventScroll:true});
+  };
+  update();
 }
 
 /* ---------- 6. Regional context ---------- */
@@ -280,8 +410,9 @@ function sources(){
   const el=$('#sources .panel');if(!el)return;
   el.innerHTML=`<div class="sec-head"><div><div class="kicker">Sources and methods</div><h2>Public-data provenance</h2><p>${M.ledger.length} connected series behind this sheet. Every value keeps its source, unit, frequency and acquisition date.</p></div></div>
     <div class="ledgerwrap"><table class="ledger"><thead><tr><th>Series</th><th>Unit</th><th>Freq.</th><th>Obs.</th><th>Coverage</th><th>Acquired</th><th>Source</th></tr></thead>
-    <tbody>${M.ledger.map(s=>`<tr><td><code>${esc(s.id)}</code></td><td>${esc(s.unit)}</td><td>${esc(s.freq)}</td><td class="num">${s.n}</td><td class="num">${esc(s.first)} → ${esc(s.last)}</td><td class="num">${esc((s.retrieved||'').slice(0,10))}</td><td>${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">open</a>`:'—'}</td></tr>`).join('')}</tbody></table></div>
+    <tbody>${M.ledger.map(s=>`<tr><td><code>${esc(s.id)}</code></td><td>${esc(s.unit||'—')}</td><td>${esc(s.freq||'—')}</td><td class="num">${s.n}</td><td class="num">${esc(s.first)} → ${esc(s.last)}</td><td class="num">${esc((s.retrieved||'').slice(0,10))}</td><td>${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">open</a>`:'—'}</td></tr>`).join('')}</tbody></table></div>
     <div class="src" data-css="margin-top:8px">${esc(M.builtFrom)}.</div>`;
+  mountSourceSearch(el,'Find a series or unit');
 }
 
 /* ---------- in-page tabs (original Macro tabs) ---------- */
@@ -306,7 +437,7 @@ function tileFacts(){
   return {
     cycle:{fig:`Quad ${top[0]}`,line:`${top[1]} of ${Object.keys(CY).length} economies sit here on their latest releases. ${QTXT[top[0]]}.`,glyph:+top[0],
       foot:`Q1 ${by[1]} · Q2 ${by[2]} · Q3 ${by[3]} · Q4 ${by[4]}${none?` · ${none} without enough data`:''}`},
-    pulse:{fig:gd?`${gd.v}%`:'—',line:`Real GDP growth, ${gd?gd.per.split(' ·')[0]:''}${cp?`. Inflation ${cp.v}% in ${cp.per.split(' ·')[0]}`:''}.`,foot:M.pulse.summary},
+    pulse:{fig:gd?`${gd.v}%`:'—',line:`Real GDP growth, ${gd?gd.per.split(' ·')[0]:''}${cp?`. Inflation ${cp.v}% in ${cp.per.split(' ·')[0]}`:''}.`,foot:M.pulse.summary.replace(/^\d+ priority indicators/,Math.min(3,P.length)+' key indicators')},
     winds:{fig:M.winds.score.split(' tail')[0],line:'The broad US dollar, the US 10-year yield and the rupiah, each read against its own typical 30-day move.',foot:'Tailwind, calm or headwind, never a forecast'},
     rates:{fig:`${f2(dec[1])}%`,line:`BI rate after the ${dLabel(dec[0])} decision. Policy path, money-market rates and the US Treasury curve.`,foot:`${M.rates.decisions.length} decisions since ${dLabel(M.rates.decisions[0][0])}`},
     compare:{fig:`${Object.keys(C).length}`,line:'Economies side by side on growth, inflation, policy rate and 10-year yield, plus the Euro area and the World.',foot:'Each value keeps its own period and source'},
@@ -316,17 +447,23 @@ function tileFacts(){
 }
 function deep(){
   const el=$('#deep');if(!el)return;const T=tileFacts();
-  el.innerHTML=`<div class="deep-head"><div><div class="kicker">Deep analysis</div><h2>Choose what to study next</h2></div><p>Each view opens on its own. Your country selection carries across, and the back button returns here.</p></div>
-  <div class="tiles">${VIEWS.slice(1).map(([id,t],i)=>{const f=T[id];return `<button class="tile" type="button" data-view="${id}"><span class="tn">${String(i+1).padStart(2,'0')}</span><span class="tt">${t}</span>
+  el.innerHTML=`<div class="deep-head"><div><div class="kicker">Deep analysis</div><h2>Macro views</h2></div><p>Your selected economy carries across views.</p></div>
+  <div class="tiles">${VIEWS.slice(1).map(([id,t],i)=>{const f=T[id];return `<button class="tile cc-panel" type="button" data-view="${id}"><span class="tn">${String(i+1).padStart(2,'0')}</span><span class="tt">${t}</span>
     <span class="tf">${id==='cycle'?qglyph(f.glyph,22):''}<b>${esc(f.fig)}</b></span><span class="tl">${esc(f.line)}</span><span class="tfoot">${esc(f.foot)}</span><span class="go">Open →</span></button>`}).join('')}</div>`;
 }
 function showView(v,{push=true,scroll=true}={}){
   if(!viewIds.includes(v))v='overview';const prev=VIEW;VIEW=v;
+  if(push)history.replaceState({...history.state,officeSheet:{page:'macro',view:v}},'');
   const ov=v==='overview';$('#top').hidden=!ov;$('#deep').hidden=!ov;
   for(const id of viewIds.slice(1)){const s=$('#'+id);if(s)s.hidden=id!==v}
   if(!ov){VIEWS.find(x=>x[0]===v)[2]();details()}
-  const tgt=ov?$('#top'):$('#'+v);if(tgt&&prev!==v){tgt.classList.remove('lh-enter');void tgt.offsetWidth;tgt.classList.add('lh-enter')}
-  if(ov&&prev!==v){const d=$('#deep');d.classList.remove('lh-enter');void d.offsetWidth;d.classList.add('lh-enter')}
+  // Remove the animation while hidden, so the next entrance needs no layout flush.
+  if(prev!==v){
+   for(const id of ['top','deep',...viewIds.slice(1)]){
+    const section=$('#'+id);
+    if(section)section.classList.toggle('lh-enter',!section.hidden);
+   }
+  }
   $$('#mtabs button[data-view]').forEach(b=>{const on=b.dataset.view===v;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   const back=$('#mtabs .back');if(back)back.hidden=ov;
   
@@ -337,7 +474,6 @@ window.showView=showView;
 function tabs(){
   const nav=$('#mtabs');if(!nav)return;
   nav.innerHTML=`<button type="button" class="back" data-view="overview" hidden>← Overview</button><div class="seg" role="tablist" aria-label="Macro views">${VIEWS.map(([id,t])=>`<button role="tab" data-view="${id}" class="${id===VIEW?'on':''}">${t}</button>`).join('')}</div>`;
-  deep();
 }
 listen(document,'click',e=>{const b=e.target.closest('[data-view]');if(!b)return;e.preventDefault();showView(b.dataset.view)});
 // views switch inside the page; the URL hash stays the Office route
@@ -347,7 +483,12 @@ function details(){ // number every section like a detail on a drawing sheet
     const inner=h.innerHTML;h.innerHTML=`<span class="dbub" aria-label="Detail ${i+2} of sheet 02"><b>${i+2}</b><i>02</i></span><div class="ttl">${inner}</div>`;
     const k=h.querySelector('.kicker');if(k)k.textContent=`Detail ${i+2} · `+k.textContent});
 }
-function all(){pulse();cycle();winds();rates();compare();region();tools();sources();details();tabs();showView('overview',{push:false,scroll:false});}
-all();
-let rz;listen(window,'resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{histCharts();annual();rates();tools();details()},180)});
+// showView builds each detail with the current economy and visible chart width.
+tabs();
+const saved=history.state?.officeSheet;
+showView(saved?.page==='macro'?saved.view:'overview',{push:false,scroll:false});
+const owner=$('[data-sheet="macro"]');
+let rz;listen(window,'resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!owner.isConnected)return;if(VIEW==='cycle'){histCharts();annual()}
+ else if(VIEW==='rates'||VIEW==='tools'){if(VIEW==='rates')rates();else tools();details()}},180)});
+return deep;
 }

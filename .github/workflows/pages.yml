@@ -51,12 +51,28 @@ jobs:
           check-latest: true
       - run: npm test
       - run: python tests/public-snapshot-cache.py && python tests/interface-snapshot.py
-      - name: Restore only public data from the preceding successful full Pages artifact
+      - name: Restore the latest verified public snapshot for the preceding release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           officeRunId=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/pages.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')
           test -n "$officeRunId" && test "$officeRunId" != "null"
+          # A prices run publishes the same site plus newer observations. Only
+          # accept artifacts from the same release branch and exact prior SHA.
+          if [[ "$GITHUB_REF" == "refs/heads/codex/wave02-pages" ]]; then
+            prior=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$officeRunId" --jq '.head_sha')
+            if [[ "$prior" =~ ^[0-9a-f]{40}$ ]]; then
+              candidates=$(gh api -X GET "repos/${GITHUB_REPOSITORY}/actions/workflows/prices.yml/runs" \
+                -f branch="$GITHUB_REF_NAME" -f head_sha="$prior" -f status=success -F per_page=10 \
+                --jq '.workflow_runs | sort_by(.id) | reverse | .[].id')
+              for id in $candidates; do
+                if (( id <= officeRunId )); then break; fi
+                found=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$id/artifacts" \
+                  --jq 'any(.artifacts[]; .name == "github-pages" and .expired == false)')
+                if [[ "$found" == "true" ]]; then officeRunId="$id"; break; fi
+              done
+            fi
+          fi
           gh run download "$officeRunId" --repo "$GITHUB_REPOSITORY" --name github-pages --dir .tools/interface-public-cache
           python scripts/reuse-interface-snapshot.py .tools/interface-public-cache/artifact.tar
           echo "::notice::Interface release uses verified public run $officeRunId. Original source acquisition times are unchanged."
@@ -64,6 +80,10 @@ jobs:
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: dist/office
+      - name: Wait for GitHub to index the Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/wait-pages-artifact.sh
       - name: Deploy working Office
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
@@ -157,9 +177,17 @@ jobs:
       - name: Reconcile public vintages and reacquire reviewed issuer filings
         run: node scripts/source-integrity-data.mjs
       - run: node scripts/build-pages.mjs
+      - name: Refresh verified quotes and world indices before publication
+        run: |
+          node scripts/native-prices-data.mjs dist/office/data
+          node scripts/world-indices.mjs dist/office/data/world-indices.json
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: dist/office
+      - name: Wait for GitHub to index the Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/wait-pages-artifact.sh
       - name: Deploy working Office
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
