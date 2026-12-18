@@ -1,3 +1,4 @@
+import {chooseLab} from './choose-lab.mjs';
 import assert from 'node:assert/strict';
 
 export async function run(page,base){
@@ -11,7 +12,7 @@ export async function run(page,base){
  await input.fill('AAPL');
  await page.locator('#ticker-form').evaluate(form=>form.requestSubmit());
  await page.locator('[data-model-view=scenarios]').waitFor({state:'attached',timeout:90000});
- await page.locator('a[data-lab-view=models]').click();
+ await chooseLab(page,'models');
  const out=page.locator('#advanced-output');
  const id=await out.evaluate(el=>el._study.id);
  for(const width of [1440,1024,768,390,320]){

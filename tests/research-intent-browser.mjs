@@ -1,3 +1,4 @@
+import {chooseLab} from './choose-lab.mjs';
 // Private-profile isolation: every test runs in its own new browser context.
 export async function run(original,base='http://127.0.0.1:4175/office/'){
  const c=await original.context().browser().newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),p=await c.newPage(),checks=[],errors=[];
@@ -5,7 +6,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  p.on('pageerror',e=>errors.push(e.message));
  const input=()=>p.locator('#automatic-ticker'),valueInput=()=>p.locator('#auto-value-ticker');
  const open=async()=>{await p.goto(base+'#quant');await p.locator('[data-desk-mode=advanced]').click();};
- const view=key=>p.locator('nav.research-views [data-lab-view="'+key+'"]').click();
+ const view=key=>chooseLab(p,key);
  // Expand the retained archives before delaying their individual reads.
  // Opening Saved research itself reads all databases to build its index.
  const archive=async key=>{

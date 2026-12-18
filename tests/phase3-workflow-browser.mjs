@@ -1,5 +1,14 @@
+import {chooseLab} from './choose-lab.mjs';
 import {openBackup} from './room-navigation.mjs';
 // Fresh contexts and TEST ONLY records. Never uses the owner's browser storage.
+// Reuse the app's initialized module, including its build version.
+async function backup(page){
+ await page.locator('[data-complete-inspect]').waitFor({state:'attached'});
+ return page.evaluate(async()=>{
+  const url=performance.getEntriesByType('resource').find(entry=>new URL(entry.name).pathname.endsWith('/complete-backup.js'))?.name;
+  return (await import(url||'./complete-backup.js')).exportCompleteBackup();
+ });
+}
 export async function run(original,base='http://127.0.0.1:4174/'){
  const browser=original.context().browser(),c=await browser.newContext({viewport:{width:1440,height:1050},reducedMotion:'reduce'}),t=await browser.newContext({viewport:{width:390,height:900},reducedMotion:'reduce'}),p=await c.newPage(),target=await t.newPage(),checks=[],errors=[];
  for(const page of [p,target]){page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));await page.route('https://s.tradingview.com/**',r=>r.fulfill({contentType:'text/html',body:'<p>TEST ONLY external chart</p>'}));}
@@ -7,7 +16,7 @@ export async function run(original,base='http://127.0.0.1:4174/'){
  const records=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
  const fill=async(values,page=p)=>{for(const [name,value]of Object.entries(values)){const el=page.locator('#record-form [name="'+name+'"]');if(await el.evaluate(e=>e.tagName==='SELECT'))await el.selectOption(String(value));else await el.fill(String(value));}};
  const save=async()=>{await p.locator('#record-form [type=submit]').click();await p.locator('#editor').waitFor({state:'hidden'});};
- const view=async name=>{if((await p.viewportSize()).width<=760)await p.locator('#research-view-menu').selectOption(name);else await p.locator('a[data-lab-view='+name+']').click();};
+ const view=async name=>{await chooseLab(p,name);};
  try{
   await p.goto(base+'#overview');await p.locator('main[data-room=overview] .cc-matrix-grid, main:not([data-room=overview]) h1:visible').first().waitFor();
   const seed={version:1,portfolios:[{id:'TEST-paper',mode:'paper',name:'TEST ONLY Paper USD',currency:'USD',openingCash:1000,transactions:[]},{id:'TEST-real',mode:'real',name:'TEST ONLY Real USD',currency:'USD',openingCash:2000,transactions:[]},{id:'TEST-IDR',mode:'real',name:'TEST ONLY IDR',currency:'IDR',openingCash:1000000,transactions:[]}],theses:[],decisions:[]};
@@ -19,7 +28,7 @@ export async function run(original,base='http://127.0.0.1:4174/'){
   const brief=await p.locator('[data-summary-body]').evaluate(e=>JSON.parse(JSON.stringify(e._brief))),core=brief.core,originalValue=brief.valuation;
   check('Market handoff carries ticker, currency and distinct source metadata',await p.locator('[data-lab-source]').evaluate((e,source)=>{const i=JSON.parse(e.dataset.marketOrigin);return i.ticker==='NVDA'&&i.currency==='USD'&&i.destination==='research'&&JSON.stringify(i.source)===JSON.stringify(source.source);},marketSource));
   check('Research and model preparation creates no investment records',JSON.stringify((await records()).portfolios)===JSON.stringify(seed.portfolios)&&(await records()).theses.length===0);
-  await p.locator('a[data-lab-view=valuation]:visible').click();check('Valuation is accessible directly from research context',await p.locator('#lab-valuation').isVisible());
+  await chooseLab(p,'valuation');check('Valuation is accessible directly from research context',await p.locator('#lab-valuation').isVisible());
   await p.locator('[data-lab-use-current]').click();check('Valuation opens the existing thesis editor without saving',await p.locator('#record-form [name=symbol]').inputValue()==='NVDA'&&(await records()).theses.length===0);
   check('Valuation evidence retains study identity, source periods and assumptions',await p.locator('#record-form [name=evidence]').inputValue().then(s=>s.includes(originalValue.id)&&s.includes(originalValue.fundamental.retrievedAt)&&s.includes('Retained hypothetical settings')));
   check('Investment argument remains blank and user-written',await p.locator('#record-form [name=assumptions]').inputValue()==='');
@@ -38,7 +47,12 @@ export async function run(original,base='http://127.0.0.1:4174/'){
   await p.getByRole('button',{name:'Review outcome',exact:true}).click();await fill({outcome:'TEST ONLY outcome after source review',lessons:'TEST ONLY preserve source identity',nextAction:'TEST ONLY continue monitoring',reasoningHeld:'Unclear'});await save();r=await records();check('Outcome appends to original decision and preserves expectations',r.decisions[0].reviewHistory.length===1&&r.decisions[0].expected===real.expected&&r.decisions[0].reviewHistory[0].lessons.includes('source identity'));
   await p.goto(base+'#theses/'+thesis.id);await p.getByRole('button',{name:'Record a decision',exact:true}).click();await fill({title:'TEST ONLY Paper decision without trade',portfolioId:'TEST-paper',rationale:'TEST ONLY simulation consideration',expected:'TEST ONLY compare assumptions'});await save();r=await records();const paper=r.decisions.find(d=>d.portfolioId==='TEST-paper');check('One thesis can inform distinct Paper and Real decisions without mixing records',!!paper&&r.decisions.length===2&&r.portfolios.every(p=>p.transactions.length===0));
   const frozenRecords=JSON.stringify(r);await p.goto(base+'#decisions/'+real.id+'/reviews');await p.reload();await p.locator('.review-entry').waitFor();check('Reload preserves reviews, thesis, portfolio IDs and all record bytes',JSON.stringify(await records())===frozenRecords);
-  await p.goBack();await p.goForward();check('Back and Forward preserve the review URL',p.url().endsWith('#decisions/'+real.id+'/reviews'));
+  const reviewHash='#decisions/'+real.id+'/reviews';
+  await p.goBack();
+  await p.waitForFunction(hash=>location.hash!==hash,reviewHash,{timeout:5000});
+  await p.goForward();
+  await p.waitForFunction(hash=>location.hash===hash,reviewHash,{timeout:5000});
+  check('Back and Forward preserve the review URL',p.url().endsWith('#decisions/'+real.id+'/reviews'));
   await p.goto(base+'#quant/study/valuations/'+originalValue.id);await p.waitForFunction(id=>document.querySelector('#auto-value-output')?._study?.id===id,originalValue.id);check('Original valuation deep link restores exact source, settings and result',await p.locator('#auto-value-output').evaluate((e,v)=>JSON.stringify(e._study)===JSON.stringify(v),originalValue));
   await p.reload();await p.waitForFunction(id=>document.querySelector('#auto-value-output')?._study?.id===id,originalValue.id);await p.locator('#lab-valuation').waitFor({state:'visible'});check('Valuation study deep link survives refresh',await p.locator('#lab-valuation').isVisible());
   await p.goto(base+'#quant/run/'+core.id);await p.waitForFunction(()=>document.querySelector('#quant-run')?._run?.status==='completed');check('Saved model reopens original config, cutoff, seed and result',await p.locator('#quant-run').evaluate((e,j)=>JSON.stringify(e._run.config)===JSON.stringify(j.config)&&JSON.stringify(e._run.results)===JSON.stringify(j.results)&&e._run.resultHash===j.resultHash,core));
@@ -50,10 +64,13 @@ export async function run(original,base='http://127.0.0.1:4174/'){
   // Exercise the archive-recovery/input race repeatedly; focus occurs before fill inserts text.
   for(let i=0;i<3;i++){await p.goto(base+'#quant');await p.locator('#automatic-ticker').fill('MSFT');check('Pending ticker recovery cannot append to new input '+i,await p.locator('#automatic-ticker').inputValue()==='MSFT');await p.locator('#automatic-ticker').fill('');}
   await p.locator('#automatic-ticker').fill('BBCA.JK');await p.locator('#ticker-form').evaluate(f=>f.requestSubmit());await p.locator('#automatic-ticker').fill('NVDA');await p.locator('#ticker-form').evaluate(f=>f.requestSubmit());await p.waitForFunction(()=>document.querySelector('[data-summary-body]')?._brief?.instrument.ticker==='NVDA'&&document.querySelector('[data-summary-body]')._brief.valuation,null,{timeout:120000});
+  const audit=p.locator('.lab-source-audit');
+  if(!await audit.evaluate(e=>e.open))await audit.locator('summary').click();
+  await p.waitForFunction(()=>document.querySelector('[data-lab-instrument]')?.textContent.includes('NVDA')&&document.querySelector('#auto-value-output')?._study?.fundamental?.ticker==='NVDA',null,{timeout:8000});
   check('Rapid IDX then US selection leaves the latest ticker and currency',await p.locator('[data-lab-instrument]').textContent().then(s=>s.includes('NVDA'))&&await p.locator('[data-lab-source]').innerText().then(t=>t.includes('US'))&&await p.locator('#auto-value-output').evaluate(e=>e._study.fundamental.currency==='USD'));
-  await p.goto(base+'#records');const bundle=await p.evaluate(async()=>await(await import('./complete-backup.js')).exportCompleteBackup());check('Complete backup preserves original record relationships exactly',JSON.stringify(bundle.records)===frozenRecords);
+  await p.goto(base+'#records');const bundle=await backup(p);check('Complete backup preserves original record relationships exactly',JSON.stringify(bundle.records)===frozenRecords);
   await target.goto(base+'#overview');await target.locator('main[data-room=overview] .cc-matrix-grid, main:not([data-room=overview]) h1:visible').first().waitFor();await target.evaluate(({key,seed})=>localStorage.setItem(key,JSON.stringify(seed)),{key,seed});await target.goto(base+'#records');await openBackup(target);await target.locator('[data-complete-inspect]').setInputFiles({name:'TEST-ONLY-phase3.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bundle))});await target.waitForFunction(()=>!document.querySelector('[data-complete-restore]').disabled);await target.locator('[data-complete-restore]').click();await target.waitForURL(/restored-workspace=/);await openBackup(target);
-  const restored=await target.evaluate(async()=>await(await import('./complete-backup.js')).exportCompleteBackup());check('Isolated complete restoration preserves relationships and study hashes',JSON.stringify(restored.records)===frozenRecords&&restored.analyses.some(j=>j.id===core.id&&j.resultHash===core.resultHash)&&restored.valuations.some(v=>v.id===originalValue.id));
+  const restored=await backup(target);check('Isolated complete restoration preserves relationships and study hashes',JSON.stringify(restored.records)===frozenRecords&&restored.analyses.some(j=>j.id===core.id&&j.resultHash===core.resultHash)&&restored.valuations.some(v=>v.id===originalValue.id));
   await target.goto(target.url().split('#')[0]+'#decisions/'+real.id+'/reviews');await target.locator('.review-entry').waitFor();check('Restored review deep link opens original outcome',await target.locator('.review-entry').innerText().then(s=>s.includes('TEST ONLY outcome')));
   await target.getByRole('button',{name:'Add another review',exact:true}).click();await fill({outcome:'TEST ONLY mobile continuation',lessons:'TEST ONLY touch review',nextAction:'TEST ONLY monitor',reasoningHeld:'Unclear'},target);await target.locator('#record-form [type=submit]').click();await target.locator('#editor').waitFor({state:'hidden'});check('Mobile restored workspace can append a review while source records stay intact',await target.locator('.review-entry').count()===2&&JSON.stringify(await records())===frozenRecords);
   await target.goto(target.url().split('#')[0]+'#records');await target.getByRole('link',{name:'Return to the original workspace ↗'}).click();await openBackup(target);check('Original restore-target records remain untouched',await target.evaluate(({key,seed})=>localStorage.getItem(key)===JSON.stringify(seed),{key,seed}));

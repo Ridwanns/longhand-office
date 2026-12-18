@@ -1,6 +1,7 @@
+import {chooseLab} from './choose-lab.mjs';
 export async function run(original,base='http://127.0.0.1:4175/office/'){
  const browser=original.context().browser(),c=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),p=await c.newPage(),checks=[],errors=[];p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message));const check=(name,ok)=>{if(!ok)throw Error(name);checks.push({name,passed:true});};
- const view=async name=>{if(await p.locator('#research-view-menu').isVisible())await p.locator('#research-view-menu').selectOption(name);else await p.locator('a[data-lab-view='+name+']').click();};
+ const view=async name=>{await chooseLab(p,name);};
  try{await p.goto(base+'#quant');await p.locator('#automatic-ticker').fill('AAPL');await p.locator('#ticker-form').evaluate(f=>f.requestSubmit());await p.waitForFunction(()=>document.querySelector('#advanced-status')?.textContent.includes('saved on this browser'),null,{timeout:120000});
  const before=await p.locator('#quant-run').evaluate(e=>JSON.stringify(e._run)),source=await p.locator('#ticker-output').evaluate(e=>e._study);
  check('Overview has one visible instrument price/risk surface in both detail modes',!await p.locator('#ticker-output').isVisible()&&await p.locator('#ticker-summary').isVisible());

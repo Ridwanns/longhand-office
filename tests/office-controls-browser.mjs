@@ -1,3 +1,4 @@
+import {chooseLab} from './choose-lab.mjs';
 import assert from 'node:assert/strict';
 
 // Deliberately use an isolated profile. No real workspace or vault is touched.
@@ -9,7 +10,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  const q=s=>p.locator(s);
  const go=id=>p.goto(base+'#'+id);
  const tab=id=>q('#mtabs [role=tab][data-view='+id+']').click();
- const lab=id=>q('nav.research-views [data-lab-view='+id+']').click();
+ const lab=id=>chooseLab(p,id);
  const size=width=>p.setViewportSize({width,height:810});
  const fit=async name=>check(name,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  p.on('pageerror',e=>errors.push(e.message));

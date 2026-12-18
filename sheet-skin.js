@@ -201,8 +201,12 @@ function mountSheetNavigation(nav){
   const rail=active.parentElement;
   if(rail.scrollWidth<=rail.clientWidth)return edges();
   const box=active.getBoundingClientRect(),bounds=rail.getBoundingClientRect();
-  if(box.left<bounds.left||box.right>bounds.right)
-   rail.scrollLeft+=box.left-bounds.left-(rail.clientWidth-box.width)/2;
+  // Keep complete labels at the leading edge when navigating a short rail.
+  if(box.left<bounds.left+1||box.right>bounds.right-1){
+   const prev=tabs[tabs.indexOf(active)-1]?.getBoundingClientRect();
+   const start=prev&&box.right-prev.left<=rail.clientWidth-8?prev.left:box.left;
+   rail.scrollLeft+=start-bounds.left;
+  }
   edges();
  }
  // Measure only after layout. Hydration and the switcher insertion can both
@@ -219,6 +223,13 @@ function mountSheetNavigation(nav){
   }
   const selected=tabs.find(t=>t.getAttribute('aria-selected')==='true')||tabs[0];
   if(!rebuilt&&active===selected)return;
+  // Only carry the underline between neighbours on the same row.
+  // Rebuilt rails and wrapped rows start in place.
+  const from=!rebuilt&&active?.getBoundingClientRect();
+  const to=selected.getBoundingClientRect();
+  const slide=from&&from.width&&to.width&&Math.abs(from.bottom-to.bottom)<2&&Math.abs(from.x-to.x)<to.width+from.width;
+  selected.style.setProperty('--tab-travel',slide?(from.x-to.x)+'px':'0px');
+  selected.style.setProperty('--tab-scale',slide?String(from.width/to.width):'0.65');
   active=selected;
   select.value=active.dataset.view;
   for(const tab of tabs)tab.tabIndex=tab===active?0:-1;

@@ -1,8 +1,9 @@
+import {chooseLab} from './choose-lab.mjs';
 import {MODEL_VERSION} from '../quant-math.js';
 export async function run(original,base='http://127.0.0.1:4175/office/'){
  const browser=original.context().browser(),a=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),b=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'}),p=await a.newPage(),q=await b.newPage(),checks=[],errors=[],requests=[];
  const check=(name,ok)=>{if(!ok)throw Error(name);checks.push({name,passed:true});};for(const page of [p,q])page.on('pageerror',e=>errors.push(e.message));p.on('request',r=>requests.push({url:r.url(),method:r.method()}));
- const go=async(page,view)=>{if(await page.locator('#research-view-menu').isVisible())await page.locator('#research-view-menu').selectOption(view);else await page.locator('a[data-lab-view='+view+']').click();};
+ const go=async(page,view)=>{await chooseLab(page,view);};
  const open=async page=>{await page.goto(base+'#quant');await page.locator('[data-desk-mode=advanced]').click();await page.locator('#automatic-ticker').waitFor();};
  // Explicit helper argument: never compare against a stale prior ticker's completion.
  const analyse=async(page,ticker)=>{await go(page,'overview');await page.locator('#automatic-ticker').fill(ticker);await page.locator('#ticker-form').evaluate(f=>f.requestSubmit());await page.waitForFunction(t=>document.querySelector('#advanced-status')?.textContent.includes('saved on this browser')&&document.querySelector('#advanced-output')?._study?.source.ticker===t,ticker,{timeout:120000});await go(page,'models');return page.locator('#advanced-output').evaluate(e=>e._study);};

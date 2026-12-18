@@ -1,3 +1,4 @@
+import {chooseLab} from './choose-lab.mjs';
 import assert from 'node:assert/strict';
 
 export async function run(original,base='http://127.0.0.1:4175/office/'){
@@ -34,12 +35,22 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await p.goto(base+'#overview');
   await q('.cc-tiles').waitFor();
   await p.goto(base+'#quant');
+  const chapters=q('nav.research-views .lab-chapter');
+  check('Lab has exactly three chapters',await chapters.count()===3);
+  assert.deepEqual(await chapters.evaluateAll(nodes=>nodes.map(el=>Array.from(el.querySelectorAll('a'),a=>a.dataset.labView))),
+   [['overview','valuation'],['models','validation','tools'],['thesis','saved']]);
+  const models=chapters.nth(1).locator('summary');
+  await models.press('ArrowDown');
+  check('Chapter keyboard entry focuses first destination',await q('a[data-lab-view=models]').evaluate(el=>el===document.activeElement));
+  await p.keyboard.press('Escape');
+  check('Escape closes the chapter and returns focus',await models.evaluate(el=>el===document.activeElement&&!el.parentElement.open));
   for(const tab of await q('nav.research-views a').all()){
    const id=await tab.getAttribute('data-lab-view');
-   await tab.click();
+   await chooseLab(p,id);
+   check('Chapter closes on '+id,await chapters.locator('summary').count()===3&&await q('.lab-chapter[open]').count()===0&&await q('.lab-chapter[data-current] a[aria-current]').getAttribute('data-lab-view')===id);
    await fits('Lab '+id,'#lab-'+id);
   }
-  await q('nav.research-views [data-lab-view=valuation]').click();
+  await chooseLab(p,'valuation');
   await q('#auto-value-ticker').fill('AAPL');
   await q('#auto-value-form').evaluate(form=>form.requestSubmit());
   await p.waitForFunction(()=>document.querySelector('#auto-value-status').textContent.includes('saved automatically'));
@@ -49,8 +60,8 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await q('#auto-value-ticker').waitFor();
   await p.waitForFunction(()=>document.querySelector('#auto-value-status').textContent.includes('Saved valuation opened'));
   check('Reopened valuation preserves the original study',await q('#auto-value-output').evaluate((el,study)=>JSON.stringify(el._study)===JSON.stringify(study),valuation));
-  await q('nav.research-views [data-lab-view=tools]').click();
-  await q('nav.research-views [data-lab-view=overview]').click();
+  await chooseLab(p,'tools');
+  await chooseLab(p,'overview');
   await q('.lh-symbols button').first().click();
   check('First click after leaving tools fills ticker',await q('#automatic-ticker').inputValue()==='AAPL');
   // Wait past the 1.1 second auto-analysis delay for normal typing.
@@ -60,6 +71,8 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await q('#automatic-ticker').press('Enter');
   await p.waitForFunction(()=>document.querySelector('[data-summary-body]')?._brief?.instrument.ticker==='NVDA',null,{timeout:60000});
   check('Explicit analysis uses second example',await q('#automatic-ticker').inputValue().then(v=>v.includes('NVDA')));
+  await q('.lab-source-audit>summary').click();
+  check('Study details reveal market and dates',await q('.lab-source-audit .lab-fact:visible').count()===3);
   for(const width of [1440,914,810]){
    await p.setViewportSize({width,height:900});
    check('Study details clear artwork '+width,await q('.lab-context').evaluate(el=>{
@@ -102,9 +115,9 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await q('[data-kind=detail] .paper-balance').waitFor();
   await tabs('Mobile portfolio');
   await p.goto(base+'#quant');
-  await q('#research-view-menu').waitFor();
-  for(const value of await q('#research-view-menu option').evaluateAll(list=>list.map(x=>x.value))){
-   await q('#research-view-menu').selectOption(value);
+  await q('nav.research-views').waitFor();
+  for(const value of await q('nav.research-views a').evaluateAll(list=>list.map(x=>x.dataset.labView))){
+   await chooseLab(p,value);
    await fits('Mobile Lab '+value,'#lab-'+value);
   }
   assert.deepEqual(errors,[]);

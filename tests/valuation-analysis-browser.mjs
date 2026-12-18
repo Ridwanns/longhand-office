@@ -1,8 +1,9 @@
+import {chooseLab} from './choose-lab.mjs';
 export async function run(original,base='http://127.0.0.1:4175/office/'){
  const c=await original.context().browser().newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),p=await c.newPage(),checks=[],errors=[],security=[];
  const check=(name,ok)=>{if(!ok)throw Error(name);checks.push({name,passed:true});};p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(/Refused to apply|Content Security Policy/.test(m.text()))security.push(m.text());});
  const choose=async ticker=>{await p.locator('#auto-value-ticker').fill(ticker);await p.locator('#auto-value-form').evaluate(f=>f.requestSubmit());await p.waitForFunction(t=>document.querySelector('#auto-value-output')?._study?.fundamental.ticker===t&&document.querySelector('#auto-value-status')?.textContent.includes('saved automatically'),ticker.split(':').at(-1));return p.locator('#auto-value-output').evaluate(e=>e._study);};
- const view=async name=>{if(await p.locator('#research-view-menu').isVisible())await p.locator('#research-view-menu').selectOption(name);else await p.locator('[data-lab-view='+name+']').first().click();};
+ const view=async name=>{await chooseLab(p,name);};
  const manual=async values=>{for(const [name,value]of Object.entries(values))await p.locator('#atlas-form [name='+name+']').fill(value);await p.locator('#atlas-form').evaluate(f=>f.requestSubmit());};
  try{
   await p.goto(base+'#quant/view/valuation');const privateBefore=await p.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.includes('records.'))));

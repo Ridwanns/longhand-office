@@ -1,7 +1,8 @@
+import {chooseLab} from './choose-lab.mjs';
 export async function run(original,base='http://127.0.0.1:4174/'){
  const c=await original.context().browser().newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),p=await c.newPage(),checks=[],errors=[];p.on('pageerror',e=>errors.push(e.message));const check=(name,ok)=>{if(!ok)throw Error(name);checks.push({name,passed:true});};
  const key=base.includes('4174')?'longhand-office.v1':'longhand-office.browser.records.'+new URL(base).pathname+'v1';
- const view=async name=>{if((await p.viewportSize()).width<=760)await p.locator('#research-view-menu').selectOption(name);else await p.locator('a[data-lab-view='+name+']').click();await p.waitForFunction(v=>document.querySelector('.research-lab').dataset.labView===v,name);};
+ const view=async name=>{await chooseLab(p,name);await p.waitForFunction(v=>document.querySelector('.research-lab').dataset.labView===v,name);};
  const jump=async name=>{await p.locator('.lab-precision').evaluate(e=>e.open=true);await p.locator('[data-quant-jump='+name+']').evaluate(e=>e.click());};
  const frozen=()=>p.locator('#quant-run').evaluate(e=>({id:e._run.id,config:JSON.stringify(e._run.config),result:JSON.stringify(e._run.results),hash:e._run.resultHash}));
  try{
@@ -20,7 +21,7 @@ export async function run(original,base='http://127.0.0.1:4174/'){
 
   const before=await frozen(),advanced=await p.locator('#advanced-output').evaluate(e=>JSON.stringify(e._study)),valuation=await p.locator('#auto-value-output').evaluate(e=>JSON.parse(JSON.stringify(e._study)));
   const jobs=await p.evaluate(async()=>JSON.stringify((await(await import('./office-storage.js')).api('runs')).map(r=>r.id)));await p.evaluate(()=>window.TEST_ONLY_TICKER_NODE=document.querySelector('#automatic-ticker'));
-  check('One seven-section research navigator replaces the exposed second sidebar',await p.locator('.research-views a').count()===7&&await p.locator('.lab-precision').evaluate(e=>!e.open)&&await p.locator('#office-navigation .office-context').isHidden());
+  check('Three chapters retain seven destinations without a second sidebar',await p.locator('.research-views summary:visible').count()===3&&await p.locator('.research-views a').count()===7&&await p.locator('.lab-precision').evaluate(e=>!e.open)&&await p.locator('#office-navigation .office-context').isHidden());
   const ids=await p.locator('.quant-room [id]').evaluateAll(es=>es.map(e=>e.id));check('Existing research DOM identifiers are unique',new Set(ids).size===ids.length);
   for(const name of ['overview','models','valuation','thesis','saved','tools']){await view(name);check(name+' is the sole visible research pane',await p.locator('[data-lab-pane]:visible').count()===1&&await p.locator('[data-lab-pane='+name+']').isVisible());check(name+' retains the core inputs and results',JSON.stringify(await frozen())===JSON.stringify(before));}
   check('Section switches retain the original mounted ticker input',await p.evaluate(()=>window.TEST_ONLY_TICKER_NODE===document.querySelector('#automatic-ticker')));check('Section navigation does not submit duplicate jobs',await p.evaluate(async()=>JSON.stringify((await(await import('./office-storage.js')).api('runs')).map(r=>r.id)))===jobs);
