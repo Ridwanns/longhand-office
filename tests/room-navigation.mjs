@@ -18,3 +18,7 @@ export async function openBackup(page){
  if(await tab.getAttribute('aria-selected')!=='true')await tab.click();
  await page.locator('[data-complete-export]').waitFor();
 }
+
+export async function readyRoom(page){
+ await page.locator('main[data-room=overview] .cc-matrix-grid, main:not([data-room=overview]) :is(h1,h2):visible').first().waitFor({timeout:8000});
+}
