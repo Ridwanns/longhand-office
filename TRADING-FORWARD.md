@@ -17,3 +17,11 @@ The local experiment started at 09:00:47 UTC on 18 December 2026 with the comple
 ## Price display
 
 Streaming uses the existing Yahoo price protocol. Quotes can be delayed or absent. The Portfolio stream is opt-in and transmits ticker symbols only. Prices, quantities and costs entered in the ledger are not transmitted. Closing-price previews use matching currency, listing and split checks. The Buy / Sell / Hold counts use the experimental accounts, independent of actual holdings. They do not submit transactions or automatically update recorded costs.
+
+## Stock screener and portfolio notices
+
+Open Research Lab → Models → Trading Lab → Screener in the local Office. Each model has one vote. Enter and Add mean Buy, Exit and Trim mean Sell, and Hold includes staying in cash. A majority needs four votes. Agreement is a count, not a calibrated probability. The initial cash baseline can have no Sell votes. Trading Lab does not submit orders.
+
+The directory includes all classified equities, including Unrated names. Local refreshes with a frozen seed request histories beyond the hosted US limit. A provider error, stale cutoff, missing chain or insufficient data can prevent a rating. Wider refreshes require more time and disk space. Existing cohort members use only their recorded signals. For other listings marked † the engine simulates up to 252 previous closes starting in cash after at least 382 observations, applying the same cost thresholds and volume checks. These reconstructed signals never enter the forward benchmark.
+
+The separate local .forward-test/screener.json cache stores recent model votes. The public file is dist/office/data/screener.json. Keep .pages-data/screener.json reserved for the raw provider directory. The browser checks the public report every minute while visible with holdings or an active Trading Lab, and on return. Signals change only on published closes. Alerts compare successive available signal dates per ticker and retain 30 change dates across markets. Portfolio matching runs locally across open real and paper holdings. Mark all read stores a timestamp for the current Office path in this browser. There is no background push or email.

@@ -1,3 +1,4 @@
+import {mountScreener} from './trading-screener.js';
 import {chartQuote} from './linked-prices.js';
 import {mountForward,forwardPanel} from './trading-forward.js';
 import {rail} from './trading-drawings.js';
@@ -20,8 +21,10 @@ const template=`<div class="tl-instrument">
   <button type="submit" aria-label="Load chart"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button>
   <div class="tl-matches" hidden></div>
  </form>
+ <button type="button" data-screen-toggle aria-expanded="false">Screener</button>
  <div class="tl-name"></div><strong data-price></strong><span data-change></span><small data-asof></small><small data-tick></small>
 </div>
+<section class="tl-screen" aria-label="Stock screener" hidden></section>
 <p role="status" class="tl-status"></p>
 <div class="tl-data" hidden>
  <div class="tl-toolbar">
@@ -128,6 +131,11 @@ export function mountTradingLab(host,instrument){
  let catalogue=[],selected,request,daily=[],bars=[],signals,period='day',marks=[],gone=false;
  const controller=new AbortController();
  const showForward=mountForward(host,controller.signal);
+ const screen=mountScreener(host,controller.signal,id=>{
+  const item=catalogue.find(r=>key(r)===id);
+  if(!item)return false;
+  load(item);return true;
+ });
  const syncRange=count=>host.querySelectorAll('[data-count]').forEach(btn=>btn.setAttribute('aria-pressed',String(+btn.dataset.count===count)));
  const initialCount=()=>host.clientWidth<600?63:126;
  let fast=20,slow=50;
@@ -243,6 +251,7 @@ export function mountTradingLab(host,instrument){
   }catch(e){results.hidden=true;error.textContent=e.message;marks=[]}
  }
  async function load(item){
+  if(!$('.tl-screen').hidden&&daily.length)screen.close();
   request?.abort();request=new AbortController();
   const own=request;
   stopQuote?.();selected=item;matches.hidden=true;input.value=key(item);

@@ -39,7 +39,11 @@ if(pricesOK&&!checks.length&&existsSync(path.join(root,'.forward-test'))){
   const {withVerifiedHistories}=await import('./pages-snapshot.mjs');
   const {publishForward}=await import('./forward-test.mjs');
   const input=path.join(root,'.pages-data'),manifest=JSON.parse(await readFile(path.join(input,'manifest.json'),'utf8'));
-  await withVerifiedHistories(input,manifest,base=>publishForward(base,manifest));
+  await withVerifiedHistories(input,manifest,async base=>{
+   await publishForward(base,manifest);
+   const {publishScreener}=await import('./screener-data.mjs');
+   await publishScreener(root,base,manifest);
+  });
  }catch(error){checks.push('forward-test');console.error('Forward test paused',error.message)}
 }
 // 2. official rates, long market histories, FX

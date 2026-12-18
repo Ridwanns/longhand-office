@@ -21,6 +21,21 @@ export async function run(original,base){
    await q('.tl-readout span').first().waitFor();
    const bar=()=>q('.tl-readout').innerText(),stats=()=>q('.tl-stats').innerText();
    check('Native chart, no external frame',await canvas.isVisible()&&await q('iframe').count()===0);
+   if((await page.request.get(base+'data/screener.json')).ok()){
+    await q('[data-screen-toggle]').click();
+    await q('.tl-screen tbody button').first().waitFor();
+    check('Rankings replace chart within viewport',!await canvas.isVisible()&&await q('.tl-screen').evaluate(n=>n.getBoundingClientRect().right<=innerWidth+1));
+    await q('[data-universe=IDX]').click();
+    await q('[data-rating=Buy]').click();
+    await q('.tl-screen select').selectOption('rsi');
+    const rows=await q('.tl-screen tbody tr').evaluateAll(nodes=>nodes.map(n=>Array.from(n.cells,c=>c.textContent)));
+    check('IDX votes and RSI order',rows.length>0&&rows.every(([key,v,,r],i)=>key.startsWith('IDX:')&&v==='Buy'&&(!i||+rows[i-1][3]>=+r)));
+    await q('[data-clear-filters]').click();
+    await q('.tl-screen input').fill('US:NVDA');
+    await q('.tl-screen tbody button').click();
+    await q('.tl-stats strong').first().waitFor();
+    check('Row returns to selected chart',await canvas.isVisible()&&await input.inputValue()==='US:NVDA');
+   }
    const snapshot=await stats(),last=await bar();
    if((await page.request.get(base+'data/forward.json')).ok()){
     await q('.tl-forward tbody tr').first().waitFor();
@@ -144,7 +159,7 @@ export async function run(original,base){
     await page.setViewportSize({width,height:860});
     await page.waitForTimeout(180);
     check('Chart and controls fit '+width,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&
-     Array.from(document.querySelectorAll('#lab-trading canvas,#lab-trading .tl-risk table,#lab-trading .tl-toolbar button,#lab-trading .tl-rail button,#lab-trading select')).every(el=>{
+     Array.from(document.querySelectorAll('#lab-trading canvas,#lab-trading .tl-risk table,#lab-trading .tl-toolbar button,#lab-trading .tl-rail button,#lab-trading .tl-data select')).every(el=>{
       const r=el.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth+1
      })));
    }

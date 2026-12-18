@@ -268,3 +268,46 @@ html:root body[data-sheet=research] main#main.cc .research-lab #lab-trading{
 [data-position-preview] :is(th,td){white-space:nowrap;text-align:right}
 [data-position-preview] :is(th,td):first-child{text-align:left}
 [data-position-preview][hidden],[data-position-preview] [hidden]{display:none!important}
+html:root body[data-sheet=research] main#main.cc .research-lab #lab-trading {
+ &[data-screen=open]>.tl-data,& .tl-screen [hidden],& .tl-screen[hidden]{display:none!important}
+ & [data-screen-toggle],& .tl-screen button[aria-pressed=true]{color:var(--trade-gold)!important}
+ & .tl-screen button[aria-pressed=true]{box-shadow:inset 0 -2px currentColor!important}
+ scroll-margin-top:126px;
+ &[data-screen=open] .tl-instrument>:not([data-screen-toggle]){display:none!important}
+ & .tl-screen{scroll-margin-top:126px;min-width:0;max-width:100%;animation:screen-in .18s ease-out}
+ & :is(.screen-top,.screen-tools,.screen-top>div,.screen-tools>div,.screen-tools label){
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:0!important
+ }
+ & :is(.screen-top,.screen-tools){gap:6px 24px;padding-block:6px}
+ & .screen-top h3{margin:0 auto 0 0!important;font-size:22px!important;letter-spacing:-.03em}
+ & .screen-tools input{width:175px!important;max-width:100%;font:var(--field-label)!important}
+ & .screen-tools label{margin-left:auto!important;color:var(--trade-muted)!important;font:var(--field-label)!important}
+ & .screen-tools select{width:auto!important;font:var(--field-label)!important}
+ & .screen-scroll{overflow:auto;max-width:100%;overscroll-behavior-x:contain}
+ & .screen-scroll table{width:100%;min-width:770px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+ & .screen-scroll table :is(td,th){
+  font:var(--field-label)!important;font-variant-numeric:tabular-nums!important;text-align:right!important;
+  padding:5px 8px!important;background:none!important;white-space:nowrap;border:0!important;border-bottom:1px solid var(--trade-grid)!important
+ }
+ & .screen-scroll table th{color:var(--trade-muted)!important}
+ & .screen-scroll table tr>:first-child{text-align:left!important;position:sticky;left:0;background:var(--trade-bg)!important}
+ & .screen-scroll table tr:hover{background:var(--trade-grid)!important}
+ & .screen-scroll td[data-side=Buy]{color:var(--trade-up)!important}
+ & .screen-scroll td[data-side=Sell]{color:var(--trade-down)!important}
+ & .screen-scroll table tr>:nth-child(4):last-child{white-space:normal;min-width:220px;text-align:left!important}
+ & .tl-screen p{font:var(--field-label);color:var(--trade-muted);max-width:80ch}
+ @media(max-width:760px){
+  & .screen-top h3{width:100%}
+  & :is(.screen-top,.screen-tools,.screen-tools>div){gap:4px 9px}
+  & .screen-tools input{width:100%!important}
+  & .screen-scroll table{min-width:610px}
+  & .screen-scroll table :is(td,th){padding:4px!important;font-size:12px!important}
+ }
+}
+@keyframes screen-in{from{opacity:.3;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.tl-screen{animation:none!important}}
+body button.signal-notice:not([hidden]){
+ position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:95;
+ border:none;background:#eac579;color:#141212;padding:12px 18px;border-radius:30px;font:600 14px system-ui;cursor:pointer
+}
+body button.signal-notice[hidden],body:has(#lab-trading[data-screen=open]) button.signal-notice{display:none!important}

@@ -32,6 +32,11 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await q('#mtabs [role=tab][data-view=overview]').click();
  }
  try{
+  const stamp='2026-02-02T00:00:00Z';
+  await p.route('**/data/screener.json',route=>route.fulfill({json:{
+   saved:stamp,checkpoint:'fixture',dates:{US:'2026-02-01'},rows:[],
+   events:['US:AAPL','US:NVDA'].map(key=>({key,stamp,date:'2026-02-01',from:'Buy',to:'Sell',diff:[['core','Buy','Sell']]}))
+  }}));
   await p.goto(base+'#overview');
   await q('.cc-tiles').waitFor();
   await p.goto(base+'#quant');
@@ -105,6 +110,18 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await p.waitForFunction(()=>document.querySelector('#lab-trading [type=search]')?.value==='US:AAPL');
   await q('#lab-trading canvas').waitFor();
   check('Portfolio opens the same ticker in Trading Lab',await q('#lab-trading canvas').isVisible());
+  await q('[data-screen-toggle]').click();
+  await q('[data-alerts]').click();
+  await q('.tl-screen tbody button').first().waitFor();
+  check('Only held signal changes appear',await q('.tl-screen tbody button').count()===1&&(await q('.tl-screen tbody').textContent()).includes('US:AAPL'));
+  await q('[data-screen-toggle]').click();
+  await p.goBack();
+  await q('[data-position-preview] tbody tr').first().waitFor();
+  await q('.signal-notice').click();
+  await q('.tl-screen tbody button').first().waitFor();
+  check('Banner opens alert history from Portfolio',await q('[data-alerts]').getAttribute('aria-pressed')==='true');
+  await q('[data-clear-filters]').click();
+  check('Portfolio alert acknowledged locally',await q('[data-alerts]').innerText()==='Alerts');
   await p.goBack();
   await q('[data-position-preview] tbody tr').first().waitFor();
   await tabs('Portfolio');

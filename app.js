@@ -1,3 +1,4 @@
+import {startSignalAlerts} from './trading-screener.js';
 import {portfolioMarks,tradePreview} from './linked-prices.js';
 import {mountDiscovery,mountGalaxy,discoveryTitle} from './office-discovery.js';
 import {prepareOutlines} from './sheet-macro-map.js';
@@ -257,6 +258,7 @@ bindOffice({storage,getData:()=>data,setData:value=>{data=value;},save,render,to
 
 
 installPrivateVault();
+startSignalAlerts(()=>storageError?[]:data.portfolios);
 mountChartTypography(document.querySelector('main'));
 installCompleteBackup({records:()=>{if(storageError)throw Error(storageError);return data;},exportRecords:()=>storage.backup(data)});
 
