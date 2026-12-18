@@ -37,6 +37,39 @@ export async function run(original,base){
    await q('[data-line]').click();await canvas.press('Enter');await canvas.press('ArrowLeft');await canvas.press('Enter');
    check('Two anchors complete trend line',await q('[data-line]').getAttribute('aria-pressed')==='false');
    await q('[data-clear]').click();
+   const tool=id=>q('[data-tool='+id+']');
+   for(const id of ['ray','rect','level','vertical','fib','ruler','avwap']){
+    await tool(id).click();
+    await canvas.press('Enter');
+    if(!['level','vertical','avwap'].includes(id)){
+     await canvas.press('ArrowLeft');await canvas.press('Enter');
+    }
+    check('Finish '+id,await tool(id).getAttribute('aria-pressed')==='false'&&await tool('clear').isEnabled());
+   }
+   await tool('hide').click();check('Hide drawings',await tool('hide').getAttribute('aria-pressed')==='true');
+   await tool('hide').click();
+   await tool('snap').click();await tool('clear').click();await tool('undo').click();
+   check('Recover annotations',await tool('clear').isEnabled()&&await tool('redo').isEnabled());
+   await q('[data-period=month]').click();
+   check('Independent monthly sheet',(await q('[data-note]').innerText()).includes('monthly')&&await tool('clear').isDisabled()&&await stats()===snapshot);
+   await q('[data-period=day]').click();
+   check('Daily annotations restored',await tool('clear').isEnabled());
+   await tool('redo').click();
+   check('Redo clears recovered drawings',await tool('clear').isDisabled());
+   await q('[data-settings]').click();
+   await q('[name=fast]').fill('9');await q('[name=fast]').press('Tab');
+   await page.waitForFunction(()=>document.querySelector('.tl-readout').innerText.includes('EMA 9 '));
+   for(const flag of ['log','volume','fills'])await q('[data-flag='+flag+']').click();
+   await q('[data-settings]').click();
+   for(const [name,options] of Object.entries({style:['bars','area'],overlay:['sma','channel','keltner','vwma'],lower:['adx','stoch','mfi','obv','roc','cci','none']})){
+    for(const opt of options){
+     await q('[name='+name+']').selectOption(opt);
+     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    }
+   }
+   check('Study changes preserve daily backtest',await stats()===snapshot);
+   const download=page.waitForEvent('download');await q('[data-png]').click();
+   check('Export chart', (await download).suggestedFilename()==='US-NVDA day.png');
    if(mobile){
     await canvas.tap({position:{x:60,y:70}});
    }else{
@@ -48,6 +81,10 @@ export async function run(original,base){
    }
    await q('[name=style]').selectOption('line');
    await q('[name=lower]').selectOption('atr');
+   for(const model of ['managed','consensus','breakout']){
+    await q('[name=model]').selectOption(model);
+    check('Recompute '+model,await stats()!==snapshot&&await q('.tl-results').isVisible());
+   }
    await q('[name=model]').selectOption('trend');
    await q('[name=fee]').fill('220');
    check('Invalid fees withhold results',await q('.tl-results').isHidden()&&await q('[data-test-status]').isVisible());
@@ -57,6 +94,18 @@ export async function run(original,base){
    await input.fill('BBCA');await input.press('Enter');
    await page.waitForFunction(()=>document.querySelector('#lab-trading [data-price]').textContent.includes('IDR'));
    check('IDX source identity',await input.inputValue()==='IDX:BBCA');
+   const sample=()=>q('[data-sample]').innerText();
+   check('Market study follows IDX', (await sample()).includes('732')&&await q('.tl-table tbody tr').count()===7);
+   await q('[data-market=US]').click();
+   const latest=await q('.tl-table tbody').textContent();
+   await q('[name=window]').selectOption('0');
+   check('Compare US windows',(await sample()).includes('480')&&latest!==await q('.tl-table tbody').textContent());
+   if(mobile){
+    await q('[data-column="5"]').click();
+    check('Mobile metric selection',await q('th:nth-child(5)').isVisible()&&!await q('th:nth-child(2)').isVisible());
+   }
+   await q('[data-strategy=consensus]').click();
+   check('Apply a study row to the current symbol',await q('[name=model]').inputValue()==='consensus'&&(await q('.tl-test h3').innerText()).includes('BBCA'));
    await input.fill('BAD-TICKER-TEST');await input.press('Enter');
    check('Unavailable instrument is explicit',await q('.tl-matches').innerText()==='No matching history');
    await input.press('Escape');
@@ -65,7 +114,7 @@ export async function run(original,base){
     await page.setViewportSize({width,height:860});
     await page.waitForTimeout(180);
     check('Chart and controls fit '+width,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&
-     Array.from(document.querySelectorAll('#lab-trading canvas,#lab-trading .tl-toolbar button,#lab-trading select')).every(el=>{
+     Array.from(document.querySelectorAll('#lab-trading canvas,#lab-trading .tl-toolbar button,#lab-trading .tl-rail button,#lab-trading select')).every(el=>{
       const r=el.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth+1
      })));
    }

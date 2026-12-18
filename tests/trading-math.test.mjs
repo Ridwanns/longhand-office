@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {backtest,forecasts,indicators,sessions,weekly} from '../trading-math.js';
+import {backtest,forecasts,indicators,sessions,monthly,weekly} from '../trading-math.js';
 
 const sample=(count=650)=>Array.from({length:count},(_,i)=>{
  const close=100+Math.sin(i*.07)*8+Math.sin(i*.37)+i*.025;
@@ -45,8 +45,8 @@ test('Signals trade one session later, never on the observation close',()=>{
  const a=sample(400),s=a.map((_,i)=>({trend:i===330,ridge:0}));
  const result=backtest(a,s,'trend',5,5);
  assert.deepEqual(result.events.map(x=>x.index),[331,332]);
- assert.ok(Math.abs(result.net-(a[332].adjusted/a[331].adjusted*.999**2-1))<1e-12);
- assert.ok(Math.abs(result.stress-(a[332].adjusted/a[331].adjusted*.998**2-1))<1e-12);
+ assert.ok(Math.abs(result.net-(a[332].adjusted/a[331].adjusted*.999/1.001-1))<1e-12);
+ assert.ok(Math.abs(result.stress-(a[332].adjusted/a[331].adjusted*.998/1.002-1))<1e-12);
  assert.equal(result.trades,1);
  assert.equal(backtest(a,s,'blend',0,0).net,0);
 });
@@ -63,4 +63,58 @@ test('Invalid costs, missing adjusted data and short samples do not produce a ba
  assert.throws(()=>backtest(a,forecasts(a),'trend',-1,0),/cost/);
  assert.throws(()=>forecasts(a.slice(0,381)),/382/);
  a[420].adjusted=null;assert.throws(()=>forecasts(a),/adjusted/);
+});
+
+test('Monthly OHLC respects year boundaries and missing volume',()=>{
+ const bars=sample(400),months=monthly(bars);
+ assert.equal(months.length,14);
+ assert.equal(months[0].date,'2022-01-31');assert.equal(months[0].volume,406);
+ assert.equal(months[1].open,bars[29].open);
+ bars[60].open=bars[60].volume=null;
+ const bad=monthly(bars)[2];assert.equal(bad.high,null);assert.equal(bad.volume,null);
+});
+test('Channel, momentum and volume indicators on a rising market',()=>{
+ const bars=sample(220).map((b,i)=>({...b,close:i+1,high:i+2,low:i,volume:2}));
+ const study=indicators(bars,5,10),r=study.at(-1);
+ assert.equal(study[4].short,3);assert.equal(study[8].long,null);
+ assert.equal(r.sma50,195.5);assert.equal(r.sma200,120.5);
+ assert.equal(r.channelLow,200);assert.equal(r.channelHigh,221);
+ assert.equal(r.vwma,210.5);assert.equal(r.kcHigh,214.5);
+ assert.equal(r.stoch,100*14/15);assert.equal(r.d,r.stoch);
+ assert.equal(r.cci,9.5/.075);assert.equal(r.adx,100);assert.equal(r.mfi,100);
+ assert.equal(r.obv,438);assert.equal(r.roc,100*(220/208-1));
+ bars[208].volume=null;bars[212].high=null;
+ const broken=indicators(bars).at(-1);
+ for(const k of ['vwma','mfi','obv','cci','stoch','d','adx','channelHigh','kcLow'])assert.equal(broken[k],null,k);
+ assert.throws(()=>indicators(bars,1),/EMA/);
+});
+test('Fractional weights pay costs on traded capital and skip small changes',()=>{
+ const bars=sample(400).map(b=>({...b,adjusted:100}));
+ const s=bars.map((_,i)=>({riskWeight:i<330?.5:.57,momentum:1}));
+ const r=backtest(bars,s,'managed',5,5);
+ assert.deepEqual(r.events.map(x=>x.weight),[.5,0]);
+ assert.ok(Math.abs(r.net-(.9995/1.0005-1))<1e-12);
+ assert.ok(Math.abs(r.turnover-(.5/1.0005+.5))<1e-12);
+ assert.equal(r.exposure,.5);
+ s[340].riskWeight=2;assert.throws(()=>backtest(bars,s,'managed',0,0),/allocation/);
+});
+test('Channel excludes the current close, and risk sizing never borrows',()=>{
+ const bars=sample(400).map((r,i)=>({...r,adjusted:i===335?102:i===345?97:100}));
+ const signals=forecasts(bars);
+ assert.equal(signals[334].breakout,false);
+ assert.equal(signals[335].breakout,true);assert.equal(signals[344].breakout,true);
+ assert.equal(signals[345].breakout,false);
+ assert.equal(signals[335].momentum,1);
+ for(const r of signals.slice(320)){
+  assert.ok(Number.isFinite(r.five)&&Number.isFinite(r.twenty));
+  assert.ok(r.riskWeight>0&&r.riskWeight<=1);
+ }
+ assert.deepEqual(backtest(bars,signals,'breakout',0,0).events.map(e=>e.index),[336,346]);
+});
+test('Both ridge horizons must independently clear trading costs',()=>{
+ const bars=sample(400),s=bars.map((_,i)=>({riskWeight:.6,five:i>=340?.003:0,twenty:i<=340?.004:.002}));
+ const r=backtest(bars,s,'consensus',5,5);
+ assert.deepEqual(r.events.map(e=>[e.index,e.weight]),[[341,.6],[342,0]]);
+ assert.equal(backtest(bars,s,'consensus',10,10).trades,0);
+ assert.ok(Math.abs(r.net-((1+.6*(bars[342].adjusted/bars[341].adjusted-1)*.999-.0006)/1.0006-1))<1e-12);
 });

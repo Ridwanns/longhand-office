@@ -15,10 +15,12 @@ export function sessions(data,entry){
   return {date:r.date,close:r.rawClose,adjusted:r.adjustedClose,open:valid?r.open:null,high:valid?r.high:null,low:valid?r.low:null,volume:Number.isFinite(r.volume)&&r.volume>=0?r.volume:null};
  });
 }
-export function weekly(bars){
+export const weekly=bars=>aggregate(bars,false);
+export const monthly=bars=>aggregate(bars,true);
+function aggregate(bars,month){
  const groups=[];
  for(const r of bars){
-  const day=new Date(r.date+'T00:00:00Z'),key=day.getTime()-(day.getUTCDay()+6)%7*86400000;
+  const day=new Date(r.date+'T00:00:00Z'),key=month?r.date.slice(0,7):day.getTime()-(day.getUTCDay()+6)%7*86400000;
   if(groups.at(-1)?.key!==key)groups.push({key,...r});
   else{
    const g=groups.at(-1);
@@ -40,16 +42,56 @@ function ema(values,n,alpha=2/(n+1)){
   return value;
  });
 }
-export function indicators(bars){
+export function indicators(bars,fastPeriod=20,slowPeriod=50){
+ if(![fastPeriod,slowPeriod].every(n=>Number.isInteger(n)&&n>=2&&n<=500))throw Error('EMA periods must be 2–500.');
  const px=bars.map(x=>x.close),diff=px.map((x,i)=>i?x-px[i-1]:null);
  const gains=ema(diff.map(x=>x===null?null:Math.max(0,x)),14,1/14);
  const losses=ema(diff.map(x=>x===null?null:Math.max(0,-x)),14,1/14);
  const fast=ema(px,12),slow=ema(px,26),macd=slow.map((x,i)=>x===null?null:fast[i]-x),signal=ema(macd,9);
  const atr=ema(bars.map((r,i)=>r.high===null?null:Math.max(r.high,px[i-1]??r.high)-Math.min(r.low,px[i-1]??r.low)),14,1/14);
- const short=ema(px,20),long=ema(px,50);
+ const short=ema(px,fastPeriod),long=ema(px,slowPeriod),basis=ema(px,20);
+ // Suppress range and volume studies on incomplete windows.
+ const typical=bars.map(b=>b.high===null?null:(b.high+b.low+b.close)/3);
+ const flow=bars.map((b,i)=>!i||typical[i]===null||typical[i-1]===null||b.volume===null?null:
+  Math.sign(typical[i]-typical[i-1])*b.volume*typical[i]);
+ const directional=bars.map((r,i)=>{
+  const prev=bars[i-1];
+  if(!prev||prev.high===null||r.high===null)return null;
+  const up=r.high-prev.high,down=prev.low-r.low;
+  return [up>down&&up>0?up:0,down>up&&down>0?down:0];
+ });
+ const dm=k=>ema(directional.map(pair=>pair?.[k]),14,1/14);
+ const plus=dm(0),minus=dm(1);
+ const adx=ema(plus.map((v,i)=>v===null?null:100*Math.abs(v-minus[i])/(v+minus[i]||1)),14,1/14);
+ const stochastic=bars.map((b,i)=>{
+  if(i<13)return null;
+  const a=bars.slice(i-13,i+1);
+  if(a.some(x=>x.high===null))return null;
+  const lo=Math.min(...a.map(x=>x.low)),hi=Math.max(...a.map(x=>x.high));
+  return hi===lo?50:100*(b.close-lo)/(hi-lo);
+ });
+ let obv=0;
  return px.map((_,i)=>{
   const window=px.slice(Math.max(0,i-19),i+1),mid=i>=19?mean(window):null,spread=2*sd(window);
-  return {short:short[i],long:long[i],mid,upper:mid===null?null:mid+spread,lower:mid===null?null:mid-spread,
+  const sample=bars.slice(Math.max(0,i-19),i+1);
+  const valid=mid!==null&&sample.every(x=>x.high!==null);
+  const volume=mid!==null&&sample.every(x=>x.volume!==null)?sample.reduce((s,b)=>s+b.volume,0):0;
+  const tp=typical.slice(Math.max(0,i-19),i+1),avg=valid?mean(tp):null;
+  const dev=valid?mean(tp.map(x=>Math.abs(x-avg))):null;
+  const money=flow.slice(Math.max(0,i-13),i+1);
+  const inflow=money.reduce((s,x)=>s+Math.max(x,0),0),total=money.reduce((s,x)=>s+Math.abs(x),0);
+  const k=stochastic.slice(Math.max(0,i-2),i+1);
+  const band=atr[i]===null||basis[i]===null?null:2*atr[i];
+  const size=bars[i].volume;
+  obv=size===null||obv===null?null:obv+(i?Math.sign(diff[i])*size:0);
+  return {obv,adx:adx[i],stoch:stochastic[i],d:k.length===3&&k.every(Number.isFinite)?mean(k):null,
+   mfi:money.length===14&&money.every(Number.isFinite)&&total?100*inflow/total:null,
+   cci:!valid?null:dev?(typical[i]-avg)/(.015*dev):0,roc:i>=12?100*(px[i]/px[i-12]-1):null,
+   sma50:i<49?null:mean(px.slice(i-49,i+1)),sma200:i<199?null:mean(px.slice(i-199,i+1)),
+   vwma:volume?sample.reduce((s,b)=>s+b.close*b.volume,0)/volume:null,
+   channelHigh:valid?Math.max(...sample.map(x=>x.high)):null,channelLow:valid?Math.min(...sample.map(x=>x.low)):null,
+   basis:basis[i],kcHigh:band===null?null:basis[i]+band,kcLow:band===null?null:basis[i]-band,
+   short:short[i],long:long[i],mid,upper:mid===null?null:mid+spread,lower:mid===null?null:mid-spread,
    rsi:gains[i]===null?null:gains[i]+losses[i]===0?50:100*gains[i]/(gains[i]+losses[i]),
    atr:atr[i],macd:macd[i],signal:signal[i],hist:signal[i]===null?null:macd[i]-signal[i]};
  });
@@ -79,40 +121,87 @@ export function forecasts(bars){
  if(p.length<382)throw Error('At least 382 completed daily sessions required.');
  const log=p.map(Math.log),d=log.map((v,i)=>v-log[i-1]),trend=ema(p,50),fast=ema(p,20);
  const features=log.map((v,i)=>i<63?null:[v-log[i-5],v-log[i-21],v-log[i-63],sd(d.slice(i-19,i+1)),p[i]/trend[i]-1]);
- let predict,trainedThrough;
+ // The new estimators learn returns *after* next-close execution.
+ // Fit only matured 5/20-session labels, through the signal date only.
+ let predict,predict5,predict20,trainedThrough,breakout=false;
+ const vol=log.map((_,i)=>i<63?null:Math.max(.01,sd(d.slice(i-19,i+1)),sd(d.slice(i-62,i+1))));
+ const robust=features.map((row,i)=>row?.map((v,k)=>k===3?v:Math.max(-4,Math.min(4,v/(vol[i]*Math.sqrt([5,21,63,1,50][k]))))));
+ function train(i,h){
+  // 232 labels keep an identical sample count at both horizons.
+  const first=i-h-232;
+  const y=Array.from({length:232},(_,k)=>{
+   const j=first+k,unit=vol[j]*Math.sqrt(h);
+   return Math.max(-3,Math.min(3,(log[j+1+h]-log[j+1])/unit));
+  });
+  return fit(robust.slice(first,first+232),y);
+ }
  return p.map((price,i)=>{
   if(i<320)return null;
   // At close i the last known 5-session outcome is for i-5.
   if((i-320)%20===0){
    const start=i-256;
    predict=fit(features.slice(start,i-4),Array.from({length:252},(_,k)=>log[start+k+5]-log[start+k]));
+   predict5=train(i,5);predict20=train(i,20);
    trainedThrough=bars[i].date;
   }
-  return {ridge:predict(features[i]),trend:fast[i]>trend[i],trainedThrough};
+  if(price>Math.max(...p.slice(i-55,i)))breakout=true;
+  if(price<Math.min(...p.slice(i-20,i)))breakout=false;
+  const votes=[63,126,252].filter(n=>price>p[i-n]).length;
+  const riskWeight=Math.min(1,.15/(vol[i]*Math.sqrt(252)));
+  return {ridge:predict(features[i]),trend:fast[i]>trend[i],trainedThrough,breakout,
+   momentum:votes/3,riskWeight,
+   five:predict5(robust[i])*vol[i]*Math.sqrt(5),
+   twenty:predict20(robust[i])*vol[i]*Math.sqrt(20)};
+
  });
 }
+export const strategies={
+ managed:'Risk-managed momentum',consensus:'Dual-horizon ridge',breakout:'Channel breakout',
+ blend:'Ridge + trend',ridge:'Rolling ridge',trend:'EMA trend'
+};
+function target(s,model,cost){
+ switch(model){
+  case 'managed':return s.momentum*s.riskWeight;
+  case 'consensus':return s.five>2*cost&&s.twenty>2*cost?s.riskWeight:0;
+  case 'breakout':return s.breakout?s.riskWeight:0;
+  case 'trend':return Number(s.trend);
+  case 'ridge':return Number(s.ridge>2*cost);
+  case 'blend':return Number(s.ridge>2*cost&&s.trend);
+ }
+}
 export function backtest(bars,signals,model,fee,slip){
- if(!['ridge','trend','blend'].includes(model)||![fee,slip].every(x=>Number.isFinite(x)&&x>=0&&x<=200))throw Error('Each cost must be between 0 and 200 basis points.');
+ if(!Object.hasOwn(strategies,model))throw Error('Unknown strategy.');
+ if(![fee,slip].every(x=>Number.isFinite(x)&&x>=0&&x<=200))throw Error('Each cost must be between 0 and 200 basis points.');
  const cost=(fee+slip)/10000;
- const target=s=>Number(model==='trend'?s.trend:s.ridge>2*cost&&(model==='ridge'||s.trend));
  const start=Math.max(321,bars.length-253);
- let equity=1,peak=1,drawdown=0,position=0,trades=0,exposure=0,stress=1;
+ let equity=1,peak=1,drawdown=0,position=0,trades=0,exposure=0,stress=1,turnover=0;
  const returns=[],path=[],events=[];
  for(let i=start;i<bars.length;i++){
   const price=bars[i].adjusted,move=i===start?0:price/bars[i-1].adjusted-1;
-  // A signal at yesterday's close can trade only at today's close.
-  // Liquidate at the end of the sample and include the exit cost.
-  const next=i===bars.length-1?0:target(signals[i-1]);
-  const turn=Math.abs(next-position);
-  const r=(1+position*move)*(1-turn*cost)-1;
-  equity*=1+r;stress*=(1+position*move)*(1-2*turn*cost);
+  // Hold shares through today's close. Rebalance only on a material
+  // change to avoid trading small day-to-day volatility fluctuations.
+  const gross=1+position*move,drift=position*(1+move)/gross;
+  const desired=i===bars.length-1?0:target(signals[i-1],model,cost);
+  if(!Number.isFinite(desired)||desired<0||desired>1)throw Error('Invalid allocation.');
+  const next=desired>0&&position>0&&Math.abs(desired-drift)<.10?drift:desired;
+  const turn=Math.abs(next-drift);
+  // Solve costs on actual traded notional. After costs the risky share
+  // of remaining equity equals the chosen weight, including a full exit.
+  const factor=c=>1-c*turn/(1+Math.sign(next-drift)*c*next);
+  const r=gross*factor(cost)-1;
+  equity*=1+r;stress*=gross*factor(2*cost);
   peak=Math.max(peak,equity);drawdown=Math.min(drawdown,equity/peak-1);
-  if(turn){events.push({index:i,date:bars[i].date,side:next?'Entry':i===bars.length-1?'End of test':'Exit'});if(next)trades++}
+  if(turn>1e-12){
+   turnover+=turn/(1+Math.sign(next-drift)*cost*next);
+   const side=!next?(i===bars.length-1?'End of test':'Exit'):!position?'Entry':next>drift?'Add':'Trim';
+   events.push({index:i,date:bars[i].date,side,weight:next});
+   if(side==='Entry')trades++;
+  }
   exposure+=position;position=next;
-  path.push({date:bars[i].date,equity,hold:price/bars[start].adjusted*(1-cost)*(i===bars.length-1?1-cost:1)});
+  path.push({date:bars[i].date,equity,hold:price/bars[start].adjusted/(1+cost)*(i===bars.length-1?1-cost:1)});
   if(i>start)returns.push(i===start+1?equity-1:r);
  }
  const vol=sd(returns);
- return {start,path,events,trades,exposure:exposure/(bars.length-start-1),drawdown,net:equity-1,hold:path.at(-1).hold-1,stress:stress-1,
-  sharpe:vol>1e-12?Math.sqrt(252)*mean(returns)/vol:null,latest:target(signals.at(-1))};
+ return {start,path,events,trades,turnover,exposure:exposure/(bars.length-start-1),drawdown,net:equity-1,hold:path.at(-1).hold-1,stress:stress-1,
+  sharpe:vol>1e-12?Math.sqrt(252)*mean(returns)/vol:null,latest:target(signals.at(-1),model,cost)};
 }
