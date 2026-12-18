@@ -38,12 +38,31 @@ export function mountPortfolioSheet(){
   const name=head?.querySelector('h1')?.textContent.trim(),eyebrow=head?.querySelector('.eyebrow')?.textContent.trim().toLowerCase(),lede=head?.querySelector('p:not(.eyebrow)')?.textContent.trim();
   root.querySelector('#groups .sec-head').hidden=true;
   if(name)root.querySelector('[data-portfolio-title]').textContent=name;
+  for(const title of root.querySelectorAll('.msec:not(#groups) .ttl h2')){
+   const account=document.createElement('button');
+   account.type='button';
+   account.className='portfolio-context';
+   account.dataset.view='overview';
+   const mode=head?.querySelector('.eyebrow')?.textContent.trim().split(' / ')[0];
+   const currency=eyebrow?.split(' · ').at(-1);
+   account.textContent='← '+[name,mode,currency?.toUpperCase()].filter(Boolean).join(' · ');
+   title.before(account);
+  }
   if(eyebrow)root.querySelector('[data-portfolio-kicker]').textContent=eyebrow;
   if(lede)root.querySelector('[data-portfolio-dek]').textContent=lede;
   for(const s of ['a.back-link','.page-heading .toolbar','.toolbar','dl.ledger-summary.paper-balance'])move(holder,slot('groups'),s);
   move(holder,slot('pricing'),'.published-portfolio-prices');
   move(holder,slot('holdings'),'#manual-valuation');
   move(holder,slot('journal'),'#ledger-details',{open:true});
+  const trade=slot('groups').querySelector('[data-action=transaction]');
+  if(trade){
+   const action=document.createElement('button');
+   action.type='button';
+   action.className='primary journal-action';
+   action.textContent=trade.textContent;
+   action.onclick=()=>trade.click();
+   slot('journal').prepend(action);
+  }
   move(holder,slot('income'),'.cash-flow-section');
   move(holder,slot('performance'),'.portfolio-performance',{intro:true});
   move(holder,slot('reconcile'),'.statement-reconciliation');
@@ -53,6 +72,8 @@ export function mountPortfolioSheet(){
   choose(holder,root);
   if(kind==='decisions'){
    root.querySelector('[data-portfolio-kicker]').textContent='Sheet 05 · Portfolio · decision room';
+   // Keep the primary action when the list replaces its empty state.
+   if(!holder.querySelector('.empty-state [data-action=decision]'))move(holder,slot('decisions'),'.page-heading [data-action=decision]');
    [...holder.children].forEach(el=>{if(!el.matches('.page-heading'))slot('decisions').append(el);});
   }else{
    const real=kind==='real',lead=root.querySelector('.lead-sec');

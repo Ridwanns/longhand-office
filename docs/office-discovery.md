@@ -41,7 +41,11 @@ python scripts/refresh-transport.py
 
 Referensi tata letak publik yang diperiksa di Firecrawl dan Chrome meliputi [Research](https://andramarkets.com/research-map/) dan [Tools](https://andramarkets.com/tools-map/). [Portfolio analyser](https://andramarkets.com/lab/portfolio-analyser/) diperiksa di Chrome. Longhand menggambar pena, pita dan buku secara lokal. Pilihan gerak mengikuti pengaturan Office dan sistem.
 
-Suite `tests/office-personal-browser.mjs` menggunakan konteks Chrome terpisah untuk menguji pencarian, navigasi, transaksi simulasi, pintasan Records dan ukuran layar. Jalankan bersama `office-rooms`, `office-maintenance`, `office-motion` dan `quant-navigation`.
+Di Saved research, pilih studi dalam baris arsip lalu pilih Open study atau Use in thesis. Saat menulis tesis, pencarian laporan mempertahankan pilihan yang sedang tidak terlihat. Valuation sensitivity mengikuti ticker valuasi yang dibuka. Kembali ke Research overview untuk melihat instrumen riset semula.
+
+Dalam Portfolio, pilih nama akun di atas judul submenu untuk kembali ke ringkasan akun. Journal juga menyediakan tombol transaksi. Pada layar kecil, geser tabel ke samping untuk membaca kolom berikutnya. Di Dataset ledger, Reset filters mengembalikan filter awal dan fokus ke kolom pencarian.
+
+Suite `tests/office-controls-browser.mjs` memeriksa filter, formulir, tabel, navigasi, perbedaan ticker dan ukuran sempit di profil terpisah. Suite `tests/office-personal-browser.mjs` menggunakan konteks Chrome terpisah untuk menguji pencarian, navigasi, transaksi simulasi, pintasan Records dan ukuran layar. Jalankan bersama `office-rooms`, `office-maintenance`, `office-motion` dan `quant-navigation`.
 
 Uji dengan Node yang didukung repo dan snapshot Pages lokal yang sudah tersedia.
 

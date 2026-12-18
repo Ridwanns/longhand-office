@@ -93,7 +93,7 @@ function ledger(prepareOnly=false){
   clearTimeout(searchTimer);
   const el=$('#ledger .panel');const areas=['All areas',...Object.keys(D.areas).sort()];
   if(prepareOnly){
-   el.innerHTML=head('Dataset ledger','Dataset ledger','Different providers remain separate; no provider values are combined.');
+   el.innerHTML=head('Dataset ledger','Dataset ledger','Filter by metric, country or provider. Each series keeps its original source.');
    return;
   }
   const pool=state.show==='all'?[...D.attention,...Object.values(D.healthy).flat()]:D.attention;
@@ -103,16 +103,28 @@ function ledger(prepareOnly=false){
   if(!el.querySelector('.lfilters'))el.insertAdjacentHTML('beforeend',
   `<div class="lfilters"><label>Find a dataset<input id="lq" type="search" value="${esc(state.q)}" placeholder="Label, country, source"></label>
    <label>Show<select id="ls">${SHOW.map(([v,t])=>`<option value="${v}" ${v===state.show?'selected':''}>${t}</option>`).join('')}</select></label>
-   <label>Area<select id="la">${areas.map(a=>`<option ${a===state.area?'selected':''}>${esc(a)}</option>`).join('')}</select></label></div>
+   <label>Area<select id="la">${areas.map(a=>`<option ${a===state.area?'selected':''}>${esc(a)}</option>`).join('')}</select></label><button type="button" id="ledger-clear">Reset filters</button></div>
   <div data-ledger-results></div>`);
   const query=el.querySelector('#lq'),show=el.querySelector('#ls'),area=el.querySelector('#la');
   show.value=state.show;
   area.value=state.area;
-  el.querySelector('[data-ledger-results]').innerHTML=`<div class="src" role="status" data-css="margin:8px 0">${nf(rows.length)} matching source record(s). Showing ${rows.length?state.page*per+1:0}–${Math.min(rows.length,state.page*per+per)}.${state.show==='all'?' This sheet lists every record that needs attention plus up to 40 healthy records per area; <a href="#data-sources">Data Sources</a> lists them all.':''}</div>
-  <div class="dl">${view.map(r=>`<div class="dr ${r.av?'':'na'}"><span class="dn2"><b>${esc(r.l)}</b><small>${esc(r.s)} · ${esc(r.g)}</small></span>
-   <span class="da"><b class="${r.av?'':'dn'}">${r.av?'Available':'Unavailable'}</b><small>${nf(r.n)} numeric observations · ${esc(r.f||'')}${r.u?' · '+esc(r.u):''}</small>${r.why?`<small>${esc(r.why)}</small>`:''}${r.alt?`<small>${r.alt} other connected series for this metric.</small>`:''}${r.cov?`<small>History ${r.cov.history?'published':'not published'} · model ${r.cov.modelReady?'ready':'not ready'} · earnings ${r.cov.earnings?'eligible':'ineligible'} · FCFE ${r.cov.fcfe?'eligible':'ineligible'}</small>`:''}</span>
-   <span class="do"><small>${r.ob?'Observed '+esc(r.ob):'No reported observation'}</small><small>Acquired ${esc((r.rt||'').replace('T',' ').slice(0,16))}</small>${r.fl.filter(f=>f!=='Unavailable').map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</span>
-   <span class="ds">${esc(r.src)}${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Original source <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M2 10 10 2M3 2h7v7"/></svg></a>`:''}</span></div>`).join('')||'<p class="src">No records match.</p>'}</div>
+  el.querySelector('[data-ledger-results]').innerHTML=`<div class="src" role="status" data-css="margin:8px 0">${rows.length?`${state.page*per+1}–${Math.min(rows.length,state.page*per+per)} of ${nf(rows.length)} records`:'No results'}${state.show==='all'?' · Includes every flagged series and up to 40 healthy records per area. <a href="#data-sources">Data Sources</a> lists them all.':''}</div>
+  ${view.length?`<table class="source-ledger">
+  <caption class="sr-only">Dataset availability and observation dates</caption>
+  <thead><tr><th scope="col">Dataset</th><th scope="col">Availability</th><th scope="col">Dates</th><th scope="col">Provider</th></tr></thead>
+  <tbody>${view.map(r=>`<tr>
+   <th scope="row">${esc(r.l)}<small>${esc(r.s)} · ${esc(r.g)}</small></th>
+   <td><strong class="${r.av?'':'dn'}">${r.av?'Available':'Unavailable'}</strong>
+    <small>${nf(r.n)} observations${r.f?' · '+esc(r.f):''}${r.u?' · '+esc(r.u):''}</small>
+    ${r.why?`<small>${esc(r.why)}</small>`:''}
+    ${r.alt||r.cov?`<details><summary>Coverage details</summary>
+    ${r.alt?`<small>${nf(r.alt)} other series for this metric.</small>`:''}
+    ${r.cov?`<small>History ${r.cov.history?'published':'not published'} · model ${r.cov.modelReady?'ready':'not ready'} · earnings ${r.cov.earnings?'eligible':'ineligible'} · FCFE ${r.cov.fcfe?'eligible':'ineligible'}</small>`:''}</details>`:''}
+   </td>
+   <td>${r.ob?'Observed '+esc(r.ob):'No reported observation'}<small>Acquired ${esc((r.rt||'').replace('T',' ').slice(0,16))}</small>
+   ${r.fl.filter(f=>f!=='Unavailable').map(f=>`<small class="attention-note">${esc(f)}</small>`).join('')}</td>
+   <td>${esc(r.src)}${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Original source ↗</a>`:''}</td>
+  </tr>`).join('')}</tbody></table>`:'<p class="ledger-empty">No matching datasets. Try a different name or area.</p>'}
   <div class="pager"><button class="btn-line" id="lprev" ${state.page?'':'disabled'}>Previous datasets</button><span class="src">Page ${state.page+1} of ${pages}</span><button class="btn-line" id="lnext" ${state.page<pages-1?'':'disabled'}>Next datasets</button></div>
   <p class="src">Age flags use descriptive thresholds (10 days for acquisition; observation thresholds by cadence, measured from the end of the reported period). They do not establish that a scheduled release is late.</p>`;
   // Keep the controls mounted so a search never steals focus or moves the caret.
@@ -125,6 +137,10 @@ function ledger(prepareOnly=false){
   query.oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(refresh,180)};
   show.onchange=()=>{state.show=show.value;refresh()};
   area.onchange=()=>{state.area=area.value;refresh()};
+  $('#ledger-clear').onclick=()=>{
+   query.value='';state.area='All areas';state.show='attention';
+   refresh();query.focus({preventScroll:true});
+  };
   const move=delta=>{
     if(query.value.trim().toLowerCase()!==state.q)return refresh();
     state.page+=delta;
@@ -151,9 +167,9 @@ function providers(){
 function inspect(){
   const cols=D.csvColumns;
   $('#inspect .panel').innerHTML=head('Inspect an instrument or import','Inspect &amp; import','Market data only. Credential and account fields are rejected. Inspection does not retain the file and nothing is uploaded.')+
-  `<div class="two"><div><div class="tgrid tg3"><label>Market<select disabled><option>United States</option><option>Indonesia</option></select></label><label>Instrument<input disabled placeholder="AAPL"></label><label>Data provider<select disabled><option>Yahoo Finance</option><option>Pluang</option><option>Flowless</option><option>SEC filings</option></select></label></div>
-   <a class="btn-line" href="#data-sources">Load a source in Data Sources →</a><p class="src" data-css="margin-top:6px">Select an existing source or inspect an authorized market-only import. No data is loaded from Pluang automatically.</p>
-   <div class="sub">CSV template · ${cols.length} columns</div><div class="colist">${cols.map(c=>`<code>${c}</code>`).join('')}</div>
+  `<div class="two"><div><h3>Published data</h3>
+   <a class="btn-line" href="#data-sources">Load a source in Data Sources →</a><p class="src" data-css="margin-top:6px">Choose a provider and instrument in Data Sources. Pluang requires a manual import.</p>
+   <details class="csv-fields"><summary>CSV template · ${cols.length} columns</summary><div class="colist">${cols.map(c=>`<code>${c}</code>`).join('')}</div></details>
    <button class="btn-line" id="tpl" data-css="margin-top:10px">Download TEST ONLY CSV template</button><p class="src" data-css="margin-top:6px">JSON: longhand-market-dataset v1, or longhand-pluang-market-import v1. CSV: one listing / provider / interval, with explicit currency, timezone, completeness and source metadata.</p></div>
    <div><label class="drop" id="drop"><input type="file" id="mfile" accept=".csv,.json,text/csv,application/json"><b>Inspect JSON / CSV market data</b><span class="src">Choose or drop a file. It is read in this browser only.</span></label><div id="insp"></div></div></div>`;
   $('#tpl').onclick=()=>{const row='TEST,US,,USD,manual,'+new Date().toISOString()+',America/New_York,1d,regular,2026-01-02,100,101,99,100.5,1000,true,none,,,TEST ONLY,https://example.com';
@@ -235,7 +251,7 @@ function teamHandoff(){
  update();
 }
 function backup(){
-  $('#backup .panel').innerHTML=head('Records · all research archives','Backup &amp; recovery','One file includes Office records, every completed core run, advanced models, valuations, ticker studies, calculator drafts, saved manual studies, registered predictions, theme, watchlists, retained Data Sources datasets and their saved source studies. Incomplete model requests are retained as audit notes; they never restart on restore.')+'<div class="lh-embedded" data-embed="backup"></div>';
+  $('#backup .panel').innerHTML=head('Records · all research archives','Backup &amp; recovery','A workspace backup includes records, research, retained datasets and preferences. A records export covers a smaller set.')+'<details class="csv-fields backup-contents"><summary>What the workspace backup includes</summary><p>Office records, completed core runs, advanced models, valuations, ticker studies, calculator drafts, saved manual studies, registered predictions, theme, watchlists, retained datasets and their saved source studies. Incomplete requests remain as audit notes and never restart on restore.</p></details><div class="lh-embedded" data-embed="backup"></div>';
 }
 function sync(){
   $('#sync .panel').innerHTML=head('Optional · encrypted checkpoint sync','Checkpoint sync','GitHub Pages does not host a private vault. A compatible private service can retain encrypted checkpoints and their revision history; the passphrase decrypts them on this device only.')+'<div class="lh-embedded" data-embed="sync"></div>';
