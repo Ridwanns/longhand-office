@@ -13,6 +13,7 @@ if(Test-Path -LiteralPath $log){
   Move-Item -LiteralPath $log -Destination (Join-Path $archive "refresh-$stamp.log") -Force
 }
 Get-ChildItem -LiteralPath $archive -Filter 'refresh-*.log' | Sort-Object Name -Descending | Select-Object -Skip $Keep | Remove-Item -Force
-$process=Start-Process -FilePath $env:ComSpec -ArgumentList "/d /s /c `"`"$Node`" `"$Script`" > `"$log`" 2>&1`"" -WorkingDirectory $root -WindowStyle Hidden -PassThru -Wait
-Add-Content -LiteralPath $log -Encoding UTF8 -Value "Finished $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') with exit code $($process.ExitCode)."
+# The same console writes the last line, so the log is complete even if this launcher is gone.
+$command="`"$Node`" `"$Script`" > `"$log`" 2>&1 & set code=!errorlevel!& echo Finished !date! !time! with exit code !code!>> `"$log`"& exit !code!"
+$process=Start-Process -FilePath $env:ComSpec -ArgumentList "/d /v:on /s /c `"$command`"" -WorkingDirectory $root -WindowStyle Hidden -PassThru -Wait
 exit $process.ExitCode

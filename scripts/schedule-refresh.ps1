@@ -19,7 +19,8 @@ if(-not $node){$node=(Get-Command node -ErrorAction Stop).Source}
 New-Item -ItemType Directory -Force (Join-Path $root '.tools') | Out-Null
 $log=Join-Path $root '.tools\refresh-last.log'
 $runner=Join-Path $PSScriptRoot 'run-scheduled-refresh.ps1'
-$action=New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$runner`" -Node `"$node`"" -WorkingDirectory $root
+$hidden=Join-Path $PSScriptRoot 'run-hidden.vbs'
+$action=New-ScheduledTaskAction -Execute 'wscript.exe' -Argument "//B //Nologo `"$hidden`" powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$runner`" -Node `"$node`"" -WorkingDirectory $root
 $triggers=@((New-ScheduledTaskTrigger -Daily -At $IdxTime),(New-ScheduledTaskTrigger -Daily -At $UsTime))
 $settings=New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours $LimitHours) -MultipleInstances IgnoreNew
 $description='Refreshes Longhand Office public data (prices, macro, rates, FX, sheets) into .pages-data. Runs scripts/refresh-local-data.mjs. Remove with scripts\schedule-refresh.ps1 -Remove.'
