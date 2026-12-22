@@ -5,13 +5,19 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **Codex · 22 Desember 2026 22.09 WIB · Verifikasi pascapembersihan di salinan sementara. Berkas Git aktif hanya ASTRA-HANDOFF.md.** |
+| Giliran | **Bebas · Codex menyerahkan giliran 22 Desember 2026 22.46 WIB · Tidak ada berkas aktif.** |
 | Commit aplikasi terakhir | Trading Pages 7bffe51 dan 4bcc330 · Quant screens fe8d20a · Trading insights 3ac3139 · Screener 2811e17 · Forward test e2ed36c · Eksekusi volume dan Core 6a01aff · Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Dua lokasi milik pengguna di bawah tetap dilindungi. |
 | Langkah berikutnya | Periksa log refresh berikut dan penerbitan otomatis pukul 06.00 WIB, cek 34 pengecualian, uji tiga aturan pada data baru secara terpisah. Pertahankan ledger dan tiga berkas terkunci. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
+
+## Codex · 22 Desember 2026 · Uji pascapembersihan dan pemulihan
+
+- Setelah reservasi 071467e, build awal mendeteksi IDX-AADI berbeda dari manifest. Total 841 IDX dan 700 US berubah 17.23–17.25 WIB sebelum pembersihan, saat pembaruan belum selesai. Atas izin pemilik, simpan ZIP lokal data sore, verifikasi SHA-256 seluruh isinya lalu pulihkan .pages-data dari .pages-data-previous di bawah kunci snapshot setelah build Pages dan pemeriksaan browser lulus. Seluruh 8.736 file aktif cocok dengan salinan pagi 06.49 WIB. Tidak mengubah kode aplikasi, ledger, dist asli, worktree Claude, main atau produksi.
+- Node 24.22.1 lulus 961 tes unit, 7 integrasi API. Python lulus 47 tes dan 21 pemeriksaan mandiri. Build lokal dan Pages c8032fec1fc3a190 lulus pada salinan 8.406 riwayat. Pages memuat 8.164 grafik dari 6fb23e5. Sembilan rute pada 390 dan 1360 lulus. Pengujian Chrome build terpasang dan API setelah pengulangan 68/108 lulus. 38 dari 40 sisanya juga gagal di log 16 Desember. Uji tambahan build baru dan API atas 39 dari 40 meluluskan Trading Lab serta market-refresh. Masih ada 37 rangkaian gagal termasuk macro-compact pada 390, native-prices dan beberapa selector lama. published-universe belum selesai dalam 105 detik.
+- Build lokal salinan pagi mengabaikan leaderboard 18 Desember sehingga HTTP 404. Backtest terisolasi 5.178 US dan 736 IDX, 182.370 perbandingan. Dengan peringkat baru di salinan uji, 122 cek Trading Lab, 40 navigasi dan 35 ticker lulus seperti pada build Pages. Laporan baru disimpan terpisah dan belum dipasang. Langkah berikutnya pastikan refresh menyelesaikan backtest dan tanggal leaderboard sesuai sebelum build. Cek kembali harga INET dan MU serta navigasi Macro ponsel. Tidak melakukan deploy.
 
 ## Codex · 22 Desember 2026 · Pemeriksaan lanjutan
 
