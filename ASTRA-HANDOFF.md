@@ -5,13 +5,21 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **Claude · 22 Desember 2026 · Perbaikan refresh lokal. Berkas aktif scripts/refresh-local-data.mjs, scripts/schedule-refresh.ps1, scripts/run-scheduled-refresh.ps1, scripts/pages-snapshot.mjs, scripts/pages-data.mjs, tests/pages-snapshot.test.mjs, README.md dan dokumen ini.** |
+| Giliran | **Bebas · Claude menyerahkan giliran 23 Desember 2026 01.20 WIB · Tidak ada berkas aktif.** |
 | Commit aplikasi terakhir | Trading Pages 7bffe51 dan 4bcc330 · Quant screens fe8d20a · Trading insights 3ac3139 · Screener 2811e17 · Forward test e2ed36c · Eksekusi volume dan Core 6a01aff · Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Dua lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Periksa log refresh berikut dan penerbitan otomatis pukul 06.00 WIB, cek 34 pengecualian, uji tiga aturan pada data baru secara terpisah. Pertahankan ledger dan tiga berkas terkunci. Jangan merge ke main. |
+| Langkah berikutnya | Sesudah run 06.00 WIB, cek baris Finished di .tools/refresh-last.log, status task, dan tanggal codex/trading-data. Periksa SEC HTTP 403 pada source-integrity. Pertahankan ledger dan tiga berkas terkunci. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
+
+## Claude · 23 Desember 2026 · Perbaikan refresh lokal
+
+- a1c62a7, 7f88e2e dan 84bb4e3. History baru dikumpulkan terpisah lalu dipasang sekaligus. Run terputus dipulihkan sebelum cadangan ditimpa. Batas task 4 jam, log 14 run disimpan, task berjalan tanpa jendela konsol (scripts/run-hidden.vbs). Task sudah didaftarkan ulang.
+- Sejak 7bffe51 setiap refresh yang sampai ke publikasi crash dengan `pricesOK is not defined`. Sudah diperbaiki, ada tes di tests/refresh-runner.test.mjs. Node 966 lulus.
+- Run penuh 22 Des 22.50 sampai 23 Des 01.05 (132,5 menit): pengambilan harga 36 menit, forward test dan screener sekitar 79 menit. Semua cek lulus. source-integrity gagal karena SEC HTTP 403, data lama dipertahankan. Data lokal US 21 Des dan IDX 22 Des, 8.232 riwayat.
+- Publikasi run ini belum dilakukan. Syarat publisher sudah dicek tanpa push dan lulus: 8.195 entri, 7.968 grafik. Dibanding rilis 18 Des, 89 ticker keluar direktori dan 173 tidak punya bar layak. Run terjadwal berikut akan menerbitkan otomatis selama .tools/enable-market-publication ada.
+- Penyebab launcher task lama mati dengan 0xC000013A belum terbukti.
 
 ## Codex · 22 Desember 2026 · Uji pascapembersihan dan pemulihan
 
