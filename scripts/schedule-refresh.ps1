@@ -4,8 +4,8 @@
 #
 #   Install or update:  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\schedule-refresh.ps1
 #   Remove:             powershell -NoProfile -ExecutionPolicy Bypass -File scripts\schedule-refresh.ps1 -Remove
-#   Last run's output:  .tools\refresh-last.log
-param([switch]$Remove,[string]$IdxTime='17:00',[string]$UsTime='06:00')
+#   Last run's output:  .tools\refresh-last.log   (earlier runs: .tools\refresh-logs)
+param([switch]$Remove,[string]$IdxTime='17:00',[string]$UsTime='06:00',[int]$LimitHours=4)
 $ErrorActionPreference='Stop'
 $name='Longhand Office data refresh'
 if($Remove){
@@ -18,11 +18,10 @@ $node=@("$root\.tools\security-node\node-v24.22.1-win-x64\node.exe","$env:LOCALA
 if(-not $node){$node=(Get-Command node -ErrorAction Stop).Source}
 New-Item -ItemType Directory -Force (Join-Path $root '.tools') | Out-Null
 $log=Join-Path $root '.tools\refresh-last.log'
-# Hidden PowerShell host, so the refresh does not open a console window while it runs (about 15 minutes).
-$command="& '$node' 'scripts/refresh-local-data.mjs' *> '$log'"
-$action=New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"$command`"" -WorkingDirectory $root
+$runner=Join-Path $PSScriptRoot 'run-scheduled-refresh.ps1'
+$action=New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$runner`" -Node `"$node`"" -WorkingDirectory $root
 $triggers=@((New-ScheduledTaskTrigger -Daily -At $IdxTime),(New-ScheduledTaskTrigger -Daily -At $UsTime))
-$settings=New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1) -MultipleInstances IgnoreNew
+$settings=New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours $LimitHours) -MultipleInstances IgnoreNew
 $description='Refreshes Longhand Office public data (prices, macro, rates, FX, sheets) into .pages-data. Runs scripts/refresh-local-data.mjs. Remove with scripts\schedule-refresh.ps1 -Remove.'
 Register-ScheduledTask -TaskName $name -Action $action -Trigger $triggers -Settings $settings -Description $description -Force | Out-Null
 "Registered '$name': daily at $IdxTime and $UsTime local time. Node: $node. Log: $log"

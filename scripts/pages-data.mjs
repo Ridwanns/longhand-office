@@ -2,7 +2,8 @@ import {assertPatchedNode} from './node-security.mjs';
 assertPatchedNode();
 import {projectValuationFundamental} from './valuation-fundamentals.mjs';
 import {existsSync} from 'node:fs';
-import {mkdir,writeFile,readFile} from 'node:fs/promises';
+import {mkdir,writeFile,readFile,rm} from 'node:fs/promises';
+import {installHistories} from './pages-snapshot.mjs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {configFor,hash,normalizeHistory} from './quant-data.mjs';
@@ -44,6 +45,10 @@ async function fetchChart(symbol,cutoff,history){
 export async function generatePagesData(){
  const output=path.resolve('.pages-data'),cutoff=new Date().toISOString().slice(0,10),startedAt=new Date().toISOString(),quotes={},histories=[],errors=[],fundamentals=[];
  await mkdir(path.join(output,'history'),{recursive:true});
+ // Collect beside the served histories, so an interrupted run leaves them whole.
+ const staged=path.join(output,'.incoming');
+ await rm(staged,{recursive:true,force:true});
+ await mkdir(path.join(staged,'history'),{recursive:true});
  const screener=JSON.parse(await readFile(path.join(output,'screener.json'),'utf8')),instruments=[],coverage={};
  for(const market of ['US','IDX']){const source=screener.markets[market];if(!source?.entries?.length)throw Error('Run yahoo-stock-directory.py before generating public data.');coverage[market]={reportedTotal:source.reportedTotal,retrievedUnique:source.retrievedUnique,pages:source.pages,source:'Yahoo Finance equity screener via yfinance',query:source.query};for(const entry of source.entries){const instrument=screenerInstrument(entry,market);if(!instrument)continue;instruments.push(instrument);fundamentals.push(projectValuationFundamental(entry,market));const category=market==='US'?'us':'idx';try{quotes[category+':'+instrument.ticker]={quote:screenerQuote(entry,market)};}catch(e){quotes[category+':'+instrument.ticker]={error:e.message};}}coverage[market].published=instruments.filter(i=>i.market===market).length;}
  // The local Trading Lab can keep the full equity universe on disk.
@@ -93,7 +98,7 @@ export async function generatePagesData(){
    if(candidate)candidate.historyIssue='Quote only · no usable bar';
    throw Error('No usable completed history.');
   }
-  const selected=selectModelCutoff(input,config),file='history/'+t.market+'-'+t.ticker+'.json';await writeFile(path.join(output,file),JSON.stringify(input));histories.push({ticker:t.ticker,name:quote.name,market:t.market,currency:input.metadata.currency,liquidity20:recentLiquidity(input.rows),marketCap:null,file,rows:input.rows.length,retrievedAt,latestCompleted:latest.date,lastUsableClose:lastUsable.date,...selected,latestCompletedUsable:latest.date===lastUsable.date});}
+  const selected=selectModelCutoff(input,config),file='history/'+t.market+'-'+t.ticker+'.json';await writeFile(path.join(staged,file),JSON.stringify(input));histories.push({ticker:t.ticker,name:quote.name,market:t.market,currency:input.metadata.currency,liquidity20:recentLiquidity(input.rows),marketCap:null,file,rows:input.rows.length,retrievedAt,latestCompleted:latest.date,lastUsableClose:lastUsable.date,...selected,latestCompletedUsable:latest.date===lastUsable.date});}
   }catch(e){if(!quotes[t.category+':'+t.ticker]?.quote)quotes[t.category+':'+t.ticker]={error:e.message};errors.push({category:t.category,ticker:t.ticker,error:e.message});}}}));
  // Preserve the exact previous retrieval date on failed or deferred symbols.
  // Stale entries remain chartable but do not qualify as current signals.
@@ -118,6 +123,7 @@ export async function generatePagesData(){
  coverage.pluangEtfs=pluangCatalogueCoverage(instruments);
  const publishedAt=new Date().toISOString(),manifest={format:'longhand-public-market-data',version:1,startedAt,publishedAt,cutoff,instruments:instruments.sort((a,b)=>(a.market+a.ticker).localeCompare(b.market+b.ticker)),coverage,screenerRetrievedAt:screener.retrievedAt,histories:histories.sort((a,b)=>(a.market+a.ticker).localeCompare(b.market+b.ticker)),errors,policy:'Published provider snapshots, not streaming or guaranteed real-time. New runs fit in your browser from this retrieval vintage. No portfolio records or private analyses are published.'};
  const cashflows=JSON.parse(await readFile(path.join(output,'cashflows.json'),'utf8').catch(()=>'{"records":[]}'));for(const f of fundamentals){const found=cashflows.records?.find(r=>r.ticker===f.ticker&&r.market===f.market);if(found){f.cashflow=found.cashflow;f.cashflowError=found.error;f.cashflowRetrievedAt=found.retrievedAt;}}
+ await installHistories(staged,output,histories.filter(h=>!h.retained).map(h=>h.file));
  await writeFile(path.join(output,'fundamentals.json'),JSON.stringify({format:'longhand-public-fundamentals',version:1,publishedAt,records:fundamentals}));
  await writeFile(path.join(output,'manifest.json'),JSON.stringify(manifest));await writeFile(path.join(output,'market.json'),JSON.stringify({publishedAt,quotes}));
  if(!histories.some(h=>h.market==='US'&&h.modelObservations>=350)||!histories.some(h=>h.market==='IDX'&&h.modelObservations>=350))throw Error('Cannot publish a working US/IDX Quant release: one market has no usable history. Existing deployment is preserved.');

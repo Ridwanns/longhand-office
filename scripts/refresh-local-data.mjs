@@ -8,9 +8,8 @@
 // reported and the data is still written, so you can see what the check objected to.
 // This runner only orchestrates: every step runs in the patched Node runtime that the data scripts require.
 import {spawnSync} from 'node:child_process';
-import {withSnapshotLock} from './pages-snapshot.mjs';
+import {withSnapshotLock,beginSnapshot,completeSnapshot,restoreSnapshot} from './pages-snapshot.mjs';
 import {existsSync} from 'node:fs';
-import {cp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 const root=process.cwd();
@@ -24,13 +23,16 @@ const run=(label,cmd,args,{check=false,env={}}={})=>{console.log('\n== '+(check?
 const js=(label,code,options)=>run(label,node,['-e',code],options);
 await withSnapshotLock(root,async()=>{
 const started=Date.now();
-await rm(path.join(root,PREVIOUS),{recursive:true,force:true});
-await cp(path.join(root,'.pages-data'),path.join(root,PREVIOUS),{recursive:true});
+// An interrupted run is rolled back before its good copy could be replaced.
+if(await beginSnapshot(root))console.log('The last refresh was interrupted. Restored the snapshot from before it.');
 // 1. stock directory, valuation cash flows and the published stock snapshot
 const directory=run('yahoo-stock-directory',python,['-I','scripts/yahoo-stock-directory.py']);
 if(directory)run('valuation cash flows',python,['-I','scripts/collect-valuation-cashflows.py']);
 // The parent holds the lease for the entire refresh, including child jobs.
 const pricesOK=js('pages-data (quotes, histories, fundamentals)',"import('./scripts/pages-data.mjs').then(m=>m.generatePagesData())");
+// From here every history matches the manifest again.
+if(pricesOK)await completeSnapshot(root);
+else{await restoreSnapshot(root);console.log('Price step failed. Kept the previous snapshot.')}
 for(const s of ['verify-valuation-data','verify-advanced-publication','verify-pages-universe'])run(s,node,['scripts/'+s+'.mjs'],{check:true});
 // Under the parent snapshot lease, independent of slower macro jobs.
 if(pricesOK&&!checks.length&&existsSync(path.join(root,'.forward-test'))){
