@@ -5,13 +5,18 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **Codex · 22 Desember 2026 21.50 WIB · Pembersihan duplikat lokal di .tools/ dan validation/ serta cache sementara. Berkas Git aktif hanya ASTRA-HANDOFF.md.** |
+| Giliran | **Bebas · Codex menyerahkan giliran 22 Desember 2026 21.59 WIB · Tidak ada berkas aktif.** |
 | Commit aplikasi terakhir | Trading Pages 7bffe51 dan 4bcc330 · Quant screens fe8d20a · Trading insights 3ac3139 · Screener 2811e17 · Forward test e2ed36c · Eksekusi volume dan Core 6a01aff · Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Dua lokasi milik pengguna di bawah tetap dilindungi. |
 | Langkah berikutnya | Periksa log refresh berikut dan penerbitan otomatis pukul 06.00 WIB, cek 34 pengecualian, uji tiga aturan pada data baru secara terpisah. Pertahankan ledger dan tiga berkas terkunci. Jangan merge ke main. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
+
+## Codex · 22 Desember 2026 · Pembersihan lokal
+
+- Sesudah reservasi a68b1f8, 24.284 berkas lokal (2.865.179.244 byte) dipindahkan ke Recycle Bin. Termasuk .tools/review-trading yang identik dengan Git 6fb23e5, .tools/public-check yang cocok dengan proyeksi rilis, lima hasil ekstraksi yang cocok dengan arsip tar di .tools/market-snapshot-22 dan .tools/w4qa, salinan mini-serial, 121 tangkapan layar uji identik dan empat cache Python. Arsip asli dipertahankan. Dua pemindahan yang sempat ditolak berhasil saat diulang.
+- Verifikasi lokasi asal dan Recycle Bin, integritas Git data pasar, serta hash kedua lokasi pengguna lulus. Tidak ada perubahan aplikasi, data aktif, snapshot pemulihan, ledger, worktree Claude atau main. Hanya dokumen ini yang berubah di Git. Build dan tes aplikasi tidak dijalankan. Lanjutkan pemeriksaan refresh sesuai tabel status.
 
 ## ASTRA 01 · 18 Desember 2026 · Trading Lab publik
 
