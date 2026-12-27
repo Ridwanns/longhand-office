@@ -13,10 +13,23 @@ def finite(v):
 def cell(frame,key,period):return finite(frame.loc[key,period]) if key in frame.index and period in frame.columns else None
 def project_cashflow(cash,income,period,currency):
     values={key:cell(cash,key,period) for key in ['OperatingCashFlow','CapitalExpenditure','NetIssuancePaymentsOfDebt']}
+    # Direct-method filings can report only the total of operating cash flows
+    # under this key. Never infer it from FCF or a continuing-operations subtotal.
+    direct='CashFlowsfromusedinOperatingActivitiesDirect'
+    total=cell(cash,direct,period)
+    field='OperatingCashFlow'
+    if total is not None:
+        if values[field] is not None and values[field]!=total:
+            raise ValueError('Conflicting operating cash-flow totals for the same period.')
+        if values[field] is None:
+            values[field]=total
+            field=direct
     shares=cell(income,'DilutedAverageShares',period)
-    if any(v is None for v in values.values()) or shares is None or shares<=0:raise ValueError('Same-period CFO, signed capex, net debt issuance and diluted average shares are required.')
+    missing=[key for key,v in values.items() if v is None]
+    if shares is None or shares<=0:missing.append('DilutedAverageShares')
+    if missing:raise ValueError(f'Missing or invalid for {period.date()}: '+', '.join(missing)+'.')
     if values['CapitalExpenditure']>0:raise ValueError('Capex sign is ambiguous; positive outflow fields cannot become FCFE automatically.')
-    return {'periodEnd':str(period.date()),'frequency':'annual','currency':currency,'cfo':values['OperatingCashFlow'],'capex':values['CapitalExpenditure'],'netBorrowing':values['NetIssuancePaymentsOfDebt'],'dilutedAverageShares':shares,'definition':'Annual CFO + signed capex + net issuance/payments of debt; per diluted average quoted share. Not CFO minus capex alone.'}
+    return {'periodEnd':str(period.date()),'frequency':'annual','currency':currency,'cfo':values['OperatingCashFlow'],'cfoField':field,'capex':values['CapitalExpenditure'],'netBorrowing':values['NetIssuancePaymentsOfDebt'],'dilutedAverageShares':shares,'definition':'Annual CFO + signed capex + net issuance/payments of debt per diluted average quoted share.'}
 def collect(market,ticker,entry):
     received=lambda:datetime.now(timezone.utc).isoformat()
     result={'market':market,'ticker':ticker,'retrievedAt':received(),'cashflow':None,'error':None}
