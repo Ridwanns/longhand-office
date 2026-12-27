@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {configFor,hash,normalizeHistory} from './quant-data.mjs';
 import {projectUsSnapshot} from './us-market-adapter.mjs';
 import {projectMarketSnapshot} from './market-adapter.mjs';
+import {validatePublicQuote} from '../public-quote-contract.js';
 import {yahooHistory,dailyChange} from './quote-history.mjs';
 import {selectModelCutoff,usableClose} from './select-pages-cutoff.mjs';
 import {MARKET_CATEGORIES} from '../market-catalogue.js';
@@ -41,6 +42,20 @@ async function fetchChart(symbol,cutoff,history){
  const reader=response.body.getReader(),chunks=[];let bytes=0;
  for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.length;if(bytes>12000000){await reader.cancel();throw Error('History exceeds 12 MB.');}chunks.push(Buffer.from(value));}
  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+// A different listing on a contract roll is not an updated price. Preserve only
+// validated observations from the same public instrument, with their own dates.
+export function retainCoreQuotes(quotes,prior,asOf){
+ if(!prior?.quotes||!(Date.parse(prior.publishedAt)<=Date.parse(asOf)))return;
+ for(const [key,item] of Object.entries(quotes)){
+  const [category,symbol]=key.split(':');
+  if(!['commodities','macro','bonds'].includes(category)||item.quote||!item.error)continue;
+  const q=prior.quotes[key]?.quote;
+  if(!q)continue;
+  try{validatePublicQuote(q,category,symbol,prior.publishedAt)}
+  catch{continue}
+  quotes[key]={...item,quote:q,retained:true};
+ }
 }
 export async function generatePagesData(){
  const output=path.resolve('.pages-data'),cutoff=new Date().toISOString().slice(0,10),startedAt=new Date().toISOString(),quotes={},histories=[],errors=[],fundamentals=[];
@@ -123,6 +138,9 @@ export async function generatePagesData(){
  coverage.pluangEtfs=pluangCatalogueCoverage(instruments);
  const publishedAt=new Date().toISOString(),manifest={format:'longhand-public-market-data',version:1,startedAt,publishedAt,cutoff,instruments:instruments.sort((a,b)=>(a.market+a.ticker).localeCompare(b.market+b.ticker)),coverage,screenerRetrievedAt:screener.retrievedAt,histories:histories.sort((a,b)=>(a.market+a.ticker).localeCompare(b.market+b.ticker)),errors,policy:'Published provider snapshots, not streaming or guaranteed real-time. New runs fit in your browser from this retrieval vintage. No portfolio records or private analyses are published.'};
  const cashflows=JSON.parse(await readFile(path.join(output,'cashflows.json'),'utf8').catch(()=>'{"records":[]}'));for(const f of fundamentals){const found=cashflows.records?.find(r=>r.ticker===f.ticker&&r.market===f.market);if(found){f.cashflow=found.cashflow;f.cashflowError=found.error;f.cashflowRetrievedAt=found.retrievedAt;}}
+ const baseline=fullScreen?output:path.resolve('.tools/source-baseline');
+ const previousQuotes=await readFile(path.join(baseline,'market.json'),'utf8').then(JSON.parse).catch(e=>{if(e.code!=='ENOENT')throw e});
+ retainCoreQuotes(quotes,previousQuotes,publishedAt);
  await installHistories(staged,output,histories.filter(h=>!h.retained).map(h=>h.file));
  await writeFile(path.join(output,'fundamentals.json'),JSON.stringify({format:'longhand-public-fundamentals',version:1,publishedAt,records:fundamentals}));
  await writeFile(path.join(output,'manifest.json'),JSON.stringify(manifest));await writeFile(path.join(output,'market.json'),JSON.stringify({publishedAt,quotes}));

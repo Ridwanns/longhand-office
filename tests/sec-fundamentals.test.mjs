@@ -2,6 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {projectSecAnnual,validateSecFeed,secEvidence} from '../sec-fundamentals-contract.js';
 import {collectSecEvidence} from '../scripts/sec-fundamentals.mjs';
+test('temporary SEC failures retry the same endpoint once without changing issuer identity',async()=>{
+ const urls=[];
+ const feed=await collectSecEvidence({tickers:['TEST'],fetcher:async url=>{
+  urls.push(url);
+  if(urls.length===1)return {ok:false,status:503};
+  return {ok:true,text:async()=>JSON.stringify(url.includes('company_tickers')?{0:{ticker:'TEST',cik_str:1}}:fixture())};
+ }});
+ assert.equal(urls.length,3);
+ assert.equal(urls[0],urls[1]);
+ assert.equal(feed.records[0].status,'available');
+});
+test('SEC access denial during fact retrieval stops further requests',async()=>{
+ let calls=0;
+ const feed=await collectSecEvidence({tickers:['TEST','AAA'],fetcher:async()=>{
+  if(++calls===1)return {ok:true,text:async()=>JSON.stringify([{ticker:'TEST',cik_str:1},{ticker:'AAA',cik_str:2}])};
+  return {ok:false,status:403};
+ }});
+ assert.equal(calls,2);
+ assert.ok(feed.records.every(r=>r.status==='unavailable'&&r.reason.includes('403')&&r.reason.includes('OFFICE_SEC_USER_AGENT')));
+});
 const retrievedAt='2026-10-14T00:00:00.000Z',accn='0000000001-26-000001',opts={ticker:'TEST',cik:'0000000001',retrievedAt};
 const annual=(val,extra={})=>({start:'2025-01-01',end:'2025-12-31',filed:'2026-02-01',accn,form:'10-K',val,...extra});
 function fixture(){return {cik:1,entityName:'SYNTHETIC TEST ONLY',facts:{'us-gaap':{

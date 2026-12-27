@@ -40,12 +40,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           check-latest: true
       - run: node scripts/node-security.mjs
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           check-latest: true
@@ -84,7 +84,7 @@ jobs:
           path: .tools/trading-feed
           persist-credentials: false
       - run: node scripts/trading-public.mjs
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist/office
       - name: Wait for GitHub to index the Pages artifact
@@ -105,13 +105,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           check-latest: true
       - run: node scripts/node-security.mjs
       - run: npm test
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           check-latest: true
@@ -133,6 +133,18 @@ jobs:
         env:
           OFFICE_US_TICKERS: ${{ inputs.us_tickers }}
           OFFICE_IDX_TICKERS: ${{ inputs.idx_tickers }}
+      - name: Retain complete public market histories before refreshing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for officeRunId in $(gh api -X GET "repos/${GITHUB_REPOSITORY}/actions/workflows/pages.yml/runs" -f status=success -f branch="$GITHUB_REF_NAME" -F per_page=5 --jq '.workflow_runs[].id'); do
+            officeCacheDir=".tools/market-history-cache/$officeRunId"
+            if gh run download "$officeRunId" --repo "$GITHUB_REPOSITORY" --name github-pages --dir "$officeCacheDir" && python scripts/retain-market-history.py "$officeCacheDir/artifact.tar"; then
+              python scripts/source-baseline.py "$officeCacheDir/artifact.tar"
+              echo "Retained complete public history from run $officeRunId with its original source dates."
+              break
+            fi
+          done
       - run: node scripts/pages-data.mjs
         if: steps.directory.outcome == 'success'
         env:
@@ -157,18 +169,6 @@ jobs:
       - run: node scripts/verify-advanced-publication.mjs
       - run: node scripts/verify-pages-universe.mjs
       - run: node scripts/official-rates-data.mjs
-      - name: Retain complete public market histories before refreshing
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for officeRunId in $(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/pages.yml/runs?status=success&per_page=5" --jq '.workflow_runs[].id'); do
-            officeCacheDir=".tools/market-history-cache/$officeRunId"
-            if gh run download "$officeRunId" --repo "$GITHUB_REPOSITORY" --name github-pages --dir "$officeCacheDir" && python scripts/retain-market-history.py "$officeCacheDir/artifact.tar"; then
-              python scripts/source-baseline.py "$officeCacheDir/artifact.tar"
-              echo "Retained complete public history from run $officeRunId with its original source dates."
-              break
-            fi
-          done
       - run: node scripts/market-history-data.mjs
         env:
           OFFICE_REQUIRE_COMPLETE_HISTORY: '1'
@@ -186,7 +186,7 @@ jobs:
       - run: node scripts/sec-fundamentals.mjs
         env:
           OFFICE_US_TICKERS: ${{ inputs.us_tickers }}
-          OFFICE_SEC_USER_AGENT: ${{ vars.OFFICE_SEC_USER_AGENT }}
+          OFFICE_SEC_USER_AGENT: ${{ secrets.OFFICE_SEC_USER_AGENT || vars.OFFICE_SEC_USER_AGENT }}
       - name: Reconcile public vintages and reacquire reviewed issuer filings
         run: node scripts/source-integrity-data.mjs
       - run: node scripts/build-pages.mjs
@@ -201,7 +201,7 @@ jobs:
           path: .tools/trading-feed
           persist-credentials: false
       - run: node scripts/trading-public.mjs
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist/office
       - name: Wait for GitHub to index the Pages artifact

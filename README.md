@@ -26,6 +26,8 @@ To bring the local edition's public data up to date (prices, macro, rates, FX an
 node scripts/refresh-local-data.mjs
 ```
 
+For SEC filings, set `OFFICE_SEC_USER_AGENT` to your application name, version and public contact email. Windows scheduled runs can read the same single line from `%LOCALAPPDATA%\LonghandOffice\sec-user-agent.txt` when the variable is unset. This file is plain text and stays outside the repository. The Pages workflow reads the GitHub Actions secret of the same name, falling back to the repository variable. Configure cloud access separately. Never commit the contact.
+
 It follows the same steps as the Pages publication. With the full Trading Lab universe the price step alone takes about 50 minutes. It writes only the git-ignored `.pages-data` folder and keeps the previous snapshot in `.pages-data-previous`. If a run is interrupted or its price step fails, that snapshot is restored, at the latest when the next refresh starts. A source that fails keeps its previous value and original date. A failed check is reported and the data is still written. The local server prefers the rebuilt sheets in `.pages-data/sheet-data` over the committed design snapshot, and an old `dist` build never hides newer local data.
 
 To run it automatically every day at 17:00 (after the IDX close) and 06:00 (after the US close), register the Windows task once:
