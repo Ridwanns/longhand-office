@@ -65,6 +65,11 @@ header{gap:22px}header nav{gap:22px}h1{letter-spacing:-1.5px}
 .encrypted-options summary{cursor:pointer;font-weight:600}
 .official-fundamentals{margin:1.25rem 0;padding:1rem 0;border-block:1px solid var(--line)}
 .official-fundamentals summary{cursor:pointer}
+.official-fundamentals,[data-official-facts]{min-width:0;max-width:100%;overflow-wrap:anywhere}
+[data-official-facts]{overflow-x:auto}
+@media(max-width:760px){
+ html:root body main#main.cc .research-lab #lab-overview #ticker-summary{min-width:0;max-width:100%;grid-column:1/-1;overflow-wrap:anywhere}
+}
 .backup-password-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1rem 0}
 .backup-password-fields label,.backup-unlock label{display:grid;gap:.4rem;min-width:0}
 .backup-password-fields input,.backup-unlock input{width:100%;min-width:0;box-sizing:border-box}

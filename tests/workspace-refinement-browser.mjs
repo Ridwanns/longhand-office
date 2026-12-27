@@ -1,12 +1,13 @@
+import {readyRoom} from './room-navigation.mjs';
 // Visual/keyboard audit in a disposable context, using public data and a storage sentinel.
 export async function run(original,base='http://127.0.0.1:4175/office/'){
  const c=await original.context().browser().newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),p=await c.newPage(),checks=[],errors=[];
  p.on('pageerror',e=>errors.push(e.message));const check=(name,value)=>{if(!value)throw Error(name);checks.push(name);};
- const go=async route=>{await p.goto(base+'#'+route);await p.locator('#main h1').waitFor();if(route.startsWith('market/macro'))await p.locator('#macro-context[data-ready=true]').waitFor();};
+ const go=async route=>{await p.goto(base+'#'+route);await readyRoom(p);if(route.startsWith('market/macro'))await p.locator('#macro-context[data-ready=true]').waitFor();};
  try{
   await go('overview');await p.evaluate(()=>localStorage.setItem('TEST-ONLY-refinement','TEST ONLY preserved bytes'));
   const records=await p.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.includes('records'))));
-  check('Only working Office modules are exposed',await p.locator('.office-strip>a:visible').count()===3&&await p.locator('.office-strip>div:visible').count()===0);
+  check('Only working Office modules are exposed',await p.locator('.office-primary a').evaluateAll(links=>links.length===5&&links.every(a=>a.hash&&a.hash!=='#')));
   await go('market/us');check('Desktop has one market category navigation',await p.locator('.market-tabs').isHidden()&&await p.locator('.office-context [data-office-destination=us]').isVisible());
   await go('portfolios');check('Review destination is consolidated in the sidebar',await p.locator('#office-navigation [data-office-destination=reviews]').count()===0&&await p.locator('#office-navigation [data-office-destination=decisions]').isVisible());
   await go('quant');await p.locator('.research-lab[data-has-instrument=false]').waitFor();
