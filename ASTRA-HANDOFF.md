@@ -13,6 +13,10 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 27 Desember 2026 · Stabilisasi
+
+- Integritas. Regresi 8.400 riwayat gagal sebelum perbaikan batas, 20 tes lulus setelahnya. Run 17.00 WIB masih aktif. Lanjutkan valuasi dan refresh.
+
 ## Claude · 23 Desember 2026 · Perbaikan refresh lokal
 
 - a1c62a7, 7f88e2e dan 84bb4e3. History baru dikumpulkan terpisah lalu dipasang sekaligus. Run terputus dipulihkan sebelum cadangan ditimpa. Batas task 4 jam, log 14 run disimpan, task berjalan tanpa jendela konsol (scripts/run-hidden.vbs). Task sudah didaftarkan ulang.

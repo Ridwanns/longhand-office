@@ -4,6 +4,15 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {historyRevision,missingHistoryRecords,observationFreshness,compareDefinedMetrics,validateIdxReviews,reportedEpsReconciliation,filingBookValue,validateSourceIntegrity} from '../source-integrity.js';
 import {acquireReviewedFilings,longHistoryRevision} from '../scripts/source-integrity-data.mjs';
+test('full US and IDX coverage validates every revision, including removed symbols',()=>{
+ const at='2026-12-26T00:00:00Z',row=historyRevision(null,old);
+ const histories=Array.from({length:8400},(_,i)=>({...row,id:'US:'+i}));
+ const report={format:'longhand-source-integrity',version:1,generatedAt:at,publicationAt:at,histories,filings:[],quotes:[]};
+ assert.equal(validateSourceIntegrity(report).histories.length,8400);
+ histories.at(-1).status='invalid';
+ assert.throws(()=>validateSourceIntegrity(report),/Invalid history revision evidence/);
+ assert.throws(()=>validateSourceIntegrity({...report,histories:new Array(41000)}),/Invalid source integrity feed/);
+});
 const packet=(rows,at='2026-10-21T12:00:00Z')=>({identity:'yahoo:IDX:TEST:IDR:JKT:EQUITY',retrievedAt:at,rows:rows.map(([date,rawClose,adjustedClose=rawClose])=>({date,rawClose,adjustedClose,complete:true}))}),old=packet([['2026-10-19',100],['2026-10-20',110]],'2026-10-20T12:00:00Z');
 test('new closed rows do not masquerade as revisions and original inputs stay immutable',()=>{const before=JSON.stringify(old),r=historyRevision(old,packet([['2026-10-19',100],['2026-10-20',110],['2026-10-21',120]]));assert.equal(r.status,'unchanged');assert.equal(r.commonRows,2);assert.equal(r.newRows,1);assert.equal(r.changedRows,0);assert.equal(JSON.stringify(old),before);});
 test('every exact adjusted-only difference is reported without altering raw prices',()=>{const r=historyRevision(old,packet([['2026-10-19',100,99.999999],['2026-10-20',110]]));assert.equal(r.status,'adjusted-revision');assert.equal(r.adjustedChanges,1);assert.equal(r.rawChanges,0);assert.equal(r.samples[0].previous,100);assert.equal(r.samples[0].current,99.999999);});
