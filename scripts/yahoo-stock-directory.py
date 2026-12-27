@@ -9,7 +9,16 @@ def read_page(query, market, offset, expected):
     for delay in (0, 2, 5):
         if delay:
             time.sleep(delay)
-        response=yf.screen(query,offset=offset,size=250,sortField='ticker',sortAsc=True)
+        try:
+            response=yf.screen(query,offset=offset,size=250,sortField='ticker',sortAsc=True)
+        except OSError as exc:
+            # curl_cffi and requests both use OSError subclasses. Do not retry
+            # policy, certificate, authentication or malformed response errors.
+            if delay==5 or not (isinstance(exc, (TimeoutError,ConnectionError)) or
+                               type(exc).__name__ in {'Timeout','ReadTimeout','ConnectTimeout','ConnectionError'}):
+                raise
+            print(f'{market} temporary {type(exc).__name__} at offset {offset}, retrying',flush=True)
+            continue
         if not isinstance(response,dict) or not isinstance(response.get('quotes'),list):
             raise RuntimeError('Invalid Yahoo screener response for '+market)
         if response['quotes']:
@@ -35,4 +44,6 @@ for market,exchanges in markets.items():
     result['markets'][market]={'reportedTotal':expected,'retrievedUnique':len(entries),'pages':pages,'entries':list(entries.values()),'query':query.to_dict()}
     print(json.dumps({'market':market,'reportedTotal':expected,'unique':len(entries),'pages':pages}),flush=True)
 result['retrievedAt']=datetime.now(timezone.utc).isoformat()
-(output/'screener.json').write_text(json.dumps(result,allow_nan=False,separators=(',',':')),encoding='utf8')
+stage=output/'screener.json.tmp'
+stage.write_text(json.dumps(result,allow_nan=False,separators=(',',':')),encoding='utf8')
+stage.replace(output/'screener.json')

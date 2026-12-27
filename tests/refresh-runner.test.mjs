@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 
 const scripts=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','scripts');
 // The real runner and snapshot helpers, with every collection step stubbed out.
-async function runRefresh(t,{priceStep}){
+async function runRefresh(t,{priceStep,failDirectory=false}){
  const dir=await mkdtemp(path.join(tmpdir(),'refresh-test-'));
  t.after(()=>rm(dir,{recursive:true,force:true}));
  const put=async(file,text='')=>{await mkdir(path.dirname(path.join(dir,file)),{recursive:true});await writeFile(path.join(dir,file),text)};
@@ -25,6 +25,7 @@ async function runRefresh(t,{priceStep}){
   'macro-context-data','macro-releases-data','macro-indicators-data','macro-extended-data','verify-macro-outlook','sec-fundamentals','data-coverage','native-prices-data','backtest-trading'])
   await put('scripts/'+name+'.mjs');
  for(const name of ['yahoo-stock-directory','collect-valuation-cashflows','audit-macro-extended','audit-macro-outlook'])await put('scripts/'+name+'.py');
+ if(failDirectory)await put('scripts/yahoo-stock-directory.py','raise SystemExit(1)');
  await put('scripts/build-pages.mjs',mark('build'));
  await put('scripts/publish-trading.mjs',mark('publish'));
  await put('.pages-data/manifest.json','{"histories":[]}');
@@ -45,5 +46,11 @@ test('a clean refresh builds the local edition and then publishes it',async t=>{
 test('a failed price step still builds but never publishes',async t=>{
  const {result,ran}=await runRefresh(t,{priceStep:"throw Error('source down')"});
  assert.equal(result.status,1,result.stdout+result.stderr);
+ assert.deepEqual(ran,['build']);
+});
+test('directory outage keeps the old snapshot without republishing stale inputs',async t=>{
+ const {result,ran}=await runRefresh(t,{failDirectory:true,priceStep:"console.log('unexpected generation')"});
+ assert.equal(result.status,1,result.stdout+result.stderr);
+ assert.doesNotMatch(result.stdout,/unexpected generation/);
  assert.deepEqual(ran,['build']);
 });

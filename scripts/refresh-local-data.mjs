@@ -31,7 +31,7 @@ if(await beginSnapshot(root))console.log('The last refresh was interrupted. Rest
 const directory=run('yahoo-stock-directory',python,['-I','scripts/yahoo-stock-directory.py']);
 if(directory)run('valuation cash flows',python,['-I','scripts/collect-valuation-cashflows.py']);
 // The parent holds the lease for the entire refresh, including child jobs.
-pricesOK=js('pages-data (quotes, histories, fundamentals)',"import('./scripts/pages-data.mjs').then(m=>m.generatePagesData())");
+pricesOK=directory&&js('pages-data (quotes, histories, fundamentals)',"import('./scripts/pages-data.mjs').then(m=>m.generatePagesData())");
 // From here every history matches the manifest again.
 if(pricesOK)await completeSnapshot(root);
 else{await restoreSnapshot(root);console.log('Price step failed. Kept the previous snapshot.')}

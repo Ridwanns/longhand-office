@@ -127,6 +127,7 @@ jobs:
         id: directory
         continue-on-error: true
       - run: python tests/valuation-cashflows.py
+      - run: python tests/yahoo-directory.py
       - run: python scripts/collect-valuation-cashflows.py
         if: steps.directory.outcome == 'success'
         env:
@@ -137,16 +138,21 @@ jobs:
         env:
           OFFICE_US_TICKERS: ${{ inputs.us_tickers }}
           OFFICE_IDX_TICKERS: ${{ inputs.idx_tickers }}
-      - name: Reuse verified public data for an interface release when the provider is unavailable
-        if: github.event_name == 'push' && steps.directory.outcome == 'failure'
+      - name: Recover a verified public market snapshot on directory outage
+        if: steps.directory.outcome == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          officeRunId=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/pages.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')
-          test -n "$officeRunId" && test "$officeRunId" != "null"
-          gh run download "$officeRunId" --repo "$GITHUB_REPOSITORY" --name github-pages --dir .tools/public-pages-cache
-          python scripts/reuse-public-snapshot.py .tools/public-pages-cache/artifact.tar
-          echo "::warning::Yahoo catalogue unavailable. This interface release retains public data from verified run $officeRunId with its original source timestamps."
+          for officeRunId in $(gh api -X GET "repos/${GITHUB_REPOSITORY}/actions/workflows/pages.yml/runs" -f status=success -f branch="$GITHUB_REF_NAME" -F per_page=5 --jq '.workflow_runs[].id'); do
+            cache=".tools/public-pages-cache/$officeRunId"
+            if gh run download "$officeRunId" --repo "$GITHUB_REPOSITORY" --name github-pages --dir "$cache" &&
+               python scripts/reuse-public-snapshot.py "$cache/artifact.tar"; then
+              echo "::warning::Yahoo catalogue unavailable. Restored verified market data from run $officeRunId with original source timestamps."
+              exit 0
+            fi
+          done
+          echo "::error::No verified market snapshot available for this branch. Keeping the existing site."
+          exit 1
       - run: node scripts/verify-valuation-data.mjs
       - run: node scripts/verify-advanced-publication.mjs
       - run: node scripts/verify-pages-universe.mjs

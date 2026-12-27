@@ -15,6 +15,8 @@
 
 ## Codex · 27 Desember 2026 · Stabilisasi
 
+- c01fe940 untuk FCFE. Pengambilan direktori berhasil 7.261 US dan 840 IDX. 5 tes direktori, 3 simulasi runner, 8 tes cache publik dan pembacaan YAML lulus. Uji Chrome dan SEC masih berlangsung.
+
 - Setelah 2ae7558c, perbarui yfinance dan certifi. 28 dari 34 saham punya FCFE yang layak pada sampel 27 Desember, 7 tes lulus. COST, PLTR, tiga bank, ADRO tetap ditahan. Audit 28 paket bersih setelah pembaruan Soup Sieve lokal. Lanjut ke pemulihan refresh.
 
 - Integritas. Regresi 8.400 riwayat gagal sebelum perbaikan batas, 20 tes lulus setelahnya. Run 17.00 WIB masih aktif. Lanjutkan valuasi dan refresh.
