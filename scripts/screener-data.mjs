@@ -1,4 +1,5 @@
-import {readFile,writeFile,rename,access} from 'node:fs/promises';
+import {readFile,writeFile,rename,access,unlink} from 'node:fs/promises';
+import {setTimeout as delay} from 'node:timers/promises';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
@@ -8,6 +9,24 @@ import {sessions,indicators,forecasts,target} from '../trading-math.js';
 import {names,consensus,changes} from '../screener-model.js';
 const json=async path=>JSON.parse(await readFile(path,'utf8'));
 const round=v=>Number.isFinite(v)?+v.toFixed(4):null;
+
+// A Windows sync client may briefly hold the destination open. Never remove
+// the last good report to make room, even when retries are exhausted.
+export async function writeScreener(file,content,replace=rename,wait=delay){
+ const temp=file+'.'+randomUUID()+'.tmp';
+ try{
+  await writeFile(temp,content);
+  for(let attempt=0;;attempt++){
+   try{await replace(temp,file);return}
+   catch(error){
+    if(attempt>=6||!['EPERM','EBUSY','EACCES'].includes(error.code))throw error;
+    await wait(100*2**attempt);
+   }
+  }
+ }finally{
+  await unlink(temp).catch(error=>{if(error.code!=='ENOENT')throw error});
+ }
+}
 
 // Listings outside the locked cohort use a separate historical simulation.
 // Rebuild from observed bars only, without a forced final liquidation.
@@ -91,8 +110,7 @@ export async function publishScreener(root,base,m){
  const {latest,...report}=screen;
  for(const file of [path,join(root,'dist','office','data','screener.json')]){
   try{await access(join(file,'..'))}catch{continue}
-  const temp=file+'.'+randomUUID()+'.tmp';
-  await writeFile(temp,JSON.stringify(file===path?screen:report));await rename(temp,file);
+  await writeScreener(file,JSON.stringify(file===path?screen:report));
  }
  console.log('Signal screener',screen.rows.length,'equities',screen.rows.filter(r=>r.votes).length,'rated');
 }

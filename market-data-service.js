@@ -6,7 +6,33 @@ export const MARKET_PROVIDERS=[
  {id:'flowless',name:'Flowless',markets:'IDX · local edition',datasets:'Existing daily-close reference read',connection:'Checked only when selected',authorization:'Owner-operated local source; no new ingestion',refresh:'Reads the existing local service; no silent Yahoo substitution'},
  {id:'sec',name:'SEC filings',markets:'US · existing filing subset',datasets:'Annual same-filing evidence where available',connection:'Existing dated publication',authorization:'Official filing evidence; annual is not TTM',refresh:'Reloads existing evidence files; does not acquire new filings'}
 ];
-async function json(path,signal){const response=await fetch(path,{credentials:'omit',cache:'no-store',signal:signal||AbortSignal.timeout(25000)});if(!response.ok)throw Error('Selected source unavailable (HTTP '+response.status+'). No other provider was substituted.');const text=await response.text();if(text.length>12000000)throw Error('Source response exceeds 12 MB.');return JSON.parse(text);}
+async function json(path,signal){
+ const response=await fetch(path,{credentials:'omit',cache:'no-store',signal:signal||AbortSignal.timeout(25000)});
+ if(!response.ok)throw Error('Selected source unavailable (HTTP '+response.status+'). No other provider was substituted.');
+ // The full US + IDX price file includes all quotes. Keep individual sources
+ // at their existing limit and count decoded bytes even on compressed feeds.
+ const mb=path.href===new URL('./data/market.json',import.meta.url).href?32:12;
+ const limit=mb*1_000_000,reader=response.body?.getReader();
+ if(!reader)throw Error('Selected source returned an empty response.');
+ async function oversized(){
+  await reader.cancel().catch(()=>{});
+  throw Error('Source response exceeds '+mb+' MB.');
+ }
+ try{
+  if(Number(response.headers.get('content-length'))>limit)return await oversized();
+  const decoder=new TextDecoder(),parts=[];
+  let bytes=0;
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done)break;
+   bytes+=value.byteLength;
+   if(bytes>limit)return await oversized();
+   parts.push(decoder.decode(value,{stream:true}));
+  }
+  parts.push(decoder.decode());
+  return JSON.parse(parts.join(''));
+ }finally{reader.releaseLock()}
+}
 export async function loadMarketSource(provider,market,symbol,{signal,force=false}={}){
  if(!['US','IDX'].includes(market)||!(market==='US'?/^[A-Z]{1,6}(?:-[A-Z])?$/:/^[A-Z]{4}$/).test(symbol))throw Error('Choose a valid US or IDX ticker and market.');const key=provider+'|'+market+'|'+symbol;if(!force&&cache.has(key))return cache.get(key);let dataset;
  if(provider==='yahoo'){
