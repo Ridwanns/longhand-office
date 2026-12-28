@@ -15,6 +15,8 @@
 
 ## Codex · 27 Desember 2026 · Stabilisasi
 
+- Sesudah 49b6f7da. Kontrak dan layanan pasar menerima sufiks saham yang didukung direktori. Adaptor 8.298 kutipan saham lulus pada data 28 Des, termasuk 447 yang sebelumnya ditolak. Uji Chrome valuasi 35, pemulihan sumber 24, riset 38 dan Flowless 28 lulus. Flowless memakai data uji Oktober pada adapter asli karena port 8000 tidak aktif. Kontak SEC hanya di konfigurasi lokal.
+
 - 28 Desember WIB. Setelah 75537ad9, perbaikan editor bersamaan dan tata letak 320px. Chrome audit 40, sumber 49, bukti emiten 27, alur Office lokal dan web masing-masing 22 lulus. Chrome 27 Des 6.930 pekerja model, 8.364 kutipan, 15 ukuran halaman lulus dengan arsip per kelompok. Refresh terjadwal 28 Des 06.00 WIB selesai 09.23 kode 0, publikasi data a53a876a sesuai jadwal, 27.720 kasus dan 8.364 kutipan lulus. 977 tes Node lulus. Pemeriksaan semua baris masih berjalan.
 
 - Setelah 6dab52ee. Uji berkas harga 13,3 MB gagal sebelum perbaikan lalu lulus dengan batas khusus katalog 32 MB dan 12 MB untuk sumber lain. Chrome keamanan sumber 18, alur data 23, valuasi 9, interaksi Macro 28, gangguan Atlas 12 dan shell 99 lulus. 16 tes screener lulus. Server uji sempat menahan berkas. Build setelah menutup stream lulus 8.285 riwayat, 8.088 saham, 6.601 dinilai, checkpoint a4f63d84396b tetap.

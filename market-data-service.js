@@ -1,3 +1,4 @@
+import {validMarketSymbol} from './market-data-contract.js';
 import {adaptYahooPublication,adaptLegacyQuote,adaptSec} from './market-data-adapters.js';
 const cache=new Map();
 export const MARKET_PROVIDERS=[
@@ -34,7 +35,7 @@ async function json(path,signal){
  }finally{reader.releaseLock()}
 }
 export async function loadMarketSource(provider,market,symbol,{signal,force=false}={}){
- if(!['US','IDX'].includes(market)||!(market==='US'?/^[A-Z]{1,6}(?:-[A-Z])?$/:/^[A-Z]{4}$/).test(symbol))throw Error('Choose a valid US or IDX ticker and market.');const key=provider+'|'+market+'|'+symbol;if(!force&&cache.has(key))return cache.get(key);let dataset;
+ if(!validMarketSymbol(market,symbol))throw Error('Choose a valid US or IDX ticker and market.');const key=provider+'|'+market+'|'+symbol;if(!force&&cache.has(key))return cache.get(key);let dataset;
  if(provider==='yahoo'){
   const [directory,prices,fundamentals]=await Promise.all(['manifest.json','market.json','fundamentals.json'].map(f=>json(new URL('./data/'+f,import.meta.url),signal)));if(directory.format!=='longhand-public-market-data'||directory.version!==1||!Array.isArray(directory.histories)||fundamentals.format!=='longhand-public-fundamentals'||fundamentals.version!==1||!Array.isArray(fundamentals.records))throw Error('Invalid existing publication directory.');const entry=directory.histories.find(h=>h.market===market&&h.ticker===symbol),quote=prices.quotes?.[(market==='US'?'us':'idx')+':'+symbol]?.quote||null,fundamental=fundamentals.records.find(f=>f.market===market&&f.ticker===symbol)||null;let history=null;
   if(entry){if(entry.file!=='history/'+market+'-'+symbol+'.json')throw Error('Unexpected published history path.');history=await json(new URL('./data/'+entry.file,import.meta.url),signal);if(history.metadata?.retrievedAt!==entry.retrievedAt)throw Error('Directory and history acquisition vintages differ.');}dataset=adaptYahooPublication({history,quote,fundamental,publishedAt:prices.publishedAt});
