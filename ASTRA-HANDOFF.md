@@ -15,6 +15,8 @@
 
 ## Codex · 27 Desember 2026 · Stabilisasi
 
+- Setelah ab4f9285. Arsip referensi tadinya menampilkan seri Indonesia saat desk berpindah ke Malaysia. Kini pilihan aktif mengatur isi arsip dan cakupan World diberi keterangan. Kontrol navigasi mobile 44px. Chrome Macro 86, konteks 150, Atlas 51, rilis 143, navigasi 40 dan compact 19 lulus. Hasil terakhir per rangkaian 108 dari 108 lulus secara bertahap, Node 977 dan integrasi 7 lulus. Pengulangan pemeriksaan 8.364 baris masih berjalan.
+
 - Sesudah 4491c791. Build lokal 8.285 riwayat, 8.087 saham, 6.601 dinilai, checkpoint a4f63d84396b tetap. Direktori dibagi 60 detik, paling banyak 32 riwayat, invalidasi ketika refresh, instrumen preferen memakai seri sendiri tanpa alias eksternal. Uji ulang 45 termasuk permintaan saat mengganti lima saham, gangguan HTTP 503 dan pemulihan. Market refresh 13 lulus. Menunggu pemeriksaan ulang semua baris dan arsip.
 
 - Sesudah 9c5901f3. Pengujian penyimpanan dan pemulihan 24 lulus. Layanan vault memakai SQLite di memori, catatan sintetis dan dua konteks Chrome. Pengujian membatasi penulisan ke empat rute penyimpanan lokal dan layanan uji yang menerima checkpoint terenkripsi. Pengujian Macro dan direktori harga masih berlangsung.
