@@ -15,6 +15,8 @@
 
 ## Codex · 27 Desember 2026 · Stabilisasi
 
+- Sesudah 9c5901f3. Pengujian penyimpanan dan pemulihan 24 lulus. Layanan vault memakai SQLite di memori, catatan sintetis dan dua konteks Chrome. Pengujian membatasi penulisan ke empat rute penyimpanan lokal dan layanan uji yang menerima checkpoint terenkripsi. Pengujian Macro dan direktori harga masih berlangsung.
+
 - Sesudah 64c87870. Chrome memeriksa 8.364 baris Markets tanggal 28 Des terhadap harga, unit, sumber dan ketersediaan model. Semua lulus. Alur Markets 40 dan ruang kerja 58 lulus. IDX lokal memakai adapter Flowless dengan data uji. Node 977 dan integrasi lokal 7 lulus. Perbaikan penggunaan ulang direktori dan arsip Macro masih diuji.
 
 - Sesudah 49b6f7da. Kontrak dan layanan pasar menerima sufiks saham yang didukung direktori. Adaptor 8.298 kutipan saham lulus pada data 28 Des, termasuk 447 yang sebelumnya ditolak. Uji Chrome valuasi 35, pemulihan sumber 24, riset 38 dan Flowless 28 lulus. Flowless memakai data uji Oktober pada adapter asli karena port 8000 tidak aktif. Kontak SEC hanya di konfigurasi lokal.
