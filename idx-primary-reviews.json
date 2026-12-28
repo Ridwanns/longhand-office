@@ -545,7 +545,8 @@
       "reviewMethod": "Downloaded official issuer PDF, SHA256 recorded, numerical rows extracted and rendered for visual cross-check. Facts retain printed scale and one-based PDF page; no missing fields inferred.",
       "id": "BBCA-2025-FY",
       "sourceHosts": [
-        "www.bca.co.id"
+        "www.bca.co.id",
+        "pustaka.bca.co.id"
       ]
     },
     {
@@ -649,7 +650,8 @@
       "reviewMethod": "Downloaded official issuer PDF, SHA256 recorded, numerical rows extracted and rendered for visual cross-check. Facts retain printed scale and one-based PDF page; no missing fields inferred.",
       "id": "BBCA-2026-H1",
       "sourceHosts": [
-        "www.bca.co.id"
+        "www.bca.co.id",
+        "pustaka.bca.co.id"
       ]
     },
     {
