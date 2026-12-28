@@ -15,6 +15,8 @@
 
 ## Codex · 28 Desember 2026 · Laporan IDX dan harga tertahan
 
+- Setelah edb28b53. Staging 16 PDF cocok langsung, 2 BNI dari arsip asli lokal terverifikasi dan 1 ANTM setara isi. Semua 16 fakta pada tiga laporan cocok di halamannya. BNI tetap ditandai arsip ketika situs menolak. Profil khusus ASX cocok untuk asli dan empat salinan 184 halaman. Uji sumber 22, Chrome 29. Audit mendeteksi masalah versi lama pembaca, diperbarui ke 7.4.2 dan audit ulang 30 paket bersih. Lanjut pemeriksaan harga.
+
 - Sesudah f28a810c. Menelusuri sumber primer untuk tiga PDF serta 41 harga lama dan 15 harga kosong. Flowless tetap privat.
 
 ## Codex · 28 Desember 2026 · Integrasi Flowless dan SEC
