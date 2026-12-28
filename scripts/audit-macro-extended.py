@@ -11,6 +11,7 @@ import datetime
 import argparse
 from pathlib import Path
 from macro_retention import retained_match
+from bis_bulk import download as download_bulk, read_rows as bulk_rows
 
 registry = json.loads(subprocess.check_output([
     'node', '--input-type=module', '-e',
@@ -24,7 +25,8 @@ feed = json.loads(Path(args.snapshot).read_text(encoding='utf8'))
 review = json.loads(Path('sources/macro-extended-reviewed.json').read_text(encoding='utf8'))
 sources = {}
 baseline = json.loads(Path(args.baseline).read_text(encoding='utf8')) if any(s.get('refreshError') for s in feed['series']) else None
-urls = sorted({registry[s['id']]['url'] for s in feed['series'] if registry[s['id']]['provider'] != 'reviewed' and not s.get('refreshError')})
+active = [s for s in feed['series'] if not s.get('refreshError') and registry[s['id']]['provider'] != 'reviewed']
+urls = sorted({registry[s['id']]['url'] for s in active if 'sourceArchive' not in s})
 
 def acquire(url):
     accept = 'application/vnd.sdmx.data+csv;version=1.0.0' if 'stats.bis.org' in url else 'application/json,text/csv'
@@ -47,6 +49,32 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=3) as executor:
     for url, source in executor.map(bounded_acquire, urls):
         sources[url] = source
 
+# Re-download the archive independently. The daily and monthly policy series
+# refer to the same ZIP, so acquire it once and reconcile every selected row.
+for flow in sorted({s['sourceArchive'] for s in active if 'sourceArchive' in s}):
+    specs = [registry[s['id']] for s in active if s.get('sourceArchive') == flow]
+    areas = {}
+    for spec in specs:
+        if {'bisPolicy': 'WS_CBPOL', 'bisCpi': 'WS_LONG_CPI'}.get(spec['provider']) != flow:
+            raise ValueError('Unexpected archive for this macro series')
+        areas.setdefault(spec['frequency'], set()).add(spec['area'])
+    try:
+        data = download_bulk(flow)
+        digest = hashlib.sha256(data).hexdigest()
+        start = str(int(feed['generatedAt'][:4]) - 1) + '-01-01'
+        by_series = {}
+        for row in bulk_rows(data, flow, areas, start):
+            key = (row['FREQ'], row['REF_AREA'])
+            by_series.setdefault(key, []).append({k: row[k] for k in (
+                'FREQ', 'REF_AREA', 'UNIT_MEASURE', 'UNIT_MULT', 'OBS_CONF',
+                'TIME_PERIOD', 'OBS_VALUE', 'OBS_STATUS')})
+        for spec in specs:
+            sources[(flow, spec['frequency'], spec['area'])] = (
+                digest, by_series.get((spec['frequency'], spec['area']), []))
+    except Exception as exc:
+        for spec in specs:
+            sources[(flow, spec['frequency'], spec['area'])] = {'error': str(exc)[:240]}
+
 def number(value):
     return None if value is None or str(value) in ['', '.', 'NaN'] else float(value)
 
@@ -66,8 +94,9 @@ for item in feed['series']:
             expected = [(o['date'], o['value']) for o in entry['observations']]
             assert item['sourceHash'] == hashlib.sha256(Path('sources/macro-extended-reviewed.json').read_bytes()).hexdigest()
         else:
-            assert not isinstance(sources[spec['url']], dict), sources[spec['url']].get('error')
-            digest, raw = sources[spec['url']]
+            source = sources[(item['sourceArchive'], spec['frequency'], spec['area'])] if 'sourceArchive' in item else sources[spec['url']]
+            assert not isinstance(source, dict), source.get('error')
+            digest, raw = source
             assert item['sourceHash'] == digest, 'Acquired source response changed; recollect before reconciliation'
             if spec['provider'].startswith('bis'):
                 expected = [(r['TIME_PERIOD'] + ('-01' if spec['frequency'] == 'M' else ''), number(r['OBS_VALUE']))
@@ -75,6 +104,10 @@ for item in feed['series']:
                 selected = [r for r in raw if r['REF_AREA'] == spec['area'] and r['FREQ'] == spec['frequency']]
                 assert all(r['UNIT_MEASURE'] == ('771' if spec['metric'] == 'inflation' else '368')
                            and r['UNIT_MULT'] == '0' and r['OBS_CONF'] == 'F' for r in selected)
+                if 'sourceArchive' in item:
+                    flags = {r['TIME_PERIOD'] + ('-01' if spec['frequency'] == 'M' else ''): r['OBS_STATUS'] for r in selected}
+                    assert len(flags) == len(selected), 'Duplicate archive period'
+                    assert all(flags[o['date']] == o['sourceFlag'] for o in item['observations']), 'Source status differs'
             elif spec['provider'].startswith('euro'):
                 dimensions = raw['id']
                 area = raw['dimension']['geo']['category']['index'][spec['area']]
