@@ -5,7 +5,20 @@ export function bindOffice({storage,getData,save,setData,render,toast,dialog,dow
  const error=e=>dialog.querySelector('.form-error')?.replaceChildren(document.createTextNode(e.message));
  const shell=(title,fields,submit)=>'<form id="office-link-form"><div class="dialog-heading"><h2 id="dialog-title">'+title+'</h2><button type="button" data-action="close" class="close" aria-label="Close editor">×</button></div><div class="form-body">'+fields+'<p class="form-error" role="alert"></p></div><div class="dialog-footer"><button class="primary">'+submit+'</button></div></form>';
  function submit(fn){const revision=storage.revision,original=localStorage.getItem(key);dialog.showModal();dialog.querySelector('form').onsubmit=async event=>{event.preventDefault();const button=event.target.querySelector('[type=submit]')||event.target.querySelector('.dialog-footer button');if(button.disabled)return;button.disabled=true;event.target.setAttribute('aria-busy','true');try{if(storage.revision!==revision||!storage.marker&&localStorage.getItem(key)!==original)throw Error('Records changed. Reopen this editor.');await fn(new FormData(event.target));dialog.close();toast('Saved to your local workspace.');}catch(e){error(e);}finally{button.disabled=false;event.target.removeAttribute('aria-busy');}};}
- storage.channel.onmessage=async e=>{if(storage.marker&&e.data.id===storage.marker.id&&e.data.revision>storage.revision){try{setData(await storage.load());if(dialog.open&&!dialog.querySelector('[aria-busy="true"]'))dialog.close();render();toast('Local vault updated in another tab.');}catch(error){toast(error.message);}}};
+ storage.channel.onmessage=async e=>{
+  if(!storage.marker||e.data.id!==storage.marker.id||!(e.data.revision>storage.revision))return;
+  const editor=dialog.querySelector('form');
+  const saving=editor?.getAttribute('aria-busy')==='true';
+  try{
+   setData(await storage.load());
+   // A stale save may finish while the peer revision is loading. Keep its
+   // error and the user's draft visible. The editor still checks its revision.
+   if(dialog.open&&dialog.querySelector('form')===editor&&!saving&&
+      !dialog.querySelector('[aria-busy="true"]')&&!dialog.querySelector('.form-error')?.textContent.trim())dialog.close();
+   render();
+   toast('Local vault updated in another tab.');
+  }catch(error){toast(error.message)}
+ };
  document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-action]');try{
    if(b?.dataset.action==='migrate'){
