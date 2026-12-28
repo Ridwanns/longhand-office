@@ -1,17 +1,107 @@
 # Longhand Office · Serah terima pengembangan
 
-## Status 18 Desember 2026
+## Status 28 Desember 2026
 
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **ASTRA 01 aktif · 18 Desember 2026 20.51 WIB · Pages publik, scripts, workflow, tes Trading Lab.** |
-| Commit aplikasi terakhir | Quant screens fe8d20a · Trading insights 3ac3139 · Screener 2811e17 · Forward test e2ed36c · Eksekusi volume dan Core 6a01aff · Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
+| Giliran | **Codex aktif · 28 Desember 2026 pukul 16.21 WIB. Pemilik menginstruksikan merge ke main. Memeriksa PR dan rilis. Berkas aktif ASTRA-HANDOFF.md.** |
+| Commit aplikasi terakhir | Harga alternatif dan akses sumber lokal bab50199 · dokumen BNI/ANTM c2856bbf · Peluncur lokal 57d30a4c · verifikasi Flowless 1780b017 · arsip BIS 32f87b36 · BCA 4a89598f · SEC cloud b55406f4 · Arsip Macro dan navigasi 1468498d · cache Markets ab4f9285 · pemulihan 4491c791 · pengujian harga 9c5901f3 · simbol 64c87870 · stabilisasi 2ae7558c s.d. 49b6f7da · Trading Pages 7bffe51 dan 4bcc330 · Quant screens fe8d20a · Trading insights 3ac3139 · Screener 2811e17 · Forward test e2ed36c · Eksekusi volume dan Core 6a01aff · Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Dua lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Audit refresh berikut, cek 34 pengecualian, uji tiga aturan pada data baru secara terpisah. Pertahankan ledger dan tiga berkas terkunci. Jangan merge ke main. |
+| Langkah berikutnya | Cek .tools/refresh-last.log setelah 17.00 WIB untuk hasil harga, BIS, dan laporan emiten. Periksa 7 harga tertahan hanya saat ada data lebih baru dan identitas cocok. BNI memakai arsip terverifikasi lokal selama unduhan gagal. Flowless tetap privat. Jangan merge ke main atau menerbitkan aplikasi tanpa instruksi pemilik. |
 
-[PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Cek [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685) yang berjalan saat serah terima. Data forward dan screener lokal tidak diproduksi CI.
+[PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
+
+## Codex · 28 Desember 2026 · Integrasi main
+
+- Pemilik menginstruksikan merge cabang bersama ke main. Hasil simulasi merge 7419e9be dan 41f61596 identik dengan pohon yang diuji. Dua lokasi lokal milik pengguna tetap di luar PR.
+
+## Codex · 28 Desember 2026 · Laporan IDX dan harga tertahan
+
+- Serah terima bab50199. Pemasangan lokal 131 berkas data harga dan laporan terverifikasi. Cadangan di .tools/repair27/sources/local-backup-2zuj4u/ dan laporan validation/QA-laporan-harga-2026-12-28.md. Harga 8.357 diperbarui dalam dua putaran dan 7 dipertahankan. Empat rights JENA, SAGU, WENC, WPAC dan OCAC-WT bertanggal lebih lama di sumber pembanding, LVWR ditandai delisted, CT=F berbeda klasifikasi. Arsip BNI lokal tidak dikirim ke cloud. Uji akhir 990 Node, 61 Python, 7 API, 21 referensi serta 48 pemeriksaan Chrome lulus. Port 4174 dan 4175 ditutup. Flowless 8000 privat sehat. Tidak ada pekerjaan aktif atau deploy manual. Berkas pengguna tetap utuh.
+
+- Sesudah c2856bbf. 49/56 harga diperbarui dengan 15 Massive, 26 Stock Analysis dan 8 penutupan Yahoo. Nol harga kosong di 8.364 baris, 7 tetap memakai data lama. Tidak menganggap volume nol sebagai perdagangan. Audit independen 128 berkas cocok. Hasil harga dan 19 laporan sudah terpasang di .pages-data lokal dengan cadangan. Node 990, Python 61, referensi 21, API 7, Chrome 19 harga dan 29 sumber lulus. Uji detail AMPX-WT, ACAAW, PCG-PI, BIO-B dan JENA-RI di dua edisi serta dua periode BNI dan ANTM di Office lokal lulus. Verifikasi akhir dan serah terima.
+
+- Setelah edb28b53. Staging 16 PDF cocok langsung, 2 BNI dari arsip asli lokal terverifikasi dan 1 ANTM setara isi. Semua 16 fakta pada tiga laporan cocok di halamannya. BNI tetap ditandai arsip ketika situs menolak. Profil khusus ASX cocok untuk asli dan empat salinan 184 halaman. Uji sumber 22, Chrome 29. Audit mendeteksi masalah versi lama pembaca, diperbarui ke 7.4.2 dan audit ulang 30 paket bersih. Lanjut pemeriksaan harga.
+
+- Sesudah f28a810c. Menelusuri sumber primer untuk tiga PDF serta 41 harga lama dan 15 harga kosong. Flowless tetap privat.
+
+## Codex · 28 Desember 2026 · Integrasi Flowless dan SEC
+
+- Serah terima 57d30a4c. Node 980, API 7, Python 61, referensi 21, Chrome makro 277 dan Flowless live 28 lulus. GitHub Actions 52254193535 sukses, SEC 8/8 di cabang bersama. Main masih memakai variabel lama, tanpa merge atau deploy manual. Hasil BIS terbaru hanya di staging. Server Flowless lokal aktif dan sehat sampai sesi 23 Desember. Upaya memulai Office tersembunyi ditolak kebijakan, peluncur interaktif tersedia dan diuji pada 4174. Tidak ada server uji aktif. Berkas pengguna tests/native-prices-browser.mjs dan enam berkas design/screens/ tetap utuh. Tidak ada pekerjaan aktif.
+
+- Sesudah 1780b017. Start-Office.cmd memeriksa versi dan hash salinan portabel di Windows. Jalur Node terpasang dan portabel lulus --check, mode --test port 4174 lulus API 7/7 dan Chrome Flowless langsung 28/28. Node 980 lulus ulang. Server uji 4174 dan 4175 ditutup. Flowless tetap loopback port 8000. Tidak memasang layanan Office baru.
+
+- Sesudah 32f87b36. Verifikasi matriks Flowless dapat diulang di port lokal 4173 atau 4174. Satu 502 sementara pada BBRI. Pemeriksa melepas DuckDB sebelum HTTP. Dua putaran berurutan lulus masing-masing 18/18, Chrome live 28/28, 4 tes perbandingan lulus. Basis data tetap identik ukuran dan waktu modifikasinya. Node default 24.19.0 ditolak penjaga versi, menyiapkan cara menjalankan Office dengan runtime lokal bertanda tangan yang sudah tersedia.
+
+- Sesudah 4a89598f. Dua koleksi dan audit terpisah di staging lulus 123/123 seri, 45.449 observasi. Arsip BIS memulihkan 95 seri setelah HTTP 503. 39.238 observasi sama dan 182 tambahan. Tes Node 980, Python 57, referensi 21, API 7 dan Chrome makro 277 lulus. Uji 16 PDF cocok. Dua BBNI ditolak, lima fakta ANTM cocok di halaman 16, 113 dan 136 tetapi hash berubah. Status pemeriksaan dokumen tetap ditahan. Lanjut verifikasi Flowless.
+
+- Setelah b55406f4. GitHub Actions 52254193535 sukses 8/8 langsung dari SEC. Live Flowless 28 pemeriksaan Chrome lulus dan 18 harga, tanggal serta volume enam emiten cocok dengan DuckDB baca saja sampai 23 Des. Pemilik memilih Flowless lokal privat. Dua PDF BCA cocok dengan hash lama di pustaka.bca.co.id, 38 tes sumber dan Flowless lulus. BNI masih menolak dan dokumen ANTM masih berubah. Menangani 503 BIS.
+
+- Sesudah 7808d970. Pemilik meminta pengujian langsung Flowless dan SEC cloud. Tugas server Flowless yang sudah ada dijalankan kembali, health OK dan BBCA tanggal 23 Desember sesuai DuckDB mode baca saja. Secret Actions tersimpan, tanpa nilai dalam log dan kode. Tes SEC 11 lulus. Pemeriksaan GitHub terpisah dari deploy.
+
+## Codex · 28 Desember 2026 · Serah terima stabilisasi
+
+- Commit aplikasi terakhir 1468498d. Tidak ada pekerjaan aktif. Branch bersama dipush dan diverifikasi. Main dan jadwal tidak diubah. Dua lokasi lokal milik pengguna di bawah tetap dilindungi. Server uji sementara ditutup. Tidak ada kontak SEC di perubahan terlacak.
+- Pembaruan lokal 06.00–09.23 WIB, kode keluar 0, rilis data a53a876a. Sebanyak 27.720 kasus model lulus. SEC 8/8 lokal, FCFE 28/34. Uji tampilan seluruh 8.364 baris lulus dua kali, 1.039 dan 513 detik. Sumber harga memperbarui 8.308, mempertahankan 41 bertanggal lama dan menahan 15 yang tidak tersedia. Sebanyak 95 seri makro tambahan memakai data terverifikasi sebelumnya dan id-retail-gem tanpa angka. Dari 19 laporan IDX ada 14 cocok, 1 berubah dan 4 tidak tersedia.
+- Verifikasi bertahap 27–28 Des. Hasil terakhir 108/108 rangkaian Chrome lulus, termasuk 86 pemeriksaan arsip Macro, 45 direktori dan 24 pemulihan. Node 977, API lokal 7, Python 52 dan 21 pemeriksaan referensi lulus. Build lokal serta regenerasi 213 aset UI berhasil. Flowless memakai adapter asli dan data uji karena layanan port 8000 tidak aktif. Rekap lokal di validation/QA-2026-12-28.md. CI dan publikasi aplikasi belum dijalankan dari cabang bersama. Perubahan dependensi disertakan di cabang tanpa menutup PR terpisah.
+
+## Codex · 27 Desember 2026 · Stabilisasi
+
+- Setelah ab4f9285. Arsip referensi tadinya menampilkan seri Indonesia saat desk berpindah ke Malaysia. Kini pilihan aktif mengatur isi arsip dan cakupan World diberi keterangan. Kontrol navigasi mobile 44px. Chrome Macro 86, konteks 150, Atlas 51, rilis 143, navigasi 40 dan compact 19 lulus. Hasil terakhir per rangkaian 108 dari 108 lulus secara bertahap, Node 977 dan integrasi 7 lulus. Pengulangan pemeriksaan 8.364 baris masih berjalan.
+
+- Sesudah 4491c791. Build lokal 8.285 riwayat, 8.087 saham, 6.601 dinilai, checkpoint a4f63d84396b tetap. Direktori dibagi 60 detik, paling banyak 32 riwayat, invalidasi ketika refresh, instrumen preferen memakai seri sendiri tanpa alias eksternal. Uji ulang 45 termasuk permintaan saat mengganti lima saham, gangguan HTTP 503 dan pemulihan. Market refresh 13 lulus. Menunggu pemeriksaan ulang semua baris dan arsip.
+
+- Sesudah 9c5901f3. Pengujian penyimpanan dan pemulihan 24 lulus. Layanan vault memakai SQLite di memori, catatan sintetis dan dua konteks Chrome. Pengujian membatasi penulisan ke empat rute penyimpanan lokal dan layanan uji yang menerima checkpoint terenkripsi. Pengujian Macro dan direktori harga masih berlangsung.
+
+- Sesudah 64c87870. Chrome memeriksa 8.364 baris Markets tanggal 28 Des terhadap harga, unit, sumber dan ketersediaan model. Semua lulus. Alur Markets 40 dan ruang kerja 58 lulus. IDX lokal memakai adapter Flowless dengan data uji. Node 977 dan integrasi lokal 7 lulus. Perbaikan penggunaan ulang direktori dan arsip Macro masih diuji.
+
+- Sesudah 49b6f7da. Kontrak dan layanan pasar menerima sufiks saham yang didukung direktori. Adaptor 8.298 kutipan saham lulus pada data 28 Des, termasuk 447 yang sebelumnya ditolak. Uji Chrome valuasi 35, pemulihan sumber 24, riset 38 dan Flowless 28 lulus. Flowless memakai data uji Oktober pada adapter asli karena port 8000 tidak aktif. Kontak SEC hanya di konfigurasi lokal.
+
+- 28 Desember WIB. Setelah 75537ad9, perbaikan editor bersamaan dan tata letak 320px. Chrome audit 40, sumber 49, bukti emiten 27, alur Office lokal dan web masing-masing 22 lulus. Chrome 27 Des 6.930 pekerja model, 8.364 kutipan, 15 ukuran halaman lulus dengan arsip per kelompok. Refresh terjadwal 28 Des 06.00 WIB selesai 09.23 kode 0, publikasi data a53a876a sesuai jadwal, 27.720 kasus dan 8.364 kutipan lulus. 977 tes Node lulus. Pemeriksaan semua baris masih berjalan.
+
+- Setelah 6dab52ee. Uji berkas harga 13,3 MB gagal sebelum perbaikan lalu lulus dengan batas khusus katalog 32 MB dan 12 MB untuk sumber lain. Chrome keamanan sumber 18, alur data 23, valuasi 9, interaksi Macro 28, gangguan Atlas 12 dan shell 99 lulus. 16 tes screener lulus. Server uji sempat menahan berkas. Build setelah menutup stream lulus 8.285 riwayat, 8.088 saham, 6.601 dinilai, checkpoint a4f63d84396b tetap.
+
+- Setelah 132c1601, uji Chrome Macro Compact 19, Official Fundamentals 13, briefing 35, audit visual 194, riwayat 118, workspace 167, transaksi dan backup sintetis 17 lulus. Uji lanjutan menemukan batas respons harga dan berkas yang dikunci server uji. Verifikasi penuh masih berlangsung.
+
+- Setelah 9c5e7f41, 8 dari 8 emiten SEC berhasil lokal dengan identitas operator di luar repo. Konfigurasi cloud terpisah. Yahoo mengubah tipe CT=F, pertahankan hanya kutipan kapas valid bertanggal asli dan kesalahan sumber. Tiga Actions diperbarui. Empat YAML terbaca, Node 971 lulus termasuk 14 uji SEC dan kapas. Uji semesta dan Chrome berjalan.
+
+- c01fe940 untuk FCFE. Pengambilan direktori berhasil 7.261 US dan 840 IDX. 5 tes direktori, 3 simulasi runner, 8 tes cache publik dan pembacaan YAML lulus. Uji Chrome dan SEC masih berlangsung.
+
+- Setelah 2ae7558c, perbarui yfinance dan certifi. 28 dari 34 saham punya FCFE yang layak pada sampel 27 Desember, 7 tes lulus. COST, PLTR, tiga bank, ADRO tetap ditahan. Audit 28 paket bersih setelah pembaruan Soup Sieve lokal. Lanjut ke pemulihan refresh.
+
+- Integritas. Regresi 8.400 riwayat gagal sebelum perbaikan batas, 20 tes lulus setelahnya. Run 17.00 WIB masih aktif. Lanjutkan valuasi dan refresh.
+
+## Claude · 23 Desember 2026 · Perbaikan refresh lokal
+
+- a1c62a7, 7f88e2e dan 84bb4e3. History baru dikumpulkan terpisah lalu dipasang sekaligus. Run terputus dipulihkan sebelum cadangan ditimpa. Batas task 4 jam, log 14 run disimpan, task berjalan tanpa jendela konsol (scripts/run-hidden.vbs). Task sudah didaftarkan ulang.
+- Sejak 7bffe51 setiap refresh yang sampai ke publikasi crash dengan `pricesOK is not defined`. Sudah diperbaiki, ada tes di tests/refresh-runner.test.mjs. Node 966 lulus.
+- Run penuh 22 Des 22.50 sampai 23 Des 01.05 (132,5 menit): pengambilan harga 36 menit, forward test dan screener sekitar 79 menit. Semua cek lulus. source-integrity gagal karena SEC HTTP 403, data lama dipertahankan. Data lokal US 21 Des dan IDX 22 Des, 8.232 riwayat.
+- Publikasi run ini belum dilakukan. Syarat publisher sudah dicek tanpa push dan lulus: 8.195 entri, 7.968 grafik. Dibanding rilis 18 Des, 89 ticker keluar direktori dan 173 tidak punya bar layak. Run terjadwal berikut akan menerbitkan otomatis selama .tools/enable-market-publication ada.
+- Penyebab launcher task lama mati dengan 0xC000013A belum terbukti.
+
+## Codex · 22 Desember 2026 · Uji pascapembersihan dan pemulihan
+
+- Setelah reservasi 071467e, build awal mendeteksi IDX-AADI berbeda dari manifest. Total 841 IDX dan 700 US berubah 17.23–17.25 WIB sebelum pembersihan, saat pembaruan belum selesai. Atas izin pemilik, simpan ZIP lokal data sore, verifikasi SHA-256 seluruh isinya lalu pulihkan .pages-data dari .pages-data-previous di bawah kunci snapshot setelah build Pages dan pemeriksaan browser lulus. Seluruh 8.736 file aktif cocok dengan salinan pagi 06.49 WIB. Tidak mengubah kode aplikasi, ledger, dist asli, worktree Claude, main atau produksi.
+- Node 24.22.1 lulus 961 tes unit, 7 integrasi API. Python lulus 47 tes dan 21 pemeriksaan mandiri. Build lokal dan Pages c8032fec1fc3a190 lulus pada salinan 8.406 riwayat. Pages memuat 8.164 grafik dari 6fb23e5. Sembilan rute pada 390 dan 1360 lulus. Pengujian Chrome build terpasang dan API setelah pengulangan 68/108 lulus. 38 dari 40 sisanya juga gagal di log 16 Desember. Uji tambahan build baru dan API atas 39 dari 40 meluluskan Trading Lab serta market-refresh. Masih ada 37 rangkaian gagal termasuk macro-compact pada 390, native-prices dan beberapa selector lama. published-universe belum selesai dalam 105 detik.
+- Build lokal salinan pagi mengabaikan leaderboard 18 Desember sehingga HTTP 404. Backtest terisolasi 5.178 US dan 736 IDX, 182.370 perbandingan. Dengan peringkat baru di salinan uji, 122 cek Trading Lab, 40 navigasi dan 35 ticker lulus seperti pada build Pages. Laporan baru disimpan terpisah dan belum dipasang. Langkah berikutnya pastikan refresh menyelesaikan backtest dan tanggal leaderboard sesuai sebelum build. Cek kembali harga INET dan MU serta navigasi Macro ponsel. Tidak melakukan deploy.
+
+## Codex · 22 Desember 2026 · Pemeriksaan lanjutan
+
+- Sesudah reservasi ef65a09, 11.862 berkas tambahan (3.815.537.646 byte) dipindahkan ke Recycle Bin. Enam build uji lama di .tools/mk-check/main, .tools/w4qa dan validation/phase4-baseline-source, tiga cache Pages Oktober, tujuh rekaman uji browser, dua PID usang dan satu keluaran uji publikasi. Pemindahan tick/dist sempat ditolak dan berhasil saat diulang. Untuk mengulang pratinjau QA lama, pulihkan build terkait atau buat ulang. Build aktif dist/office tetap ada.
+- Claude tetap bagian tim. Kedua worktree Claude dan branch tetap utuh. Lokasi asal dan Recycle Bin diverifikasi. Hash berkas pengguna, CLAUDE.md, manifest aktif dan sebelumnya, seed serta halaman utama build aktif sama. Pertahankan junction validation/phase4-baseline-source/.pages-data yang menunjuk ke data aktif. Tidak ada perubahan aplikasi, transaksi, merge atau deploy. Tes aplikasi tidak dijalankan. Lanjutkan pemeriksaan refresh sesuai tabel status.
+
+## Codex · 22 Desember 2026 · Pembersihan lokal
+
+- Sesudah reservasi a68b1f8, 24.284 berkas lokal (2.865.179.244 byte) dipindahkan ke Recycle Bin. Termasuk .tools/review-trading yang identik dengan Git 6fb23e5, .tools/public-check yang cocok dengan proyeksi rilis, lima hasil ekstraksi yang cocok dengan arsip tar di .tools/market-snapshot-22 dan .tools/w4qa, salinan mini-serial, 121 tangkapan layar uji identik dan empat cache Python. Arsip asli dipertahankan. Dua pemindahan yang sempat ditolak berhasil saat diulang.
+- Verifikasi lokasi asal dan Recycle Bin, integritas Git data pasar, serta hash kedua lokasi pengguna lulus. Tidak ada perubahan aplikasi, data aktif, snapshot pemulihan, ledger, worktree Claude atau main. Hanya dokumen ini yang berubah di Git. Build dan tes aplikasi tidak dijalankan. Lanjutkan pemeriksaan refresh sesuai tabel status.
+
+## ASTRA 01 · 18 Desember 2026 · Trading Lab publik
+
+- Sesuai izin pemilik setelah tes, [#23](https://github.com/Ridwanns/longhand-office/pull/23) dan [perbaikan publikasi #24](https://github.com/Ridwanns/longhand-office/pull/24) sudah di main 7419e9b. Restore pertama gagal pada ALL-PH dan WFC-PC. Uji ulang 1.554 history terverifikasi, 13 tes snapshot, 961 tes Node, CI dan [Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50311361720) lulus. [Pembaruan harga otomatis](https://github.com/Ridwanns/longhand-office/actions/runs/50311658969) sukses, tiga laporan dan lima grafik tetap sama setelah rilis ulang.
+- [Trading Lab](https://ridwanns.github.io/longhand-office/#quant/view/trading) di Chrome 390 dan 1360, 3 setup dan forward US/IDX lulus. Snapshot US 17 Des dan IDX 18 Des. 8.224 entri, 8.164 grafik, 6.663 dinilai (1.300 terkunci, 5.363 replay), 0 sesi dinilai. 20 nama memakai ticker cadangan direktori publik. Seluruh proyeksi laporan sama, 5 deret harga sama per bar. Cek seed, env, indeks antara dan skrip penerbit menghasilkan 404.
+- Ref data terpisah codex/trading-data 6fb23e5, jangan merge. Hanya proyeksi pasar dari workstation ini. Penanda lokal .tools/enable-market-publication aktif, ekspor produksi ulang identik. Lihat TRADING-FORWARD.md. Tidak menyentuh ledger atau tiga file terkunci. Tugas Windows interaktif 06 dan 17 WIB butuh PC masuk akun dan jaringan. Eksekusi 17 WIB sebelum perubahan terhenti, belum ada siklus penuh terjadwal baru. Cek .tools/refresh-last.log dan tanggal model saat refresh berikutnya. Pembersihan rekursif tiga direktori QA .tools/review-trading, .tools/public-check dan .tools/market-snapshot-22 terblokir, sekitar 1,79 GB lokal.
 
 ## ASTRA 01 · 18 Desember 2026 · Tiga screener dan 492 instrumen
 

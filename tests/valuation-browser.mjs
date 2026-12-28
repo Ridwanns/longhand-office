@@ -1,5 +1,7 @@
+import {openBackup} from './room-navigation.mjs';
 const key='longhand-office.v1',origin='http://127.0.0.1:4174',out='C:/Users/user/OneDrive/Documents/Longhand Office/validation';
 export async function run(original){
+ if(original.url()==='about:blank')await original.goto(origin+'/');
  const originalBefore=await original.evaluate(k=>localStorage.getItem(k),key);
  const browser=original.context().browser();
  const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce',hasTouch:true});
@@ -8,19 +10,20 @@ export async function run(original){
  page.on('pageerror',e=>errors.push(e.message));restore.on('pageerror',e=>errors.push(e.message));
  const check=(name,ok=true)=>{if(!ok)throw Error('Assertion failed: '+name);checks.push({check:name,passed:true});};
  const state=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
- async function restorePayload(p,payload,name){await p.getByRole('button',{name:'Restore from backup'}).click();await p.getByLabel('Backup file').setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(payload))});await p.locator('#restore-summary').filter({hasText:'Validated:'}).waitFor();await p.getByRole('checkbox').check();await p.getByRole('button',{name:'Replace records',exact:true}).click();await p.locator('dialog').waitFor({state:'hidden'});}
- async function assess(date){await page.locator('#valuation-asof').fill(date);await page.locator('#valuation-asof').dispatchEvent('change');}
- async function supplied(symbol,price,currency,date,source){await page.getByRole('button',{name:'Supply price for '+symbol}).click();check('Instrument preselected for '+symbol,await page.getByLabel('Valuation instrument').inputValue()===symbol);await page.getByLabel('User-supplied price per unit').fill(String(price));await page.getByLabel('Price currency',{exact:true}).fill(currency);await page.getByLabel('Valuation price date').fill(date);await page.getByLabel('Source (optional; text or URL)').fill(source);await page.getByRole('button',{name:'Save supplied price',exact:true}).click();await page.locator('dialog').waitFor({state:'hidden'});}
+ async function restorePayload(p,payload,name){await openBackup(p);await p.getByRole('button',{name:'Restore from backup'}).click();await p.getByLabel('Backup file').setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(payload))});await p.locator('#restore-summary').filter({hasText:'Validated:'}).waitFor();await p.getByRole('checkbox').check();await p.getByRole('button',{name:'Replace records',exact:true}).click();await p.locator('dialog:not(#page-finder)').waitFor({state:'hidden'});}
+ async function assess(date){await page.locator('#mtabs [data-view=holdings]').click();await page.locator('#valuation-asof').fill(date);await page.locator('#valuation-asof').dispatchEvent('change');}
+ async function supplied(symbol,price,currency,date,source){await page.getByRole('button',{name:'Supply price for '+symbol}).click();check('Instrument preselected for '+symbol,await page.getByLabel('Valuation instrument').inputValue()===symbol);await page.getByLabel('User-supplied price per unit').fill(String(price));await page.getByLabel('Price currency',{exact:true}).fill(currency);await page.getByLabel('Valuation price date').fill(date);await page.locator('#record-form [name=source]').fill(source);await page.getByRole('button',{name:'Save supplied price',exact:true}).click();await page.locator('dialog:not(#page-finder)').waitFor({state:'hidden'});}
  try{
-  await page.goto(origin+'/#records');await page.locator('main h1').waitFor();
+  await page.goto(origin+'/#records');await page.locator('main h1:visible').first().waitFor();
   check('Source test context has no existing records',await page.evaluate(k=>localStorage.getItem(k)===null,key));
   const sample=await page.evaluate(()=>fetch('valuation-example.json').then(r=>r.json()));delete sample.portfolios[0].valuations;
   await restorePayload(page,sample,'TEST-ONLY-legacy-no-prices.json');
   const baseline=JSON.stringify(sample);
-  await page.goto(origin+'/#portfolio/valuation-demo-portfolio');await page.locator('#manual-valuation').waitFor();
+  await page.goto(origin+'/#portfolio/valuation-demo-portfolio');await page.locator('#mtabs [data-view=holdings]').click();await page.locator('#manual-valuation').waitFor();
   await assess('2026-10-12');
   check('No prices yields unavailable total and two missing flags',await page.locator('[data-value=portfolio-value]').innerText()==='Unavailable'&&await page.locator('.price-status.missing').count()===2);
   await supplied('ALPHA',130,'USD','2026-10-12','TEST ONLY — manual observation, not a live quote.');
+  await page.locator('#manual-valuation details').filter({has:page.locator('[data-currency=USD]')}).locator('summary').first().click();
   check('One missing holding is not treated as zero',await page.locator('[data-value=portfolio-value]').innerText()==='Unavailable'&&(await page.locator('[data-currency=USD]').innerText())==='4,263 USD');
   await page.locator('#manual-valuation').screenshot({path:out+'/valuation-missing.png'});
   await supplied('BETA',45,'USD','2026-10-12','TEST ONLY — manual observation, not a live quote.');
@@ -32,21 +35,21 @@ export async function run(original){
   const after=await state(page),withoutPrices=structuredClone(after);delete withoutPrices.portfolios[0].valuations;
   check('Supplying prices preserves transactions, theses, decisions and links',JSON.stringify(withoutPrices)===baseline);
   check('Price, currency, date and source saved',after.portfolios[0].valuations.length===2&&after.portfolios[0].valuations.every(q=>q.date==='2026-10-12'&&q.currency==='USD'&&q.source.includes('TEST ONLY')));
-  await page.reload();await page.locator('#manual-valuation').waitFor();await assess('2026-10-12');
+  await page.reload();await page.locator('#mtabs [data-view=holdings]').click();await page.locator('#manual-valuation').waitFor();await assess('2026-10-12');
   check('Reload preserves every record and valuation field',JSON.stringify(await state(page))===JSON.stringify(after));
   await page.locator('#manual-valuation').screenshot({path:out+'/valuation-summary-desktop.png'});
   await page.screenshot({path:out+'/valuation-desktop.png',fullPage:true});
-  await page.goto(origin+'/#records');
+  await openBackup(page);
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Export records ↓'}).click()]);await download.saveAs(out+'/TEST-ONLY-valuation-backup.json');
-  await restore.goto(origin+'/#records');await restore.locator('main h1').waitFor();
+  await restore.goto(origin+'/#records');await restore.locator('main h1:visible').first().waitFor();
   check('Restore target starts empty and isolated',await restore.evaluate(k=>localStorage.getItem(k)===null,key));
-  await restore.getByRole('button',{name:'Restore from backup'}).click();await restore.getByLabel('Backup file').setInputFiles(out+'/TEST-ONLY-valuation-backup.json');await restore.locator('#restore-summary').filter({hasText:'Validated:'}).waitFor();
-  const exported=JSON.parse(await restore.getByLabel('Backup file').evaluate(e=>e.files[0].text()));
+  await openBackup(restore);await restore.getByRole('button',{name:'Restore from backup'}).click();await restore.getByLabel('Backup file').setInputFiles(out+'/TEST-ONLY-valuation-backup.json');await restore.locator('#restore-summary').filter({hasText:'Validated:'}).waitFor();
+  const exported=JSON.parse(await restore.getByLabel('Backup file').evaluate(e=>e.files[0].text())).records;
   check('Export includes full history and linked records',JSON.stringify(exported)===JSON.stringify(after));
-  await restore.getByRole('checkbox').check();await restore.getByRole('button',{name:'Replace records',exact:true}).click();await restore.locator('dialog').waitFor({state:'hidden'});
+  await restore.getByRole('checkbox').check();await restore.getByRole('button',{name:'Replace records',exact:true}).click();await restore.locator('dialog:not(#page-finder)').waitFor({state:'hidden'});
   check('Isolated restoration equals export field-for-field',JSON.stringify(await state(restore))===JSON.stringify(exported));await restore.reload();
   check('Restored valuation records persist after reload',JSON.stringify(await state(restore))===JSON.stringify(exported));
-  await restore.getByRole('button',{name:'Restore from backup'}).click();const broken=structuredClone(exported);broken.portfolios[0].valuations[0].price=-1;
+  await openBackup(restore);await restore.getByRole('button',{name:'Restore from backup'}).click();const broken=structuredClone(exported);broken.portfolios[0].valuations[0].price=-1;
   await restore.getByLabel('Backup file').setInputFiles({name:'invalid-price.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(broken))});await restore.locator('.form-error').filter({hasText:'non-negative'}).waitFor();
   check('Invalid valuation backup rejected without replacing records',await restore.getByRole('button',{name:'Replace records',exact:true}).isDisabled()&&JSON.stringify(await state(restore))===JSON.stringify(exported));await restore.keyboard.press('Escape');
   await page.goto(origin+'/#portfolio/valuation-demo-portfolio');await assess('2026-11-12');
@@ -54,6 +57,7 @@ export async function run(original){
   await page.locator('#manual-valuation').screenshot({path:out+'/valuation-outdated.png'});
   await assess('2026-10-11');check('Future prices are unavailable before their valuation date',await page.locator('.price-status.future').count()===2&&await page.locator('[data-value=portfolio-value]').innerText()==='Unavailable');await assess('2026-10-12');
   await supplied('BETA',45,'eur','2026-10-12','TEST ONLY — currency separation test, no exchange rate.');
+  await assess('2026-10-12');await page.locator('#manual-valuation details:not([open])').filter({has:page.locator('[data-currency=EUR]')}).locator('summary').first().click();
   check('Currency entry normalized and currencies kept separate',(await state(page)).portfolios[0].valuations.at(-1).currency==='EUR'&&await page.locator('[data-currency=USD]').innerText()==='4,263 USD'&&await page.locator('[data-currency=EUR]').innerText()==='900 EUR');
   check('Mixed currencies suppress global total and concentration',await page.locator('[data-value=portfolio-value]').innerText()==='Unavailable'&&await page.locator('[data-value=concentration]').innerText()==='Unavailable');
   check('Cross-currency unrealized profit not invented',(await rowB.innerText()).includes('Currency differs'));
@@ -64,12 +68,12 @@ export async function run(original){
   for(const width of [320,390,768]){await page.setViewportSize({width,height:844});check('Valuation fits '+width+'px',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
   await page.setViewportSize({width:390,height:844});await page.locator('#manual-valuation').screenshot({path:out+'/valuation-summary-mobile.png'});await page.screenshot({path:out+'/valuation-mobile.png',fullPage:true});
   const table=page.getByRole('region',{name:'Manual valuation table; scroll horizontally on small screens'});await table.focus();await page.keyboard.press('ArrowRight');await page.waitForTimeout(200);check('Valuation table scrolls with keyboard',await table.evaluate(e=>e.scrollLeft>0));
-  await page.getByRole('button',{name:'＋ Supply a price'}).tap();check('Price editor opens on touch and fits mobile',await page.locator('dialog').evaluate(e=>e.open&&e.scrollWidth<=e.clientWidth));
-  await page.locator('dialog [type=submit]').focus();await page.keyboard.press('Tab');check('Price editor keeps keyboard focus inside',await page.evaluate(()=>document.activeElement.closest('dialog')!==null));await page.getByRole('button',{name:'Cancel',exact:true}).tap();
+  await page.getByRole('button',{name:'＋ Supply a price'}).tap();check('Price editor opens on touch and fits mobile',await page.locator('dialog:not(#page-finder)').evaluate(e=>e.open&&e.scrollWidth<=e.clientWidth));
+  await page.locator('dialog[open] [type=submit]').focus();await page.keyboard.press('Tab');check('Price editor keeps keyboard focus inside',await page.evaluate(()=>document.activeElement.closest('dialog')!==null));await page.getByRole('button',{name:'Cancel',exact:true}).tap();
   check('Cancel does not save an extra price',(await state(page)).portfolios[0].valuations.length===4);
-  await page.goto(origin+'/#overview');await page.locator('.architecture').waitFor();check('Reduced motion and architecture retained',await page.locator('.architecture').evaluate(e=>getComputedStyle(e).animationName)==='none');
+  await page.goto(origin+'/#overview');await page.locator('.cc-matrix-grid').waitFor();check('Overview respects reduced motion',await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches&&document.getAnimations().every(a=>a.playState!=='running')));
   const normalTestRecords=await page.evaluate(k=>localStorage.getItem(k),key);
-  await page.goto(origin+'/?preview=valuation');await page.locator('#manual-valuation').waitFor();
+  await page.goto(origin+'/?preview=valuation');await page.locator('#mtabs [data-view=holdings]').click();await page.locator('#manual-valuation').waitFor();
   check('Working preview uses a separate storage key',await page.evaluate(({key,prior})=>localStorage.getItem(key)===prior&&localStorage.getItem(key+'.valuation-preview')!==null,{key,prior:normalTestRecords}));
   check('No uncaught browser errors',errors.length===0);
   check('Original workspace records unchanged',originalBefore===await original.evaluate(k=>localStorage.getItem(k),key));

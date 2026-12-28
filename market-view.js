@@ -1,3 +1,4 @@
+import {validMarketSymbol} from './market-data-contract.js';
 import {mountTape} from './market-stream.js';
 import {FX_SERIES,validateFxHistory} from './fx-history-contract.js';
 import {MARKET_CATEGORIES} from './market-catalogue.js';
@@ -8,7 +9,27 @@ import {lineFigure} from './quant-charts.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const historyFeedUrl='/api/market/history';
 let historyPromise=null,historyChecked=0,readSnapshot=null;
-const published=new Map();
+// Share a validated directory across rapid instrument changes. Each directory
+// owns its cached closes so a late response cannot repopulate a refreshed cache.
+let directoryPromise=null,directoryStarted=0;
+function stockDirectory(force){
+ if(!force&&directoryPromise&&performance.now()-directoryStarted<60000)return directoryPromise;
+ directoryStarted=performance.now();
+ const pending=readJSON(new URL('./data/manifest.json',import.meta.url)).then(d=>{
+  if(d.format!=='longhand-public-market-data'||d.version!==1||!Array.isArray(d.histories))throw Error('Invalid existing history directory.');
+  const entries=new Map();
+  for(const e of d.histories){
+   const key=e.market+':'+e.ticker;
+   if(entries.has(key))throw Error('Duplicate published history entry.');
+   entries.set(key,e);
+  }
+  return {entries,published:new Map()};
+ });
+ directoryPromise=pending;
+ pending.catch(()=>{if(directoryPromise===pending)directoryPromise=null;});
+ return pending;
+}
+document.addEventListener('office:market-loading',e=>{if(e.detail?.force)directoryPromise=null;});
 export const CHART_INSTRUMENTS={
  fx:[['FX_IDC:USDIDR','US dollar to Indonesian rupiah','IDR per USD'],['FX:EURUSD','Euro to US dollar','USD per EUR']],
  macro:[['IDX:COMPOSITE','IDX Composite (IHSG)','Index'],['SP:SPX','S&P 500','Index'],['NASDAQ:IXIC','Nasdaq Composite','Index'],['DJ:DJI','Dow Jones Industrial Average','Index'],['CBOE:VIX','Cboe Volatility Index','Index']],
@@ -32,17 +53,20 @@ export function syncMarketView(category,symbol,quote){
  const desk=[...document.querySelectorAll('.market-chart-desk')].find(d=>d.dataset.chartCategory===category);if(!desk)return;let target=Object.entries(SNAPSHOT_SYMBOLS).find(([,s])=>s[0]===category&&s[1]===symbol)?.[0];
  if(category==='idx'&&/^[A-Z]{4}$/.test(symbol))target='IDX:'+symbol;
  if(category==='us'&&/^[A-Z]{1,6}(?:-[A-Z])?$/.test(symbol)){const venue=quote?.exchange||'',prefix=/Nasdaq|NMS|NGM|NCM/i.test(venue)?'NASDAQ':/Arca|American|AMEX|PCX|ASE/i.test(venue)?'AMEX':/NYSE|New York|NYQ/i.test(venue)?'NYSE':null;target=prefix?prefix+':'+symbol.replace('-','.'):((desk._chartInstruments||CHART_INSTRUMENTS[category]).find(i=>i[0].split(':')[1]===symbol.replace('-','.'))?.[0]||'OFFICE:'+symbol.replace('-','.'));}
+ // Keep nonstandard issue suffixes native unless the external symbol is verified.
+ if(!target&&category==='us'&&validMarketSymbol('US',symbol))target='OFFICE:'+symbol;
  if(!target)return;const select=desk.querySelector('[data-chart-instrument]');if(![...select.options].some(o=>o.value===target)){if(!['us','idx'].includes(category))return;const option=document.createElement('option');option.value=target;option.textContent=(quote?.name||symbol)+' · '+symbol;select.append(option);desk._chartInstruments??=CHART_INSTRUMENTS[category].map(i=>[...i]);desk._chartInstruments.push([target,quote?.name||symbol,'Stock']);if(!target.startsWith('OFFICE:'))(desk._chartDynamic??=new Set()).add(target);}
  if(select.value!==target){select.value=target;loadChart(desk);}
 }
 async function readJSON(url){const r=await fetch(url,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error('Published source unavailable (HTTP '+r.status+').');const text=await r.text();if(text.length>12000000)throw Error('Published history exceeds the size limit.');return JSON.parse(text);}
 async function readStockHistory(category,symbol,force){
- const market=category==='idx'?'IDX':'US',ticker=symbol.split(':')[1].replace('.','-'),key=market+':'+ticker;if(!force&&published.has(key))return published.get(key);
- const d=await readJSON(new URL('./data/manifest.json',import.meta.url));if(d.format!=='longhand-public-market-data'||d.version!==1||!Array.isArray(d.histories))throw Error('Invalid existing history directory.');const e=d.histories.find(e=>e.market===market&&e.ticker===ticker);if(!e||e.file!=='history/'+market+'-'+ticker+'.json')throw Error('No published daily history for this ticker.');
+ const market=category==='idx'?'IDX':'US',ticker=symbol.split(':')[1].replace('.','-'),key=market+':'+ticker;
+ const {entries,published}=await stockDirectory(force);if(published.has(key))return published.get(key);
+ const e=entries.get(key);if(!e||e.file!=='history/'+market+'-'+ticker+'.json')throw Error('No published daily history for this ticker.');
  const h=await readJSON(new URL('./data/'+e.file,import.meta.url)),m=h.metadata;if(m?.provider!=='yahoo'||m.ticker!==ticker||m.market!==market||m.currency!==(market==='US'?'USD':'IDR')||m.retrievedAt!==e.retrievedAt||!Number.isFinite(Date.parse(m.retrievedAt))||!Array.isArray(h.rows)||h.rows.length>15000)throw Error('Published history identity is invalid.');
  let prior='';for(const r of h.rows){if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||new Date(r.date).toISOString().slice(0,10)!==r.date||r.date<=prior||r.date>m.retrievedAt.slice(0,10)||r.rawClose!==null&&(!Number.isFinite(r.rawClose)||r.rawClose<=0))throw Error('Invalid, duplicate or future published close.');prior=r.date;}
  // A candle still trading at retrieval (complete:false) is an intraday price, not a close; quotes show it separately.
- const history=h.rows.filter(r=>r.complete!==false).map(r=>({date:r.date,close:r.rawClose})),last=[...history].reverse().find(r=>Number.isFinite(r.close));if(!last)throw Error('No valid supplied daily closes.');const q={provider:'yahoo',symbol:ticker,currency:m.currency,unit:m.currency+' / share',price:last.close,timestamp:last.date,retrievedAt:m.retrievedAt,history,publication:true,sourceUrl:m.sourceUrl};published.set(key,q);return q;
+ const history=h.rows.filter(r=>r.complete!==false).map(r=>({date:r.date,close:r.rawClose})),last=[...history].reverse().find(r=>Number.isFinite(r.close));if(!last)throw Error('No valid supplied daily closes.');const q={provider:'yahoo',symbol:ticker,currency:m.currency,unit:m.currency+' / share',price:last.close,timestamp:last.date,retrievedAt:m.retrievedAt,history,publication:true,sourceUrl:m.sourceUrl};published.set(key,q);if(published.size>32)published.delete(published.keys().next().value);return q;
 }
 function renderHistory(desk,q,name,range,frequency,longError=null){
  const slot=desk.querySelector('.market-embed-slot'),history=q.history||[],stamp=q.timestamp||q.date;if(!Number.isFinite(q.price)||q.instrumentType!=='FUTURE'&&q.price<=0||!Number.isFinite(Date.parse(stamp)))throw Error('Invalid source observation.');

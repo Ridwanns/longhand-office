@@ -151,6 +151,9 @@ body .idx-primary-panel h4{margin:0 0 8px;font:600 13px/1.5 'Segoe UI',Arial,san
 .idx-primary-panel [data-idx-primary-status],body .idx-primary-check{font:11px/1.7 'Segoe UI',Arial,sans-serif;color:var(--muted);margin:8px 0}
 .idx-primary-panel .annual-facts-grid{margin:12px 0}.idx-primary-panel .annual-facts-grid dd{font-size:18px}.idx-primary-panel .annual-facts-grid small{font-size:10px;color:var(--muted)}
 .idx-report-picker{display:block;max-width:440px;font:11px/1.6 'Segoe UI',Arial,sans-serif;color:var(--muted)}.idx-report-picker select{width:100%;font-size:12px;padding:9px;margin-top:4px}
+@media(max-width:420px){
+ .idx-primary-panel .idx-report-picker select{min-width:0;max-width:100%;padding-inline:5px;text-overflow:ellipsis}
+}
 .source-fingerprint{overflow-wrap:anywhere;font-size:11px}
 .source-integrity-panel{margin:18px 0 22px;padding:16px 0;border-block:1px solid var(--line)}
 body .source-integrity-panel h3{font:600 16px/1.5 'Segoe UI',Arial,sans-serif;margin:0 0 12px}

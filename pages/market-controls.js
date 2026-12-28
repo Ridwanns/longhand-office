@@ -29,4 +29,5 @@ document.addEventListener('submit',e=>{if(e.target.id!=='watchlist-form')return;
 document.addEventListener('click',e=>{const button=e.target.closest('[data-market-ticker]'),form=document.querySelector('#watchlist-form');if(!button||!form)return;form.elements.symbol.value=button.dataset.marketTicker;form.elements.symbol.dispatchEvent(new Event('input',{bubbles:true}));form.requestSubmit();});
 document.addEventListener('input',e=>{if(e.target.id==='market-stock-search')states.get(document.querySelector('#watchlist-form'))?.render();});
 new MutationObserver(()=>{const form=document.querySelector('#watchlist-form');if(form&&!states.has(form))mount();}).observe(document.querySelector('#main'),{childList:true});
-document.addEventListener('office:market-refreshed',()=>mount(true));mount();
+// Watchlist edits repaint quotes too. Re-fetch the directory only for a source refresh.
+document.addEventListener('office:market-refreshed',event=>mount(event.detail?.force===true));mount();

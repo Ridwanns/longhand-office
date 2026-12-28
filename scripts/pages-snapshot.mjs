@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {mkdir,mkdtemp,readFile,realpath,rm,writeFile} from 'node:fs/promises';
+import {access,cp,mkdir,mkdtemp,readFile,realpath,rename,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
@@ -23,6 +23,45 @@ export async function withSnapshotLock(root,work,{timeout=20*60*1000}={}){
   }
   return await work();
  }finally{db.close()}
+}
+
+// A refresh can be killed at any point (shutdown, time limit). The marker exists
+// only while .pages-data may be torn and .pages-data-previous is a full copy.
+const snapshotPaths=root=>({current:path.join(root,'.pages-data'),previous:path.join(root,'.pages-data-previous'),marker:path.join(root,'.tools','refresh-incomplete')});
+const exists=file=>access(file).then(()=>true,e=>{if(e.code==='ENOENT')return false;throw e});
+export async function restoreSnapshot(root){
+ const {current,previous,marker}=snapshotPaths(root);
+ await access(path.join(previous,'manifest.json'));
+ await rm(current,{recursive:true,force:true,maxRetries:5,retryDelay:200});
+ await cp(previous,current,{recursive:true,preserveTimestamps:true});
+ await rm(marker,{force:true});
+}
+// Returns true when an interrupted refresh had to be rolled back first.
+export async function beginSnapshot(root){
+ const {current,previous,marker}=snapshotPaths(root);
+ const interrupted=await exists(marker);
+ if(interrupted)await restoreSnapshot(root);
+ else{
+  await rm(previous,{recursive:true,force:true,maxRetries:5,retryDelay:200});
+  await cp(current,previous,{recursive:true,preserveTimestamps:true});
+ }
+ await mkdir(path.dirname(marker),{recursive:true});
+ await writeFile(marker,new Date().toISOString());
+ return interrupted;
+}
+export async function completeSnapshot(root){await rm(snapshotPaths(root).marker,{force:true})}
+
+// Move finished histories into place together, just before their manifest.
+export async function installHistories(staged,target,files){
+ for(const file of files)for(let attempt=0;;attempt++){
+  try{await rename(path.join(staged,file),path.join(target,file));break}
+  catch(error){
+   // Sync clients and virus scanners hold files briefly on Windows.
+   if(attempt>=20||!['EPERM','EACCES','EBUSY'].includes(error.code))throw error;
+   await sleep(100);
+  }
+ }
+ await rm(staged,{recursive:true,force:true});
 }
 
 // Pin the exact bytes checked against the manifest before touching dist.

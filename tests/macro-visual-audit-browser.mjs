@@ -1,3 +1,4 @@
+import {reloadAndReopen} from './room-navigation.mjs';
 // Run only in a fresh context: public observations and explicitly synthetic storage.
 export async function run(original,base='http://127.0.0.1:4175/office/'){
  const context=await original.context().browser().newContext({viewport:{width:1440,height:1000},colorScheme:'dark',reducedMotion:'reduce',hasTouch:true});
@@ -13,12 +14,12 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   check('Sources are absent from the working page',await page.locator('.monitor-provenance').count()===0&&await page.locator('.monitor-readings a').count()===0);
   check('Evidence is secondary while its original route remains available',!await page.locator('[data-macro-destination=sources]').isVisible()&&await page.locator('[data-macro-destination=sources]').getAttribute('href').then(v=>v.endsWith('/us/sources')));
   await page.locator('.macro-evidence-menu>summary').focus();await page.keyboard.press('Enter');await page.locator('[data-macro-destination=sources]').focus();await page.keyboard.press('Enter');await ready();
-  check('Keyboard opens exact source identities',await page.locator('.context-source').count()>0);
+  await page.locator('.context-source').first().waitFor({state:'attached'});check('Keyboard opens exact source identities',await page.locator('.context-source').count()>0);
   await page.goBack();await ready();
   const economies=await page.locator('#macro-country option').evaluateAll(ns=>ns.map(e=>e.value));
   for(const id of economies){
    await page.locator('#macro-country').selectOption(id);
-   check(id+' renders a compact country focus without an exposed source ledger',await page.locator('.focus-group .pulse-card').count()<=6&&await page.locator('.focus-disclosure').innerText().then(t=>t.includes('not verified provider ratings'))&&await page.locator('.context-source:visible').count()===0);
+   check(id+' renders a compact country focus without an exposed source ledger',await page.locator('.focus-group .pulse-card').count()<=3&&await page.locator('.focus-method').textContent().then(t=>t.includes('not copied event ratings'))&&await page.locator('.context-source:visible').count()===0);
    check(id+' has finite, dated chart observations where connected',await page.locator('.monitor-history [data-macro-chart]').evaluateAll(ns=>ns.every(e=>JSON.parse(e.dataset.macroPoints).every(([date,value])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&(value===null||Number.isFinite(value))))));
   }
   await page.locator('#macro-country').selectOption('USA');
@@ -50,7 +51,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await page.locator('.macro-evidence-menu>summary').focus();await page.keyboard.press('Enter');await page.locator('[data-macro-destination=sources]').click();await ready();
   check('Original source deep link works through secondary navigation',page.url().endsWith('/global/sources/FRA')&&await page.locator('.context-source').count()>0);
   await page.goBack();await ready();check('Back preserves the country and overview route',page.url().endsWith('/global/overview/FRA')&&await page.locator('#macro-country').inputValue()==='FRA');
-  await page.goForward();await ready();await page.reload();await ready();
+  await page.goForward();await ready();await reloadAndReopen(page);await ready();
   check('Forward and refresh preserve the source route',page.url().endsWith('/global/sources/FRA'));
   for(const theme of ['light','dark']){
    if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('#theme-toggle').click();

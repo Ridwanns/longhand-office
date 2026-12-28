@@ -1,0 +1,46 @@
+name: Verify SEC evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/global-office-console]
+    paths:
+      - .github/workflows/sec-check.yml
+      - scripts/sec-fundamentals.mjs
+      - sec-fundamentals-contract.js
+      - tests/sec-fundamentals.test.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: office-sec-check
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          check-latest: true
+      - run: node --test tests/sec-fundamentals.test.mjs
+      - name: Check all eight issuers directly with SEC
+        env:
+          OFFICE_SEC_USER_AGENT: ${{ secrets.OFFICE_SEC_USER_AGENT }}
+        run: |
+          node --input-type=module <<'JS'
+          import {collectSecEvidence} from './scripts/sec-fundamentals.mjs';
+          if (!process.env.OFFICE_SEC_USER_AGENT?.trim()) throw Error('Missing SEC contact secret');
+          const {records,publishedAt}=await collectSecEvidence();
+          const unavailable=records.filter(row=>row.status!=='available');
+          const results=records.map(({ticker,status,reason})=>({
+            ticker,status,http:reason?.match(/HTTP (\d{3})/)?.[1]
+          }));
+          console.log(JSON.stringify({publishedAt,results}));
+          if (records.length!==8||unavailable.length) throw Error('Incomplete SEC coverage');
+          JS

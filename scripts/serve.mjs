@@ -4,7 +4,7 @@ import http from 'node:http';
 import {readFile,stat} from 'node:fs/promises';
 import path from 'node:path';
 import {readFlowlessPrice,readFlowlessStatus} from './flowless-adapter.mjs';
-import {readUsSnapshot} from './us-market-adapter.mjs';
+import {localUsPrice} from './local-us-price.mjs';
 import {readMarketSnapshot} from './market-adapter.mjs';
 import {createLocalAPI} from './local-api.mjs';
 import {readLocalMsn,localMsnSymbols} from './idx-msn-adapter.mjs';
@@ -74,7 +74,7 @@ const server=http.createServer(async(req,res)=>{
       else if(url.pathname==='/api/market/idx-msn/read')value=await readLocalMsn(url.searchParams.get('symbol'));
       else if(url.pathname==='/api/market/flowless/status')value=await readFlowlessStatus();
       else if(url.pathname==='/api/market/flowless/price')value=await readFlowlessPrice(url.searchParams.get('symbol'),url.searchParams.get('asOf'));
-      else if(url.pathname==='/api/market/us/price')value=await readUsSnapshot(url.searchParams.get('symbol'));
+      else if(url.pathname==='/api/market/us/price')value=await localUsPrice(url.searchParams.get('symbol'));
       else if(url.pathname==='/api/market/category/price')value=await readMarketSnapshot(url.searchParams.get('category'),url.searchParams.get('symbol'));
       else{res.writeHead(404);return res.end(JSON.stringify({error:'Unknown market-data route.'}));}
       return res.end(JSON.stringify(value));
@@ -86,7 +86,7 @@ const server=http.createServer(async(req,res)=>{
     try{const value=await readFxHistory();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify(value));}catch{res.writeHead(503);return res.end('Currency history unavailable.');}
   }
   // Only generated public data is readable here; workspace/vault files remain outside this allowlist.
-  if(/^\/data\/(leaderboard\.json|screener\.json|forward\.json|data-coverage\.json|manifest\.json|market\.json|fundamentals\.json|sec-fundamentals\.json|official-rates\.json|macro\.json|macro-context\.json|macro-releases\.json|macro-extended\.json|macro-indicators\.json|fx-history\.json|market-history\.json|history\/(US|IDX)-[A-Z]{1,6}(?:-(?:[A-Z]|P[A-Z]|WT|WTA|UN|RI))?\.json)$/.test(url.pathname)){
+  if(/^\/data\/(leaderboard\.json|screener\.json|forward\.json|data-coverage\.json|manifest\.json|market\.json|fundamentals\.json|sec-fundamentals\.json|idx-primary\.json|source-integrity\.json|official-rates\.json|macro\.json|macro-context\.json|macro-releases\.json|macro-extended\.json|macro-indicators\.json|fx-history\.json|market-history\.json|history\/(US|IDX)-[A-Z]{1,6}(?:-(?:[A-Z]|P[A-Z]|WT|WTA|UN|RI))?\.json)$/.test(url.pathname)){
     try{const body=await readFile(url.pathname==='/data/screener.json'?path.join(root,'dist','office','data','screener.json'):path.join(root,'.pages-data',url.pathname.slice(6)));res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(body);}catch{res.writeHead(404);return res.end('Public snapshot unavailable.');}
   }
   const name = url.pathname.slice(1) || 'index.html';

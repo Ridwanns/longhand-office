@@ -14,6 +14,20 @@ For a simple lookup (added 13 October 2026), the portfolio list and detail scree
 
 The TEST ONLY preview is [available locally](http://127.0.0.1:4174/?preview=flowless#portfolio/flowless-demo-portfolio) after `npm run start:test`. Its dedicated storage key is `longhand-office.v1.flowless-preview`. It seeds one labelled synthetic purchase and no market price; use the source-read workflow to populate a real closing-price observation.
 
+## Repeat the local check
+
+Flowless stays on [127.0.0.1 port 8000](http://127.0.0.1:8000/). Its [health endpoint](http://127.0.0.1:8000/api/health) reports the latest trading date. The Office bridge uses the local Node server. Keep the service private and leave DNS and tunnel settings unchanged.
+
+On 28 December 2026 the latest recorded session was 23 December. A read-only check covered BBCA, BBRI, BMRI, TLKM, ANTM and ASII on three requested dates, including a weekend. All 18 comparisons matched the session date, closing price and volume. The database size and modification time stayed unchanged.
+
+Run Office with `npm run start:test` for port 4174. In a separate PowerShell window, run the following from this checkout using the existing Flowless environment.
+
+```powershell
+& "$HOME\.venvs\idx-flow-terminal\Scripts\python.exe" -B scripts/verify-flowless.py --database "..\Tools Stocks\data\idxflow.duckdb" --office-port 4174 --symbol BBCA --symbol BBRI --symbol BMRI --symbol TLKM --symbol ANTM --symbol ASII --as-of 2026-12-28 --as-of 2026-12-20 --as-of 2026-10-12
+```
+
+Use port 4173 for a running standard local edition. Omit `--office-port` to read only the database. A failed read, a mismatch or a database change during comparison produces a nonzero exit code. Run the check outside the daily ingestion window.
+
 ## Calculation and source evidence
 
 Office's bridge fetched BBCA **5,950 IDR, market-data date 2026-10-12**, raw `close`, from `/api/ticker/BBCA`. This matched a separate parameterized, read-only query of `fact_daily` using `scripts/verify-flowless.py`. Volume was 97,965,100. File size and modification time were unchanged by that verification. `adj_close` is deliberately not used because the paper ledger does not adjust quantities for splits.

@@ -44,5 +44,18 @@ class DirectoryTests(unittest.TestCase):
         self.assertEqual(self.provider.screen.call_count,1)
         self.assertFalse(self.target.exists())
 
+    def test_timeouts_keep_the_offset_and_original_target(self):
+        self.collect({'total':2,'quotes':[{'symbol':'A'}]}, TimeoutError(),
+                     {'total':1,'quotes':[{'symbol':'B'}]}, {'total':1,'quotes':[{'symbol':'C.JK'}]})
+        self.assertEqual([c.kwargs['offset'] for c in self.provider.screen.call_args_list],[0,1,1,0])
+
+    def test_persistent_timeout_preserves_existing_directory(self):
+        self.target.parent.mkdir()
+        self.target.write_text('prior')
+        with self.assertRaises(TimeoutError):
+            self.collect(TimeoutError(),TimeoutError(),TimeoutError())
+        self.assertEqual(self.provider.screen.call_count,3)
+        self.assertEqual(self.target.read_text(),'prior')
+
 if __name__ == '__main__':
     unittest.main()

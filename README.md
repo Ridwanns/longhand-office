@@ -18,7 +18,9 @@ cd 'C:\Users\user\OneDrive\Documents\Longhand Office'
 npm start
 ```
 
-Open [Longhand Office](http://127.0.0.1:4173/#overview) and keep the command running. For the separate test environment use `npm run start:test` and port 4174. The Flowless data service on port 8000 is optional for IDX and is neither started nor changed by Office.
+On Windows you can also double-click [Start-Office.cmd](Start-Office.cmd). It checks the installed Node version first. If necessary, it checks the SHA-256 of the portable Windows x64 runtime already used by the local refresh and uses that copy. It leaves the system installation unchanged. Run `.\Start-Office.cmd --check` to check the runtime without opening a database.
+
+Open [Longhand Office](http://127.0.0.1:4173/#overview) and keep the command running. For the separate test environment use `npm run start:test` or `.\Start-Office.cmd --test` and port 4174. The optional [Flowless service](docs/guides/FLOWLESS.md) runs separately on loopback port 8000.
 
 To bring the local edition's public data up to date (prices, macro, rates, FX and the Macro/Markets/Records sheets), run:
 
@@ -26,7 +28,9 @@ To bring the local edition's public data up to date (prices, macro, rates, FX an
 node scripts/refresh-local-data.mjs
 ```
 
-It follows the same steps as the Pages publication and takes about 15 minutes. It writes only the git-ignored `.pages-data` folder and keeps the previous snapshot in `.pages-data-previous`. A source that fails keeps its previous value and original date. A failed check is reported and the data is still written. The local server prefers the rebuilt sheets in `.pages-data/sheet-data` over the committed design snapshot, and an old `dist` build never hides newer local data.
+For SEC filings, set `OFFICE_SEC_USER_AGENT` to your application name, version and public contact email. Windows scheduled runs can read the same single line from `%LOCALAPPDATA%\LonghandOffice\sec-user-agent.txt` when the variable is unset. This file is plain text and stays outside the repository. The Pages workflow reads the GitHub Actions secret of the same name, falling back to the repository variable. Configure cloud access separately. Never commit the contact.
+
+It follows the same steps as the Pages publication. With the full Trading Lab universe the price step alone takes about 50 minutes. It writes only the git-ignored `.pages-data` folder and keeps the previous snapshot in `.pages-data-previous`. If a run is interrupted or its price step fails, that snapshot is restored, at the latest when the next refresh starts. A source that fails keeps its previous value and original date. A failed check is reported and the data is still written. The local server prefers the rebuilt sheets in `.pages-data/sheet-data` over the committed design snapshot, and an old `dist` build never hides newer local data.
 
 To run it automatically every day at 17:00 (after the IDX close) and 06:00 (after the US close), register the Windows task once:
 
@@ -34,7 +38,7 @@ To run it automatically every day at 17:00 (after the IDX close) and 06:00 (afte
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\schedule-refresh.ps1
 ```
 
-A run missed while the computer was asleep starts when it wakes. The last run's output is in `.tools\refresh-last.log`. Remove the task with the same command plus `-Remove`.
+A run missed while the computer was asleep starts when it wakes. The task stops a run after four hours (`-LimitHours` changes this). The last run's output is in `.tools\refresh-last.log` and the 14 before it are in `.tools\refresh-logs`. Remove the task with the same command plus `-Remove`.
 
 While the Overview is open on this computer, the four headline prices are re-read from the source every minute. The time shown under each price is the source's own. Charts keep plotting completed closes only.
 

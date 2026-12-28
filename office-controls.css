@@ -552,7 +552,9 @@ html:root body main#main{
   & .lh-sheet-markets .dx-nav{display:flex;flex-wrap:wrap;gap:4px 16px;overflow:visible}
   & .market-console :is(.market-tabs,.macro-section-nav,.context-tabs){gap:0 15px;flex-wrap:wrap;overflow:visible;height:auto}
   & .market-console :is(.market-tabs a,.macro-section-nav>a,.context-tabs>button,.context-more-views>summary,.macro-evidence-menu>summary){font-size:14px!important}
-  & .market-console .macro-section-nav{position:static!important;background:none!important}
+  & .market-console .macro-section-nav>a,
+  & .market-console .macro-section-nav .macro-evidence-menu>summary{min-height:44px!important}
+  & .market-console .macro-section-nav{position:sticky!important;top:0!important;background:var(--paper)!important}
   & .market-console .watchlist-table :is(td,th){padding:10px 3px!important;font-size:13px!important}
   & .market-console .market-terminal{gap:20px}
   & .market-console .macro-monitor .context-tabs{justify-content:flex-start}

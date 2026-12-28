@@ -1,4 +1,4 @@
-import {validatePublicQuote} from './public-quote-contract.js';
+import {priceSourceLabel,validatePublicQuote} from './public-quote-contract.js';
 export function validateNativePriceFeed(feed,now=Date.now()){
  const stamp=Date.parse(feed?.generatedAt);
  if(feed?.format!=='longhand-native-prices'||feed.version!==1||!Number.isFinite(stamp)||stamp>now+300000||!feed.quotes||Array.isArray(feed.quotes)||Object.keys(feed.quotes).length>20000)throw Error('Invalid native price publication.');
@@ -69,7 +69,7 @@ export function watchSourcePrice(element,category,symbol){
    const time=daily?date+' · close':new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'medium',hour12:false}).format(new Date(q.timestamp))+' WIB';
    const retained=feed?.availabilityError||last.error||!result.publicationTime;
    const reason=feed?.summary?.rateLimited?' · provider limit':feed?.availabilityError?' · offline':'';
-   stamp.textContent='Yahoo Finance · '+time+(retained?' · retained'+reason:daily?'':category==='idx'?' · IDX delayed 10 min':' · may be delayed');
+   stamp.textContent=priceSourceLabel(q.provider)+' · '+time+(retained?' · retained'+reason:daily?'':category==='idx'?' · IDX delayed 10 min':' · may be delayed');
    element.replaceChildren(title,stamp);
   }finally{busy=false;checked=Date.now();}
  };

@@ -82,15 +82,41 @@ export function filingBookValue(report){
  const netShares=issued.value*issued.scale-treasury.value*treasury.scale,value=equity.value*equity.scale/netShares;
  return netShares>0&&finite(value)?{value,currency:report.currency,asOf:report.periodEnd,netShares}:null;
 }
+// The ASX distributor wraps the same reviewed document differently on each
+// request. These two fingerprints belong to the original 184-page filing.
+export const ANTM_PROFILE=Object.freeze({
+ id:'ANTM-2026-H1',url:'https://asx.api.markitdigital.com/asx-research/1.0/file/2924-03130329-2A1694333',
+ original:'a4fef805f8175ea9afd5b0c428ed4052376f108791a7c31da4cdeb22876f6256',
+ digest:'f1a1df49dd39031cae0ae10caa35a844ed61f38aab239c46be733161f45b74b8'
+});
+export const verifiedFiling=record=>['matched','equivalent','archived'].includes(record.status);
+function validFilingProof(f){
+ const validHash=/^[a-f0-9]{64}$/.test(f.acquiredSha256),different=validHash&&f.acquiredSha256!==f.review.documentSha256;
+ if(f.status!=='equivalent'&&f.contentSha256!==undefined||f.status!=='archived'&&f.archiveSha256!==undefined)return false;
+ switch(f.status){
+  case 'matched': return validHash&&!different;
+  case 'changed': return different;
+  case 'unavailable': return f.acquiredSha256===null;
+  case 'archived': return ['BBNI-2025-FY','BBNI-2026-H1'].includes(f.id)&&f.acquiredSha256===null&&f.archiveSha256===f.review.documentSha256;
+  case 'equivalent': return different&&f.id===ANTM_PROFILE.id&&f.review.documentUrl===ANTM_PROFILE.url&&
+   f.review.documentSha256===ANTM_PROFILE.original&&f.contentSha256===ANTM_PROFILE.digest;
+  default: return false;
+ }
+}
 export function validateIdxEvidence(feed,now=Date.now()){
  need(feed?.format==='longhand-idx-primary-evidence'&&feed.version===1&&iso(feed.publishedAt)&&Date.parse(feed.publishedAt)<=now+300000&&Array.isArray(feed.researchTickers)&&feed.researchTickers.length<=100&&new Set(feed.researchTickers).size===feed.researchTickers.length&&feed.researchTickers.every(t=>/^[A-Z]{4}$/.test(t))&&Array.isArray(feed.records)&&feed.records.length<=150,'Invalid IDX evidence publication.');
  const wrapper={format:'longhand-source-integrity',version:1,generatedAt:feed.publishedAt,publicationAt:feed.publishedAt,histories:[],quotes:[],filings:feed.records};validateSourceIntegrity(wrapper,now);return feed;
 }
+// Revisions include this catalogue, retirements from the previous one and long series.
+const maxQuotes=20000, maxRevisions=2*maxQuotes+500;
 export function validateSourceIntegrity(feed,now=Date.now()){
- need(feed?.format==='longhand-source-integrity'&&feed.version===1&&iso(feed.generatedAt)&&Date.parse(feed.generatedAt)<=now+300000&&iso(feed.publicationAt)&&Date.parse(feed.publicationAt)<=now+300000&&Array.isArray(feed.histories)&&feed.histories.length<=7000&&Array.isArray(feed.filings)&&feed.filings.length<=150&&Array.isArray(feed.quotes)&&feed.quotes.length<=20000,'Invalid source integrity feed.');
+ need(feed?.format==='longhand-source-integrity'&&feed.version===1&&iso(feed.generatedAt)&&Date.parse(feed.generatedAt)<=now+300000&&iso(feed.publicationAt)&&Date.parse(feed.publicationAt)<=now+300000&&Array.isArray(feed.histories)&&feed.histories.length<=maxRevisions&&Array.isArray(feed.filings)&&feed.filings.length<=150&&Array.isArray(feed.quotes)&&feed.quotes.length<=maxQuotes,'Invalid source integrity feed.');
  need(new Set(feed.histories.map(r=>r.id)).size===feed.histories.length&&new Set(feed.filings.map(r=>r.id)).size===feed.filings.length&&new Set(feed.quotes.map(r=>r.id)).size===feed.quotes.length,'Duplicate integrity identity.');
  for(const h of feed.histories)need(typeof h.id==='string'&&iso(h.currentAt)&&Date.parse(h.currentAt)<=now+300000&&(h.previousAt===null||iso(h.previousAt)&&Date.parse(h.previousAt)<=now+300000)&&['initial','identity-mismatch','older-acquisition','revised','adjusted-revision','unchanged','same-vintage','unverified-calendar','unavailable'].includes(h.status)&&['commonRows','newRows','backfilledRows','removedRows','changedRows','rawChanges','adjustedChanges','valueChecks'].every(k=>Number.isSafeInteger(h[k])&&h[k]>=0)&&Array.isArray(h.samples)&&h.samples.length<=12&&h.samples.every(s=>day(s.date)&&['row',...fields].includes(s.field)&&[s.previous,s.current].every(v=>v===null||finite(v))),'Invalid history revision evidence.');
- for(const f of feed.filings){validateIdxReviews({format:'longhand-idx-primary-reviews',version:1,reports:[f.review]},now);need(f.id===f.review.id&&['matched','changed','unavailable'].includes(f.status)&&iso(f.checkedAt)&&Date.parse(f.checkedAt)<=now+300000&&(f.status==='matched'?f.acquiredSha256===f.review.documentSha256:f.status==='changed'?/^[a-f0-9]{64}$/.test(f.acquiredSha256)&&f.acquiredSha256!==f.review.documentSha256:f.acquiredSha256===null)&&typeof f.reason==='string','Invalid report acquisition evidence.');}
+ for(const f of feed.filings){
+  validateIdxReviews({format:'longhand-idx-primary-reviews',version:1,reports:[f.review]},now);
+  need(f.id===f.review.id&&iso(f.checkedAt)&&Date.parse(f.checkedAt)<=now+300000&&validFilingProof(f)&&typeof f.reason==='string','Invalid report acquisition evidence.');
+ }
  for(const q of feed.quotes)need(typeof q.id==='string'&&['unavailable','unverified-date','older-observation','dated'].includes(q.status)&&(q.ageDays===null||finite(q.ageDays)&&q.ageDays>=0),'Invalid dated quote evidence.');
  if(feed.macroSources!==undefined){need(Array.isArray(feed.macroSources)&&feed.macroSources.length<=1000&&new Set(feed.macroSources.map(s=>s.id)).size===feed.macroSources.length,'Invalid macro source directory.');for(const s of feed.macroSources)need(typeof s.id==='string'&&['acquired','retained','unavailable'].includes(s.status)&&iso(s.retrievedAt)&&Date.parse(s.retrievedAt)<=now+300000&&(s.status==='retained'?iso(s.refreshAttemptAt)&&Date.parse(s.refreshAttemptAt)>=Date.parse(s.retrievedAt)&&Date.parse(s.refreshAttemptAt)<=now+300000&&typeof s.reason==='string'&&s.reason.length>0:s.refreshAttemptAt===null)&&(s.reason===null||typeof s.reason==='string'&&s.reason.length<=240)&&typeof s.sourceUrl==='string'&&s.sourceUrl.startsWith('https://'),'Invalid macro source status.');}
  return feed;
