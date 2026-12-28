@@ -18,7 +18,9 @@ cd 'C:\Users\user\OneDrive\Documents\Longhand Office'
 npm start
 ```
 
-Open [Longhand Office](http://127.0.0.1:4173/#overview) and keep the command running. For the separate test environment use `npm run start:test` and port 4174. The Flowless data service on port 8000 is optional for IDX and is neither started nor changed by Office.
+On Windows you can also double-click [Start-Office.cmd](Start-Office.cmd). It checks the installed Node version first. If necessary, it checks the SHA-256 of the portable Windows x64 runtime already used by the local refresh and uses that copy. It leaves the system installation unchanged. Run `.\Start-Office.cmd --check` to check the runtime without opening a database.
+
+Open [Longhand Office](http://127.0.0.1:4173/#overview) and keep the command running. For the separate test environment use `npm run start:test` or `.\Start-Office.cmd --test` and port 4174. The optional [Flowless service](docs/guides/FLOWLESS.md) runs separately on loopback port 8000.
 
 To bring the local edition's public data up to date (prices, macro, rates, FX and the Macro/Markets/Records sheets), run:
 

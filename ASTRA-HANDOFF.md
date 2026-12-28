@@ -15,6 +15,8 @@
 
 ## Codex · 28 Desember 2026 · Integrasi Flowless dan SEC
 
+- Sesudah 1780b017. Start-Office.cmd memeriksa versi dan hash salinan portabel di Windows. Jalur Node terpasang dan portabel lulus --check, mode --test port 4174 lulus API 7/7 dan Chrome Flowless langsung 28/28. Node 980 lulus ulang. Server uji 4174 dan 4175 ditutup. Flowless tetap loopback port 8000. Tidak memasang layanan Office baru.
+
 - Sesudah 32f87b36. Verifikasi matriks Flowless dapat diulang di port lokal 4173 atau 4174. Satu 502 sementara pada BBRI. Pemeriksa melepas DuckDB sebelum HTTP. Dua putaran berurutan lulus masing-masing 18/18, Chrome live 28/28, 4 tes perbandingan lulus. Basis data tetap identik ukuran dan waktu modifikasinya. Node default 24.19.0 ditolak penjaga versi, menyiapkan cara menjalankan Office dengan runtime lokal bertanda tangan yang sudah tersedia.
 
 - Sesudah 4a89598f. Dua koleksi dan audit terpisah di staging lulus 123/123 seri, 45.449 observasi. Arsip BIS memulihkan 95 seri setelah HTTP 503. 39.238 observasi sama dan 182 tambahan. Tes Node 980, Python 57, referensi 21, API 7 dan Chrome makro 277 lulus. Uji 16 PDF cocok. Dua BBNI ditolak, lima fakta ANTM cocok di halaman 16, 113 dan 136 tetapi hash berubah. Status pemeriksaan dokumen tetap ditahan. Lanjut verifikasi Flowless.
