@@ -5,13 +5,19 @@
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **Codex aktif · 27–28 Desember 2026 WIB · Integritas, valuasi, refresh, tes Chrome, dependensi. Berkas aktif source-integrity*, scripts/, tests/ kecuali native-prices-browser.mjs, UI terkait, .github/workflows/, requirements-data.txt dan catatan.** |
-| Commit aplikasi terakhir | Trading Pages 7bffe51 dan 4bcc330 · Quant screens fe8d20a · Trading insights 3ac3139 · Screener 2811e17 · Forward test e2ed36c · Eksekusi volume dan Core 6a01aff · Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
+| Giliran | **Bebas · Codex menyerahkan 28 Desember 2026 pukul 15.07 WIB. Tidak ada editor aktif.** |
+| Commit aplikasi terakhir | Arsip Macro dan navigasi 1468498d · cache Markets ab4f9285 · pemulihan 4491c791 · pengujian harga 9c5901f3 · simbol 64c87870 · stabilisasi 2ae7558c s.d. 49b6f7da · Trading Pages 7bffe51 dan 4bcc330 · Quant screens fe8d20a · Trading insights 3ac3139 · Screener 2811e17 · Forward test e2ed36c · Eksekusi volume dan Core 6a01aff · Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
 | Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Dua lokasi milik pengguna di bawah tetap dilindungi. |
-| Langkah berikutnya | Sesudah run 06.00 WIB, cek baris Finished di .tools/refresh-last.log, status task, dan tanggal codex/trading-data. Periksa SEC HTTP 403 pada source-integrity. Pertahankan ledger dan tiga berkas terkunci. Jangan merge ke main. |
+| Langkah berikutnya | Cek hasil refresh terjadwal 17.00 WIB dari .tools/refresh-last.log, terutama ketersediaan BIS dan lima laporan IDX yang perlu konfirmasi. Identitas SEC lokal di luar repo. Uji cloud memerlukan konfigurasi tersendiri. Jangan merge ke main atau menerbitkan aplikasi tanpa instruksi pemilik. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
+
+## Codex · 28 Desember 2026 · Serah terima stabilisasi
+
+- Commit aplikasi terakhir 1468498d. Tidak ada pekerjaan aktif. Branch bersama dipush dan diverifikasi. Main dan jadwal tidak diubah. Dua lokasi lokal milik pengguna di bawah tetap dilindungi. Server uji sementara ditutup. Tidak ada kontak SEC di perubahan terlacak.
+- Pembaruan lokal 06.00–09.23 WIB, kode keluar 0, rilis data a53a876a. Sebanyak 27.720 kasus model lulus. SEC 8/8 lokal, FCFE 28/34. Uji tampilan seluruh 8.364 baris lulus dua kali, 1.039 dan 513 detik. Sumber harga memperbarui 8.308, mempertahankan 41 bertanggal lama dan menahan 15 yang tidak tersedia. Sebanyak 95 seri makro tambahan memakai data terverifikasi sebelumnya dan id-retail-gem tanpa angka. Dari 19 laporan IDX ada 14 cocok, 1 berubah dan 4 tidak tersedia.
+- Verifikasi bertahap 27–28 Des. Hasil terakhir 108/108 rangkaian Chrome lulus, termasuk 86 pemeriksaan arsip Macro, 45 direktori dan 24 pemulihan. Node 977, API lokal 7, Python 52 dan 21 pemeriksaan referensi lulus. Build lokal serta regenerasi 213 aset UI berhasil. Flowless memakai adapter asli dan data uji karena layanan port 8000 tidak aktif. Rekap lokal di validation/QA-2026-12-28.md. CI dan publikasi aplikasi belum dijalankan dari cabang bersama. Perubahan dependensi disertakan di cabang tanpa menutup PR terpisah.
 
 ## Codex · 27 Desember 2026 · Stabilisasi
 
