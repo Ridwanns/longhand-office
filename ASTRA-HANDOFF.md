@@ -15,6 +15,8 @@
 
 ## Codex · 27 Desember 2026 · Stabilisasi
 
+- Sesudah 4491c791. Build lokal 8.285 riwayat, 8.087 saham, 6.601 dinilai, checkpoint a4f63d84396b tetap. Direktori dibagi 60 detik, paling banyak 32 riwayat, invalidasi ketika refresh, instrumen preferen memakai seri sendiri tanpa alias eksternal. Uji ulang 45 termasuk permintaan saat mengganti lima saham, gangguan HTTP 503 dan pemulihan. Market refresh 13 lulus. Menunggu pemeriksaan ulang semua baris dan arsip.
+
 - Sesudah 9c5901f3. Pengujian penyimpanan dan pemulihan 24 lulus. Layanan vault memakai SQLite di memori, catatan sintetis dan dua konteks Chrome. Pengujian membatasi penulisan ke empat rute penyimpanan lokal dan layanan uji yang menerima checkpoint terenkripsi. Pengujian Macro dan direktori harga masih berlangsung.
 
 - Sesudah 64c87870. Chrome memeriksa 8.364 baris Markets tanggal 28 Des terhadap harga, unit, sumber dan ketersediaan model. Semua lulus. Alur Markets 40 dan ruang kerja 58 lulus. IDX lokal memakai adapter Flowless dengan data uji. Node 977 dan integrasi lokal 7 lulus. Perbaikan penggunaan ulang direktori dan arsip Macro masih diuji.

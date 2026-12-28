@@ -91,7 +91,7 @@ export async function mountMarket(force=false,quiet=false){
  let cursor=0,available=0;
  await Promise.all(Array.from({length:Math.min(3,symbols.length)},async()=>{while(cursor<symbols.length){const symbol=symbols[cursor++],result=await getQuote(category,symbol,force);if(!board.isConnected||board.requestTicket!==ticket)return;if(result.quote)available++;paintRow(board,symbol,result);if(board.dataset.selected===symbol)paintDetail(board);}}));
  if(!board.isConnected||board.requestTicket!==ticket)return;refresh.disabled=false;board.querySelector('#board-status').textContent=`${available} of ${symbols.length} source observations available · ${new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',timeStyle:'short'}).format(new Date())} WIB`;
- document.dispatchEvent(new CustomEvent('office:market-refreshed',{detail:{category}}));
+ document.dispatchEvent(new CustomEvent('office:market-refreshed',{detail:{category,force}}));
 }
 document.addEventListener('click',event=>{
  const models=event.target.closest('[data-market-models]');if(models&&!models.disabled){const board=models.closest('#market-board');openRun({ticker:board.dataset.selected,market:board.dataset.category==='idx'?'IDX':'US',cutoff:models.dataset.cutoff||new Date().toISOString().slice(0,10),horizon:5,basis:'adjusted',seed:20261013});return;}
