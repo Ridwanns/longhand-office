@@ -13,6 +13,10 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 28 Desember 2026 · Integrasi Flowless dan SEC
+
+- Sesudah 7808d970. Pemilik meminta pengujian langsung Flowless dan SEC cloud. Tugas server Flowless yang sudah ada dijalankan kembali, health OK dan BBCA tanggal 23 Desember sesuai DuckDB mode baca saja. Secret Actions tersimpan, tanpa nilai dalam log dan kode. Tes SEC 11 lulus. Pemeriksaan GitHub terpisah dari deploy.
+
 ## Codex · 28 Desember 2026 · Serah terima stabilisasi
 
 - Commit aplikasi terakhir 1468498d. Tidak ada pekerjaan aktif. Branch bersama dipush dan diverifikasi. Main dan jadwal tidak diubah. Dua lokasi lokal milik pengguna di bawah tetap dilindungi. Server uji sementara ditutup. Tidak ada kontak SEC di perubahan terlacak.
