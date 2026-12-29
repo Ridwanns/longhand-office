@@ -4,7 +4,7 @@ Ditinjau pada 29 Desember 2026 dari rekaman Andra Markets milik pengguna berdura
 
 ## Panduan uji
 
-Buka **Explore** dari ikon kompas di bilah atas. Tujuh kelompok berisi 64 pintasan, termasuk pilihan tab langsung. Gunakan ← atau → untuk berpindah bagian dan Esc untuk kembali. Pencarian halaman tetap tersedia. Setiap rute di bawah diawali `#market/` kecuali jika ditulis lengkap dengan tanda pagar.
+Pilih ikon sembilan titik **All sections** di bilah atas. Tujuh kelompok berisi 72 pintasan, termasuk pilihan tab langsung. Gunakan ← atau → untuk berpindah bagian dan Esc untuk kembali. Pencarian halaman tetap tersedia. Setiap rute di bawah diawali `#market/` kecuali jika ditulis lengkap dengan tanda pagar.
 
 | Bagian rekaman | Implementasi yang dapat dicoba | Batas data atau perilaku |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Buka **Explore** dari ikon kompas di bilah atas. Tujuh kelompok berisi 64 pintas
 | 00.48–01.44 · dasbor, suku bunga, kalender | `dashboards`, `fed`, `calendar`, `cycle`, `predictions` → Fed meetings, agenda di Overview | Data FRED punya tanggal laporan tersendiri. Probabilitas rapat berasal dari harga kontrak peristiwa per bursa. Metodologi ini berbeda dari estimasi memakai futures suku bunga. |
 | 01.44–02.16 · globe dan peta | `map`, World markets di `#overview`, atlas di `#macro`, peta kapal, satelit dan pesawat | Pilihan negara terhubung antara globe dan atlas. Lapisan observasi terpisah. Tidak ada lokasi portofolio privat di peta. |
 | 02.16–03.12 · valuta, perusahaan, pustaka riset | `currencies`, `companies`, `#library` | Kurs referensi 90 hari kalender dari ECB. Gunakan ⇄ untuk membalik pasangan. Daftar saham dan instrumen AS serta Indonesia mengikuti katalog Office. Galaksi memakai koleksi riset Longhand. |
-| 03.12–04.44 · catatan harian, bank sentral, resesi, episode bursa, laporan | `brief`, `chart`, `banks`, `#macro`, `cycle`, `history`, `filings` | BIS menyediakan suku bunga kebijakan 30 ekonomi, dengan Indonesia sebagai pilihan awal. Perubahan tahunan dalam basis poin memakai observasi terakhir pada atau sebelum tanggal acuan. Catatan harian memakai tanggal bersama. Laporan SEC mencakup delapan emiten dalam snapshot ini. |
+| 03.12–04.44 · catatan harian, bank sentral, resesi, episode bursa, laporan | `brief`, `chart`, `banks`, `#macro`, `cycle`, `history`, `filings` | BIS menyediakan suku bunga kebijakan 30 ekonomi, dengan Amerika Serikat sebagai pilihan awal. Perubahan tahunan dalam basis poin memakai observasi terakhir pada atau sebelum tanggal acuan. Catatan harian memakai tanggal bersama. Laporan SEC mencakup delapan emiten dalam snapshot ini. |
 | 04.44–05.00 · kapal | `signals` → `ships` → Vessels, Baltic archive atau Chokepoints | Peta AIS global dengan pencarian dan histori 24 jam. Halaman terpisah menyediakan data Fintraffic di Baltik dan 28 lintasan global IMF PortWatch, termasuk Malaka, Sunda, Lombok, Makassar dan Ombai. |
 | 05.00–05.08 · pengamatan satelit | `orbit` → Night only | Titik panas NOAA-20 selama 24 jam dikelompokkan per 1°. Peta cahaya malam NASA berasal dari 2016. Panas dapat berasal dari aktivitas industri maupun kebakaran. |
 | 05.08–05.16 · kontrak probabilitas | `predictions` → Both venues, Polymarket, Kalshi, Manifold, Fed meetings | Sampel kontrak biner dua sisi dari Kalshi dan Polymarket melalui pdata. Manifold memakai mata uang virtual Mana. Perubahan dalam poin persentase. Tanda pisah berarti acuan tidak tersedia. Aplikasi hanya membaca data. |
@@ -33,6 +33,14 @@ Pilih **Global**, **Indonesia**, **Batam**, **Jakarta**, **Surabaya** atau **Mak
 ## Pasar prediksi
 
 Paket 29 Desember 2026 pukul 08.36 UTC berisi 266 kontrak dari dua bursa melalui [pdata](https://pdata.world/data). Filter **Both venues** menyelingi peringkat volume dari masing-masing bursa karena satuan volume berbeda. Filter perubahan memakai angka 24 jam yang disediakan agregator. Grafik menampilkan urutan sampel. Waktu pengambilan paket dan waktu terakhir kuotasi dapat berbeda. Periksa waktu dan ketentuan setiap kontrak di sumber. Hasil dalam satu peristiwa dapat tumpang tindih atau tidak lengkap. Angka tidak dinormalisasi agar berjumlah 100%.
+
+## Beranda dan pasar global
+
+- **Markets** di kiri bawah beranda langsung membuka grafik ACWI. Pilih salah satu dari enam ticker untuk membuka grafik instrumen itu. Dari bilah atas, pilih **Markets → Global markets**. Saat pertama membuka Office dari tautan umum Markets atau Macro, aplikasi membuka beranda terlebih dahulu.
+- **Global markets** memuat 12 ETF yang diperdagangkan di AS dalam USD. Label negara menunjukkan cakupan ETF. Perubahan harga dihitung terhadap penutupan sesi lengkap sebelumnya, tanpa penyesuaian dividen. Pilihan 1M, 3M, 6M dan 1Y mencakup 21, 63, 126 dan 252 sesi. Pilih Candles, Line atau Area, lalu aktifkan SMA 20, SMA 50 atau Volume. Saat grafik terfokus, tombol panah menggeser tanggal pembacaan.
+- **Market heatmap** menampilkan hingga 100 nama perusahaan dari bursa AS pada tanggal terbaru dengan data harga, perubahan dan kapitalisasi yang tersedia. Jika nama emiten sama, hanya satu kelas saham dengan kapitalisasi terbesar ditampilkan. Luas kotak mengikuti kapitalisasi, sedangkan warna menunjukkan perubahan satu sesi dalam kelompok satu poin persentase. Arahkan penunjuk atau pilih kotak untuk membaca harga dan kapitalisasi.
+- **Quad 1–4** di beranda memakai perubahan laju pertumbuhan PDB riil dan inflasi IHK dalam poin persentase. Secara berurutan, kombinasi arah pertumbuhan dan inflasi adalah naik–turun, naik–naik, turun–naik dan turun–turun. Pilih kuadran lalu kode negara untuk membaca angka dan periode. Rilis terbaru bisa berbeda periode. Pilihan tahun membandingkan dua tahun berurutan dari WDI. Ekonomi di sumbu atau dengan data tidak lengkap dilaporkan terpisah.
+- **Research → Research Library** menampilkan publikasi Longhand. Pilih titik pada Galaxy, gunakan tombol panah untuk melihat publikasi lain, atau ubah ke List. Pencarian tetap berlaku saat berpindah tampilan.
 
 ## Halaman yang bisa dicoba langsung
 
