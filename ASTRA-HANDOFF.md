@@ -13,6 +13,11 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 29 Desember 2026 · Desain Office global
+
+- Giliran aktif pada 20.29 WIB sesudah 4c8df7c2. Beranda, bab, grafik ETF, Quad 1–4, peta panas dan galaksi riset memakai data Longhand. Pemilik mengutamakan pasar global. Indonesia tetap dapat dipilih. Pekerjaan Codex sebelum sesi terputus tersalin di .tools/andra-redesign dan dilanjutkan di checkout yang sama. Cuplikan dan rekaman pemilik tidak dimasukkan ke aplikasi.
+- Tahap integrasi. Paket a501885e3e7c4423 dibangun dengan 8.342 riwayat dan harga ETF melalui 28 Desember. 1.024 tes Node lulus. Perbaikan setelah uji Chrome meliputi navigasi 1024 px, filter ETF, status saat hasil kosong dan laporan yang berpindah saat kursor diam. Uji ulang global-market 42, office-atlas 23 lulus. Berikutnya periksa pilihan awal peta dan bank sentral, bangun paket final dan jalankan ulang Chrome.
+
 ## Codex · 29 Desember 2026 · Navigasi dan alat riset
 
 - Sesudah 801b538b. Tinjauan ulang keseluruhan rekaman pemilik. Forum dikeluarkan sesuai permintaan. Explore menyatukan tujuh kelompok dan 64 pintasan. Tujuh halaman baru, globe yang bisa diputar, garis waktu enam indikator, kalender BLS dan jadwal rapat Fed 2027, tujuh kalkulator, empat latihan dan tes. Panduan dan batas cakupan di docs/market-observations.md. Perubahan lokal pengguna tetap dilindungi.
