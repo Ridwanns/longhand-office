@@ -1,3 +1,4 @@
+import {desks} from './observation-model.js';
 // Presentation metadata only. Routes, record identifiers and financial engines are unchanged.
 export const WORKSPACES=[
  {id:'overview',label:'Overview',route:'#overview',icon:'office'},
@@ -11,6 +12,7 @@ export const WORKSPACE_PAGES=[
  {id:'macro-sheet',group:'Macro',label:'Macro atlas',route:'#macro',icon:'macro',aliases:'macro sheet world map economies countries GDP growth inflation policy rate 10-year yield dossier release calendar cycle quad'},
  {id:'markets-sheet',group:'Markets',label:'All markets',route:'#markets',icon:'market',aliases:'markets all markets indices index sheet overview S&P IHSG treasury curve bonds commodities'},
  {id:'hedge',group:'Markets',label:'Hedge Fund Data',route:'#market/managers',icon:'market',aliases:'hedge funds SEC 13F portfolio manager holdings shares Berkshire Pershing Bridgewater Citadel'},
+ ...desks.map(([id,label,aliases])=>({id:'desk-'+id,group:'Markets',label,aliases,route:'#market/'+id,icon:'market',finderOnly:!['signals','ships','predictions','crypto'].includes(id)})),
  {id:'positioning',group:'Markets',label:'Futures positioning',finderOnly:true,route:'#market/positioning',icon:'market',aliases:'hedge funds CFTC positioning managed money open interest attention power connections'},
  {id:'compare-markets',group:'Markets',label:'Deep Analysis',route:'#market/compare',icon:'market',aliases:'compare prices ranked performance connections'},
  {id:'us',group:'Markets',label:'US stocks & ETFs',route:'#market/us',icon:'market',aliases:'US stocks America prices watchlist markets'},

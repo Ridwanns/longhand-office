@@ -134,8 +134,8 @@ async function predictions(prev){
  }
  return pack(rows,{at:new Date(time).toISOString()});
 }
-import {insiders,attention,cycle,crypto} from './research-observations.mjs';
-export const collectors={ships,traffic,predictions,jets,orbit,insiders,attention,cycle,crypto};
+import {insiders,attention,cycle,crypto,currencies,protocols} from './research-observations.mjs';
+export const collectors={ships,traffic,predictions,jets,orbit,insiders,attention,cycle,crypto,currencies,protocols};
 const cache=new Map();
 export async function current(key){
  if(!Object.hasOwn(collectors,key))throw Error('Unknown dataset');

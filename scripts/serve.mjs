@@ -1,3 +1,4 @@
+import {observationAssets,serveObservations} from './observation-assets.mjs';
 import {assertPatchedNode} from './node-security.mjs';
 assertPatchedNode();
 import http from 'node:http';
@@ -52,6 +53,7 @@ files.add('research-history.js');
 ['auto-valuation-math.js','auto-valuation-ui.js','public-quote-contract.js','ticker-study.js','ticker-storage.js','ticker-ui.js','research-math.js','research-ui.js','atlas-math.js','atlas-ui.js','atlas.css','quant-math.js','quant-contract.js','quant-history.js','analysis-contract.js','quant-ui.js','office-storage.js','office-extensions.js','office-workflows.js'].forEach(f=>files.add(f));
 ['model-accountability.js','portfolio-performance.js','performance-ui.js','research-workspace.css','quarterly-regime.js','private-vault-client.js','private-vault-ui.js'].forEach(f=>files.add(f));
 ['portfolio-events.js','portfolio-reconciliation.js','prediction-review.js','data-coverage.js','data-coverage-ui.js','portfolio-close-prices.js','portfolio-prices-ui.js','data-workflows.css'].forEach(f=>files.add(f));
+observationAssets.forEach(name=>files.add(name));
 let local;
 if(port===4174){files.add('valuation-example.json');files.add('flowless-example.json');}
 ['market-data-contract.js','market-data-adapters.js','market-data-research.js','market-data-worker.js','market-data-storage.js','market-data-service.js','market-data-ui.js','market-data.css'].forEach(f=>files.add(f));
@@ -90,6 +92,7 @@ const server=http.createServer(async(req,res)=>{
     try{const body=await readFile(url.pathname==='/data/screener.json'?path.join(root,'dist','office','data','screener.json'):path.join(root,'.pages-data',url.pathname.slice(6)));res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(body);}catch{res.writeHead(404);return res.end('Public snapshot unavailable.');}
   }
   const name = url.pathname.slice(1) || 'index.html';
+  if(await serveObservations(req,res,url,name))return;
   if(url.pathname==='/data/world-indices.json'){
     try{const body=await readFile(path.join(root,'sources','world-indices.json'));res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(body);}
     catch{res.writeHead(404);return res.end('Unavailable');}

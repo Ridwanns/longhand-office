@@ -10,7 +10,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await page.goto(base+'#overview');
   for(const group of ['Tools','Markets','Workspace','Research']){
    await page.locator('.lh-topics button').getByText(group,{exact:true}).click();
-   check(group,await page.locator('.lh-links a').count()===6);
+   check(group,await page.locator('.lh-links a').count()===(group==='Markets'?8:6));
   }
   await page.locator('.lh-links a[href="#library"]').click();
   await page.locator('.publication-points a').first().waitFor();

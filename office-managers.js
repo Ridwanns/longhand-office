@@ -215,7 +215,7 @@ export function mountManagers(root,route,signal){
  root.className='mf';
  root.innerHTML=`<div class="mf-head">
   <div class="mf-line mf-strip">
-   <button data-browse class="mf-label">All managers ${icon('down')}</button>
+   <a class="mf-label" href="#market/signals">Alternative data ↗</a><button data-browse class="mf-label">All managers ${icon('down')}</button>
   </div>
   <div class="mf-line mf-heading">
    <h1><button data-browse aria-haspopup="dialog" aria-label="Choose manager, ${esc(m.label)}">${esc(m.label)}</button></h1>

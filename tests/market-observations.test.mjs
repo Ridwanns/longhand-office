@@ -39,3 +39,36 @@ test('Readership ratio uses the preceding observations only',()=>{
 test('No arbitrary source URLs or prototype properties',async()=>{
  await assert.rejects(current('constructor'));await assert.rejects(current('https://example.org/'));
 });
+
+test('Observation asset manifest includes only named application files and dated snapshots',async()=>{
+ const {datasets,observationAssets,serveObservations}=await import('../scripts/observation-assets.mjs');
+ const {readFile}=await import('node:fs/promises');
+ for(const asset of observationAssets)assert.match(asset,/^[a-z-]+\.(?:js|json|css|webp)$/);
+ for(const key of datasets){
+  const body=JSON.parse(await readFile(new URL('../observations-'+key+'.json',import.meta.url)));
+  assert.ok(Number.isFinite(Date.parse(body.at)),key);
+  assert.ok(Array.isArray(body.rows)&&body.rows.length>0,key);
+ }
+ const url=new URL('http://localhost/observations-ships.json?refresh=1');
+ const req={method:'GET',headers:{'sec-fetch-site':'cross-site'}};
+ let result;
+ const res={writeHead(code){result=code;return this;},end(){}};
+ assert.ok(await serveObservations(req,res,url,'observations-ships.json'));
+ assert.equal(result,403);
+ assert.equal(await serveObservations(req,res,url,'observations-unknown.json'),false);
+});
+test('Bundled maritime, prediction and aviation datasets retain their boundaries',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const load=async key=>JSON.parse(await readFile(new URL('../observations-'+key+'.json',import.meta.url)));
+ const [planes,ships,events,ports]=await Promise.all(['jets','ships','predictions','traffic'].map(load));
+ for(const p of planes.rows)assert.deepEqual(Object.keys(p).filter(k=>['r','hex','flight','owner'].includes(k)),[]);
+ for(const s of ships.rows){
+  assert.deepEqual(s.track.at(-1),[s.t,s.lon,s.lat]);
+  assert.ok(s.track.every(([t],i)=>!i||t>s.track[i-1][0]));
+ }
+ for(const m of events.rows){
+  assert.ok(m.p>=0&&m.p<=1&&m.close>Date.parse(events.at));
+  assert.ok(m.series.every(([time,p])=>time<=Date.parse(events.at)&&p>=0&&p<=1));
+ }
+ for(const row of ports.rows)assert.ok(row.series.every(([day],i)=>!i||day>row.series[i-1][0]));
+});

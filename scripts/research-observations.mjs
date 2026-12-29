@@ -70,3 +70,19 @@ export async function crypto(){
  const deriv=(await read(base+'derivatives')).filter(x=>x.contract_type==='perpetual'&&Number.isFinite(x.open_interest)).map(x=>({market:x.market,sym:x.symbol,oi:x.open_interest,rate:x.funding_rate,vol:x.volume_24h})).sort((a,b)=>b.oi-a.oi).slice(0,70);
  return pack(rows,{sentiment,chain,stable,exchanges,deriv});
 }
+
+export async function currencies(){
+ const xml=await read('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml',true);
+ const rows=[];
+ for(const [,day,table] of xml.matchAll(/<Cube time=["']([\d-]+)["']>(.*?)<\/Cube>/gs)){
+  const rates={EUR:1};
+  for(const [,k,x] of table.matchAll(/currency=["']([A-Z]{3})["'] rate=["']([\d.]+)["']/g))if(+x>0)rates[k]=+x;
+  if(rates.IDR&&rates.USD&&Number.isFinite(Date.parse(day)))rows.push([day,rates]);
+ }
+ if(rows.length<30)throw Error('Incomplete ECB release');
+ return pack(rows.sort((a,b)=>a[0].localeCompare(b[0])));
+}
+export async function protocols(){
+ const all=await read('https://api.llama.fi/protocols');
+ return pack(all.filter(p=>!['CEX','Chain'].includes(p.category)&&p.tvl>0).sort((a,b)=>b.tvl-a.tvl).slice(0,80).map(p=>({name:p.name,type:p.category,tvl:p.tvl,change:p.change_1d,chains:p.chains.length})));
+}

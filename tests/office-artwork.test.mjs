@@ -3,17 +3,18 @@ import assert from 'node:assert/strict';
 import {directoryLinks,engraving,publicationAtlas} from '../sheet-skin.js';
 import {WORKSPACE_PAGES} from '../workspace-navigation.js';
 
-test('Each office topic opens six existing destinations without synthetic routes',()=>{
+test('Office topics open existing destinations including ships and predictions',()=>{
  const found=new Set();
  for(const group of ['Research','Markets','Tools','Workspace']){
   const links=[...directoryLinks(group).matchAll(/data-office-destination="([^"]+)" href="([^"]+)"/g)];
-  assert.equal(links.length,6);
+  assert.equal(links.length,group==='Markets'?8:6);
   for(const [,id,url] of links){
    assert.equal(WORKSPACE_PAGES.find(p=>p.id===id)?.route,url);
    found.add(id);
   }
  }
- assert.equal(found.size,24);
+ assert.equal(found.size,26);
+ assert.ok(found.has('desk-ships')&&found.has('desk-predictions'));
  assert.equal(directoryLinks('unknown'),'');
 });
 

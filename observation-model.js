@@ -10,7 +10,10 @@ export const desks=[
  ['crypto','Crypto','Bitcoin sentiment fear greed exchanges derivatives stablecoins network DeFi'],
  ['cycle','Recession watch','real yields Fed rates credit labor inflation jobs'],
  ['history','Market history','drawdown episodes S&P 500'],
- ['brief','Daily note','chart of the day markets prices']
+ ['brief','Daily note','chart of the day markets prices'],
+ ['currencies','FX','foreign exchange currencies IDR USD rupiah ECB chart of the day'],
+ ['filings','Filing analyzer','SEC EDGAR financial accounts company 10-K'],
+ ['companies','Companies','market map heatmap stocks US IDX companies']
 ];
 export const title=key=>desks.find(d=>d[0]===key)?.[1];
 export const change=m=>Number.isFinite(m.baseline)?+(100*(m.p-m.baseline)).toFixed(2):null;
@@ -58,5 +61,5 @@ export function spark(values,cls='',fill=false,range){
  const [lo,hi]=range||[Math.min(...values),Math.max(...values)];
  const d=values.map((v,i)=>(i?'L':'M')+(1000*i/(values.length-1)).toFixed(1)+' '+(hi===lo?50:96-92*(v-lo)/(hi-lo)).toFixed(2)).join('');
  return `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true" class="obs-line ${cls}">
- ${fill?'<path fill="currentColor" opacity=".11" d="'+d+'V1000H0Z"/>':''}<path stroke-width="1.6" stroke="currentColor" vector-effect="non-scaling-stroke" fill="none" d="${d}"/></svg>`;
+ ${fill?'<path fill="currentColor" opacity=".11" d="'+d+'V100H0Z"/>':''}<path stroke-width="1.6" stroke="currentColor" vector-effect="non-scaling-stroke" fill="none" d="${d}"/></svg>`;
 }

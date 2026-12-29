@@ -167,7 +167,7 @@ export function engraving(motif){
 }
 
 const DIRECTORY=[
- ['Markets',['markets-sheet','us','idx','bonds','hedge','compare-markets']],
+ ['Markets',['markets-sheet','us','idx','bonds','hedge','compare-markets','desk-ships','desk-predictions']],
  ['Research',['instrument','library','theses','forecasts','saved','tickers']],
  ['Tools',['tools','simulators','calculators','valuation','reference','advanced']],
  ['Workspace',['paper','real','decisions','records','data-sources','watchlists']]

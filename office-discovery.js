@@ -1,3 +1,4 @@
+import {title as deskTitle} from './observation-model.js';
 // Public discovery surfaces. No portfolio, account or watchlist data is read here.
 import {loadSheetData} from './sheet-host.js';
 import {compare,positioning,relatedReports} from './discovery-math.js';
@@ -18,7 +19,7 @@ function saved(route){
 }
 
 const managers=route=>route==='market/managers'||route.startsWith('market/managers/');
-export const discoveryTitle=route=>managers(route)?'Hedge Fund Data':route===hedge?'Futures positioning':route===deep?'Deep Analysis':'';
+export const discoveryTitle=route=>managers(route)?'Hedge Fund Data':route===hedge?'Futures positioning':route===deep?'Deep Analysis':route.startsWith('market/')?deskTitle(route.slice(7))||'':'';
 const nav=route=>`<nav class="dx-nav" aria-label="Explore markets">${[['markets','Market desks'],['market/managers','Hedge Fund Data'],[deep,'Deep Analysis'],['library','Research Galaxy']].filter(([id])=>id!==route).map(([id,label])=>`<a href="#${id}">${label}</a>`).join('')}</nav>`;
 
 // The spiral is decorative. Only the focusable points correspond to publications.
@@ -630,6 +631,12 @@ export function mountDiscovery(main,route,reports,url){
   host.innerHTML=nav(route)+'<div class="dx-body"><p role="status">Reading published observations…</p></div>';
   const body=host.querySelector('.dx-body');
   try{
+   if(deskTitle(route.slice(7))){
+    host.classList.remove('dx');host.querySelector('.dx-nav')?.remove();
+    const {mountObservations}=await import('./office-observations.js');
+    if(!signal.aborted&&body.isConnected)await mountObservations(body,route.slice(7),signal);
+    return;
+   }
    if(managers(route)){
     host.classList.remove('dx');
     host.querySelector('.dx-nav')?.remove();
