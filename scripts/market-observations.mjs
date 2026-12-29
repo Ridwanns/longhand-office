@@ -135,11 +135,52 @@ async function predictions(prev){
  return pack(rows,{at:new Date(time).toISOString()});
 }
 import {insiders,attention,cycle,crypto,currencies,protocols} from './research-observations.mjs';
-export const collectors={ships,traffic,predictions,jets,orbit,insiders,attention,cycle,crypto,currencies,protocols};
+const venuesById={polymarket:'Polymarket',kalshi:'Kalshi'};
+const categoryMap={Economy:'Economy',Finance:'Markets',Business:'Markets',Crypto:'Crypto','Science and Technology':'Technology',Commodities:'Markets',World:'World',Elections:'World',Politics:'World','Climate and Weather':'World'};
+const probability=p=>finite(p)&&p>=0&&p<=1;
+export function venueContracts(feed,time){
+ const unique=new Map();
+ for(const m of feed){
+  if(!Object.hasOwn(venuesById,m.source)||!m.active||m.closed||!m.quotable||m.quote_tier!=='firm'||m.price_basis!=='midpoint'||m.price_warning||
+   m.outcomes?.length!==2||m.outcomes[0]!=='Yes'||m.outcomes[1]!=='No'||!probability(m.probability)||
+   !probability(m.best_bid)||!probability(m.best_ask)||m.best_bid>m.best_ask||
+   !/^[\w.-]+$/.test(m.id||'')||!/^[\w.-]+$/.test(m.event_id||'')||m.pdata_url!=='https://pdata.world/events/'+m.source+'/'+m.event_id)continue;
+  const close=Date.parse(m.end_date),updated=Date.parse(m.updated_at||m.fetched_at);
+  if(!(close>time)||!finite(updated)||!m.question||!finite(m.volume_24hr)||!finite(m.volume))continue;
+  const id=m.source+':'+m.id;
+  if(unique.has(id)&&unique.get(id).updated>=updated)continue;
+  const name=m.question.trim().slice(0,360);
+  const type=themes.find(([,pattern])=>pattern.test(name))?.[0]||m.categories?.map(k=>categoryMap[k]).find(Boolean);
+  if(!type)continue;
+  const baseline=finite(m.prob_24h_change)?round(m.probability-m.prob_24h_change):null;
+  unique.set(id,{id,venue:venuesById[m.source],type,name,close,updated,url:m.pdata_url,
+   event:clean(m.event_title),outcome:clean(m.group_item_title),p:round(m.probability),baseline:probability(baseline)?baseline:null,
+   bid:m.best_bid,ask:m.best_ask,volume24:Math.round(m.volume_24hr),volume:Math.round(m.volume),
+   chart:Array.isArray(m.chart_24h)&&m.chart_24h.every(probability)?m.chart_24h.slice(-60).map(round):[]});
+ }
+ const all=[...unique.values()].sort((a,b)=>b.volume24-a.volume24);
+ const totals=new Map();
+ return all.filter(m=>{
+  const many=totals.get(m.url)||0;
+  if(many>=6)return false;
+  totals.set(m.url,many+1);return true;
+ });
+}
+async function venues(){
+ const api='https://api.pdata.world/api/v1/markets?active=true&hide_ended=true&categories_exclude=Sports,Esports&sort=-volume_24hr&limit=200&source=';
+ const bundles=await Promise.all(Object.keys(venuesById).map(async source=>{
+  const pages=await Promise.all(['','&categories=Economics,Financials,Economy,Finance'].map(extra=>request(api+source+extra)));
+  const all=venueContracts(pages.flatMap(p=>p.items).filter(m=>m.source===source),Date.now());
+  if(!all.length)throw Error('No firm quotes for '+source);
+  return themes.flatMap(([key])=>all.filter(m=>m.type===key).slice(0,key==='Rates'?36:24));
+ }));
+ return pack(bundles.flat());
+}
+export const collectors={ships,traffic,predictions,venues,jets,orbit,insiders,attention,cycle,crypto,currencies,protocols};
 const cache=new Map();
 export async function current(key){
  if(!Object.hasOwn(collectors,key))throw Error('Unknown dataset');
- const age=({ships:55000,jets:1800000,predictions:900000,traffic:21600000,orbit:3600000})[key]||3600000;
+ const age=({ships:55000,jets:1800000,predictions:900000,venues:60000,traffic:21600000,orbit:3600000})[key]||3600000;
  let entry=cache.get(key);
  if(entry?.pending)return entry.pending;
  if(entry&&Date.now()-entry.checked<age){if(entry.failed)throw Error('Source cooling down');return entry.value;}

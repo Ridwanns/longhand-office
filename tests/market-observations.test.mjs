@@ -72,3 +72,40 @@ test('Bundled maritime, prediction and aviation datasets retain their boundaries
  }
  for(const row of ports.rows)assert.ok(row.series.every(([day],i)=>!i||day>row.series[i-1][0]));
 });
+
+test('Open Waters coverage handles the dateline and only uses bounded areas for close views',async()=>{
+ const {coverage,positions,decodeTile}=await import('../marine-data.js');
+ for(const [lon,lat,w,h] of [[0,10,360,180],[118,-3,53,25],[179,3,24,25],[-175,80,100,40]]){
+  const paths=coverage(lon,lat,w,h);
+  assert.ok(paths.length>0&&paths.length<=16);
+  assert.equal(new Set(paths).size,paths.length);
+  for(const path of paths){
+   const [,type,z,x,y]=path.split('/');
+   assert.equal(type,'tiles');
+   assert.ok(x>=0&&x<2**z&&y>=0&&y<2**z);
+  }
+ }
+ assert.match(coverage(106.9,-6,1,.55)[0],/^\?bbox=-6\.27500,106\.40000,-5\.72500,107\.40000$/);
+ assert.throws(()=>decodeTile(Uint8Array.of(26,228,1),0,0,0,0));
+ const report={geometry:{coordinates:[106.9,-6]},properties:{mmsi:525000111,source:'aishub',type:72,kind:'vessel',position_at:'2026-10-15T00:00:00Z',sog:102.3,cog:360}};
+ const first=positions({features:[report]});
+ assert.equal(first[0].speed,null);assert.equal(first[0].course,null);
+ assert.equal(first[0].type,'Cargo');assert.equal(first[0].source,'aishub');
+ report.properties.position_at='2026-10-15T00:03:00Z';
+ assert.equal(positions({features:[report]},first)[0].track.length,2);
+ report.properties.source='unverified';
+ assert.equal(positions({features:[report]}).length,0);
+});
+test('Prediction venues retain two-sided binary quotes and reject missing or misleading fields',async()=>{
+ const {venueContracts}=await import('../scripts/market-observations.mjs');
+ const q={source:'kalshi',active:true,closed:false,quotable:true,quote_tier:'firm',price_basis:'midpoint',
+  outcomes:['Yes','No'],probability:.43,best_ask:.44,best_bid:.42,id:'A',event_id:'B',pdata_url:'https://pdata.world/events/kalshi/B',
+  question:'Will the Fed cut interest rates?',end_date:'2026-07-01',updated_at:'2026-05-01',volume:10,volume_24hr:2,chart_24h:[.45,.43],prob_24h_change:null};
+ const run=patch=>venueContracts([{...q,...patch}],Date.parse('2026-06-01'));
+ const [m]=run({});
+ assert.equal(m.type,'Rates');assert.equal(m.venue,'Kalshi');assert.equal(change(m),null);
+ assert.equal(change(run({prob_24h_change:-.02})[0]),-2);
+ for(const bad of [{best_bid:null},{quote_tier:'one_sided'},{end_date:'2025-04-05'},{price_warning:'Thin'},{pdata_url:'https://example.com'},{source:'constructor'},{outcomes:['No','Yes']}]){
+  assert.deepEqual(run(bad),[]);
+ }
+});

@@ -13,6 +13,10 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 29 Desember 2026 · Pelacakan global dan kontrak
+
+- Tahap sumber setelah 5c4b9252. Pada 08.36 UTC, pdata memberikan 266 kontrak pasar Kalshi dan Polymarket dua sisi. Akses langsung ke API kedua bursa timeout. Browser menerima tile Open Waters dunia dan posisi di Batam dan Jakarta, termasuk pencarian MMSI. Berkas lokal mengagregasi data kepadatan kapal niaga Bank Dunia dan IMF 2015–2021. Tidak ada feed AIS global mentah yang disimpan di repo. 11 tes Node dan 174 pemeriksaan Chrome observasi lulus pada berkas kerja. Filter per irisan gambar peta memperlambat uji tangkapan awal sehingga dihapus. Berikutnya selesaikan visualisasi, paket Pages dan uji server lokal. Giliran Codex masih aktif.
+
 ## Codex · 29 Desember 2026 · Observasi pasar
 
 - 8ac5f5b5. 14 halaman riset dan dasbor Alternative data, dua tema, atlas lokal, pembaruan terbatas per sumber dan tes. Versi Pages e1c040147eaff617. Setelah penyesuaian jumlah tujuan Markets, daftar aset dan lebar angka laporan SEC, 1.004 tes Node, 7 API lokal dan 583 pemeriksaan Chrome di 11 suite dalam beberapa tahap lulus. Server uji 4174 semula belum berjalan, pengulangan setelah start lulus. Uji paket akhir meliputi 141 cek observasi, 36 horizon, 20 atlas serta 42 cek lebar tema terang. Pembaruan AIS dan Manifold HTTP 200 terverifikasi di preview. Pembaruan lokal hanya di memori. Daftar batas sumber di docs/market-observations.md, tangkapan lokal di .tools/observations-preview-29/. Globe bursa dan grafik FX tersedia. Belum ada AIS global, feed Kalshi dan Polymarket, forum publik atau publikasi ke main. Giliran diserahkan.
