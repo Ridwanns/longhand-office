@@ -47,7 +47,7 @@ export function startSignalAlerts(read){
    }
   }
   banner.hidden=!unseen.length||document.hidden;
-  banner.textContent=unseen.length?'Portfolio · '+unseen.length+' signal '+(unseen.length===1?'change':'changes')+' ↗':'';
+  banner.textContent=unseen.length?'Portfolio · '+unseen.length+' signal '+(unseen.length===1?'change':'changes'):'';
  }
  banner.onclick=()=>{
   wantAlerts=true;
@@ -93,7 +93,7 @@ export function mountScreener(host,signal,load,onFeed=()=>{}){
  <button type="button" data-liquid>Volume &gt; 0</button><label>Rank by <select aria-label="Rank by">${Object.entries(metrics).map(([id,title])=>`<option value="${id}">${title}</option>`).join('')}</select></label></div>
  <div class="tl-footer"><span role="status" data-info></span><button type="button" data-notify hidden title="While Office is open in this browser">Desktop alerts</button><button type="button" data-clear-filters>Reset</button></div>
  <div class="screen-scroll"><table aria-label="Signal ranking"><thead></thead><tbody></tbody></table></div>
- <div class="tl-footer"><button type="button" data-prev>← Previous</button><span data-page></span><button type="button" data-next>Next →</button></div>
+ <div class="tl-footer"><button type="button" data-prev>Previous</button><span data-page></span><button type="button" data-next>Next</button></div>
  <details><summary>How ranking works</summary><p>Seven locked paper strategies vote. Enter and Add count as Buy, Exit and Trim as Sell. Hold includes cash. Four votes make a majority. Mixed means no majority. Agreement measures shared direction, not the chance of profit. Ties sort by ticker within market. † indicates a separate historical replay outside the frozen forward cohort, using up to 252 sessions and the same rules. Unrated stocks lack sufficient current history or a valid signal. Only rated stocks can generate alerts. An asterisk marks missing or zero volume. Orders require positive volume to fill.</p>
  <p>Rank by any indicator, highest first. Setup flags mark volume below 10,000 shares, RVOL of 10× or more, or an absolute 63-day move of at least 100%. These are display flags only. 63D return uses adjusted closes. Other indicators use raw daily bars. Volatility is annualized. Alerts compare each strategy with its previous published signal for currently open holdings. Optional desktop alerts need an open Office tab and browser permission. Changes are grouped by stock and date for the last 30 change dates.</p></details>`;
  const attr=(node,flag)=>node.setAttribute('aria-pressed',String(flag));
@@ -106,7 +106,7 @@ export function mountScreener(host,signal,load,onFeed=()=>{}){
   }
   onFeed(error?null:feed);
   const unread=notices().filter(e=>e.stamp>seen).length;
-  toggle.textContent=panel.hidden?'Screener'+(unread?' · '+unread:''):'← Back to chart';
+  toggle.textContent=panel.hidden?'Screener'+(unread?' · '+unread:''):'Back to chart';
   if(panel.hidden)return;
   $('[data-alerts]').textContent='Alerts'+(unread?' · '+unread:'');
   attr($('[data-watch]'),watching&&!alerts);attr($('[data-alerts]'),alerts);attr($('[data-mine]'),mine&&!alerts);attr($('[data-liquid]'),filters.liquid);

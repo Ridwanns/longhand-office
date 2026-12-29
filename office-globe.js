@@ -68,7 +68,7 @@ export function openGlobe(root,nodes,initial,prices,onSelect){
    <section><label>Economy <select></select></label>
     <div class="world-detail" aria-live="polite"></div>
     <p class="world-credit">Index points from Yahoo Finance. Observation dates vary by market. Boundaries from Natural Earth.</p>
-    <button class="world-return" type="button">Show on map →</button>
+    <button class="world-return" type="button">Show on map</button>
    </section>
   </div>`;
  const q=s=>dialog.querySelector(s);
@@ -90,7 +90,7 @@ export function openGlobe(root,nodes,initial,prices,onSelect){
    line.innerHTML='<a target="_blank" rel="noopener noreferrer"></a><b></b><small></small>';
    const link=line.querySelector('a');
    link.href='https://finance.yahoo.com/quote/'+encodeURIComponent(item.symbol)+'/';
-   link.textContent=item.name+' ↗';
+   link.textContent=item.name;
    line.querySelector('b').textContent=format.format(item.price);
    const older=Date.now()-Date.parse(item.date)>7*864e5;
    const stamp=line.querySelector('small');

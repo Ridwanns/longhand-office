@@ -1,3 +1,4 @@
+import {completeBars,mountDirectory,historyFor} from './market-directory.js';
 // Daily bars from the public Longhand snapshot. ETF prices are in USD. They
 // are not local index levels, exchange returns or streaming quotes.
 export const funds=[
@@ -13,12 +14,8 @@ const prices=new Map();
 const label=date=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(date));
 
 export function fundBars(series,symbol){
- if(series?.metadata?.ticker!==symbol||series.metadata.market!=='US'||series.metadata.currency!=='USD'||!Array.isArray(series.rows))return [];
- const rows=series.rows.filter(r=>r.complete===true&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&Number.isFinite(Date.parse(r.date))&&
-  [r.open,r.high,r.low,r.rawClose].every(n=>Number.isFinite(n)&&n>0)&&
-  r.low<=Math.min(r.rawClose,r.open)&&r.high>=Math.max(r.rawClose,r.open));
- if(rows.some((r,i)=>i&&r.date<=rows[i-1].date)||rows.length<2)return [];
- return rows;
+ const rows=completeBars(series,symbol,'US');
+ return rows.length<2?[]:rows;
 }
 export function daily(symbol){
  if(!funds.some(([id])=>id===symbol))return Promise.resolve([]);
@@ -62,7 +59,7 @@ function spark(bars,id,tone){
 }
 export function mountGlobalMarket(host,onStop){
  const initial=preferred||'ACWI';preferred=null;
- let symbol=initial,count=63,mode='Candles';
+ let symbol=initial,count=63,mode='Candles',stock=null,stockBars,request=0;
  const overlays=new Set(['SMA 20','Volume']),data=new Map();
  host.innerHTML=`<nav class="fund-strip" aria-label="Global ETFs, 30 sessions"></nav>
  <div class="market-window"><div class="ticker-chart">
@@ -71,20 +68,52 @@ export function mountGlobalMarket(host,onStop){
  <div>${buttons('mode',['Candles','Line','Area'],['Candles'])}</div>
  <div>${buttons('study',['SMA 20','SMA 50','Volume'],[...overlays])}</div></div>
  <output></output><div class="candle-price"><svg aria-hidden="true"></svg><input type="range" min="0" aria-label="Inspect trading day"></div>
- <small>US-listed ETFs · Daily bars in USD · Unadjusted prices · Yahoo Finance</small></div>
- <aside><input type="search" placeholder="Search region or ETF" aria-label="Search region or ETF"><div class="fund-key"><span>ETF</span><span>Last</span><span>1D</span></div><div class="fund-list"></div><small role="status"></small></aside></div>`;
+ <p class="price-summary" hidden></p><small data-chart-source>US-listed ETFs · Daily bars in USD · Unadjusted prices · Yahoo Finance</small></div>
+ <aside><div class="market-scope" role="group" aria-label="Market"><button data-scope="funds" aria-pressed="true">Global ETFs</button><button data-scope="US" aria-pressed="false">US</button><button data-scope="IDX" aria-pressed="false">Indonesia</button></div>
+ <input type="search" placeholder="Search region or ETF" aria-label="Search region or ETF"><div class="fund-key"><span>Symbol</span><span>Last</span><span>1D</span></div><small role="status"></small>
+ <div class="fund-list"></div><div class="stock-list" hidden></div><button type="button" data-more-stocks hidden>Show more</button></aside></div>`;
  const $=s=>host.querySelector(s);
  host.querySelectorAll('[data-window]').forEach((b,i)=>b.textContent=['1M','3M','6M','1Y'][i]);
- const svg=$('svg'),plot=$('.candle-price'),slider=$('input[type=range]'),search=$('input[type=search]');
+ const svg=$('svg'),plot=$('.candle-price'),slider=$('input[type=range]');
+ const chartPrice=n=>stock&&n<1?Number(n.toPrecision(5)).toString():n.toFixed(stock?.currency==='IDR'&&Number.isInteger(n)?0:2);
+ const market=mountDirectory($('aside'),async q=>{
+  const ticket=++request;
+  stock=q;stockBars=null;symbol=null;update();
+  if(matchMedia('(max-width:860px)').matches)$('.ticker-chart').scrollIntoView({block:'start',behavior:'instant'});
+  try{
+   const result=await historyFor(q);
+   if(ticket!==request||!host.isConnected)return;
+   stockBars=result;
+  }catch{
+   if(ticket!==request||!host.isConnected)return;
+   stockBars=[];
+  }
+  update();
+ });
  function draw(){
-  const bars=data.get(symbol),w=plot.clientWidth,h=plot.clientHeight;
+  const bars=stock?stockBars:data.get(symbol);
+  const brief=!!stock&&!(bars?.length>=2);
+  plot.hidden=$('.bar-tools').hidden=brief;
+  const summary=$('.price-summary');
+  summary.hidden=!brief;
+  $('[data-chart-source]').textContent=(stock?(stock.name||stock.symbol)+' · '+stock.market+' · '+stock.currency:'US-listed ETFs · Daily bars in USD')+' · Unadjusted prices · Yahoo Finance';
   const title=$('h2'),out=$('output');
+  if(brief){
+   title.textContent=stock.symbol+'   '+stock.currency+' '+chartPrice(stock.price);
+   out.textContent=stock.marketDate+(Number.isFinite(stock.change?.percent)?' · '+pct(stock.change.percent):'');
+   summary.textContent=bars===null?'Loading daily bars…':(bars.length?'One complete session.':'Quote only.')+
+    ' Two complete sessions are required to chart a change.'+(Number.isFinite(stock.volume)?' Volume '+pretty(stock.volume)+'.':'');
+   svg.replaceChildren();
+   return;
+  }
+  const w=plot.clientWidth,h=plot.clientHeight;
   if(!bars?.length||w<80||h<100){
    svg.replaceChildren();slider.hidden=true;out.textContent='';
    title.textContent=symbol+(bars?' · History unavailable':' · Loading…');return;
   }
   const {value,move}=quote(bars),rows=bars.slice(-count),offset=bars.length-rows.length;
-  title.innerHTML=`<b>${badge(symbol)}${funds.find(x=>x[0]===symbol)[1]} · ${symbol}</b> ${money(value)} <span class="${color(move)}">${pct(move)}</span>`;
+  const name=stock?stock.market+' · '+stock.symbol:badge(symbol)+funds.find(x=>x[0]===symbol)[1]+' · '+symbol;
+  title.innerHTML=`<b>${name}</b> ${chartPrice(value)} <span class="${color(move)}">${pct(move)}</span>`;
   svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
   const studies=[20,50].filter(n=>overlays.has('SMA '+n)).map(n=>({
    n,values:rows.map((r,i)=>i+offset+1<n?null:bars.slice(i+offset+1-n,i+offset+1).reduce((t,b)=>t+b.rawClose,0)/n)
@@ -98,7 +127,7 @@ export function mountGlobalMarket(host,onStop){
   let markup='';
   for(let t=0;t<=4;t++){
    const v=low+range*t/4;
-   markup+=`<path d="M4 ${y(v)}H${end}" class="grid-line"/><text x="${end+6}" y="${y(v)+4}">${money(v)}</text>`;
+   markup+=`<path d="M4 ${y(v)}H${end}" class="grid-line"/><text x="${end+6}" y="${y(v)+4}">${chartPrice(v)}</text>`;
   }
   const ticks=Math.max(2,Math.floor(end/98));
   for(let i=0;i<ticks;i++){
@@ -125,7 +154,7 @@ export function mountGlobalMarket(host,onStop){
    const r=rows[i];slider.value=String(i);
    svg.querySelector('.cursor').setAttribute('d',`M${x(i)} 0V${bottom}M0 ${y(r.rawClose)}H${end}`);
    const dot=svg.querySelector('circle');dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(r.rawClose));
-   out.textContent=r.date+'　 O '+money(r.open)+'　H '+money(r.high)+'　L '+money(r.low)+'　C '+money(r.rawClose)+(vol&&Number.isFinite(r.volume)?'　 Vol '+pretty(r.volume):'');
+   out.textContent=r.date+'　 O '+chartPrice(r.open)+'　H '+chartPrice(r.high)+'　L '+chartPrice(r.low)+'　C '+chartPrice(r.rawClose)+(vol&&Number.isFinite(r.volume)?'　 Vol '+pretty(r.volume):'');
    slider.setAttribute('aria-valuetext',out.textContent);
   };
   slider.oninput=()=>inspect(+slider.value);
@@ -134,7 +163,7 @@ export function mountGlobalMarket(host,onStop){
   inspect(rows.length-1);
  }
  function update(){
-  for(const b of host.querySelectorAll('button')){
+  for(const b of host.querySelectorAll('[data-fund],.bar-tools button')){
    const d=b.dataset;
    b.setAttribute('aria-pressed',String(d.fund===symbol||+d.window===count||d.mode===mode||overlays.has(d.study)));
   }
@@ -143,19 +172,12 @@ export function mountGlobalMarket(host,onStop){
  host.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   const d=b.dataset;
-  if(d.fund)symbol=d.fund;
+  if(d.fund){request++;stock=null;market.clear();symbol=d.fund;}
+  if(!d.fund&&!d.study&&!d.mode&&!d.window)return;
   if(d.mode)mode=d.mode;
   if(d.window)count=+d.window;
   if(d.study)overlays.has(d.study)?overlays.delete(d.study):overlays.add(d.study);
   update();
- };
- search.oninput=()=>{
-  let matches=0;
-  for(const row of $('.fund-list').children){
-   row.hidden=!row.dataset.key.includes(search.value.toLowerCase().trim());
-   if(!row.hidden)matches++;
-  }
-  $('aside [role=status]').textContent=matches?'':'No matching ETFs';
  };
  funds.forEach(async ([id,name],i)=>{
   const item=document.createElement('button');item.type='button';item.dataset.fund=id;
@@ -181,8 +203,12 @@ export function mountGlobalMarket(host,onStop){
    if(fallback){symbol=fallback[0];update();}
   }
   if(symbol==='ACWI'&&data.get('ACWI')?.length===0&&bars.length)symbol=id;
-  if(symbol===id||!data.get(symbol)?.length)update();
+  if(!stock&&(symbol===id||!data.get(symbol)?.length))update();
  });
  const observer=new ResizeObserver(draw);observer.observe(plot);
- onStop(()=>observer.disconnect());update();
+ onStop(()=>{request++;observer.disconnect();});update();
+ return async id=>{
+  await market.open(id);
+  $('.ticker-chart').scrollIntoView({behavior:'instant',block:'start'});
+ };
 }

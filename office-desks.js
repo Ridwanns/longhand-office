@@ -17,7 +17,7 @@ const quoteSource=ext('https://finance.yahoo.com/','Yahoo Finance');
 const fred=ext('https://fred.stlouisfed.org/','FRED');
 const ecb=ext('https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html','ECB');
 export const attribution={
- dashboards:quoteSource+' · '+fred+' · '+ecb+' · Treasury and CoinGecko. Each panel uses its own observation date and range. The wall previews the same nine panels.',
+ dashboards:quoteSource+' · '+fred+' · '+ecb+' · Treasury and CoinGecko. Each panel uses its own observation date and range.',
  calendar:ext(blsSource,'Bureau of Labor Statistics')+' · '+ext(fomcSource,'Federal Reserve')+' · Dates are US calendar days, subject to change. FOMC entries mark the last scheduled day. BLS coverage ends with the published calendar.',
  chart:ecb+' · Changes refer to the quote currency per unit of the base. Positive numbers mean one unit of the base buys more of the quote currency.',
  fed:fred+' · '+ext('https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics','US Treasury')+' · '+ext(fomcSource,'Federal Reserve')+' · Effective federal funds rate and Treasury yields are separate series.',
@@ -44,7 +44,7 @@ export async function roomData(key,signal,get){
  return {rows:series.rows,overview,fx,crypto,world,at:overview.assembledAt};
 }
 const dateLabel=day=>new Date(day).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-const action=(id,text)=>'<a href="#market/'+id+'">'+text+' ↗</a>';
+const action=(id,text)=>'<a href="#market/'+id+'">'+text+'</a>';
 const options=values=>values.map(v=>'<option>'+esc(v)+'</option>').join('');
 const todayUS=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const deltaLabel=days=>days===0?'Today':days===1?'Tomorrow':days>0?days+' days away':-days+' days ago';
@@ -86,7 +86,7 @@ function miniChart(item){
 }
 function dashboards(root,data,api){
  const cards=boardData(data);
- const card=(item,index,wall)=>`<a href="#${item.path}" data-board="${index}" class="${wall?'board-preview':'board-item'}"><span>${esc(item.label)}<i>↗</i></span>
+ const card=(item,index,wall)=>`<a href="#${item.path}" data-board="${index}" class="${wall?'board-preview':'board-item'}"><span>${esc(item.label)}</span>
  <strong>${esc(item.value)} <small>${item.move}</small></strong>${miniChart(item)}<time>${item.stamp}</time></a>`;
  root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><button type="button" data-boards aria-pressed="true">Show list</button><small>9 dashboards</small></div>
  <div class="gallery-stage"><div class="board-wall">${cards.map((m,i)=>card(m,i,true)).join('')}</div></div><div class="board-grid"></div>`;
@@ -98,16 +98,9 @@ function dashboards(root,data,api){
   toggle.setAttribute('aria-pressed',String(!stage.hidden));
   toggle.textContent=stage.hidden?'Show charts':'Show list';
  };
- stage.onpointermove=e=>{
-  if(e.pointerType==='touch')return;
-  const r=stage.getBoundingClientRect();
-  wall.style.setProperty('--rx',((.5-(e.clientY-r.top)/r.height)*13).toFixed(2)+'deg');
-  wall.style.setProperty('--ry',(((e.clientX-r.left)/r.width-.5)*-23).toFixed(2)+'deg');
- };
- stage.onpointerleave=()=>{wall.style.removeProperty('--rx');wall.style.removeProperty('--ry');};
  api.tabs(root.querySelector('.obs-pills'),['All',...new Set(cards.map(m=>m.group))],group=>{
   const show=m=>group==='All'||m.group===group;
-  wall.querySelectorAll('a').forEach((a,i)=>{a.inert=!show(cards[i]);a.classList.toggle('board-dim',a.inert);});
+  wall.querySelectorAll('a').forEach((a,i)=>{a.hidden=!show(cards[i]);});
   root.querySelector('.board-grid').innerHTML=cards.map((m,i)=>show(m)?card(m,i,false):'').join('');
   root.querySelector('.obs-filter small').textContent=cards.filter(show).length+' of '+cards.length+' dashboards';
  });
@@ -117,7 +110,7 @@ function calendar(root,{rows,last:cutoff},api){
  const today=todayUS(),next=rows.find(r=>r.date>=today);
  let month=(next||last(rows)).date.slice(0,7);
  root.innerHTML=`<div class="time-feature"><small></small><h2></h2><p></p></div><div class="obs-filter"><div class="obs-pills"></div><input type="search" aria-label="Search releases" placeholder="Search releases…">
- <button data-now>Next release ↗</button></div>
+ <button data-now>Next release</button></div>
  <div class="cal-columns"><section><div class="obs-caption"><button data-back aria-label="Previous month">←</button><select aria-label="Calendar month"></select><button data-next aria-label="Next month">→</button></div>
  <div class="calendar-days"></div><small>US dates · BLS entries through ${esc(cutoff)}</small></section>
  <section class="cal-agenda"></section></div>`;
@@ -206,7 +199,7 @@ function fed(root,{rows,overview},api){
  <div>${stat('Effective federal funds rate',num(rate,2)+'%')}<small>${date} · FRED</small></div>
  <div>${stat('Next scheduled FOMC close',next?dateLabel(next.date):'No date published')}<small>${next?deltaLabel(dayDistance(todayUS(),next.date))+' · US date':''}</small></div>
  <div>${stat('10Y minus 2Y',ten&&two?diff((ten.value-two.value)*100,' bp'):'—')}<small>${curve.date} · US Treasury</small></div></div>
- <div class="obs-filter"><div class="obs-pills"></div><a href="#market/predictions" data-fed>Fed meeting contracts ↗</a>${action('calendar','Calendar')}</div>
+ <div class="obs-filter"><div class="obs-pills"></div><a href="#market/predictions" data-fed>Fed meeting contracts</a>${action('calendar','Calendar')}</div>
  <div class="obs-two"><section class="obs-plot"></section><section class="obs-series"></section></div>`;
  const list=root.querySelector('.obs-series'),graph=root.querySelector('.obs-plot');
  root.querySelector('[data-fed]').onclick=e=>{if(!e.ctrlKey&&!e.metaKey)openPanel('#market/predictions','Fed meetings');};
@@ -338,7 +331,7 @@ export function cycleTimeline(area,rows,tabs){
  const metrics=['UNRATE','ICSA','BAA10Y','T10Y3M','SAHMREALTIME','SP500','USREC'].map(id=>rows.find(m=>m.id===id));
  const grid=monthlyGrid(metrics);
  area.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><small>Shaded months · US recessions (USREC)</small></div>
- <div class="cycle-timeline"></div><p>Last observation in each month. Each chart uses its own scale. The latest month can be incomplete. Recession dates are retrospective.</p>`;
+ <div class="cycle-timeline"></div><p>The cursor starts at the latest shared month. Each chart shows its last observation per month on its own scale. The latest month can be incomplete. Recession dates are retrospective.</p>`;
  const host=area.querySelector('.cycle-timeline');
  tabs(area.firstChild.firstChild,['3Y','5Y','Full sample'],range=>{
   const window=grid.slice(-(parseInt(range)||100)*12);
@@ -354,6 +347,8 @@ export function cycleTimeline(area,rows,tabs){
   host.innerHTML=`<div class="obs-caption">${window[0].month}<output></output>${last(window).month}</div><div class="cycle-block">
    ${metrics.slice(0,-1).map(panel).join('')}<div class="cycle-track"><i></i><input type="range" min="0" max="${count-1}" value="${count-1}" aria-label="Comparison month"></div></div>`;
   const slider=host.querySelector('input'),panels=host.querySelectorAll('.cycle-slice');
+  const common=window.findLastIndex(r=>r.values.slice(0,-1).every(v=>Number.isFinite(v?.[1])));
+  if(common>=0)slider.value=common;
   slider.oninput=()=>{
    const {month,values}=window[+slider.value];
    host.querySelector('output').textContent=month+(values.at(-1)?.[1]===1?' · Recession':'');
@@ -362,7 +357,7 @@ export function cycleTimeline(area,rows,tabs){
    panels.forEach((node,i)=>{
     const v=values[i];
     node.querySelector('b').textContent=v?num(v[1],2)+' '+metrics[i].unit:'—';
-    node.querySelector('small').textContent=v?v[0]:'No report';
+    node.querySelector('small').textContent=v?v[0]:'No observation this month';
    });
   };
   slider.onpointermove=e=>{

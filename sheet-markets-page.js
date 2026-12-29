@@ -24,8 +24,8 @@ export async function mountMarketsSheet(){
  try{await loadSheetData(['markets-sheet']);}
  catch{if(root.isConnected)root.querySelector('#mk-dek').textContent='Unavailable · The published Markets sheet could not be read.';return;}
  if(!root.isConnected||own!==host)return;
- mountEquityMap(root.querySelector('.equity-map'),host.onStop);
- mountGlobalMarket(root.querySelector('.global-market'),host.onStop);
+ const openChart=mountGlobalMarket(root.querySelector('.global-market'),host.onStop);
+ mountEquityMap(root.querySelector('.equity-map'),host.onStop,openChart);
  const ensureDesk=mountMarketsDesks(new URL('./sheet-data/',import.meta.url),host.listen,host.onStop);
  mountMarketsLead();mountSheetViews(host.listen,'markets',ensureDesk);
 }

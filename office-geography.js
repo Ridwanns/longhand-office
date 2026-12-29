@@ -46,7 +46,7 @@ export function geography(root,key,data,signal,controls){
  <div class="geo-head">
  <p class="obs-label"></p>
  <div class="sea-lookup"><input type="search" aria-label="Filter observations" placeholder="${world?'Vessel name or MMSI':fleet?'Vessel, MMSI or destination':gates?'Find a strait or canal':heat?'Latitude or longitude':'Find a jet type'}">
- ${world?'<button data-lookup title="Search Open Waters worldwide" disabled>Search AIS ↗</button>':''}</div>
+ ${world?'<button data-lookup title="Search Open Waters worldwide" disabled>Search AIS</button>':''}</div>
  <div class="obs-pills">${choices.map(c=>`<button data-kind="${esc(c)}" aria-pressed="false"><i></i>${esc(c)}</button>`).join('')}${fleet?'<button data-moving aria-pressed="false">Under way ≥ 1 kn</button>':''}</div>
  <div class="obs-caption"></div></div><div class="geo-results"></div></aside>
  <div class="geo-view">
@@ -261,7 +261,7 @@ export function geography(root,key,data,signal,controls){
     stat('MMSI',p.id)+(p.approx?stat('Position','Sampled'):stat('Destination',esc(p.destination)||'—')+stat('Track fixes',num(p.track.length))):
     stat('Barometric altitude',num(p.alt)+' ft')+stat('Type',esc(p.type)));
   }
-  detail.innerHTML=`<div><strong>${esc(p.name)}</strong><small>${esc(note)}</small></div><div class="obs-stats">${facts}</div>${world?'<div class="geo-history"><button data-trail>24h trail ↗</button><span></span></div>':''}`;
+  detail.innerHTML=`<div><strong>${esc(p.name)}</strong><small>${esc(note)}</small></div><div class="obs-stats">${facts}</div>${world?'<div class="geo-history"><button data-trail>24h trail</button><span></span></div>':''}`;
   if(trail)showTrail();
   request();
  }

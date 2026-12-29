@@ -120,7 +120,6 @@ html:root body dialog#office-portal{
  & .portal-links a{font:650 clamp(20px,2.3vw,45px)/1.13 var(--lh-title);letter-spacing:-.045em;color:color-mix(in srgb,var(--cc-ink) 88%,var(--cc-ground));text-shadow:0 1px 11px var(--cc-ground)}
  & .portal-links a:is(:hover,:focus-visible){color:var(--cc-ink);text-shadow:0 0 16px color-mix(in srgb,var(--cc-ink) 46%,transparent)}
  & .portal-links>div:first-child a{justify-content:end;text-align:right}
- & .portal-links i{display:none}
  & .portal-links nav{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 2.1vw;margin:0 6vw;align-self:end}
  & .portal-links nav a{font:490 clamp(13px,1.1vw,20px)/1.2 var(--lh-body);letter-spacing:0}
  &[data-section=Research]{
@@ -483,5 +482,116 @@ html:root[data-theme] body main#main .lh-sheet-markets.cc .equity-map{
  @media(max-width:700px){
   & .heat-read{white-space:normal;font-size:13px;min-height:4em}
   & .heat-grid{height:70svh;min-height:460px}
+ }
+}
+
+/* Link labels carry the action. Keep focus rings and directional chart controls. */
+html:root[data-theme] body main#main{
+ & :is(p,footer,.src,.quiet-note,.source-ledger,.obs-info,.obs-nav) a[href]:is(:hover,:focus-visible),
+ & :is(footer,.src,.source-ledger) a[target="_blank"]{text-decoration:underline;text-underline-offset:.24em;text-decoration-thickness:1px;text-decoration-color:var(--cc-ink3)}
+ & .source-ledger .ledger-value{font-size:15px;font-variant-numeric:tabular-nums;line-height:1.5;color:var(--cc-ink)}
+ & .ledger-related small{padding-block:6px}
+ & .ledger-related summary{font-weight:600;cursor:pointer}
+ & .obs{
+  --sub:var(--app-muted);--accent:var(--app-ink);
+  & .obs-nav{align-items:center;min-height:44px}
+  & .obs-nav a:first-child{font-size:14px;letter-spacing:0;font-weight:540}
+  & .obs-nav select{width:auto;max-width:65%;font-size:14px}
+  & .obs-info,& footer,& .obs-caption{font-size:13px;line-height:1.5}
+  & footer{margin-top:22px;padding-block:18px}
+  & .obs-filter .obs-pills button{font-size:clamp(14px,1vw,17px)}
+  & .obs-scene a:hover{color:white;text-decoration:underline;text-underline-offset:5px}
+  & .obs-info button:hover,& [data-boards]:hover,& [data-new]:hover{text-decoration:underline;text-underline-offset:4px}
+  & .gallery-stage{height:auto;display:block;perspective:none;margin:12px 0 28px}
+  & .board-wall{
+   width:100%;height:auto;transform:none!important;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;
+   gap:18px clamp(16px,2.4vw,60px)
+  }
+  & .board-wall .board-preview{
+   transform:none!important;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;align-items:center;
+   gap:5px 8px;padding:12px 2px;min-width:0;border-top:1px solid var(--cc-edge-hi);font-size:clamp(15px,1.1vw,21px);line-height:1.25
+  }
+  & .board-wall .board-preview[hidden]{display:none!important}
+  & .board-wall .board-preview>span:first-child{grid-column:1;grid-row:1;overflow-wrap:anywhere;font-weight:550}
+  & .board-wall .board-preview time{grid-column:2;grid-row:1;font-size:12px;font-variant-numeric:tabular-nums}
+  & .board-wall .board-preview strong{grid-column:1/-1;font-size:clamp(23px,1.7vw,32px);font-weight:540;font-variant-numeric:tabular-nums}
+  & .board-wall .board-preview small{display:inline;font-size:14px;letter-spacing:0}
+  & .board-wall .board-preview .obs-line{grid-column:1/-1;height:clamp(64px,9vh,116px);width:100%}
+  & .board-wall .board-preview:is(:focus-visible,:hover){border-color:var(--cc-ink)}
+  & .board-wall .board-preview:is(:focus-visible,:hover)>span:first-child{text-decoration:underline;text-underline-offset:.2em}
+  &[data-desk=challenge] header h1{font-size:clamp(34px,4.2vw,72px)!important}
+  &[data-desk=challenge] header{margin:2px 0 10px!important}
+  & .quiz{width:min(100%,1060px);margin:4px auto 24px}
+  & .quiz .quiz-columns{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:6px;font-size:13px;color:var(--sub);text-align:left;padding-block:9px;border-bottom:1px solid var(--rule)}
+  & .quiz .quiz-log>div{gap:6px}
+  & .quiz .quiz-log>div span{overflow-wrap:anywhere}
+  & .quiz h2{font-size:clamp(25px,2.6vw,48px);margin:16px 0 14px;text-wrap:balance}
+  & .quiz .obs-chart{margin:4px 0 15px}
+  & .quiz .obs-canvas{height:clamp(132px,calc(100svh - 620px),370px)}
+  & .quiz .quiz-answer{margin-top:18px;gap:12px}
+  & .quiz .quiz-answer button{border:1px solid var(--cc-edge-hi);font-weight:550;min-width:min(164px,42%);justify-content:center;font-size:16px;background:var(--cc-brass-soft)}
+  & .quiz .quiz-answer button:is(:hover,:focus-visible){background:var(--cc-ink);color:var(--cc-ground)}
+  @media(max-width:960px){
+   & .board-wall{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media(max-width:590px){
+   & .board-wall{grid-template-columns:minmax(0,1fr);gap:4px}
+   & .board-wall .board-preview{grid-template-columns:1fr 34%;padding-block:13px;gap:4px}
+   & .board-wall .board-preview time{grid-column:1;grid-row:3}
+   & .board-wall .board-preview strong{grid-column:1;grid-row:2}
+   & .board-wall .board-preview .obs-line{grid-column:2;grid-row:1/4;height:54px}
+   & .quiz .quiz-answer button{padding:10px 12px;min-width:0;flex:1}
+   & .quiz .obs-caption{font-size:12px;gap:5px}
+   &[data-desk=challenge] .obs-filter .obs-pills{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:0 12px;margin:0}
+   &[data-desk=challenge] [data-option]{justify-content:center}
+   &[data-desk=challenge] [data-new]{margin-left:auto;min-height:34px}
+   & .quiz .obs-canvas{height:clamp(134px,calc(100svh - 676px),220px)}
+   & .obs-info{font-size:12px}
+   & .obs-filter .obs-pills{flex-wrap:wrap;gap:0 16px}
+  }
+ }
+ & .lh-sheet-markets.cc .global-market{
+  & [hidden]{display:none!important}
+  & .market-scope{display:flex;align-items:center;gap:clamp(12px,1.35vw,30px);margin-bottom:10px}
+  & .market-scope button{border-bottom:1px solid transparent;white-space:nowrap;font-size:14px}
+  & .market-scope button[aria-pressed=true]{border-color:currentColor}
+  & .ticker-chart{scroll-margin-top:148px}
+  & .stock-list,& .fund-list{max-height:clamp(278px,calc(100svh - 550px),680px);overflow:auto;scrollbar-width:thin}
+  & .stock-list button{display:grid;width:100%;grid-template-columns:minmax(66px,1.45fr) 1fr 1fr;align-items:center;gap:5px;padding:9px 6px;border-bottom:1px solid var(--cc-edge);text-align:right;font-variant-numeric:tabular-nums;color:var(--cc-ink)}
+  & .stock-list button span:first-child{text-align:left;min-width:0}
+  & .stock-list button span:first-child :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & .stock-list button:is(:hover,[aria-pressed=true]){background:var(--cc-brass-soft)}
+  & .stock-list button[aria-pressed=true]{box-shadow:inset 2px 0 var(--cc-ink)}
+  & [data-more-stocks]{display:block;margin:6px auto}
+  & [role=status]:not(:empty){display:block;margin:8px}
+  & .price-summary{font-size:16px;line-height:1.6;margin-block:22px;color:var(--cc-ink)}
+  @media(max-width:860px){
+   & .stock-list,& .fund-list{max-height:345px}
+   & .ticker-chart{scroll-margin-top:168px}
+  }
+  @media(max-width:410px){
+   & output{font-size:12px;line-height:1.65}
+   & .bar-tools button{padding-inline:7px}
+  }
+ }
+ & .equity-map .heat-selection{display:flex;justify-content:space-between;gap:9px;align-items:center;flex-wrap:wrap;margin:14px 0}
+ & .equity-map .heat-read{margin:0;min-height:0}
+ & .equity-map [data-heat-chart]{border-bottom:1px solid var(--cc-ink3);padding:5px 0;color:var(--cc-ink)}
+}
+html:root[data-theme=dark] body:has(.obs):not(:has(.obs-hub,#office-portal[open]))>#office-sky{opacity:.22}
+
+html:root body main#main .reading-details-dialog .pulse-source-name{
+ display:block;font:500 14px/1.5 var(--lh-body);color:var(--app-ink);margin-top:12px;
+ & a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+ & small{display:block;color:var(--app-muted);margin-top:4px;font-size:13px}
+}
+@media(max-width:590px) and (max-height:800px){
+ html:root[data-theme] body main#main .obs[data-desk=challenge]{
+  & .quiz h2{font-size:22px;margin-block:8px}
+  & .quiz .obs-caption{padding-block:7px}
+  & .obs-filter .obs-pills button{min-height:37px}
+  & .quiz .obs-chart{margin:0}
+  & .quiz .quiz-answer{margin-top:10px}
+  & .quiz .obs-canvas{margin-block:18px}
  }
 }

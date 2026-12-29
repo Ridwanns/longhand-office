@@ -7,7 +7,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const short=x=>x.name.split(' · ')[0];
 const num=n=>n==null?'—':n.toLocaleString('en-US',{maximumFractionDigits:2});
 const signed=n=>n==null?'—':(n>0?'+':'')+num(n);
-const ext=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
+const ext=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
 const choices=(values,key,selected)=>values.map(([id,title])=>`<button type="button" data-${key}="${esc(id)}" aria-pressed="${id===selected}">${esc(title)}</button>`).join('');
 const ink=['var(--cc-brass)','#51aa99','#c87776','#829adc'];
 const hedge='market/positioning',deep='market/compare';
@@ -67,7 +67,7 @@ export function mountResearchGalaxy(){
   const article=articles.get(a.href);
   output.textContent=a.title;
   if(!article)return;
-  detail.innerHTML=`<small>${[...article.querySelectorAll('.record-meta span')].map(n=>esc(n.textContent)).join('　')}</small><h2>${esc(article.querySelector('h2').textContent.replace(/ ↗$/,''))}</h2>
+  detail.innerHTML=`<small>${[...article.querySelectorAll('.record-meta span')].map(n=>esc(n.textContent)).join('　')}</small><h2>${esc(article.querySelector('h2').textContent)}</h2>
   <p>${esc(article.querySelector('p').textContent)}</p><div class="dx-row">${ext(a.href,'Open report')}<button type="button">Use in a thesis</button></div>
   <div class="dx-browse"><button type="button" aria-label="Previous report">←</button><span role="status">${points.indexOf(a)+1} of ${points.length}</span><button type="button" aria-label="Next report">→</button></div>`;
   detail.querySelector('button').onclick=()=>article.querySelector('button').click();
@@ -253,7 +253,7 @@ function positioningDesk(host,items,cot,context,initial){
  selected=universe.find(x=>x.sym===restored.sym)||selected;
  const records=new Map(universe.map(x=>[x.sym,positioning(cot.series[x.sym].rows)]));
  const formats={net:signed,share:n=>signed(n)+'%',oi:num};
- host.innerHTML=`<div class="dx-intro"><div><a href="#market/managers">← Managers · SEC 13F</a><h1>Futures positioning</h1>
+ host.innerHTML=`<div class="dx-intro"><div><a href="#market/managers">Managers · SEC 13F</a><h1>Futures positioning</h1>
  </div>
  </div>
  <div class="dx-tabs dx-row">${choices([['cot','Positioning'],['signals','Public signals'],['sources','Directory']],'section','cot')}</div>
@@ -308,7 +308,7 @@ function positioningDesk(host,items,cot,context,initial){
    <div class="dx-chart"></div>
    <details class="dx-method"><summary>Calculation</summary><p>Rank ${rank} of ${rows.length}. Net / OI = (long ${num(r.long)} − short ${num(r.short)}) / ${num(r.oi)} open contracts. Rank compares this share across the selected reports.</p>
    ${ext('https://publicreporting.cftc.gov/d/72hh-3qpy','CFTC '+info.code)}
-   <small>${esc(info.name)} · Retrieved ${cot.retrieved.slice(0,10)} · Snapshot</small></details><div class="dx-row"><a data-compare="${esc(sym)}" href="#market/compare">Compare prices →</a><button data-export>Export reports</button></div>`;
+   <small>${esc(info.name)} · Retrieved ${cot.retrieved.slice(0,10)} · Snapshot</small></details><div class="dx-row"><a data-compare="${esc(sym)}" href="#market/compare">Compare prices</a><button data-export>Export reports</button></div>`;
   contractPicker(card,universe,selected,x=>{
    selected=x;
    draw();
@@ -421,7 +421,7 @@ function compareDesk(host,items,initial,signal,peer){
   const id=++request;
   remember({route:deep,files:selected.map(x=>x.file),mode,months});
   picks.innerHTML=`<small>${selected.length} / 4</small>`+selected.map((x,i)=>`<button data-remove="${i}" aria-label="Remove ${esc(x.sym)}" ${selected.length===1?'disabled':''}><i class="dx-ink-${i}"></i>${esc(x.sym)} ×</button>`).join('');
-  actions.innerHTML='<span>Connections</span>'+selected.map(x=>`<button data-connect="${esc(x.sym)}" aria-label="Connections for ${esc(x.sym)}">${esc(x.sym)} ↗</button>`).join('');
+  actions.innerHTML='<span>Connections</span>'+selected.map(x=>`<button data-connect="${esc(x.sym)}" aria-label="Connections for ${esc(x.sym)}">${esc(x.sym)}</button>`).join('');
   const leader=host.querySelector('.dx-leader');
   leader.replaceChildren();
   out.textContent='Aligning closes…';
@@ -480,18 +480,18 @@ function connections(main,origin,sym,data,reports,url){
    import('./office-managers.js').then(({ownersFor})=>{
     if(!body.isConnected||panel.querySelector('[data-tab=owners]')?.getAttribute('aria-pressed')!=='true')return;
     const owners=ownersFor(sym);
-    body.innerHTML='<p>Q3 2026 · Share weight within each reporting manager</p>'+(owners||'<p>No verified ticker match in this sample.</p>')+'<a href="#market/managers">Explore all managers →</a>';
+    body.innerHTML='<p>Q3 2026 · Share weight within each reporting manager</p>'+(owners||'<p>No verified ticker match in this sample.</p>')+'<a href="#market/managers">Explore all managers</a>';
    }).catch(()=>{if(panel.querySelector('[data-tab=owners]')?.getAttribute('aria-pressed')==='true')body.textContent='13F snapshot unavailable.'});
   }else if(key==='research'){
-   body.innerHTML=`<p>Catalogue matches by name or ticker.</p>`+found.map(r=>`<div class="dx-card"><small>${esc(r.category)} · ${esc(r.date)}</small>${ext(url(r),r.title)}</div>`).join('')+(!found.length?'<p>No matching published reports.</p>':'')+'<a href="#library">Browse Longhand Research →</a>';
+   body.innerHTML=`<p>Catalogue matches by name or ticker.</p>`+found.map(r=>`<div class="dx-card"><small>${esc(r.category)} · ${esc(r.date)}</small>${ext(url(r),r.title)}</div>`).join('')+(!found.length?'<p>No matching published reports.</p>':'')+'<a href="#library">Browse Longhand Research</a>';
   }else if(key==='markets'){
    body.innerHTML=`<p>Other instruments in ${categories[x.groupId]}. Sorted by one-month price return.</p>`+
-    items.filter(v=>v!==x&&v.groupId===x.groupId&&Number.isFinite(v.m1)).sort((a,b)=>b.m1-a.m1).slice(0,6).map(v=>`<a class="dx-related" href="#market/compare" data-compare="${esc(sym)}" data-peer="${esc(v.sym)}"><span>${esc(short(v))}</span><b>${signed(v.m1)}% ↗</b></a>`).join('');
+    items.filter(v=>v!==x&&v.groupId===x.groupId&&Number.isFinite(v.m1)).sort((a,b)=>b.m1-a.m1).slice(0,6).map(v=>`<a class="dx-related" href="#market/compare" data-compare="${esc(sym)}" data-peer="${esc(v.sym)}"><span>${esc(short(v))}</span><b>${signed(v.m1)}%</b></a>`).join('');
   }else{
    const r=series&&positioning(series.rows).at(-1);
-   body.innerHTML=`<div class="dx-card"><small>Price snapshot · 1 month</small><h3>${signed(x.m1)}%</h3><a href="#market/compare" data-compare="${esc(sym)}">Deep Analysis →</a></div>`+
-    (r?`<div class="dx-card"><small>CFTC · ${r.date}</small><h3>${signed(r.share)}% net / OI</h3><a href="#market/positioning" data-position="${esc(sym)}">View managed money →</a></div>`:'<p>No matched CFTC futures series.</p>')+
-    (article?`<div class="dx-card"><small>Wikipedia · ${context[article].rows.at(-1)[0]}</small><h3>${num(context[article].rows.at(-1)[1])} views</h3><a href="#market/positioning" data-position="${article}">Explore attention →</a></div>`:'');
+   body.innerHTML=`<div class="dx-card"><small>Price snapshot · 1 month</small><h3>${signed(x.m1)}%</h3><a href="#market/compare" data-compare="${esc(sym)}">Deep Analysis</a></div>`+
+    (r?`<div class="dx-card"><small>CFTC · ${r.date}</small><h3>${signed(r.share)}% net / OI</h3><a href="#market/positioning" data-position="${esc(sym)}">View managed money</a></div>`:'<p>No matched CFTC futures series.</p>')+
+    (article?`<div class="dx-card"><small>Wikipedia · ${context[article].rows.at(-1)[0]}</small><h3>${num(context[article].rows.at(-1)[1])} views</h3><a href="#market/positioning" data-position="${article}">Explore attention</a></div>`:'');
   }
  }
  panel.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
@@ -535,7 +535,7 @@ export function mountDiscovery(main,route,reports,url){
   const preview=()=>{
    const deepHead=root.querySelector('#deep .deep-head');
    if(!deepHead)return;
-   deepHead.insertAdjacentHTML('beforeend','<div class="dx dx-row"><a href="#market/compare">Compare prices →</a><a href="#market/managers">Hedge Fund Data →</a></div>');
+   deepHead.insertAdjacentHTML('beforeend','<div class="dx dx-row"><a href="#market/compare">Compare prices</a><a href="#market/managers">Hedge Fund Data</a></div>');
    for(const tile of root.querySelectorAll('#deep button[data-view]')){
     const series=window.MARKETS[tile.dataset.view];
     if(!Array.isArray(series))continue;

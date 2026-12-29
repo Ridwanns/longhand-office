@@ -82,7 +82,7 @@ export const utc=t=>new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC
 export const tone=x=>x>0?'pos':x<0?'neg':'';
 export const diff=(x,suffix='%')=>Number.isFinite(x)?`<span class="${tone(x)}">${x>0?'+':''}${num(x,2)}${suffix}</span>`:'—';
 export const stat=(label,value)=>`<div><small>${esc(label)}</small><b>${value}</b></div>`;
-export const ext=(url,text)=>`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(text)} ↗</a>`;
+export const ext=(url,text)=>`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(text)}</a>`;
 export function spark(values,cls='',fill=false,range){
  if(values.length<2)return '';
  const [lo,hi]=range||[Math.min(...values),Math.max(...values)];

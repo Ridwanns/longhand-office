@@ -59,3 +59,29 @@ test('Reflow keeps heatmap tiles in bounds, disjoint and proportional to capital
  }
  assert.deepEqual(treemap([0,5],320,520),[]);
 });
+
+import {directory,completeBars} from '../market-directory.js';
+import {readdir,readFile} from 'node:fs/promises';
+
+test('Market directory keeps quoted instruments distinct by venue and enforces the ticker and currency',()=>{
+ const q={market:'IDX',symbol:'BBCA',currency:'IDR',price:3210,marketDate:'2026-08-03'};
+ const usd={...q,market:'US',currency:'USD'};
+ assert.deepEqual(directory({quotes:{
+  'idx:BBCA':{quote:q},'us:BBCA':{quote:usd},'idx:BAD':{quote:q},
+  'us:AAA':{quote:{...q,market:'US',symbol:'AAA'}},'us:MISSING':{error:'no data'},
+  'us:../A':{quote:{...usd,symbol:'../A'}},'us:AB':{quote:{...usd,symbol:'AB',price:null}}
+ }}),[q,usd]);
+});
+test('IDX bars validate identity and never pad a short history',()=>{
+ const metadata={market:'IDX',currency:'IDR',ticker:'BBCA'};
+ const rows=[{date:'2026-08-03',open:2030,high:2200,low:2000,rawClose:2090,complete:true}];
+ assert.deepEqual(completeBars({metadata,rows},'BBCA','IDX'),rows);
+ assert.deepEqual(completeBars({metadata,rows},'BBCA','US'),[]);
+ assert.deepEqual(completeBars({metadata,rows},'BBRI','IDX'),[]);
+});
+test('Office labels and generated link decorations omit the diagonal arrow',async()=>{
+ const root=new URL('../',import.meta.url);
+ for(const path of [...await readdir(root),'pages/index.html','pages/preview.js','design/preview/records.js','design/preview/research.js']){
+  if(/\.(?:css|html|js)$/.test(path))assert.doesNotMatch(await readFile(new URL(path,root),'utf8'),/↗|&#8599;|&#x2197;|\\(?:u)?2197|&nearr;/i,path);
+ }
+});

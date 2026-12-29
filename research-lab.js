@@ -108,7 +108,7 @@ export function mountResearchLab(route){
  const context=document.createElement('div');context.className='lab-context';context.innerHTML='<strong data-lab-instrument>No instrument selected</strong><div data-lab-source>Choose a ticker in Research overview, or open a retained study.</div><p data-lab-job role="status"></p><details class="lab-source-audit" hidden><summary>Study details</summary><div data-lab-source-audit></div></details>';head.after(context);
  mountChapters(head,route);
  const shortcut=document.createElement('button');
- shortcut.type='button';shortcut.textContent='Trading Lab ↗';shortcut.dataset.labViewNext='trading';
+ shortcut.type='button';shortcut.textContent='Trading Lab';shortcut.dataset.labViewNext='trading';
  shortcut.className='lab-chart-link';
  context.append(shortcut);
  const actions=root.querySelector('.ticker-archive-actions');

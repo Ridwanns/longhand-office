@@ -55,10 +55,10 @@ function calculate(mode,x){
   x.type+' value by underlying price',o.note];
 }
 function lab(root,api){
- root.innerHTML='<div class="obs-filter"><div class="obs-pills"></div><a href="#quant/section/research">Research Lab ↗</a></div><div class="study-layout"></div>';
+ root.innerHTML='<div class="obs-filter"><div class="obs-pills"></div><a href="#quant/section/research">Research Lab</a></div><div class="study-layout"></div>';
  const host=root.lastChild;
  api.tabs(root.querySelector('.obs-pills'),Object.keys(studies),mode=>{
-  host.innerHTML=`<form class="study-form"><div class="obs-caption">Assumptions <button type="reset">Reset ↺</button></div>
+  host.innerHTML=`<form class="study-form"><div class="obs-caption">Assumptions <button type="reset">Reset</button></div>
    ${studies[mode].map(([key,label,value])=>`<label>${label}${Array.isArray(value)?`<select data-field="${key}">${value.map(v=>`<option>${v}</option>`).join('')}</select>`:`<input type="number" required data-field="${key}" value="${value}" step="any">`}</label>`).join('')}</form>
    <section class="study-result"></section>`;
   const form=host.firstChild,result=host.lastChild;
@@ -134,7 +134,7 @@ function challenge(root,{rows},api){
   byYear.get(key).push([day.slice(5),price]);
  }
  const years=[...byYear.keys()].filter(k=>byYear.get(k).length>=240&&byYear.get(k)[0][0].startsWith('01')&&byYear.get(k).at(-1)[0].startsWith('12'));
- root.innerHTML='<div class="obs-filter"><div class="obs-pills"></div><button data-new>New session ↺</button></div><section class="quiz"></section>';
+ root.innerHTML='<div class="obs-filter"><div class="obs-pills"></div><button data-new>New session</button></div><section class="quiz"></section>';
  const host=root.lastChild;
  api.tabs(root.querySelector('.obs-pills'),['Higher or lower','Guess the year','Guess the Fed','Recession call'],mode=>{
   const year=mode==='Guess the year';
@@ -148,8 +148,9 @@ function challenge(root,{rows},api){
     const n=record.length,key=queue[n];
     if(n===queue.length){
      host.innerHTML=`<small>Final score</small><strong>${score()}</strong>
+      <div class="quiz-columns"><span>Period</span><span>Your call</span><span>Actual</span><span>Result</span></div>
       <div class="quiz-log">${record.map(r=>`<div><span>${esc(r.date)}</span><span>${r.answer}</span><span>${r.actual}</span><b class="${r.point?'pos':'neg'}">${r.point===null?'Flat':r.point?'Correct':'Missed'}</b></div>`).join('')}</div>
-      <button data-next>Play again ↗</button>`;
+      <button data-next>Play again</button>`;
      host.querySelector('button').onclick=start;return;
     }
     const actualRows=custom?key.points:year?byYear.get(key):series.slice(key-39,key+1);
@@ -162,12 +163,12 @@ function challenge(root,{rows},api){
     api.plot(chart,points,custom?key.label:year?'First close = 100':'Last 40 closes');
     box.onclick=e=>{
      const answer=e.target.dataset.answer;if(!answer||record.length!==n)return;
-     const r=custom?{date:key.date,answer,actual:key.actual,point:Number(answer===key.actual)}:year?{date:'S&P 500',answer,actual:key,point:Number(key===answer)}:roundResult(series,key,answer);
+     const r=custom?{date:key.date,answer,actual:key.actual,point:Number(answer===key.actual)}:year?{date:'Year '+key,answer,actual:key,point:Number(key===answer)}:roundResult(series,key,answer);
      record.push(r);
      host.querySelector('.obs-caption span').textContent='Score '+score();
      if(custom)api.plot(chart,key.reveal,mode==='Guess the Fed'?'Effective Fed funds (%)':'US unemployment (%)');
      else if(!year)api.plot(chart,[...points,series[key+1]],'Next close revealed');
-     box.innerHTML=`<div><b>${r.point===null?'Flat · no score':r.point?'Correct':'Missed'} · ${r.actual}</b> ${custom?key.detail:year?diff(points.at(-1)[1]-100):r.date+' · '+num(r.price,2)+' '+diff(r.change)}</div><button data-next>${record.length===queue.length?'View results':'Next round'} →</button>`;
+     box.innerHTML=`<div><b>${r.point===null?'Flat · no score':r.point?'Correct':'Missed'} · ${r.actual}</b> ${custom?key.detail:year?diff(points.at(-1)[1]-100):r.date+' · '+num(r.price,2)+' '+diff(r.change)}</div><button data-next>${record.length===queue.length?'View results':'Next round'}</button>`;
      box.querySelector('button').onclick=draw;box.querySelector('button').focus({preventScroll:true});
     };
    }

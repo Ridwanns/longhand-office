@@ -158,7 +158,6 @@ html:root body[data-sheet=research] main#main.cc .quant-room.research-lab {
  & #ticker-form .ticker-entry:focus-within{border-color:var(--cc-brass)}
  & #ticker-form .ticker-entry #automatic-ticker{background:none!important;box-shadow:none!important;border:0!important;padding:0!important;min-width:0;flex:1;font:430 clamp(18px,1.6vw,25px) var(--lh-body)!important}
  & #ticker-form .ticker-entry button.primary{padding:0!important;color:var(--cc-brass)!important;border:0!important;background:none!important;font:550 16px var(--lh-body)!important;white-space:nowrap;width:auto}
- & #ticker-form .ticker-entry button.primary::after{content:' →'}
  & .lh-symbols{display:flex;align-items:center;gap:clamp(12px,1.5vw,26px);color:var(--cc-ink2)}
  & .lh-symbols button{cursor:pointer;min-height:44px;padding:0;background:none!important;border:0!important;font:500 14px var(--lh-body)!important;color:var(--cc-ink)}
  & .lh-symbols button:hover{color:var(--cc-brass)}

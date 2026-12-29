@@ -77,7 +77,7 @@ function pulse(){
       <div class="sub">Coverage still missing</div><ul class="missing">${P.missing.map(m=>`<li><b>${esc(m[0])}</b><span>${esc(m[1])}</span></li>`).join('')}</ul>
     </details>
     <details class="more"><summary>Methodology</summary><p>${esc(P.summary)}</p>
-    ${[...P.priority,...P.groups.flatMap(g=>g.items)].filter(r=>r.src).map(r=>`<p>${esc(r.t)} · ${r.src.url?`<a href="${esc(r.src.url)}" target="_blank" rel="noopener noreferrer">${esc(r.src.id)} ↗</a>`:esc(r.src.id)}</p>`).join('')}</details>`;
+    ${[...P.priority,...P.groups.flatMap(g=>g.items)].filter(r=>r.src).map(r=>`<p>${esc(r.t)} · ${r.src.url?`<a href="${esc(r.src.url)}" target="_blank" rel="noopener noreferrer">${esc(r.src.id)}</a>`:esc(r.src.id)}</p>`).join('')}</details>`;
   const more=el.querySelector('details.more');
   let wasOpen=false,searching=false;
   $('#indfind').oninput=e=>{
@@ -449,7 +449,7 @@ function deep(){
   const el=$('#deep');if(!el)return;const T=tileFacts();
   el.innerHTML=`<div class="deep-head"><div><div class="kicker">Deep analysis</div><h2>Macro views</h2></div><p>Your selected economy carries across views.</p></div>
   <div class="tiles">${VIEWS.slice(1).map(([id,t],i)=>{const f=T[id];return `<button class="tile cc-panel" type="button" data-view="${id}"><span class="tn">${String(i+1).padStart(2,'0')}</span><span class="tt">${t}</span>
-    <span class="tf">${id==='cycle'?qglyph(f.glyph,22):''}<b>${esc(f.fig)}</b></span><span class="tl">${esc(f.line)}</span><span class="tfoot">${esc(f.foot)}</span><span class="go">Open →</span></button>`}).join('')}</div>`;
+    <span class="tf">${id==='cycle'?qglyph(f.glyph,22):''}<b>${esc(f.fig)}</b></span><span class="tl">${esc(f.line)}</span><span class="tfoot">${esc(f.foot)}</span><span class="go">Open</span></button>`}).join('')}</div>`;
 }
 function showView(v,{push=true,scroll=true}={}){
   if(!viewIds.includes(v))v='overview';const prev=VIEW;VIEW=v;
@@ -473,7 +473,7 @@ function showView(v,{push=true,scroll=true}={}){
 window.showView=showView;
 function tabs(){
   const nav=$('#mtabs');if(!nav)return;
-  nav.innerHTML=`<button type="button" class="back" data-view="overview" hidden>← Overview</button><div class="seg" role="tablist" aria-label="Macro views">${VIEWS.map(([id,t])=>`<button role="tab" data-view="${id}" class="${id===VIEW?'on':''}">${t}</button>`).join('')}</div>`;
+  nav.innerHTML=`<button type="button" class="back" data-view="overview" hidden>Overview</button><div class="seg" role="tablist" aria-label="Macro views">${VIEWS.map(([id,t])=>`<button role="tab" data-view="${id}" class="${id===VIEW?'on':''}">${t}</button>`).join('')}</div>`;
 }
 listen(document,'click',e=>{const b=e.target.closest('[data-view]');if(!b)return;e.preventDefault();showView(b.dataset.view)});
 // views switch inside the page; the URL hash stays the Office route

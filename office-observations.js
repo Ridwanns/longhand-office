@@ -68,8 +68,8 @@ export async function mountObservations(host,key,signal){
  host.className='obs';host.dataset.desk=key;
  const pages=desks.filter(([id])=>id!=='signals');
  if(key==='signals')return hub(host,pages,signal);
- host.innerHTML=`<nav class="obs-nav" aria-label="Market research">${link('signals','All signals ↗')}<select aria-label="All research pages"><option disabled value="">More pages</option>${pages.map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')}</select></nav>
- <header><h1>${title(key)}</h1><div class="obs-info"><span role="status">Loading observations…</span><button data-reload>Refresh ↻</button></div></header>
+ host.innerHTML=`<nav class="obs-nav" aria-label="Market research">${link('signals','All signals')}<select aria-label="All research pages"><option disabled value="">More pages</option>${pages.map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')}</select></nav>
+ <header><h1>${title(key)}</h1><div class="obs-info"><span role="status">Loading observations…</span><button data-reload>Refresh</button></div></header>
  ${key==='ships'?'<div class="obs-pills" data-sea></div>':''}<div class="obs-surface"></div><footer></footer>`;
  const $=s=>host.querySelector(s),surface=$('.obs-surface'),status=$('[role=status]'),reload=$('[data-reload]');
  const here=$('a[href="#market/'+key+'"]'),jump=$('.obs-nav select');
@@ -86,7 +86,7 @@ export async function mountObservations(host,key,signal){
   let data,revise,checking=false,cleanup;
   const remote=local&&!rooms.includes(id)&&!['power','filings','companies','banks'].includes(id);
   reload.hidden=id==='lab';
-  reload.textContent=remote?'Refresh ↻':'Reload ↻';
+  reload.textContent=remote?'Refresh':'Reload';
   const notify=(prefix='')=>{
    const mana=id==='predictions'&&surface.querySelector('[data-venues] [aria-pressed=true]')?.dataset.option==='Manifold';
    status.textContent=prefix+(id==='lab'?'Illustrative inputs':data?(id==='calendar'?'BLS · ':id==='map'?'BIS · ':'Snapshot · ')+utc(mana?data.predictions.at:data.at):'');
@@ -138,7 +138,7 @@ export async function mountObservations(host,key,signal){
   $('footer').innerHTML=(attribution[id]||refs[id]||refs.cycle)+(geography?' Map by '+ext('https://www.naturalearthdata.com/','Natural Earth')+' · '+ext('https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/','NASA Black Marble 2016')+'.':'');
   if(global){
    $('footer').innerHTML='Filtered commercial vessel reports via '+ext('https://openwaters.io/ais/#license','Open Waters AIS')+' · Coverage depends on local receivers. Overview positions are approximate and sampled. Zoom in for individual reports. Personal research only. Unsuitable for navigation. Base map by Natural Earth and NASA.';
-   reload.textContent='Refresh ↻';
+   reload.textContent='Refresh';
    geography(surface,id,{rows:[],global:true},job,{status,reload});
    return;
   }
@@ -156,10 +156,10 @@ export async function mountObservations(host,key,signal){
 function hub(root,pages,signal){
  const markers=[['ships',78,28],['orbit',87,7],['jets',58,13],['attention',20,32],['predictions',46,36],['power',37,17],['insiders',14,9],['crypto',66,47]];
  root.innerHTML=`<div class="obs-hub"><div class="obs-intro"><h1>Hedge Fund Data</h1>
- <p>Trace shipping, activity and expectations across markets.</p><div>${link('managers','Fund holdings ↗')}${link('positioning','Futures positioning ↗')}</div></div>
+ <p>Trace shipping, activity and expectations across markets.</p><div>${link('managers','Fund holdings')}${link('positioning','Futures positioning')}</div></div>
  <div class="obs-scene"><canvas aria-hidden="true"></canvas>
  ${markers.map(([id])=>link(id)).join('')}</div></div>
- <nav class="obs-decks" aria-label="Data explorer">${pages.map(([id,label])=>`<a href="#market/${id}"><strong>${label} <span>↗</span></strong><div>Loading…</div></a>`).join('')}</nav>`;
+ <nav class="obs-decks" aria-label="Data explorer">${pages.map(([id,label])=>`<a href="#market/${id}"><strong>${label}</strong><div>Loading…</div></a>`).join('')}</nav>`;
  const canvas=root.querySelector('canvas'),out=canvas.getContext('2d'),img=new Image();
  const plate=document.createElement('canvas'),ctx=plate.getContext('2d');
  const links=[...root.querySelectorAll('.obs-scene a')];
@@ -454,7 +454,7 @@ function banks(root,{rows}){
  let focus='All',order='Region',list;
  root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><small>Change over one year · basis points</small>
  <select aria-label="Order policy rates"><option>Region</option><option>Highest rate</option><option>Largest move</option></select>
- ${link('cycle','Fed &amp; rates ↗')}${link('predictions','Meeting contracts ↗')}</div>
+ ${link('cycle','Fed &amp; rates')}${link('predictions','Meeting contracts')}</div>
  <div class="bank-field"><div class="bank-links"></div><div class="bank-focus" aria-live="polite"></div><div class="bank-links"></div>
  <svg aria-hidden="true" class="bank-arcs" preserveAspectRatio="none"></svg></div>
  <div class="obs-two bank-detail"><div class="obs-plot"></div><div class="bank-events"></div></div>`;
@@ -520,7 +520,7 @@ function historyDesk(root,{rows}){
  const series=rows.find(x=>x.id==='SP500').series;
  const {line,periods}=episodes(series);
  const visible=periods.filter(x=>x.depth<=-2);
- root.innerHTML=`<div class="obs-two"><section><div class="obs-plot"></div><div class="obs-episode"></div><button data-all>Show full sample ↗</button></section>
+ root.innerHTML=`<div class="obs-two"><section><div class="obs-plot"></div><div class="obs-episode"></div><button data-all>Show full sample</button></section>
  <section><div class="obs-caption">Drawdowns of 2% or more <span>Peak to trough</span></div>
  <div class="obs-periods">${visible.map((x,i)=>`<button class="obs-simple" data-period="${i}"><span>${x.peak[0]} → ${x.low[0]}<small>${x.end?'Recovered '+x.end[0]:'Open at sample end'}</small></span>${diff(x.depth)}</button>`).join('')}</div></section></div>`;
  function show(i){
@@ -545,7 +545,7 @@ function brief(root,{rows}){
    <p>The index closed at ${num(days[i][1],2)}. The 10-year Treasury yielded ${num(moves[3][1],2)}%, ${num(Math.abs(spread))} bp ${spread>=0?'above':'below'} the 2-year.</p>
    ${instruments.map((m,k)=>`<div class="obs-simple"><span>${m.name}</span>${m.id==='SP500'?diff(ret):diff((moves[k][1]-moves[k][0])*100,' bp')}</div>`).join('')}
    <small>Calculated from common dates · Previous session ${days[i-1][0]}</small>
-   <p>${link('history','Market history →')} &nbsp; ${link('cycle','Fed & rates →')}</p>`;
+   <p>${link('history','Market history')} &nbsp; ${link('cycle','Fed & rates')}</p>`;
   plot(root.querySelector('.obs-plot'),sp.filter(x=>x[0]<=day).slice(-60),'60 sessions · S&P 500','points');
  }
  root.querySelector('select').onchange=render;render();
@@ -573,7 +573,7 @@ function crypto(root,data,signal){
     const x=rows[a.value],y=rows[b.value];
     const vals=[x,y].map(m=>m.series.map(n=>100*(n/m.series[0]-1)));
     const min=Math.min(...vals.flat()),max=Math.max(...vals.flat());
-    area.lastChild.innerHTML=stats([[x.name,diff(vals[0].at(-1))],[y.name,diff(vals[1].at(-1))],['Difference',diff(vals[0].at(-1)-vals[1].at(-1),' pp')]])+'<div class="obs-canvas">'+vals.map((v,i)=>spark(v,i?'second':'accent',false,[min,max])).join('')+'</div><small>Sampled 7-day change from each starting price. Gold is the first asset, blue the second.</small>';
+    area.lastChild.innerHTML=stats([[x.name,diff(vals[0].at(-1))],[y.name,diff(vals[1].at(-1))],['Difference',diff(vals[0].at(-1)-vals[1].at(-1),' pp')]])+'<div class="obs-canvas">'+vals.map((v,i)=>spark(v,i?'second':'accent',false,[min,max])).join('')+'</div><small>Sampled 7-day change from each starting price. The blue line tracks the second asset.</small>';
    }
    a.onchange=b.onchange=pair;pair();
   }else if(label==='Where it trades')exchangeEarth(area,exchanges,signal);
@@ -630,7 +630,7 @@ function filings(root,{rows}){
   <h2>${ticker} · ${esc(a.form)}</h2><p>${a.start} — ${a.end} · Filed ${a.filed}</p>
   ${stats([['Revenue',rev?'$'+compact(rev):'—'],['Net income',Number.isFinite(n)?signDollar(n):'—'],['Net margin',rev&&Number.isFinite(n)?num(n*100/rev,2)+'%':'—'],['Free cash flow',Number.isFinite(free)?signDollar(free):'—']])}
   <p>Net margin divides net income by revenue. Free cash flow subtracts capital expenditure from operating cash flow.</p>
-  ${ext(url,'Open filing on EDGAR')} &nbsp; ${link('insiders','Insider transactions →')}
+  ${ext(url,'Open filing on EDGAR')} &nbsp; ${link('insiders','Insider transactions')}
   </div><div><div class="obs-caption">Reported facts <span>Value</span></div>${facts.map(f=>`<div class="obs-simple"><span>${esc(f.key.replace(/([A-Z])/g,' $1'))}<small>${esc(f.tag)}</small></span><b>${num(f.value,3)}<small>${esc(f.unit)}</small></b></div>`).join('')}</div></div>`;
  });
 }

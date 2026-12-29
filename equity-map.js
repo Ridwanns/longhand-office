@@ -1,3 +1,4 @@
+import {snapshot} from './market-directory.js';
 // A session is shown only once. Do not carry a missing quote forward or
 // count multiple share classes with the same issuer name more than once.
 export function equitySession(snapshot){
@@ -38,7 +39,7 @@ export function treemap(weights,width,height){
 
 const compact=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2});
 const delta=n=>(n>0?'+':'')+n.toFixed(2)+'%';
-export function mountEquityMap(host,onStop){
+export function mountEquityMap(host,onStop,openChart){
  const life=new AbortController();
  const loader=new IntersectionObserver(entries=>{
   if(!entries.some(entry=>entry.isIntersecting))return;
@@ -49,14 +50,12 @@ export function mountEquityMap(host,onStop){
  onStop(()=>{loader.disconnect();life.abort();});
  async function load(){
   try{
-   const response=await fetch(new URL('./data/market.json',import.meta.url),{signal:life.signal,credentials:'omit'});
-   if(!response.ok)throw Error();
-   const {date,leaders}=equitySession(await response.json());
+   const {date,leaders}=equitySession(await snapshot());
    if(!host.isConnected||life.signal.aborted)return;
    if(!leaders.length)throw Error();
    host.innerHTML=`<header><div><h2>Market heatmap</h2><small></small></div>
     <div class="heat-tools"><button type="button" data-size="25">Top 25</button><button type="button" data-size="50">50</button><button type="button" data-size="100">100</button></div></header>
-    <div class="heat-read" aria-live="polite" aria-atomic="true"></div><div class="heat-grid"></div>
+    <div class="heat-selection"><div class="heat-read" aria-live="polite" aria-atomic="true"></div><button type="button" data-heat-chart></button></div><div class="heat-grid"></div>
     <div class="heat-key"><small>Area by market cap · One listing per company name · Yahoo Finance</small>
     <div><span>−3%</span><span>−2%</span><span>−1%</span><span>0%</span><span>+1%</span><span>+2%</span><span>+3%</span></div></div>`;
    const container=host.querySelector('.heat-grid'),read=host.querySelector('.heat-read');
@@ -64,6 +63,7 @@ export function mountEquityMap(host,onStop){
    let items=[],selected=0;
    const detail=i=>{
     const q=items[i];
+    host.querySelector('[data-heat-chart]').textContent='Chart '+items[selected].symbol;
     read.textContent=q.name+'  ·  '+q.symbol+'   $'+q.price.toFixed(2)+'   '+delta(q.move)+'   ·   $'+compact.format(q.marketCap);
    };
    function resize(){
@@ -100,6 +100,7 @@ export function mountEquityMap(host,onStop){
     }));
     choose(0);resize();
    }
+   host.querySelector('[data-heat-chart]').onclick=()=>openChart(items[selected].symbol);
    container.onpointerleave=()=>detail(selected);
    container.onfocusout=e=>{if(!container.contains(e.relatedTarget))detail(selected);};
    filters.forEach(b=>b.onclick=()=>draw(+b.dataset.size));

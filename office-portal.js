@@ -30,7 +30,7 @@ export const chapters={
 };
 const headings=Object.keys(chapters);
 function link([name,path,tab]){
- return `<a href="#${path}"${tab?' data-panel="'+tab+'"':''}><span>${name}</span><i aria-hidden="true">↗</i></a>`;
+ return `<a href="#${path}"${tab?' data-panel="'+tab+'"':''}><span>${name}</span></a>`;
 }
 export function openPanel(path,tab){
  if(!tab)return;

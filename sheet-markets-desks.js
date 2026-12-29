@@ -148,14 +148,14 @@ function desk(id,cfg){
     el.innerHTML=`<div class="ih"><div><div class="kicker">${esc(x.sym)}${x.exchange?' · '+esc(x.exchange):''} · ${esc(x.unit||'')}</div><h3>${esc(x.name)}</h3></div>
         <div class="ip"><b class="num">${nf(x.last,dec(x.last))}</b><span class="${x.d1>=0?'up':'dn'}">${pc(x.d1)}</span><small>Close ${dl(x.date)} · not real time</small></div></div>
       <div class="source-strip" data-latest></div><div class="stats">${[['1 month',pc(x.m1)],['3 months',pc(x.m3)],['1 year',pc(x.y1)],['52-week range',rangeBar(x)]].map(([k,v])=>`<div><small>${k}</small>${typeof v==='string'&&v.startsWith('<')?v:`<b class="num">${v}</b>`}</div>`).join('')}</div>
-      ${cfg.actions?`<div class="acts"><a href="#quant/section/ticker" class="act">Research this instrument →</a><a href="#quant" class="act">Run models →</a><a href="#quant/section/valuation" class="act">Use for valuation →</a><span class="src">Opens in Research Lab</span></div>`:''}
+      ${cfg.actions?`<div class="acts"><a href="#quant/section/ticker" class="act">Research this instrument</a><a href="#quant" class="act">Run models</a><a href="#quant/section/valuation" class="act">Use for valuation</a><span class="src">Opens in Research Lab</span></div>`:''}
       <div class="cbar"><div class="seg" data-r>${RANGES.map(([r])=>`<button data-v="${r}" class="${r===range?'on':''}">${r}</button>`).join('')}</div>
         <div class="seg" data-f>${['Daily','Weekly','Monthly'].map(f=>`<button data-v="${f}" class="${f===freq?'on':''}">${f}</button>`).join('')}</div>
         ${cfg.stock?`<div class="seg" data-b><button data-v="adj" class="${basis==='adj'?'on':''}">Adjusted</button><button data-v="raw" class="${basis==='raw'?'on':''}">Raw close</button></div>`:''}</div>
       <svg class="pc" data-c></svg><div class="ro" data-ro><span class="src">Point at the chart to inspect a close.</span></div>
       <details class="more"><summary>Exact chart values<small data-cnt></small></summary><div class="obswrap" data-obs></div></details>
       <details class="more"><summary>Methodology</summary><div class="src" data-note></div><div data-dd class="dd"></div></details>`;
-    el.querySelector('.ih').insertAdjacentHTML('afterend',`<div class="dx dx-row"><button type="button" data-connect="${esc(x.sym)}">Connections <kbd>C</kbd></button><a href="#market/compare" data-compare="${esc(x.sym)}">Deep Analysis →</a></div>`);
+    el.querySelector('.ih').insertAdjacentHTML('afterend',`<div class="dx dx-row"><button type="button" data-connect="${esc(x.sym)}">Connections <kbd>C</kbd></button><a href="#market/compare" data-compare="${esc(x.sym)}">Deep Analysis</a></div>`);
     if(cfg.stock)mountTape(el,id,x.sym,el.querySelector('.stats'));
     watchSourcePrice(el.querySelector('[data-latest]'),id==='bondetf'?'bonds':id,x.sym);
     let data;
@@ -219,7 +219,7 @@ function indices(){
     </div><div class="ixchart cc-panel"><div class="ih"><div><div class="kicker" data-ixk></div><h3 data-ixn></h3></div><div class="mk-close" data-ix-close></div><div class="seg" data-ixr>${RANGES.map(([r])=>`<button data-v="${r}" class="${r==='1Y'?'on':''}">${r}</button>`).join('')}</div></div><div class="source-strip" data-latest></div><svg class="pc" id="ixc"></svg><div class="ro" id="ixro"></div><p class="mk-range-note" data-index-range></p></div>`;
   const plot=host.querySelector('#ixc');
   plot.insertAdjacentHTML('beforebegin',`<div class="ix-controls"><label>Compare with <select><option value="">None</option>${K.indices.map(x=>`<option value="${esc(x.sym)}">${esc(x.name)}</option>`).join('')}</select></label>
-    <a href="#market/compare">Deep Analysis ↗</a></div>`);
+    <a href="#market/compare">Deep Analysis</a></div>`);
   plot.insertAdjacentHTML('afterend','<input class="ix-scrub" type="range" min="0" aria-label="Inspect shared session" hidden>');
   const choice=host.querySelector('.ix-controls select'),slider=host.querySelector('.ix-scrub');
   let cur=indices[0],range='1Y',request=0;

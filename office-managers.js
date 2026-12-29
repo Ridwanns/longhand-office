@@ -148,7 +148,7 @@ function compareManagers(root,m,q){
 }
 
 export function ownersFor(symbol){
- return matchingOwners(data.managers,current,{symbol}).map(o=>`<a class="dx-related" href="${link(o,current)}"><span>${esc(o.label)}</span><b>${esc(pct(o.weight))} ↗</b></a>`).join('');
+ return matchingOwners(data.managers,current,{symbol}).map(o=>`<a class="dx-related" href="${link(o,current)}"><span>${esc(o.label)}</span><b>${esc(pct(o.weight))}</b></a>`).join('');
 }
 function security(root,m,q,row){
  const index=row.status==='Exited'?q-1:q,owners=matchingOwners(data.managers,index,{id:row.id});
@@ -168,7 +168,7 @@ export function mountManagers(root,route,signal){
  const m=cik?data.managers.find(x=>x.cik===cik):data.managers[0];
  const q=key==null?current:Number(key);
  if(!m||!Number.isInteger(q)||!data.periods[q]){
-  root.innerHTML='<p role="alert">Manager or quarter unavailable.</p><a href="#market/managers">Browse managers →</a>';return;
+  root.innerHTML='<p role="alert">Manager or quarter unavailable.</p><a href="#market/managers">Browse managers</a>';return;
  }
  const p=m.periods[q];
  const {results,value,exits}=portfolio(m,q);
