@@ -74,7 +74,7 @@ export function openGlobe(root,nodes,initial,prices,onSelect){
  const q=s=>dialog.querySelector(s);
  const canvas=q('canvas'),ctx=canvas.getContext('2d'),select=q('select'),hint=q('output');
  for(const n of markers)select.add(new Option(n.name,n.id));
- let selected=markers.find(n=>n.id===initial)||markers.find(n=>n.id==='IDN')||markers[0];
+ let selected=markers.find(n=>n.id===initial)||markers.find(n=>n.id==='USA')||markers[0];
  let lon=selected.lon,lat=selected.lat,width=0,height=0,drag,frame;
  let visible=[];
  function renderDetails(){

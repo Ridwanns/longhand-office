@@ -68,7 +68,7 @@ export async function mountObservations(host,key,signal){
  host.className='obs';host.dataset.desk=key;
  const pages=desks.filter(([id])=>id!=='signals');
  if(key==='signals')return hub(host,pages,signal);
- host.innerHTML=`<nav class="obs-nav" aria-label="Market research">${link('signals','All signals ↗')}${pages.slice(0,8).map(([id])=>link(id)).join('')}<select aria-label="All research pages"><option disabled value="">More pages</option>${pages.map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')}</select></nav>
+ host.innerHTML=`<nav class="obs-nav" aria-label="Market research">${link('signals','All signals ↗')}<select aria-label="All research pages"><option disabled value="">More pages</option>${pages.map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')}</select></nav>
  <header><h1>${title(key)}</h1><div class="obs-info"><span role="status">Loading observations…</span><button data-reload>Refresh ↻</button></div></header>
  ${key==='ships'?'<div class="obs-pills" data-sea></div>':''}<div class="obs-surface"></div><footer></footer>`;
  const $=s=>host.querySelector(s),surface=$('.obs-surface'),status=$('[role=status]'),reload=$('[data-reload]');
@@ -155,7 +155,7 @@ export async function mountObservations(host,key,signal){
 
 function hub(root,pages,signal){
  const markers=[['ships',78,28],['orbit',87,7],['jets',58,13],['attention',20,32],['predictions',46,36],['power',37,17],['insiders',14,9],['crypto',66,47]];
- root.innerHTML=`<div class="obs-hub"><div class="obs-intro"><small>Longhand Office / Markets</small><h1>Alternative data</h1>
+ root.innerHTML=`<div class="obs-hub"><div class="obs-intro"><h1>Hedge Fund Data</h1>
  <p>Trace shipping, activity and expectations across markets.</p><div>${link('managers','Fund holdings ↗')}${link('positioning','Futures positioning ↗')}</div></div>
  <div class="obs-scene"><canvas aria-hidden="true"></canvas>
  ${markers.map(([id])=>link(id)).join('')}</div></div>
@@ -450,7 +450,7 @@ function power(root,{rows}){
 }
 function banks(root,{rows}){
  const previous=root.querySelector('[data-bank][aria-pressed=true]')?.dataset.bank;
- let chosen=rows.find(x=>x.id===(previous||'IDN'))||rows[0];
+ let chosen=rows.find(x=>x.id===(previous||'USA'))||rows[0];
  let focus='All',order='Region',list;
  root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><small>Change over one year · basis points</small>
  <select aria-label="Order policy rates"><option>Region</option><option>Highest rate</option><option>Largest move</option></select>
@@ -597,7 +597,7 @@ function crypto(root,data,signal){
 
 function currencies(root,{rows}){
  const keys=Object.keys(rows.at(-1)[1]).sort();
- let base='USD',quote='IDR';
+ let base='USD',quote=keys.includes('JPY')?'JPY':keys.find(key=>key!==base);
  const opts=keys.map(v=>'<option>'+v+'</option>').join('');
  root.innerHTML=`<div class="obs-filter"><div>Base <select aria-label="Base currency">${opts}</select> <button data-flip aria-label="Swap currencies">⇄</button> Quote <select aria-label="Quote currency">${opts}</select></div><small>ECB · ${rows.at(-1)[0]}</small></div>
  <div class="obs-two"><section><div class="obs-totals"></div><div class="obs-plot"></div></section><section><div class="obs-caption">Day change by pair <span>Reference rates</span></div><div class="obs-series"></div></section></div>`;

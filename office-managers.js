@@ -30,53 +30,18 @@ const icon=name=>`<svg class="mf-icon" aria-hidden="true" width="18" height="18"
 const external=(href,label)=>`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ${icon('arrow')}</a>`;
 const facts=entries=>`<dl class="mf-facts">${entries.map(([label,v])=>`<div><dt>${label}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 
-// Nested contour lines trace one side of an orbital surface. Each position
-// keeps its original area. The lines are ornamental and carry no price data.
-function surface(){
- let ridges='';
- for(let i=0;i<34;i++){
-  const u=i/33,y=-105+u*201,lift=33*Math.cos(u*3.1);
-  ridges+=`<path d="M-112 ${y+52} C-40 ${y+45-lift} -14 ${y-5+lift} 15 ${y-20} S64 ${y-76} 112 ${y-49}" stroke-width="${(.45+u*.7).toFixed(2)}"/>`;
- }
- return `<defs>
- <radialGradient id="mf-rim" cx=".64" cy=".75" r=".82">
- <stop stop-color="#101115"/><stop offset=".56" stop-color="#191812"/><stop offset=".83" stop-color="#3c2c17"/><stop offset=".975" stop-color="#94682c"/><stop offset="1" stop-color="#ffe5a9"/></radialGradient>
- <linearGradient id="mf-thread" x1="0" y1="0" x2=".45" y2="1">
- <stop stop-color="#ffdd92"/><stop offset=".48" stop-color="#edb958" stop-opacity=".78"/><stop offset="1" stop-color="#ffecb0" stop-opacity=".32"/></linearGradient>
- <radialGradient id="mf-shadow"><stop stop-color="#111214"/><stop offset=".37" stop-color="#151414" stop-opacity=".91"/><stop offset=".86" stop-color="#171713" stop-opacity=".08"/><stop offset="1" stop-color="#221912" stop-opacity="0"/></radialGradient>
- <radialGradient id="mf-flare"><stop stop-color="#fffbe4"/><stop offset=".18" stop-color="#ffdf9d" stop-opacity=".92"/><stop offset="1" stop-color="#ffb84c" stop-opacity="0"/></radialGradient>
- <clipPath id="mf-disc"><circle r="99"/></clipPath>
- <g id="mf-lines" fill="none" stroke="url(#mf-thread)" clip-path="url(#mf-disc)">${ridges}</g>
- </defs>`;
-}
 function graphic(rows,narrow){
  const w=narrow?440:690,h=narrow?340:419;
  const nodes=pack(rows.slice(0,narrow?8:12),w,h);
  return `<svg viewBox="0 0 ${w} ${h}" class="mf-map" role="group" aria-label="Largest ${nodes.length} holdings by share value">
- ${surface()}
- <g fill="none" stroke="currentColor" stroke-width=".7" opacity=".26" transform="translate(${w/2} ${h/2}) rotate(-17)" aria-hidden="true">
- <ellipse rx="${w*.49}" ry="${h*.39}"/><ellipse rx="${w*.54}" ry="${h*.43}" stroke-dasharray="1 5"/>
- <ellipse rx="${w*.57}" ry="${h*.46}" stroke-dasharray="24 420 1 6"/></g>
  ${nodes.map(({x,y,r,item:a},i)=>{
   const key=a.symbol||'№ '+(i+1);
   const size=Math.min(26,r*.43,2.36*r/key.length);
-  const angle=Math.round(21*Math.sin(i*2.4)-4);
   const weight=r>44&&size>14;
   return `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)})" class="mf-node" role="button" tabindex="0" data-security="${a.id}" aria-label="${esc(a.issuer)} · ${esc(pct(a.weight))}">
   <title>${esc(a.issuer)} · ${esc(a.kind)} · ${esc(pct(a.weight))}</title>
   <circle class="mf-halo" r="${r+4}" fill="none" stroke="currentColor" stroke-dasharray="3 3"/>
-  <g class="mf-orb">
-   <g transform="scale(${(r/100).toFixed(5)})">
-    <circle r="100" fill="url(#mf-rim)" stroke="#dab270" stroke-width=".8"/>
-    <use href="#mf-lines" transform="rotate(${angle})"/>
-    <circle r="98" fill="url(#mf-shadow)"/>
-    <g transform="rotate(${angle})">
-     <path d="M-92 -39 A100 100 0 0 1 32 -95" fill="none" stroke="#ffe1a3" stroke-width="1.6"/>
-     <circle cx="-58" cy="-81" r="19" fill="url(#mf-flare)"/>
-     <circle cx="-58" cy="-81" r="2.3" fill="#fffdf0"/>
-    </g>
-   </g>
-  </g>
+  <circle class="mf-orb" r="${r}" fill="transparent" stroke="currentColor" stroke-opacity=".48" stroke-width="1.2"/>
   ${size>=10?`<text text-anchor="middle" y="${weight?1:size*.34}" font-size="${size}">${esc(key)}</text>`:''}
   ${weight?`<text text-anchor="middle" y="${size*.96}" font-size="${Math.min(15,size*.73)}" font-weight="400" class="mf-weight">${esc(pct(a.weight))}</text>`:''}
   </g>`;
@@ -215,10 +180,10 @@ export function mountManagers(root,route,signal){
  root.className='mf';
  root.innerHTML=`<div class="mf-head">
   <div class="mf-line mf-strip">
-   <a class="mf-label" href="#market/signals">Alternative data ↗</a><button data-browse class="mf-label">All managers ${icon('down')}</button>
+   <span>Hedge Fund Data</span>
   </div>
   <div class="mf-line mf-heading">
-   <h1><button data-browse aria-haspopup="dialog" aria-label="Choose manager, ${esc(m.label)}">${esc(m.label)}</button></h1>
+   <h1><button data-browse aria-haspopup="dialog" aria-label="Choose manager, ${esc(m.label)}">${esc(m.label)} ${icon('down')}</button></h1>
    <p class="mf-caption">${short(value)} in reported shares${p.limited?' (partial disclosure)':''}</p>
    <div class="mf-line mf-tools">
     <div class="mf-line mf-period">${data.periods.map((_,j)=>`<a href="${link(m,j)}" ${j===q?'aria-current="page"':''}>${quarter(j)}</a>`).join('')}</div>
@@ -227,13 +192,13 @@ export function mountManagers(root,route,signal){
   </div>
  </div>
  <div class="mf-grid">
-  <section class="mf-visual" aria-label="Portfolio concentration">
+  <section class="mf-visual" id="mf-visual" hidden aria-label="Portfolio concentration">
    <div class="mf-art"></div>
    <p class="mf-note"></p>
   </section>
   <section class="mf-ledger" aria-label="Portfolio holdings">
    <div class="mf-line mf-bar">
-    <h2>Holdings</h2>
+    <div class="mf-line mf-toggle"><h2>Holdings</h2><button type="button" aria-controls="mf-visual" aria-expanded="false" data-visual>Show map</button></div>
     <div class="mf-line">
      <label class="mf-search">${icon('search')}<input type="search" aria-label="Search holdings" placeholder="Find a holding"></label>
      <button data-csv aria-label="Export filtered holdings as CSV" title="Export results">${icon('download')}</button>
@@ -251,14 +216,20 @@ export function mountManagers(root,route,signal){
   <a href="#market/positioning">Futures & signals ${icon('arrow')}</a>
   <button data-filings>${icon('file')} Filing details</button>
  </div>`;
- import('./office-orbit.js').then(({mountOrbit})=>mountOrbit(root.querySelector('.mf-head'),signal)).catch(()=>{});
  const el=s=>root.querySelector(s);
  const list=el('.mf-results'),search=el('.mf-search input');
  const renderChart=()=>{
   el('.mf-art').innerHTML=graphic(results,mobile.matches);
   el('.mf-note').textContent='Top '+Math.min(results.length,mobile.matches?8:12)+' positions by value';
  };
- renderChart();mobile.addEventListener('change',renderChart,{signal});
+ const visual=el('.mf-visual'),toggle=el('[data-visual]');
+ toggle.onclick=()=>{
+  visual.hidden=!visual.hidden;
+  toggle.setAttribute('aria-expanded',String(!visual.hidden));
+  toggle.textContent=visual.hidden?'Show map':'Hide map';
+  if(!visual.hidden)renderChart();
+ };
+ mobile.addEventListener('change',()=>{if(!visual.hidden)renderChart();renderTable();},{signal});
  function renderTable(reset=true){
   if(reset){limit=pageSize();list.scrollTop=0}
   const text=search.value.trim().toLowerCase();

@@ -11,8 +11,8 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  try{
   await p.goto(base+'#overview');
   await p.emulateMedia({reducedMotion:'reduce'});
-  await p.locator(".office-primary [data-workspace=overview]").waitFor({state:"attached"});
-  assert.deepEqual(await p.locator('.office-primary a').allTextContents(),['Overview','Macro','Markets','Research Lab','Portfolio']);
+  await p.locator(".office-primary [data-workspace=markets]").waitFor({state:"attached"});
+  assert.deepEqual(await p.locator('.office-primary a').allTextContents(),['Markets','Research','Hedge Fund Data','Tools','Crypto','Macro','Portfolio']);
   check('Records remains accessible',await p.locator('.office-secondary [href="#records"]').count()===1);
   await key('Control+k');
   const search=p.locator('#page-finder-input');

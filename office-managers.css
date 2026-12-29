@@ -46,14 +46,13 @@ html:root body main#main #dx-host .mf {
  & .mf-facts dd {margin:0;color:var(--cc-ink);font:450 clamp(25px,2.2vw,38px)/1.2 var(--mf-heading);letter-spacing:-.02em}
  & .mf-facts>div:first-child dd {color:var(--mf-gold)}
  & .mf-art {margin:0 auto;position:relative;isolation:isolate}
- & .mf-art:before {content:"";position:absolute;inset:0;background:radial-gradient(ellipse,var(--cc-brass-soft),transparent 68%);pointer-events:none;z-index:-1}
  & .mf-map {width:100%;height:auto;max-height:54vh;display:block;color:var(--mf-gold);overflow:visible;touch-action:pan-y}
  & .mf-gold {--tone:var(--mf-gold)}
  & .mf-jade {--tone:var(--mf-jade)}
  & .mf-rose {--tone:var(--mf-rose)}
  & .mf-sky {--tone:var(--mf-sky)}
  & .mf-node {cursor:pointer;color:var(--tone);outline:none}
- & .mf-node text {font-family:var(--lh-body);font-weight:550;pointer-events:none;fill:#fffcf5;user-select:none}
+ & .mf-node text {font-family:var(--lh-body);font-weight:550;pointer-events:none;fill:var(--cc-ink);user-select:none}
  & .mf-node text[font-weight] {font-weight:400}
  & .mf-halo {opacity:0;transition:opacity 140ms ease-out}
  & .mf-lit .mf-halo,& .mf-node:focus-visible .mf-halo {opacity:1;stroke-width:2}
@@ -110,7 +109,7 @@ html:root body main#main #dx-host .mf {
  & .mf-option b {font:var(--mf-small)}
 }
 html:root[data-theme=dark] body main#main #dx-host .mf {
- --mf-jade:#83d3bb;--mf-rose:#eea28f;--mf-sky:#a3c7fa;--mf-quiet:#b9b9b7;color-scheme:dark
+ --mf-jade:var(--cc-up);--mf-rose:var(--cc-dn);--mf-sky:var(--cc-brass);--mf-quiet:#b9b9b7;color-scheme:dark
 }
 html:has(.mf-dialog[open]) {overflow:hidden}
 @media(prefers-reduced-motion:no-preference){
@@ -143,7 +142,7 @@ html:has(.mf-dialog[open]) {overflow:hidden}
   & .mf-facts dt {font-size:12px}
   & .mf-facts dd {font-size:clamp(21px,5.7vw,28px)}
   & .mf-note {font-size:12px;max-width:38ch;margin:10px auto 0}
-  & .mf-bar>.mf-line {gap:4px}
+  & .mf-bar>.mf-line {gap:12px}
   & .mf-bar input {width:120px}
   & .mf-filters {gap:0 14px;margin-bottom:0}
   & .mf-filters button {font-size:13px}
@@ -159,11 +158,29 @@ html:has(.mf-dialog[open]) {overflow:hidden}
 
 /* Quiet foreground, one continuous horizon. */
 html:root body main#main #dx-host {
- .mf-head,.dx-intro {position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:clamp(220px,19vw,318px);margin:0 0 24px}
+ .dx-intro {position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:clamp(220px,19vw,318px);margin:0 0 24px}
  .lh-orbit {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;mask-image:linear-gradient(90deg,transparent 10%,#000 56%,#000 93%,transparent),linear-gradient(transparent,#000 22%,#000 70%,transparent);mask-composite:intersect}
- .mf .mf-heading {max-width:63%;display:block;margin:2px 0 0}
+ .mf-head {margin:0 0 clamp(25px,3vw,48px)}
+ .mf .mf-heading {margin:6px 0 0;gap:6px 26px}
+ .mf .mf-heading h1 {max-width:100%}
+ .mf .mf-heading h1 button {max-width:100%}
+ .mf .mf-caption {order:1;flex-basis:100%;color:var(--cc-ink2);font-size:16px}
+ .mf .mf-toggle button {font-size:14px;color:var(--mf-quiet)}
+ .mf .mf-grid:has(.mf-visual[hidden]) {
+  display:block;
+  & .mf-results {max-height:none}
+  @media(min-width:761px){
+   & .mf-issuer {display:grid;grid-template-columns:minmax(80px,22%) minmax(0,1fr);align-items:center}
+   & .mf-entry {font-size:15px}
+   & .mf-issuer small {font-size:14px}
+  }
+ }
+ .mf .mf-entry {border-top:1px solid var(--cc-edge)}
+ .mf .mf-gold {--tone:var(--mf-quiet)}
+ .mf .mf-sky {--tone:var(--mf-gold)}
+ .mf .mf-node {color:var(--cc-ink2)}
+ .mf .mf-node.mf-lit {color:var(--mf-gold)}
  .mf .mf-strip button {text-transform:none;letter-spacing:0;font-size:15px}
- .mf .mf-caption {font-size:17px;color:var(--cc-ink2);margin:9px 0 18px}
  .mf .mf-tools {justify-content:flex-start}
  .mf .mf-tools>button {color:var(--mf-gold)}
  .mf .mf-foot {justify-content:flex-end;gap:28px;font-size:14px;color:var(--mf-quiet)}
@@ -184,11 +201,11 @@ html:root body main#main .macro-scorecard .pulse-source-name {display:block}
 html:root body main#main .lh-sheet #pulse .prio .rec .flag {border:0;background:transparent}
 @media(max-width:760px){
  html:root body main#main #dx-host {
-  .mf-head,.dx-intro {min-height:270px;padding-bottom:104px;box-sizing:border-box;margin-bottom:12px;justify-content:flex-start}
-  .mf .mf-heading,.dx-intro>div {max-width:100%}
+  .dx-intro {min-height:270px;padding-bottom:104px;box-sizing:border-box;margin-bottom:12px;justify-content:flex-start}
+  .dx-intro>div {max-width:100%}
   .mf .mf-head h1 {font-size:clamp(33px,8vw,52px)}
   .mf .mf-caption {font-size:15px;margin:6px 0 8px}
-  .mf .mf-tools {font-size:13px;gap:22px;flex-wrap:wrap}
+  .mf .mf-tools {font-size:13px;gap:0 16px;flex-wrap:wrap;order:2;justify-content:space-between}
   .mf .mf-tools>button {gap:3px}
   .mf .mf-strip button {font-size:14px}
   .mf .mf-foot {justify-content:space-between;gap:4px}

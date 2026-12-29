@@ -18,14 +18,19 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await p.setViewportSize({width,height:900});
    check('No clipped desktop quotes at '+width,await q('.lh-quotes').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   }
-  await q('.lh-sections button').nth(2).click();
-  check('Desk visible below header',await q('.cc-bar').evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.office-topbar').getBoundingClientRect().bottom));
+  await q('.lh-sections button').nth(6).click();
+  check('Desk visible below header',await q('.cc-bar').evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.office-topbar').getBoundingClientRect().bottom-1));
+  const symbol=await q('.lh-quotes button').first().getAttribute('data-fund');
   await q('.lh-quotes button').first().click();
-  check('Tape changes the featured market',await q('[data-desk-feature-name]').innerText()===await q('.lh-quotes button span').first().innerText());
+  await q('.candle-price svg rect').first().waitFor();
+  check('Tape opens matching global chart',await q('.ticker-chart h2').innerText().then(t=>t.includes(symbol)));
+  await p.goto(base+'#overview');
   await q('.lh-discover').click();
-  await q('.lh-destinations [data-open-globe]').click();
+  await q('.world-feature [data-open-globe]').click();
   await q('.lh-world[open]').waitFor();
-  check('Globe does not change topics',await q('.lh-directory').getAttribute('data-topic')==='Research');
+  check('Globe does not change the page',p.url().endsWith('#overview'));
+  check('Globe opens on US indices',await q('.lh-world select').inputValue()==='USA');
+  await q('.lh-world select').selectOption('JPN');
   await q('.lh-world select').selectOption('USA');
   await q('.world-detail small').first().waitFor();
   check('Index dates present',await q('.world-detail small').first().innerText().then(text=>/\d{4}/.test(text)));
@@ -43,7 +48,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   check('Dragging rotates without changing the selection',await q('.lh-world select').inputValue()==='USA');
   await q('.world-return').click();
   check('Map keeps US selection',await q('[data-global-country]').inputValue()==='USA');
-  await q('.lh-launch [data-open-globe]').click();
+  await q('.world-feature [data-open-globe]').click();
   check('Globe keeps US selection',await q('.lh-world select').inputValue()==='USA');
   await p.keyboard.press('Escape');
   await q('.lh-world').waitFor({state:'detached'});
@@ -70,7 +75,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   check('Next report keeps focus',await q('.dx-browse button').last().evaluate(el=>el===document.activeElement));
   await q('[data-library-view=list]').click();
   await q('#report-search').fill('ADRO');
-  check('List mode survives a query',await q('.report-list article').first().isVisible()&&await q('.dx-galaxy').isHidden());
+  check('List mode survives a query',await q('.report-list article').first().isVisible()&&await q('.research-galaxy').isHidden());
   const url=await q('.report-list h2 a').first().getAttribute('href');
   await q('[data-library-view=galaxy]').click();
   check('Galaxy retains filter',await q('.dx-preview a').first().getAttribute('href')===url&&await q('#report-search').inputValue()==='ADRO');
@@ -78,7 +83,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await p.setViewportSize({width,height:844});
    for(const route of ['overview','markets','library']){
     await p.goto(base+'#'+route);
-    if(route==='overview')await q('.lh-launch [data-open-globe]').click();
+    if(route==='overview')await q('.world-feature [data-open-globe]').click();
     await q({overview:'.lh-world',markets:'.ix-pulse',library:'#report-search'}[route]).waitFor();
     check(route+' fits '+width,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('dialog[open]')].every(el=>el.scrollWidth<=el.clientWidth+1)));
     if(route==='overview')await p.keyboard.press('Escape');

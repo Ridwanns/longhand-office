@@ -1,3 +1,4 @@
+import {galaxy} from './constellations.js';
 import {title as deskTitle} from './observation-model.js';
 // Public discovery surfaces. No portfolio, account or watchlist data is read here.
 import {loadSheetData} from './sheet-host.js';
@@ -20,56 +21,10 @@ function saved(route){
 
 const managers=route=>route==='market/managers'||route.startsWith('market/managers/');
 export const discoveryTitle=route=>managers(route)?'Hedge Fund Data':route===hedge?'Futures positioning':route===deep?'Deep Analysis':route.startsWith('market/')?deskTitle(route.slice(7))||'':'';
-const nav=route=>`<nav class="dx-nav" aria-label="Explore markets">${[['markets','Market desks'],['market/managers','Hedge Fund Data'],[deep,'Deep Analysis'],['library','Research Galaxy']].filter(([id])=>id!==route).map(([id,label])=>`<a href="#${id}">${label}</a>`).join('')}</nav>`;
+const nav=route=>`<nav class="dx-nav" aria-label="Explore markets">${[['markets','Market desks'],['market/managers','Hedge Fund Data'],[deep,'Deep Analysis'],['library','Longhand Research']].filter(([id])=>id!==route).map(([id,label])=>`<a href="#${id}">${label}</a>`).join('')}</nav>`;
 
-// The spiral is decorative. Only the focusable points correspond to publications.
-// A single cached field, projected into a shallow disk in CSS. Only the
-// decorative dust rotates. Report anchors stay still for reading and tapping.
-let field;
-function galaxyField(){
- if(field)return field;
- const plane=document.createElement('canvas');
- plane.width=plane.height=1500;
- const ctx=plane.getContext('2d');
- if(!ctx)return plane;
- ctx.translate(750,750);
- let seed=41;
- const rand=()=>((seed=seed*16807%2147483647)/2147483647);
- const noise=()=>rand()+rand()+rand()-1.5;
- const core=['#ffceef','#f583eb','#ac8bfd','#faf6ff','#f7b2ff'];
- const rim=['#74c3f7','#939bff','#5b85f9','#afdeff','#dbc7ff'];
- function glow(x,y,r,c,alpha){
-  const g=ctx.createRadialGradient(x,y,0,x,y,r);
-  g.addColorStop(0,c);g.addColorStop(1,'transparent');
-  ctx.fillStyle=g;ctx.globalAlpha=alpha;
-  ctx.fillRect(x-r,y-r,2*r,2*r);
- }
- glow(0,0,625,'#7c52dc',.19);
- for(let i=0;i<37000;i++){
-  const f=rand()**.76,r=12+642*f;
-  const a=i%3*2*Math.PI/3+Math.log(1+f*6)*2.85+noise()*(i%7===0?2.6:.26);
-  const x=Math.cos(a)*r+26*noise(),y=Math.sin(a)*r+26*noise();
-  const size=.54+rand()**5*2.92;
-  const c=(f+noise()*.21>.52?rim:core)[i%5],fade=1-f**3;
-  if(i%37===0)glow(x,y,26+rand()*65,c,.052*fade);
-  if(i%263===0)glow(x,y,15,c,.88*fade);
-  ctx.fillStyle=c;ctx.globalAlpha=(.24+rand()*.72)*fade;
-  ctx.fillRect(x,y,size,size);
- }
- glow(0,0,225,'#d54def',.65);
- glow(0,0,94,'#ffbded',.82);
- glow(0,0,34,'#fff7ff',1);
- field=plane;return field;
-}
-function stars(sky){
- sky.innerHTML=`<div class="dx-disk" aria-hidden="true"><canvas width="1500" height="1500" class="dx-stars"></canvas></div>
- <svg class="dx-orbits" viewBox="0 0 900 500" fill="none" aria-hidden="true">
- <g stroke="currentColor" transform="rotate(-13 450 250)">${[1,2,3].map((i)=>`<ellipse cx="450" cy="250" rx="${170+i*82}" ry="${61+i*37}" stroke-dasharray="${i===2?'1 6':'none'}" opacity="${i===2?.58:.22}"/>`).join('')}</g>
- <path d="M380 250H520M450 232V268" stroke="currentColor" stroke-width="1" opacity=".67"/>
- <circle cx="450" cy="250" r="4" fill="currentColor"/></svg>`;
- sky.querySelector('canvas').getContext('2d')?.drawImage(galaxyField(),0,0);
-}
-export function mountGalaxy(){
+// Publication links are preserved as native keyboard and touch targets.
+export function mountResearchGalaxy(){
  const results=document.querySelector('#report-results');
  if(results){
   const total=results.querySelectorAll('.report-list article').length;
@@ -80,10 +35,13 @@ export function mountGalaxy(){
  if(!root||root.classList.contains('dx'))return;
  const articles=new Map([...document.querySelectorAll('.report-list article')].map(a=>[a.querySelector('h2 a').href,a]));
  const groups=[...root.querySelectorAll(':scope > div')],points=[...root.querySelectorAll('.publication-points a')];
- root.classList.add('dx','dx-galaxy');
+ root.classList.add('dx','research-galaxy');
  const sky=document.createElement('div');
- sky.className='dx-sky';
- stars(sky);
+ sky.className='galaxy-field';
+ for(const group of groups){
+  group.className='galaxy-arm';sky.append(group);
+ }
+ galaxy(sky,points);
  root.prepend(sky);
  const preview=document.createElement('div');
  preview.className='dx-preview';
@@ -92,29 +50,16 @@ export function mountGalaxy(){
  const reportLinks=new Map([...articles].map(([url,article])=>[article.querySelector('h2 a'),points.find(a=>a.href===url)]));
  for(const [link,point] of reportLinks){
   if(!point)continue;
-  link.onfocus=link.onpointerenter=()=>select(point);
+  link.onfocus=()=>select(point);
  }
  preview.append(output);
  const detail=document.createElement('div');
  preview.append(detail);
- // Use generous hit targets and switch to a plain group grid for larger catalogues.
- if(points.length>20||groups.length>4||groups.some(g=>g.querySelectorAll('a').length>8))sky.classList.add('dx-many');
- groups.forEach((group,i)=>{
-  sky.append(group);
-  group.className='dx-cluster';
-  group.style.setProperty('--tone',['#a5cfff','#d4b6ff','#93ecdf','#f5b5df'][i%4]);
-  group.dataset.arm=i;
-  group.querySelectorAll('a').forEach((a,k)=>{
-   const offsets=[0,-11,-6,8,12,2,-7,5];
-   a.style.setProperty('--lift',(i%2?-1:1)*offsets[k%8]+'px');
-  });
-  if(groups.length===1)group.classList.add('dx-solo');
- });
  let current;
  function select(a){
   if(current===a)return;
-  current?.closest('.dx-cluster')?.classList.remove('dx-chosen');
-  a.closest('.dx-cluster').classList.add('dx-chosen');
+  current?.closest('.galaxy-arm')?.classList.remove('dx-chosen');
+  a.closest('.galaxy-arm').classList.add('dx-chosen');
   if(current)articles.get(current.href)?.removeAttribute('data-highlight');
   articles.get(a.href)?.setAttribute('data-highlight','');
   current?.removeAttribute('aria-current');
@@ -141,9 +86,10 @@ export function mountGalaxy(){
    if(item)detail.querySelector('.dx-row').insertAdjacentHTML('beforeend',connect(item.sym));
   }).catch(()=>{ /* Public reports remain readable offline. */ });
  }
+ points.sort((a,b)=>articles.get(a.href).compareDocumentPosition(articles.get(b.href))&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
  points.forEach((a,i)=>{
   a.onfocus=()=>select(a);
-  a.onpointerenter=e=>{if(e.pointerType==='mouse')select(a)};
+  a.onpointermove=e=>{if(e.pointerType==='mouse')select(a)};
   a.onpointerdown=e=>{
    if(e.pointerType==='touch'){select(a);a.dataset.touch='yes'}
    else delete a.dataset.touch;
@@ -537,7 +483,7 @@ function connections(main,origin,sym,data,reports,url){
     body.innerHTML='<p>Q3 2026 · Share weight within each reporting manager</p>'+(owners||'<p>No verified ticker match in this sample.</p>')+'<a href="#market/managers">Explore all managers →</a>';
    }).catch(()=>{if(panel.querySelector('[data-tab=owners]')?.getAttribute('aria-pressed')==='true')body.textContent='13F snapshot unavailable.'});
   }else if(key==='research'){
-   body.innerHTML=`<p>Catalogue matches by name or ticker.</p>`+found.map(r=>`<div class="dx-card"><small>${esc(r.category)} · ${esc(r.date)}</small>${ext(url(r),r.title)}</div>`).join('')+(!found.length?'<p>No matching published reports.</p>':'')+'<a href="#library">Browse Research Galaxy →</a>';
+   body.innerHTML=`<p>Catalogue matches by name or ticker.</p>`+found.map(r=>`<div class="dx-card"><small>${esc(r.category)} · ${esc(r.date)}</small>${ext(url(r),r.title)}</div>`).join('')+(!found.length?'<p>No matching published reports.</p>':'')+'<a href="#library">Browse Longhand Research →</a>';
   }else if(key==='markets'){
    body.innerHTML=`<p>Other instruments in ${categories[x.groupId]}. Sorted by one-month price return.</p>`+
     items.filter(v=>v!==x&&v.groupId===x.groupId&&Number.isFinite(v.m1)).sort((a,b)=>b.m1-a.m1).slice(0,6).map(v=>`<a class="dx-related" href="#market/compare" data-compare="${esc(sym)}" data-peer="${esc(v.sym)}"><span>${esc(short(v))}</span><b>${signed(v.m1)}% ↗</b></a>`).join('');
@@ -578,8 +524,8 @@ export function mountDiscovery(main,route,reports,url){
   title.append(toolbar);
   const topics=main.querySelector('.wb-topics');
   topics.after(main.querySelector('.dx-library-info'));
-  main.querySelector('.dx-library-info').insertAdjacentHTML('afterend',nav(route));
-  mountGalaxy();
+  toolbar.querySelector('input').placeholder='Search research';
+  mountResearchGalaxy();
  }
  const host=main.querySelector('#dx-host');
  if(!host&&route!=='markets'&&route!=='library')return;

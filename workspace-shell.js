@@ -5,6 +5,15 @@ export {WORKSPACE_PAGES} from './workspace-navigation.js';
 const paths={office:'M3 21h18M5 21V8l7-5 7 5v13M9 21v-7h6v7M9 9h.01M15 9h.01',market:'M4 19V5M4 19h16M7 14l4-4 4 2 5-7',macro:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c4 5 4 13 0 18-4-5-4-13 0-18',bonds:'M5 4h14v16H5zM8 8h8M8 12h5M8 16h8',commodity:'M5 7l7-4 7 4v10l-7 4-7-4zM5 7l7 4 7-4M12 11v10',portfolio:'M3 8h18v12H3zM8 8V4h8v4M3 13h18M10 13v3h4v-3',real:'M4 20h16M6 20V9h4v11M14 20V4h4v16',thesis:'M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6',journal:'M4 4h16v17H4zM8 4v17M11 9h6M11 13h5',quant:'M4 19V5M4 19h16M7 15l3-4 4 2 6-8M7 7h.01',library:'M3 5h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 7v15',records:'M4 5h16v4H4zM6 9v12h12V9M10 13h4'};
 const icon=key=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]||paths.office}"/></svg>`;
 const sidebar=document.querySelector('#office-sidebar'),menu=document.querySelector('#office-menu'),finder=document.querySelector('#page-finder'),input=document.querySelector('#page-finder-input'),results=document.querySelector('#page-finder-results'),mobile=matchMedia('(max-width: 1000px)');
+// Each chapter has a real fallback URL for new tabs and modifier clicks.
+const primary=[
+ {id:'markets',label:'Markets',route:'#markets',chapter:'Markets'},
+ {id:'library',label:'Research',route:'#library',chapter:'Research'},
+ {id:'signals',label:'Hedge Fund Data',route:'#market/signals'},
+ {id:'research',label:'Tools',route:'#quant',chapter:'Tools'},
+ {id:'crypto',label:'Crypto',route:'#market/crypto',chapter:'Crypto'},
+ ...WORKSPACES.filter(w=>w.id==='macro'||w.id==='portfolio')
+];
 const nav=document.querySelector('#office-navigation');
 const destinationLink=p=>p.action?`<button type="button" data-office-destination="${p.id}">${icon(p.icon)}<span>${p.label}</span></button>`:`<a href="${p.route}" data-office-destination="${p.id}">${icon(p.icon)}<span>${p.label}</span></a>`;
 let pendingDestination=null,jumpFrame,finderReturnFocus=true;
@@ -12,8 +21,10 @@ export function syncWorkspaceShell(route=location.hash.slice(1)||'overview',port
  const {page,workspace}=navigationState(route,portfolioMode);
  // Only replace the navigation when its destination changes; ordinary refreshes keep focus.
  const signature=(workspace?.id||'secondary')+':'+page.id;
- if(nav&&nav.dataset.destination!==signature){nav.dataset.destination=signature;nav.innerHTML='<p class="office-nav-group">WORKSPACES</p><div class="office-primary">'+WORKSPACES.map(w=>`<a href="${w.route}" data-workspace="${w.id}" ${w.id===workspace?.id?'aria-current="page"':''}>${icon(w.icon)}<span>${w.label}</span></a>`).join('')+'</div>'+(workspace&&workspace.id!=='overview'?'<div class="office-context" aria-label="'+workspace.label+' destinations"><p class="office-nav-group">'+workspace.label+'</p>'+WORKSPACE_PAGES.filter(p=>p.group===workspace.label&&!p.finderOnly).map(p=>destinationLink(p).replace('data-office-destination="'+p.id+'"','data-office-destination="'+p.id+'"'+(p.id===page.id?' aria-current="location"':''))).join('')+'</div>':'')+'<div class="office-secondary"><p class="office-nav-group">YOUR WORKSPACE</p>'+WORKSPACE_PAGES.filter(p=>p.group==='Workspace'&&!p.finderOnly).map(p=>destinationLink(p).replace('data-office-destination="'+p.id+'"','data-office-destination="'+p.id+'"'+(p.id===page.id?' aria-current="location"':''))).join('')+'<details class="office-preferences"><summary>Preferences</summary>'+WORKSPACE_PAGES.filter(p=>p.group==='Preferences').map(destinationLink).join('')+'</details></div>';}
- const label=document.querySelector('#office-location');if(label)label.textContent=route.startsWith('quant')&&document.querySelector('.research-lab')?.dataset.labView?RESEARCH_VIEWS[document.querySelector('.research-lab').dataset.labView]:page.label;const group=document.querySelector('#office-location-group');if(group)group.textContent=workspace?.label||'Workspace';
+ const current=route==='market/crypto'?'crypto':/^market\/(signals|managers|ships|orbit|jets|attention|insiders|positioning|power|predictions)/.test(route)?'signals':
+  /^market\/(lab|challenge)/.test(route)?'research':page.id==='library'||/^market\/(brief|chart|cycle|banks|history|filings)/.test(route)?'library':workspace?.id;
+ if(nav&&nav.dataset.destination!==signature){nav.dataset.destination=signature;nav.innerHTML='<p class="office-nav-group">WORKSPACES</p><div class="office-primary">'+primary.map(w=>`<a href="${w.route}" data-workspace="${w.id}" ${w.chapter?'data-chapter="'+w.chapter+'" aria-haspopup="dialog"':''} ${w.id===current?'aria-current="page"':''}>${icon(w.icon)}<span>${w.label}</span></a>`).join('')+'</div>'+(workspace&&workspace.id!=='overview'?'<div class="office-context" aria-label="'+workspace.label+' destinations"><p class="office-nav-group">'+workspace.label+'</p>'+WORKSPACE_PAGES.filter(p=>p.group===workspace.label&&!p.finderOnly).map(p=>destinationLink(p).replace('data-office-destination="'+p.id+'"','data-office-destination="'+p.id+'"'+(p.id===page.id?' aria-current="location"':''))).join('')+'</div>':'')+'<div class="office-secondary"><p class="office-nav-group">YOUR WORKSPACE</p>'+WORKSPACE_PAGES.filter(p=>p.group==='Workspace'&&!p.finderOnly).map(p=>destinationLink(p).replace('data-office-destination="'+p.id+'"','data-office-destination="'+p.id+'"'+(p.id===page.id?' aria-current="location"':''))).join('')+'<details class="office-preferences"><summary>Preferences</summary>'+WORKSPACE_PAGES.filter(p=>p.group==='Preferences').map(destinationLink).join('')+'</details></div>';}
+ const label=document.querySelector('#office-location');if(label)label.textContent=page.id==='library'?'Research':route.startsWith('quant')&&document.querySelector('.research-lab')?.dataset.labView?RESEARCH_VIEWS[document.querySelector('.research-lab').dataset.labView]:page.label;const group=document.querySelector('#office-location-group');if(group)group.textContent=page.id==='library'?'Longhand':workspace?.label||'Workspace';
 }
 // Uses the existing Quant navigator. No model request, storage write or replacement run.
 export function mountWorkspaceDestination(route){
@@ -27,7 +38,7 @@ export function mountWorkspaceDestination(route){
   syncWorkspaceShell(destination.route.slice(1));
  });
 }
-function setMenu(open,restoreFocus=true){if(!sidebar||!menu)return;const expanded=mobile.matches&&open;document.body.classList.toggle('office-menu-open',expanded);menu.setAttribute('aria-expanded',String(expanded));sidebar.inert=mobile.matches&&!expanded;if(expanded){sidebar.setAttribute('role','dialog');sidebar.setAttribute('aria-modal','true');sidebar.querySelector('a[aria-current]')?.focus();}else{sidebar.removeAttribute('role');sidebar.removeAttribute('aria-modal');if(restoreFocus&&mobile.matches)menu.focus();}}
+function setMenu(open,restoreFocus=true){if(!sidebar||!menu)return;const expanded=mobile.matches&&open;document.body.classList.toggle('office-menu-open',expanded);menu.setAttribute('aria-expanded',String(expanded));sidebar.inert=mobile.matches&&!expanded;if(expanded){sidebar.setAttribute('role','dialog');sidebar.setAttribute('aria-modal','true');(sidebar.querySelector('a[aria-current]')||sidebar.querySelector('.brand')).focus();}else{sidebar.removeAttribute('role');sidebar.removeAttribute('aria-modal');if(restoreFocus&&mobile.matches)menu.focus();}}
 // The finder and the room directory share one list of real destinations.
 // Local headings are read on demand, never persisted or interpolated as HTML.
 function pageJumps(){
@@ -49,22 +60,9 @@ function prepareMap(){
  key.className='office-map-key';
  finder.prepend(key);
  key.append(finder.querySelector('.office-finder-heading'),finder.querySelector('label'),input,finder.querySelector('#page-finder-status'));
- const ticks=Array.from({length:72},(_,i)=>
-  `<path transform="rotate(${5*i})" d="M0 -100v${i%6?3:8}"/>`).join('');
- const meridians=Array.from({length:19},(_,i)=>`<ellipse rx="${(78*Math.cos(i*.08)).toFixed(2)}" ry="78"/>`).join('');
  key.insertAdjacentHTML('beforeend',`
   <label class="office-jump-label" for="office-jump">On this page</label>
   <select id="office-jump" aria-label="On this page"></select>
-  <svg class="office-astrolabe" viewBox="-156 -114 312 228" aria-hidden="true" fill="none" stroke="currentColor">
-   <g opacity=".6" stroke-width=".7"><circle r="104"/>${ticks}<circle r="86"/></g>
-   <g transform="rotate(29)" stroke-width=".65" opacity=".55">${meridians}</g>
-   <g transform="rotate(-23)"><ellipse rx="149" ry="42" stroke-width=".8"/>
-    <ellipse class="office-orbit" rx="149" ry="42" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray=".01 99.99"/>
-   </g>
-   <circle r="50" fill="var(--cc-ground)" stroke-width="1.5"/>
-   <path d="M0 -33 19 8 9 22H-9L-19 8Z M0 -33V1 M-9 28H9" stroke-width="2.4" stroke-linejoin="round"/>
-   <circle r="4" fill="currentColor"/>
-  </svg>
   <button type="button" id="office-motion">Pause background motion</button>`);
  key.querySelector('#office-motion').onclick=e=>{
   const still=document.body.classList.toggle('lh-still');

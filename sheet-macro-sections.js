@@ -108,7 +108,7 @@ function quadSVG(o){
 }
 const QTXT={1:'Growth accelerating, inflation easing',2:'Growth accelerating, inflation rising',3:'Growth slowing, inflation rising',4:'Growth slowing, inflation easing'};
 const CY=window.CYCLES||{};
-let CYC='IDN',annualSel=-1,showPath=false,gdpRange='10y',cpiRange='10y';
+let CYC='USA',annualSel=-1,showPath=false,gdpRange='10y',cpiRange='10y';
 const sp=v=>(v>0?'+':v<0?'−':'')+f2(Math.abs(v));
 const axisTxt='On an axis · one rate is unchanged';
 /* one shape for every economy: Indonesia keeps its reviewed BPS readings, the rest come from cycles.js */

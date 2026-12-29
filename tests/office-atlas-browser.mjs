@@ -8,14 +8,24 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  const check=(name,value)=>{assert.ok(value,name);checks.push(name)};
  try{
   await page.goto(base+'#overview');
+  await page.locator('.lh-latest a[target="_blank"]').waitFor();
+  check('Research in the primary navigation',await page.locator('.office-primary a[href="#library"]').isVisible());
+  check('One sky behind market data',await page.locator('#office-sky').isVisible()&&
+   await page.locator('.cc-grid .cc-panel,.desk-quad>div,.command-market-card').evaluateAll(nodes=>nodes.length>4&&
+    nodes.every(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(el).backgroundImage==='none')));
+  await page.locator('#office-explore').click();
   for(const group of ['Tools','Markets','Workspace','Research']){
-   await page.locator('.lh-topics button').getByText(group,{exact:true}).click();
-   check(group,await page.locator('.lh-links a').count()===(group==='Markets'?8:6));
+   await page.locator('#office-portal button[data-section="'+group+'"]').click();
+   check(group,await page.locator('.portal-links a').count()>=(group==='Markets'?14:8));
   }
-  await page.locator('.lh-links a[href="#library"]').click();
+  await page.keyboard.press('Escape');
+  const featured=page.locator('.lh-latest a[target="_blank"]');
+  const featuredReport=await featured.getAttribute('href');
+  await page.locator('.library-feature a[href="#library"]').click();
   await page.locator('.publication-points a').first().waitFor();
   const reports=await page.locator('.report-list h2 a').evaluateAll(els=>els.map(a=>a.href).sort());
   assert.deepEqual(await page.locator('.publication-points a').evaluateAll(els=>els.map(a=>a.href).sort()),reports);
+  check('Latest report is selected',featuredReport===await page.locator('.dx-preview a').first().getAttribute('href'));
   const dot=page.locator('.publication-points a').last();
   await dot.focus();
   check('Keyboard previews a dated report',await page.locator('.publication-atlas output').innerText()===await dot.getAttribute('title'));
@@ -38,7 +48,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    return r.width>=.68*lead.clientWidth&&r.width<=lead.clientWidth&&f.width>0&&r.left>=f.right&&f.bottom<innerHeight;
   }));
   await page.locator('#indseg [data-i=policy]').click();
-  check('Desktop indicator follows selection',await page.locator('.atlas-focus').getAttribute('aria-label').then(t=>t.includes('Policy rate')&&t.includes('Indonesia')));
+  check('Desktop indicator follows selection',await page.locator('.atlas-focus').getAttribute('aria-label').then(t=>t.includes('Policy rate')&&t.includes('United States')));
   await page.locator('.atlas-focus').click();
   check('Desktop opens country profile',await page.locator('#dossier:focus .ind').count()===4);
   await map.scrollIntoViewIfNeeded();

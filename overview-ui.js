@@ -6,7 +6,6 @@ import {validatePublicQuote} from './public-quote-contract.js';
 import {marketComparisonChart,bindMarketComparison} from './overview-chart.js';
 import {SCHEDULE_WINDOWS,FEATURE_WINDOWS,scheduleRow,sparkGeometry,featureChart,shortDate,longDate,monthYear} from './overview-desk.js';
 import {loadSheetData} from './sheet-host.js';
-import {updateTape} from './office-horizon.js';
 import {coverageNodes,consoleMapMarkup,tileBars,tileBarsSvg,sessionMatrix} from './overview-console.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const numberFormats=new Map();
@@ -19,7 +18,7 @@ const signed=(x,d=2)=>(x>0?'+':'')+num(x,d);
 const dateFormat=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const labelDate=x=>x?dateFormat.format(new Date(x.slice(0,10)+'T00:00:00Z')):'Date unavailable';
 const intradayTime=q=>{try{return new Intl.DateTimeFormat('en-US',{timeZone:q.exchangeTimezoneName||'America/New_York',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'short'}).format(new Date(q.timestamp));}catch{return '';}};
-let feedCache=null,feedPromise=null,mode='real',currencyChoice='',economy='IDN',range=90,ticket=0,stopSizing,windowSessions=63,featureSessions=0,featured='macro:^GSPC';
+let feedCache=null,feedPromise=null,mode='real',currencyChoice='',economy='USA',range=90,ticket=0,stopSizing,windowSessions=63,featureSessions=0,featured='macro:^GSPC';
 const decimals=spec=>spec.category==='bonds'?2:0;
 const pct=x=>Number.isFinite(x)?(x>0?'+':x<0?'\u2212':'')+num(Math.abs(x))+'%':'\u2014';
 const tone=x=>x>0?'up':x<0?'dn':'flat';
@@ -154,7 +153,6 @@ function renderConsole(root,quotes,history){
  if(!tiles)return;
  OVERVIEW_MARKETS.forEach((spec,i)=>{const q=quotes[i]?.quote,head=`<header><h2><a href="${spec.route}">${esc(spec.label)}</a></h2>${q?`<span class="cc-unit">${esc(q.unit||'')}</span>`:''}</header>`;
   if(!q){
-   updateTape(root,i,{price:'Unavailable',move:'',tone:'flat',when:''});
    tiles.children[i].outerHTML=`<article class="cc-panel cc-tile is-empty">${head}<p class="cc-tile-last">Unavailable</p><p class="cc-tile-meta">No published price.</p></article>`;
    return;
   }
@@ -166,7 +164,6 @@ function renderConsole(root,quotes,history){
   const date=q.marketDate||q.timestamp?.slice(0,10);
   const status=quotes[i].error?' · Retained':session.intraday?' · Intraday':'';
   const stamp=Date.now()-Date.parse(date)>7*864e5?labelDate:shortDate;
-  updateTape(root,i,{price:num(q.price,2),move:pct(chg),tone:tone(chg),date,when:date?stamp(date)+status:'Date unavailable'});
   const meta=`<b class="${Number.isFinite(chg)?tone(chg):'flat'}">${Number.isFinite(chg)?pct(chg):'Change unavailable'}</b> <span>${labelDate(q.marketDate||q.timestamp)}${q.priceKind==='source-snapshot'?' · '+esc(intradayTime(q)):''}</span>${quotes[i].error?' <span class="cc-intraday">Retained</span>':session.intraday?' <span class="cc-intraday">Intraday</span>':''}`;
   if(stable){
    previous.querySelector('.cc-tile-last').textContent=price;

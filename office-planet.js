@@ -49,6 +49,11 @@ export function mountPlanet(root,options,signal){
   for(let k=0;k<edge.length;k++){
    if(!edge[k])continue;
    const p=4*k,q=4*(row[k]+((col[k]+angle)&(W-1))),a=day[k]/255,d=1-a,b=rim[k];
+   if(options.nightView){
+    const city=Math.max(0,(night[q]+night[q+1]*.86-42)*1.12);
+    data[p]=3+city+b*.34;data[p+1]=6+city+b*.64;data[p+2]=night[q+2]*.21+city*1.1+b*1.37;
+    data[p+3]=edge[k];continue;
+   }
    const light=Math.max(0,(night[q]+night[q+1]*.6-56)*.9)*d;
    data[p]=land[q]*a*.95+light+b*.67+3*d;
    data[p+1]=land[q+1]*a*.99+light*.87+b*.89+6*d;

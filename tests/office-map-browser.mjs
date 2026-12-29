@@ -27,8 +27,8 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   check('Respects OS setting',await page.locator('#office-motion').isHidden());
   check('Map has real destinations',await map.locator('[data-office-destination=simulators]').count()===1);
   check('Map identifies current room',await map.locator('[aria-current=page]').getAttribute('href')==='#overview');
-  await jump.selectOption({label:'Explore Longhand'});
-  check('Local jump closes finder and focuses section',await map.isHidden()&&await page.locator('.lh-directory:focus').count()===1);
+  await jump.selectOption({label:'Growth and inflation'});
+  check('Local jump closes finder and focuses section',await map.isHidden()&&await page.locator('.cycle-feature:focus').count()===1);
   for(const theme of ['dark','light']){
    if(theme==='light')await page.locator('#theme-toggle').click();
    for(const width of [1440,1024,768,390,320]){
@@ -44,12 +44,12 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    }
   }
   await page.locator('.lh-explore').click();
-  await page.locator('.lh-topics button').getByText('Tools',{exact:true}).click();
-  await page.locator('.lh-links a[href="#quant/section/simulators"]').click();
+  await page.locator('#office-portal .portal-tabs button').getByText('Tools',{exact:true}).click();
+  await page.locator('#office-portal .portal-links a[href="#quant/section/simulators"]').click();
   await page.locator('.sim [data-sim=risk]').waitFor();
   check('Explore opens the simulator',page.url().endsWith('#quant/section/simulators'));
   await open();
-  check('No stale overview shortcuts',await jump.locator('option[value="Explore Longhand"]').count()===0);
+  check('No stale overview shortcuts',await jump.locator('option[value="Growth and inflation"]').count()===0);
   await page.keyboard.press('Escape');
   check('Finder returns focus',await page.locator('#office-search:focus').count()===1);
   assert.deepEqual(errors,[]);

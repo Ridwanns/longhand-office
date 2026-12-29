@@ -1,0 +1,188 @@
+// Daily bars from the public Longhand snapshot. ETF prices are in USD. They
+// are not local index levels, exchange returns or streaming quotes.
+export const funds=[
+ ['ACWI','Global'],['SPY','US'],['EWG','Germany'],['EWJ','Japan'],['EWZ','Brazil'],['GLD','Gold'],
+ ['EWU','UK'],['EWA','Australia'],['MCHI','China'],['INDA','India'],['VWO','Emerging markets'],['TLT','US Treasuries']
+];
+const money=n=>n.toFixed(2);
+const badge=id=>'<i class="fund-mark" data-region="'+id+'" aria-hidden="true"></i>';
+const pretty=n=>n.toLocaleString('en-US',{notation:'compact',maximumFractionDigits:1});
+const color=n=>n>0?'positive':n<0?'negative':'';
+const pct=n=>(n>0?'+':'')+money(n)+'%';
+const prices=new Map();
+const label=date=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(date));
+
+export function fundBars(series,symbol){
+ if(series?.metadata?.ticker!==symbol||series.metadata.market!=='US'||series.metadata.currency!=='USD'||!Array.isArray(series.rows))return [];
+ const rows=series.rows.filter(r=>r.complete===true&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&Number.isFinite(Date.parse(r.date))&&
+  [r.open,r.high,r.low,r.rawClose].every(n=>Number.isFinite(n)&&n>0)&&
+  r.low<=Math.min(r.rawClose,r.open)&&r.high>=Math.max(r.rawClose,r.open));
+ if(rows.some((r,i)=>i&&r.date<=rows[i-1].date)||rows.length<2)return [];
+ return rows;
+}
+export function daily(symbol){
+ if(!funds.some(([id])=>id===symbol))return Promise.resolve([]);
+ if(!prices.has(symbol)){
+  const task=fetch(new URL('./data/history/US-'+symbol+'.json',import.meta.url),{credentials:'omit',signal:AbortSignal.timeout(15000)})
+   .then(r=>r.ok?r.json():null).then(data=>fundBars(data,symbol)).catch(()=>[])
+   .then(rows=>{if(!rows.length)prices.delete(symbol);return rows;});
+  prices.set(symbol,task);
+ }
+ return prices.get(symbol);
+}
+const quote=bars=>{
+ const last=bars.at(-1);
+ return {date:last.date,value:last.rawClose,move:100*(last.rawClose/bars.at(-2).rawClose-1)};
+};
+let preferred;
+export function globalTape(tape){
+ tape.innerHTML=funds.slice(0,6).map(([id])=>`<button type="button" data-fund="${id}" disabled><span>${id}</span><strong>—</strong><b></b><time></time></button>`).join('');
+ [...tape.children].forEach(async (b,i)=>{
+  const [id,name]=funds[i],bars=await daily(id);
+  if(!b.isConnected)return;
+  if(!bars.length){b.title=name+' ETF unavailable';return;}
+  const {date,value,move}=quote(bars);
+  b.disabled=false;
+  b.title=name+' ETF · USD · '+date;
+  b.querySelector('strong').textContent=money(value);
+  b.querySelector('b').textContent=pct(move);
+  b.querySelector('b').className=color(move);
+  const when=b.querySelector('time');when.dateTime=date;when.textContent=label(date);
+  b.onclick=()=>{preferred=id;location.hash='#markets';};
+ });
+}
+
+const buttons=(key,values,initial)=>values.map(v=>`<button type="button" data-${key}="${v}" aria-pressed="${initial.includes(v)}">${v}</button>`).join('');
+function spark(bars,id,tone){
+ const v=bars.slice(-30).map(b=>b.rawClose),lo=Math.min(...v),hi=Math.max(...v);
+ const line=v.map((n,i)=>`${i?'L':'M'}${(200*i/(v.length-1)).toFixed(2)} ${(54-(n-lo)/(hi-lo||1)*48).toFixed(2)}`).join('');
+ return `<svg class="${tone}" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true">
+  <defs><linearGradient id="fund-${id}" x2="0%" y2="100%"><stop stop-color="currentColor" stop-opacity=".38"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+  <path d="${line}V60H0Z" fill="url(#fund-${id})"/><path d="${line}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+}
+export function mountGlobalMarket(host,onStop){
+ const initial=preferred||'ACWI';preferred=null;
+ let symbol=initial,count=63,mode='Candles';
+ const overlays=new Set(['SMA 20','Volume']),data=new Map();
+ host.innerHTML=`<nav class="fund-strip" aria-label="Global ETFs, 30 sessions"></nav>
+ <div class="market-window"><div class="ticker-chart">
+ <h2 aria-live="polite"></h2>
+ <div class="bar-tools"><div>${buttons('window',[21,63,126,252],[63])}</div>
+ <div>${buttons('mode',['Candles','Line','Area'],['Candles'])}</div>
+ <div>${buttons('study',['SMA 20','SMA 50','Volume'],[...overlays])}</div></div>
+ <output></output><div class="candle-price"><svg aria-hidden="true"></svg><input type="range" min="0" aria-label="Inspect trading day"></div>
+ <small>US-listed ETFs · Daily bars in USD · Unadjusted prices · Yahoo Finance</small></div>
+ <aside><input type="search" placeholder="Search region or ETF" aria-label="Search region or ETF"><div class="fund-key"><span>ETF</span><span>Last</span><span>1D</span></div><div class="fund-list"></div><small role="status"></small></aside></div>`;
+ const $=s=>host.querySelector(s);
+ host.querySelectorAll('[data-window]').forEach((b,i)=>b.textContent=['1M','3M','6M','1Y'][i]);
+ const svg=$('svg'),plot=$('.candle-price'),slider=$('input[type=range]'),search=$('input[type=search]');
+ function draw(){
+  const bars=data.get(symbol),w=plot.clientWidth,h=plot.clientHeight;
+  const title=$('h2'),out=$('output');
+  if(!bars?.length||w<80||h<100){
+   svg.replaceChildren();slider.hidden=true;out.textContent='';
+   title.textContent=symbol+(bars?' · History unavailable':' · Loading…');return;
+  }
+  const {value,move}=quote(bars),rows=bars.slice(-count),offset=bars.length-rows.length;
+  title.innerHTML=`<b>${badge(symbol)}${funds.find(x=>x[0]===symbol)[1]} · ${symbol}</b> ${money(value)} <span class="${color(move)}">${pct(move)}</span>`;
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  const studies=[20,50].filter(n=>overlays.has('SMA '+n)).map(n=>({
+   n,values:rows.map((r,i)=>i+offset+1<n?null:bars.slice(i+offset+1-n,i+offset+1).reduce((t,b)=>t+b.rawClose,0)/n)
+  }));
+  const extra=studies.flatMap(s=>s.values).filter(Number.isFinite);
+  const high=Math.max(...rows.map(b=>b.high),...extra),low=Math.min(...rows.map(b=>b.low),...extra);
+  const vol=overlays.has('Volume'),maxVol=Math.max(1,...rows.map(r=>Number.isFinite(r.volume)?r.volume:0));
+  const end=w-56,bottom=h-26,step=(end-4)/rows.length,range=high-low||1;
+  const x=i=>4+(i+.5)*step,y=v=>14+(high-v)/range*(bottom*(vol?.81:1)-26);
+  const path=series=>series.map((n,i)=>n==null?'':(i&&series[i-1]!=null?'L':'M')+x(i).toFixed(2)+' '+y(n).toFixed(2)).join('');
+  let markup='';
+  for(let t=0;t<=4;t++){
+   const v=low+range*t/4;
+   markup+=`<path d="M4 ${y(v)}H${end}" class="grid-line"/><text x="${end+6}" y="${y(v)+4}">${money(v)}</text>`;
+  }
+  const ticks=Math.max(2,Math.floor(end/98));
+  for(let i=0;i<ticks;i++){
+   const j=Math.round((rows.length-1)*i/(ticks-1));
+   markup+=`<text x="${x(j)}" y="${h-6}" text-anchor="${i===0?'start':i===ticks-1?'end':'middle'}">${label(rows[j].date)}</text>`;
+  }
+  const bw=Math.max(.8,step*.67);
+  rows.forEach((r,i)=>{
+   const px=x(i),a=y(r.open),b=y(r.rawClose),barHeight=bottom*.15*r.volume/maxVol;
+   markup+='<g class="'+color(r.rawClose-r.open)+'" fill="currentColor">';
+   if(mode==='Candles')markup+=`<path stroke="currentColor" d="M${px} ${y(r.high)}V${y(r.low)}"/><rect x="${px-bw/2}" y="${Math.min(a,b)}" width="${bw}" height="${Math.max(1,Math.abs(a-b))}"/>`;
+   if(vol&&Number.isFinite(barHeight)&&barHeight>0)markup+=`<rect opacity=".52" x="${px-bw/2}" y="${bottom-barHeight}" height="${barHeight}" width="${bw}"/>`;
+   markup+='</g>';
+  });
+  if(mode!=='Candles'){
+   const line=path(rows.map(r=>r.rawClose)),base=y(low)+6;
+   markup+=`<path d="${line}" fill="none" stroke="currentColor" stroke-width="1.6"/>`;
+   if(mode==='Area')markup+=`<path d="${line}V${base}H${x(0)}Z" fill="currentColor" opacity=".1"/>`;
+  }
+  for(const {n,values} of studies)markup+=`<path fill="none" stroke="${n===20?'#b49e5f':'#849fed'}" stroke-width="1.25" d="${path(values)}"/>`;
+  svg.innerHTML=markup+'<path class="cursor"/><circle fill="currentColor" r="3.5"/>';
+  slider.hidden=false;slider.max=String(rows.length-1);
+  const inspect=i=>{
+   const r=rows[i];slider.value=String(i);
+   svg.querySelector('.cursor').setAttribute('d',`M${x(i)} 0V${bottom}M0 ${y(r.rawClose)}H${end}`);
+   const dot=svg.querySelector('circle');dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(r.rawClose));
+   out.textContent=r.date+'　 O '+money(r.open)+'　H '+money(r.high)+'　L '+money(r.low)+'　C '+money(r.rawClose)+(vol&&Number.isFinite(r.volume)?'　 Vol '+pretty(r.volume):'');
+   slider.setAttribute('aria-valuetext',out.textContent);
+  };
+  slider.oninput=()=>inspect(+slider.value);
+  slider.onpointermove=e=>{if(e.pointerType==='mouse')inspect(Math.max(0,Math.min(rows.length-1,Math.floor((e.clientX-plot.getBoundingClientRect().left-4)/step))))};
+  slider.onpointerleave=()=>{if(document.activeElement!==slider)inspect(rows.length-1)};
+  inspect(rows.length-1);
+ }
+ function update(){
+  for(const b of host.querySelectorAll('button')){
+   const d=b.dataset;
+   b.setAttribute('aria-pressed',String(d.fund===symbol||+d.window===count||d.mode===mode||overlays.has(d.study)));
+  }
+  draw();
+ }
+ host.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset;
+  if(d.fund)symbol=d.fund;
+  if(d.mode)mode=d.mode;
+  if(d.window)count=+d.window;
+  if(d.study)overlays.has(d.study)?overlays.delete(d.study):overlays.add(d.study);
+  update();
+ };
+ search.oninput=()=>{
+  let matches=0;
+  for(const row of $('.fund-list').children){
+   row.hidden=!row.dataset.key.includes(search.value.toLowerCase().trim());
+   if(!row.hidden)matches++;
+  }
+  $('aside [role=status]').textContent=matches?'':'No matching ETFs';
+ };
+ funds.forEach(async ([id,name],i)=>{
+  const item=document.createElement('button');item.type='button';item.dataset.fund=id;
+  item.dataset.key=(id+' '+name).toLowerCase();item.disabled=true;
+  item.innerHTML='<span>'+badge(id)+id+'<small>'+name+'</small></span><span>—</span><span>—</span>';
+  $('.fund-list').append(item);
+  const tile=i<6?item.cloneNode(true):null;
+  if(tile)$('.fund-strip').append(tile);
+  const bars=await daily(id);
+  if(!host.isConnected)return;
+  data.set(id,bars);
+  if(bars.length){
+   const {date,value,move}=quote(bars),tone=color(move);
+   const change='<span class="'+tone+'">'+pct(move)+'</span>';
+   item.disabled=false;item.title=date+' · USD';
+   item.children[1].textContent=money(value);item.lastElementChild.outerHTML=change;
+   if(tile){
+    tile.disabled=false;
+    tile.innerHTML=`<span>${badge(id)}${name} <small>${id} · ${label(date)}</small></span><b>${money(value)}</b> ${change}${spark(bars,id,tone)}`;
+   }
+  }else if(symbol===id&&initial==='ACWI'){
+   const fallback=funds.find(([key])=>data.get(key)?.length);
+   if(fallback){symbol=fallback[0];update();}
+  }
+  if(symbol==='ACWI'&&data.get('ACWI')?.length===0&&bars.length)symbol=id;
+  if(symbol===id||!data.get(symbol)?.length)update();
+ });
+ const observer=new ResizeObserver(draw);observer.observe(plot);
+ onStop(()=>observer.disconnect());update();
+}

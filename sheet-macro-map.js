@@ -91,7 +91,7 @@ const IND={
 const bin=(k,v)=>IND[k].bins.findIndex(b=>v>=b[0]&&v<b[1]);
 const colour=(k,v)=>IND[k].bins[bin(k,v)][2];
 const has=(iso,k)=>C[iso]?.[k]&&Number.isFinite(C[iso][k].v);
-let K='gdp',SEL='IDN';
+let K='gdp',SEL='USA';
 const names=Object.fromEntries(MAP_COUNTRIES.map(c=>[c.id,c.name]));names.SGP='Singapore';
 for(const [i,c] of Object.entries(C))names[i]=c.name; // the app's own names win
 const ranked=k=>Object.entries(C).filter(([i])=>has(i,k)).map(([i,c])=>({iso:i,name:c.name,...c[k]})).sort((a,b)=>b.v-a.v);
@@ -384,6 +384,6 @@ const small=matchMedia('(max-width:1100px)');
  listen(matchMedia('(max-width:700px)'),'change',fitAtlas);
  setK('gdp',true);
 // in the Office the URL hash is the route; a country is chosen on the map, the schedule or the comparison table
-select('IDN',false);
+select('USA',false);
 return ()=>{if(!rankedOnce)schedule()};
 }

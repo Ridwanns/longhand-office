@@ -88,9 +88,8 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   check('Study details reveal market and dates',await q('.lab-source-audit .lab-fact:visible').count()===3);
   for(const width of [1440,914,810]){
    await p.setViewportSize({width,height:900});
-   check('Study details clear artwork '+width,await q('.lab-context').evaluate(el=>{
-    const art=document.querySelector('.quant-head .lh-room-art').getBoundingClientRect();
-    return [...el.children].every(item=>item.getBoundingClientRect().right<=art.left+1);
+   check('Study details fit '+width,await q('.lab-context').evaluate(el=>{
+    return !document.querySelector('.quant-head .lh-room-art')&&[...el.children].every(item=>item.getBoundingClientRect().right<=innerWidth+1);
    }));
   }
   await p.goto(base+'#portfolios');
@@ -101,8 +100,8 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await q('[data-kind=paper] .pgroups button').waitFor();
   for(const width of [320,390,768,1024,1440]){
    await p.setViewportSize({width,height:850});
-   check('Portfolio artwork clears title '+width,await q('.lead-sec').evaluate(el=>
-    el.querySelector('h1').getBoundingClientRect().right<=el.querySelector('.lh-room-art').getBoundingClientRect().left+1
+   check('Portfolio title fits '+width,await q('.lead-sec').evaluate(el=>
+    !el.querySelector('.lh-room-art')&&el.querySelector('h1').getBoundingClientRect().right<=innerWidth+1
    ));
   }
   await q('[data-kind=paper] .pgroups button').click();

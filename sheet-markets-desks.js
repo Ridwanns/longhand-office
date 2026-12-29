@@ -211,17 +211,18 @@ function indexStrip(items){
  }).join('')}</div>`;
 }
 function indices(){
+  const indices=K.indices.toSorted((a,b)=>Number(a.sym==='^JKSE')-Number(b.sym==='^JKSE'));
   const host=$('#indices .panel');
-  host.innerHTML=`${indexStrip(K.indices)}<div class="cc-panel mk-schedule"><div class="sec-head"><div><div class="kicker">Daily closes</div><h2>Global indices</h2><p>Select a row to change the chart.</p></div></div>
+  host.innerHTML=`${indexStrip(indices)}<div class="cc-panel mk-schedule"><div class="sec-head"><div><div class="kicker">Daily closes</div><h2>Global indices</h2><p>Select a row to change the chart.</p></div></div>
     <div class="ix"><div class="ixr head"><span>Index</span><span>Last</span><span>1D</span><span>1M</span><span>1Y</span><span>52-week range</span><span>30 sessions</span></div>
-    ${K.indices.map(x=>`<div class="ixr" data-s="${esc(x.sym)}" tabindex="0" role="button"><span class="wn"><b>${esc(x.name)}</b><small>${esc(x.sym)} · ${esc(x.unit||'')} · ${dl(x.date)}</small></span><b class="num">${nf(x.last,dec(x.last))}</b><span class="num ${x.d1>=0?'up':'dn'}">${pc(x.d1)}</span><span class="num ${x.m1>=0?'up':'dn'}">${pc(x.m1)}</span><span class="num ${x.y1>=0?'up':'dn'}">${pc(x.y1)}</span>${rangeBar(x)}${spark(x.spark)}</div>`).join('')}</div>
+    ${indices.map(x=>`<div class="ixr" data-s="${esc(x.sym)}" tabindex="0" role="button"><span class="wn"><b>${esc(x.name)}</b><small>${esc(x.sym)} · ${esc(x.unit||'')} · ${dl(x.date)}</small></span><b class="num">${nf(x.last,dec(x.last))}</b><span class="num ${x.d1>=0?'up':'dn'}">${pc(x.d1)}</span><span class="num ${x.m1>=0?'up':'dn'}">${pc(x.m1)}</span><span class="num ${x.y1>=0?'up':'dn'}">${pc(x.y1)}</span>${rangeBar(x)}${spark(x.spark)}</div>`).join('')}</div>
     </div><div class="ixchart cc-panel"><div class="ih"><div><div class="kicker" data-ixk></div><h3 data-ixn></h3></div><div class="mk-close" data-ix-close></div><div class="seg" data-ixr>${RANGES.map(([r])=>`<button data-v="${r}" class="${r==='1Y'?'on':''}">${r}</button>`).join('')}</div></div><div class="source-strip" data-latest></div><svg class="pc" id="ixc"></svg><div class="ro" id="ixro"></div><p class="mk-range-note" data-index-range></p></div>`;
   const plot=host.querySelector('#ixc');
   plot.insertAdjacentHTML('beforebegin',`<div class="ix-controls"><label>Compare with <select><option value="">None</option>${K.indices.map(x=>`<option value="${esc(x.sym)}">${esc(x.name)}</option>`).join('')}</select></label>
     <a href="#market/compare">Deep Analysis ↗</a></div>`);
   plot.insertAdjacentHTML('afterend','<input class="ix-scrub" type="range" min="0" aria-label="Inspect shared session" hidden>');
   const choice=host.querySelector('.ix-controls select'),slider=host.querySelector('.ix-scrub');
-  let cur=K.indices[0],range='1Y',request=0;
+  let cur=indices[0],range='1Y',request=0;
   const draw=async()=>{
     if(!cur){host.querySelector('[data-ixn]').textContent='Unavailable';return}
     const selected=cur,own=++request;

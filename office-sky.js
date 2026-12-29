@@ -40,8 +40,8 @@ export function mountSky(){
  // Composite a distant, cached dust field with separately projected moving stars.
  let seed=87123;
  const random=()=>((seed=seed*16807%2147483647)/2147483647);
- const stars=Array.from({length:3550},(_,i)=>({
-  u:random(),v:random(),z:random()*5-3,size:i%80===0?1.5+random():.42+random()**3*.96
+ const stars=Array.from({length:5300},(_,i)=>({
+  u:random(),v:random(),z:random()*5-3,size:i%125===0?1.55+random()*.93:.47+random()**3*1.21
  }));
  const dust=document.createElement('canvas');
  dust.width=840;dust.height=540;
@@ -59,25 +59,29 @@ export function mountSky(){
    const u=col/dust.width,v=row/dust.height;
    // Curl the dust lanes at large scales, then erode the bright band with finer channels.
    const a=u+noise(u*4,v*3)*.105,b=v+noise(3*u+57,v*4)*.15;
-   const off=b-.91+a*.79+noise(a*6,b*4)*.19;
+   const off=b-.94+a*.79+noise(a*6,b*4)*.24;
    let f=0,lanes=0;
    for(let k=1,amount=1;k<=128;k*=2,amount*=.64){
     const sample=noise(k*(a*7+b*2),k*(b*5-a));
     f+=amount*sample;lanes+=amount*Math.abs(sample);
    }
-   const band=Math.exp(-off*off*19);
-   const density=(.19+.95*band)*Math.max(0,.32+.56*f+.47*lanes)**2;
+   // Thin, torn curtains of dust. Leave dark windows between the filaments.
+   const band=Math.exp(-off*off*5);
+   const holes=Math.max(0,.34+noise(4*u,4*v)*.84+noise(9*a,9*b)*.6);
+   const density=holes*(.45+.55*band)*Math.max(0,.34+.89*f+.2*lanes)**2;
    const offset=(row*dust.width+col)*4;
-   texture.data[offset]=215;texture.data[offset+1]=216;texture.data[offset+2]=222;
-   texture.data[offset+3]=Math.min(62,density*(30+random()*16));
+   texture.data[offset]=180;
+   texture.data[offset+1]=182;
+   texture.data[offset+2]=189;
+   texture.data[offset+3]=Math.min(68,density*(86+random()*18));
   }
  }
  cloud.putImageData(texture,0,0);
- for(let i=0;i<27500;i++){
+ for(let i=0;i<12000;i++){
   const u=random(),v=.91-u*.79+(random()+random()+random()-1.5)*.23;
   const sample=(Math.floor(v*dust.height)*dust.width+Math.floor(u*dust.width))*4;
   const light=texture.data[sample+3];
-  if(!light||random()*52>light)continue;
+  if(!light||random()*72>light)continue;
   cloud.fillStyle='rgba(255,255,255,'+(.06+random()**4*.53)+')';
   cloud.fillRect(u*dust.width,v*dust.height,.55,.55);
  }
@@ -90,7 +94,7 @@ export function mountSky(){
  for(const vertical of [true,false]){
   const beam=glow.createLinearGradient(0,40,80,40);
   beam.addColorStop(0,'#fff0');beam.addColorStop(.5,'#fffc');beam.addColorStop(1,'#fff0');
-  glow.fillStyle=beam;glow.globalAlpha=.57;glow.fillRect(9,39.25,62,1.5);
+  glow.fillStyle=beam;glow.globalAlpha=.32;glow.fillRect(9,39.25,62,1.5);
   if(vertical){glow.translate(80,0);glow.rotate(Math.PI/2);}
  }
  let w=0,h=0,x=0,y=0,aimX=0,aimY=0,scroll=0,time=0,last=0,raf=0;
@@ -111,13 +115,13 @@ export function mountSky(){
   if(dark){
    const width=Math.max(w*1.24,h*1.46);
    ctx.save();ctx.translate(w/2,h/2);ctx.rotate(bearing*.85);
-   ctx.globalAlpha=.94;
+   ctx.globalAlpha=.83;
    ctx.drawImage(dust,-width/2+x*11+Math.sin(time*.052)*13,-h*.66+y*10-scroll*18,width,h*1.31);
-   ctx.scale(-1,1);ctx.globalAlpha=.48;
+   ctx.scale(-1,1);ctx.globalAlpha=.44;
    ctx.drawImage(dust,-width*.49-x*5,-h*.63-y*7+Math.cos(time*.037)*11,width,h*1.27);
    ctx.restore();
   }
-  const count=Math.min(stars.length,Math.max(620,Math.round(w*h/375)));
+  const count=Math.min(stars.length,Math.max(620,Math.round(w*h/233)));
   for(let i=0;i<count;i++){
    const s=stars[i],depth=1-s.z*.1;
    const v=(s.v+time*.001+scroll*.032)%1;
@@ -126,12 +130,12 @@ export function mountSky(){
    if(a<-15||a>w+15||b<-15||b>h+15)continue;
    const twinkle=.74+.25*Math.sin(i+time*(.48+s.size*.57));
    if(dark&&s.size>1.43){
-    const radius=s.size**2*4.8;
+    const radius=s.size**2*3.35;
     ctx.globalAlpha=twinkle*(s.size>1.62?.94:.5);
     ctx.drawImage(flare,a-radius,b-radius,radius*2,radius*2);
    }
-   ctx.globalAlpha=twinkle*(dark?.84:.39);
-   ctx.fillStyle=dark?(i%5?'#f7f7f7':'#cddcff'):'#866b40';
+   ctx.globalAlpha=twinkle*(dark?Math.min(.92,s.size*.72):.39);
+   ctx.fillStyle=dark?(i%5?'#f7f7f7':'#e2e3e6'):'#586988';
    ctx.beginPath();ctx.arc(a,b,s.size*.58,0,Math.PI*2);ctx.fill();
   }
  }

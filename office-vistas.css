@@ -87,24 +87,6 @@ html:root body main#main:has(#report-search){
  & .dx-library-info>div {position:absolute;right:0;width:min(340px,88vw);background:var(--cc-ground);border-radius:12px;box-shadow:0 12px 40px #0003;padding:18px}
  & .dx-library-info :is(button,a) {padding:6px 12px 6px 0;border:0;background:none;color:var(--cc-brass);font-size:14px}
  & #report-results {clear:both}
- & .dx-galaxy {margin:14px 0 32px;column-gap:var(--vista-gap);grid-template-columns:minmax(0,1.72fr) minmax(280px,1fr)}
- & .dx-galaxy .dx-sky {min-height:clamp(430px,38vw,660px);background:none;overflow:hidden;isolation:isolate}
- & .dx-disk {position:absolute;z-index:-2;left:50%;top:50%;width:109%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(-14deg) scaleY(.46);pointer-events:none}
- & .dx-disk .dx-stars {display:block;width:100%;height:100%;mix-blend-mode:normal}
- & .dx-orbits {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--cc-brass);z-index:-1}
- & .dx-galaxy .dx-cluster {position:relative;padding:0}
- & .dx-sky:not(.dx-many) .dx-cluster[data-arm="0"] {left:-4%;top:9%}
- & .dx-sky:not(.dx-many) .dx-cluster[data-arm="1"] {top:-7%}
- & .dx-sky:not(.dx-many) .dx-cluster[data-arm="2"] {left:6%;top:3%}
- & .dx-sky:not(.dx-many) .dx-cluster[data-arm="3"] {left:4%;top:-9%}
- & .dx-galaxy .dx-cluster.dx-solo {grid-row:1/-1;left:0!important;top:0!important}
- & .dx-cluster strong {display:block;letter-spacing:.02em;font:500 15px/1.5 var(--lh-body);margin:0 auto 12px;text-shadow:0 0 8px var(--cc-ground),0 1px 3px var(--cc-ground)}
- & .dx-cluster.dx-chosen strong {color:var(--cc-brass)}
- & .dx-galaxy .publication-points {display:flex;justify-content:center;gap:3px;max-width:245px;flex-wrap:wrap}
- & .dx-galaxy .publication-points a {width:42px;height:42px;top:var(--lift,0px);position:relative;border:none;box-shadow:none}
- & .dx-galaxy .publication-points a:before {width:10px;height:10px;background:radial-gradient(circle at 35% 30%,#fffbe4,var(--cc-brass) 58%,#a57731);box-shadow:0 0 0 4px var(--cc-brass-soft),0 0 17px var(--cc-brass)}
- & .dx-galaxy .publication-points a:is(:focus-visible,:hover,[aria-current]):after {content:"";display:block;position:absolute;inset:3px;border:1px solid var(--cc-brass);border-radius:50%;box-shadow:0 0 14px var(--cc-brass-soft)}
- & .dx-galaxy .publication-points a[aria-current]:before {width:14px;height:14px}
  & .dx-preview {padding:0 4% 0 0}
  & .dx-preview h2 {font:515 clamp(29px,2.85vw,51px)/1.09 var(--lh-title)!important;letter-spacing:-.038em;text-wrap:balance;margin:14px 0 20px}
  & .dx-preview p {line-height:1.65;font-size:16px}
@@ -113,21 +95,6 @@ html:root body main#main:has(#report-search){
  & .report-list article p {display:none}
  & .report-list article[data-highlight] h2 a {color:var(--cc-brass)}
  & .report-list article h2 {font:450 clamp(20px,1.6vw,29px)/1.2 var(--lh-title)}
-}
-html:root:not([data-theme=dark]) body main#main .dx-disk {filter:brightness(.66) saturate(1.35);mix-blend-mode:multiply}
-@keyframes lh-revolution {to{transform:rotate(360deg)}}
-@keyframes lh-signal {0%,100%{scale:.9;opacity:.8}50%{scale:1.14;opacity:.4}}
-@media(prefers-reduced-motion:no-preference){
- html:root body:not(.lh-still) main#main .dx-disk .dx-stars {animation:lh-revolution 194s linear infinite}
- html:root body:not(.lh-still) main#main .dx-galaxy .publication-points a[aria-current]:after {animation:lh-signal 3.4s ease-in-out infinite}
-}
-@media(max-width:960px){
- html:root body main#main:has(#report-search){
-  & .dx-galaxy {grid-template-columns:minmax(0,1fr)}
-  & .dx-galaxy .dx-sky {min-height:clamp(290px,64vw,450px)}
-  & .dx-galaxy .dx-preview {padding:12px 0}
-  & .dx-disk {width:min(110%,800px)}
- }
 }
 @media(max-width:690px){
  html:root body main#main:has(#report-search){
@@ -138,12 +105,6 @@ html:root:not([data-theme=dark]) body main#main .dx-disk {filter:brightness(.66)
   & .dx-library-info {float:none;position:static;display:block;width:100%}
   & .dx-library-info>div {position:relative;width:100%;padding:4px 0;box-shadow:none;background:none}
   & .dx-library-info summary {padding:5px 0;font-size:12px}
-  & .dx-galaxy {margin-top:0}
-  & .dx-galaxy .dx-sky {min-height:300px}
-  & .dx-disk {width:118%;transform:translate(-50%,-50%) rotate(-19deg) scaleY(.6)}
-  & .dx-galaxy .publication-points a {width:34px;height:34px;top:calc(var(--lift)*.5)}
-  & .dx-galaxy .publication-points {gap:0}
-  & .dx-galaxy .dx-cluster strong {font-size:13px;margin-bottom:7px}
   & .dx-preview h2 {font-size:26px!important}
   & .dx-preview p {font-size:15px}
   & .dx-nav {display:none}
@@ -212,8 +173,6 @@ html:root body main#main #dx-host .mf {
 
 /* Keep the current layer independent of the moving background. */
 html:root body main#main:has(#report-search) {
- & .dx-cluster .publication-points a[aria-current]:after {display:block;background:transparent;width:auto;height:auto;transform:none;pointer-events:none}
- & .dx-galaxy .publication-points a[aria-current] {outline-offset:4px}
  & .page-heading.lh-skin-head {align-items:center;justify-content:space-between}
  & .page-heading.lh-skin-head h1 {max-width:none;text-align:left;margin-inline:0}
 }

@@ -24,8 +24,8 @@ export async function run(original, base='http://127.0.0.1:4175/office/') {
     await p.keyboard.press('Escape');
     if(width<=1000)await p.click('#office-menu');
     const links=p.locator('#office-navigation :is(.office-primary,.office-secondary)>a:visible');
-    check(tag+' links',await links.count()===(width<=1000?7:6));
-    check(tag+' active',await links.and(p.locator('[aria-current]')).textContent()==='Research Lab');
+    check(tag+' links',await links.count()===(width<=1000?9:7));
+    check(tag+' active',await links.and(p.locator('[aria-current]')).textContent()==='Tools');
     if(width<=1000)await p.keyboard.press('Escape');
    }
   }

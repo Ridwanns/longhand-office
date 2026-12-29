@@ -19,6 +19,13 @@ export function positioning(rows){
   return {date,oi,long,short,net,share:100*net/oi,change};
  });
 }
+// Keep publication order within each set. A ticker match takes precedence over a passing mention.
+export function tickerPriority(query){
+ const ticker=s=>String(s||'').trim().toUpperCase().replace(/\.JK$/,'');
+ const key=ticker(query);
+ const exact=row=>Boolean(key)&&ticker(row.ticker)===key;
+ return (a,b)=>Number(exact(b))-Number(exact(a));
+}
 export function relatedReports(reports,symbol,name){
  const terms=[symbol.replace(/\.JK$|=F$/,''),name.split(' · ')[0]];
  if(symbol==='CL=F')terms.push('crude oil','WTI');
@@ -27,5 +34,5 @@ export function relatedReports(reports,symbol,name){
  return reports.filter(r=>{
   const text=' '+words([r.title,r.blurb,r.ticker].join(' '))+' ';
   return terms.some(t=>words(t).length>=3&&text.includes(' '+words(t)+' '));
- });
+ }).sort(tickerPriority(symbol));
 }

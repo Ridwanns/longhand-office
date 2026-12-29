@@ -82,8 +82,14 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await q('.cycle-track input').press('Home');
    test('aligned cursor',await q('.cycle-timeline output').textContent()==='2015-01');
    test('recession bands',await p.locator('.cycle-slice rect').count()>=6);
-   await go('dashboards','.board-item');
-   test('nine dashboards',await p.locator('.board-preview').count()===9);
+   await go('dashboards','.board-preview');
+   test('Global dashboard first',(await q('.board-preview').textContent()).includes('ACWI'));
+   await q('[data-boards]').click();
+   test('nine dashboards in a list',await p.locator('.board-item:visible').count()===9&&await q('.gallery-stage').isHidden());
+   test('transparent dashboard rows',await q('.board-item').evaluate(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(el).boxShadow==='none'));
+   await q('[data-boards]').click();
+   test('chart view replaces list',await p.locator('.board-preview:visible').count()===9&&await q('.board-grid').isHidden());
+   await q('[data-boards]').click();
    await tab('Rates');test('rate dashboards',await p.locator('.board-item').count()===2);
    await go('calendar','[data-day]');
    await tab('Fed');

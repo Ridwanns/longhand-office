@@ -4,7 +4,6 @@
 // "Deep analysis" chooser that lists the sheet's other views. Labels and routes come from the Office's own navigation.
 import {mountPortal} from './office-portal.js';
 import {mountSky} from './office-sky.js';
-import {mountSwarm} from './office-swarm.js';
 import {mountHorizon} from './office-horizon.js';
 import {mountEvidence} from './lab-workbench.js';
 import {WORKSPACE_PAGES} from './workspace-navigation.js';
@@ -100,7 +99,7 @@ export function applySheetSkin(route){
  // a page that is a full ported sheet (Records) already carries the design
  if(main?.querySelector('.lh-sheet'))key=undefined;
  if(main){
-  mountIllustrations(main,route,key);
+  mountOverview(main);
   const tabs=main.querySelector('.lh-sheet #mtabs');
   if(tabs)mountSheetNavigation(tabs);
  }
@@ -132,54 +131,6 @@ export function applySheetSkin(route){
  }
 }
 
-// Decorative line engraving. Geometry is independent of market observations.
-export function engraving(motif){
- const twist=motif==='research'?2:5;
- const lines=Array.from({length:54},(_,i)=>{
-  const t=i/54*Math.PI*2,r=92+18*Math.cos(twist*t);
-  if(motif==='markets'){
-   const y=2*i-54;
-   return `<path d="M-204 ${y} C-124 ${-240+y*2} -104 ${210-y} 0 ${-y} S122 ${-170+y*3} 204 ${y}"/>`;
-  }
-  if(motif==='portfolio')return `<ellipse rx="${(136*Math.abs(Math.cos(t/2))).toFixed(2)}" ry="136" transform="rotate(-26)"/>`;
-  if(motif==='records')return `<path d="M-194 ${i*2-53} l156 -84 232 84 -156 84Z"/>`;
-  return `<ellipse rx="${r.toFixed(2)}" ry="${(30+18*Math.sin(2*t)).toFixed(2)}" transform="rotate(${(i*180/54).toFixed(2)}) translate(39 0)"/>`;
- }).join('');
- const kind=['markets','portfolio','research','records'].includes(motif)?motif:'office';
- const etched=`<g class="lh-wire lh-${kind}-wire" stroke-width=".8">${lines}</g>`;
- const frame='<svg class="lh-engraving" viewBox="-220 -172 440 344" aria-hidden="true" fill="none" stroke="currentColor">';
- // Trace the actual curves in the engraving, independently of the price charts.
- if(kind==='markets'||kind==='records'){
-  const highlights=Array.from({length:3},(_,i)=>{
-   const y=(i-1)*40;
-   const d=kind==='markets'?`M-204 ${y} C-124 ${-240+y*2} -104 ${210-y} 0 ${-y} S122 ${-170+y*3} 204 ${y}`:
-    `M-194 ${y+1} l156 -84 232 84 -156 84Z`;
-   return `<path d="${d}" pathLength="1"/>`;
-  }).join('');
-  return `${frame}${etched}<g class="lh-runners" stroke-width="3" stroke-linecap="round">${highlights}</g></svg>`;
- }
- const ticks=Array.from({length:120},(_,i)=>`<path d="M0 -156v${i%10?3:10}" transform="rotate(${i*3})"/>`).join('');
- return `${frame}
- <g class="lh-dial" opacity=".55" stroke-width=".8"><circle r="161"/><circle r="143"/>${ticks}</g>
- ${etched}
- <g transform="rotate(-23)"><ellipse rx="224" ry="71" stroke-width=".7"/><ellipse class="lh-satellite" rx="224" ry="71" pathLength="1" stroke-width="8" stroke-linecap="round" stroke-dasharray=".001 .999"/></g>
- <path d="M0 -33L15 6 7 18H-7L-15 6Z M0 -33V0M-7 24H7" stroke-width="2"/><circle r="3" fill="currentColor"/>
- </svg>`;
-}
-
-const DIRECTORY=[
- ['Markets',['markets-sheet','us','idx','bonds','hedge','compare-markets','desk-ships','desk-predictions']],
- ['Research',['instrument','library','theses','forecasts','saved','tickers']],
- ['Tools',['tools','simulators','calculators','valuation','reference','advanced']],
- ['Workspace',['paper','real','decisions','records','data-sources','watchlists']]
-];
-export function directoryLinks(group){
- const ids=DIRECTORY.find(([name])=>name===group)?.[1]||[];
- return ids.map(id=>{
-  const page=WORKSPACE_PAGES.find(p=>p.id===id);
-  return `<a data-office-destination="${id}" href="${esc(page.route)}">${esc(page.label)}<span aria-hidden="true">↗</span></a>`;
- }).join('');
-}
 // Sheets hydrate their tab lists asynchronously. Keep one source of selection:
 // the same buttons handle pointer, keyboard, deep links and the compact menu.
 function mountSheetNavigation(nav){
@@ -254,41 +205,9 @@ function mountSheetNavigation(nav){
  sync();
 }
 
-function roomArt(head,room){
- const frame=document.createElement('div');
- frame.className='lh-room-art';
- frame.setAttribute('aria-hidden','true');
- head.dataset.artwork=room;
- head.append(frame);
- mountSwarm(head,room);
- // Reuse one canvas across all detail views.
- const sheet=head.closest('.lh-sheet'),tabs=sheet?.querySelector('#mtabs');
- if(!tabs)return;
-
- function place(){
-  const id=tabs.querySelector('[role=tab][aria-selected=true]')?.dataset.view;
-  const title=id&&id!=='overview'&&sheet.querySelector('#'+CSS.escape(id)+' .sec-head>div:first-child');
-  const dest=title||head;
-  if(frame.parentElement===dest)return;
-  frame.parentElement?.classList.remove('lh-detail-art');
-  if(title)title.classList.add('lh-detail-art');
-  dest.append(frame);
-
- }
- const observer=new MutationObserver(place);
- // Detail renderers replace titles on an economy change or resize.
- for(const section of sheet.querySelectorAll('#cycle .panel,#rates .panel,#tools .panel'))observer.observe(section,{childList:true});
- observer.observe(tabs,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-selected']});
- place();
-}
-function mountIllustrations(main,route,key){
- const atlas=main.querySelector('.lh-sheet-macro .atlas-lead');
- if(atlas&&!atlas.querySelector('.lh-room-art')){
-
-  roomArt(atlas,'Macro');
- }
+function mountOverview(main){
  const grid=main.querySelector('.command-center .cc-grid');
- if(grid&&!grid.querySelector('.lh-directory')){
+ if(grid&&!main.querySelector('.lh-horizon')){
   const bar=main.querySelector('.cc-bar');
   const shortcuts=document.createElement('nav');
   shortcuts.className='lh-overview-jumps';
@@ -311,42 +230,12 @@ function mountIllustrations(main,route,key){
    shortcuts.append(jump);
   }
   bar.append(shortcuts);
-  const nav=document.createElement('nav');
-  nav.className='lh-directory';nav.setAttribute('aria-label','Explore Longhand');
-  nav.dataset.topic='Research';
-  nav.innerHTML=`<div class="lh-topics">${DIRECTORY.map(([group])=>`<button type="button" aria-pressed="${group==='Research'}">${group}</button>`).join('')}</div>
-   <h2 aria-live="polite">Research</h2>
-   <div class="lh-sculpture">${engraving('office')}</div>
-   <div class="lh-links">${directoryLinks('Research')}</div>
-   <div class="lh-destinations"><button type="button" data-open-globe disabled>World markets</button><a href="#macro">Macro atlas</a><a href="#market/positioning">Futures positioning</a><a href="#quant/view/trading">Trading Lab</a></div>`;
-  nav.onclick=e=>{
-   const topic=e.target.closest('.lh-topics button');if(!topic||topic.getAttribute('aria-pressed')==='true')return;
-   nav.querySelectorAll('.lh-topics button').forEach(b=>b.setAttribute('aria-pressed',String(b===topic)));
-   nav.dataset.topic=topic.textContent;
-   nav.querySelector('h2').textContent=topic.textContent;
-   nav.querySelector('.lh-links').innerHTML=directoryLinks(topic.textContent);
-   nav.querySelector('.lh-engraving').outerHTML=engraving(({Markets:'markets',Research:'office',Tools:'research',Workspace:'records'})[topic.textContent]);
-  };
-  mountHorizon(grid,nav);
-
-  mountSwarm(nav);
+  mountHorizon(grid);
   const explore=main.querySelector('.lh-explore');
   shortcuts.append(explore);
-  explore.textContent='Explore ↑';
-  explore.onclick=()=>{
-   nav.querySelector('.lh-topics [aria-pressed=true]').focus({preventScroll:true});
-   nav.scrollIntoView({block:'center',behavior:document.body.classList.contains('lh-still')||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-  };
+  explore.textContent='All sections';
+  explore.onclick=()=>document.querySelector('#office-explore').click();
  }
- const head=main.querySelector('.lh-sheet:not(.lh-sheet-macro) .lead-sec,.quant-head,.macro-page-title,.page-heading');
- if(!head||route==='library'||head.querySelector('.lh-engraving'))return;
- const motif=route.startsWith('market')?'markets':key==='research'?'research':route.startsWith('portfolio')||head.closest('.lh-sheet-portfolio')?'portfolio':'records';
- head.classList.add('lh-illustrated');
- head.insertAdjacentHTML('beforeend',engraving(motif));
-
- const room=head.matches('.macro-page-title')?'Macro':motif==='markets'?'Markets':key==='research'?(/\/(tools|research|simulators)$/.test(route)?'Tools':'Research'):
-  key==='portfolio'||motif==='portfolio'?'Portfolio':head.closest('.lh-sheet-records')?'Workspace':null;
- if(room)roomArt(head,room);
 }
 
 // One link per published report. Grouping is categorical, not a measure of performance.
@@ -365,4 +254,12 @@ export function publicationAtlas(rows,url,formatDate){
   </div>`).join('')}
   <output>${esc(label(rows[0]))}</output>
  </nav>`;
+}
+
+// Use the same catalogue and allowlisted report URLs as the Library.
+export function featurePublications(reports,url){
+ const latest=document.querySelector('#main .lh-latest');
+ if(!latest)return;
+ const featured=reports[0];
+ latest.innerHTML=featured?`<a href="${esc(url(featured))}" target="_blank" rel="noopener noreferrer">${esc(featured.title)} ↗</a><time>${esc(featured.date)}</time>`:'';
 }

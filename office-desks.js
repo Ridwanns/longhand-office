@@ -1,3 +1,4 @@
+import {daily as fundHistory} from './global-markets.js';
 import {esc,utc,num,spark,diff,stat,tone,ext,compact} from './observation-model.js';
 import {monthlyGrid,calendarRows,dayKey,dayDistance,fxRank,equityRank,meetings,fomcSource,blsSource} from './desk-math.js';
 import {mountPlanet} from './office-planet.js';
@@ -39,8 +40,8 @@ export async function roomData(key,signal,get){
  if(key==='challenge')return load('cycle');
  const [overview,series]=await Promise.all([read('overview',signal),load('cycle')]);
  if(key==='fed')return {overview,rows:series.rows,at:overview.assembledAt};
- const [fx,crypto]=await Promise.all([load('currencies'),load('crypto')]);
- return {rows:series.rows,overview,fx,crypto,at:overview.assembledAt};
+ const [fx,crypto,world]=await Promise.all([load('currencies'),load('crypto'),fundHistory('ACWI')]);
+ return {rows:series.rows,overview,fx,crypto,world,at:overview.assembledAt};
 }
 const dateLabel=day=>new Date(day).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const action=(id,text)=>'<a href="#market/'+id+'">'+text+' ↗</a>';
@@ -53,23 +54,23 @@ const last=a=>a.at(-1);
 const small=(title,value)=>'<span>'+esc(title)+'</span><b>'+value+'</b>';
 const picker=(key,label,value)=>'<button data-'+key+'="'+esc(value)+'">'+esc(label)+'</button>';
 
-function boardData({overview,rows,fx,crypto}){
+function boardData({overview,rows,fx,crypto,world}){
  const row=id=>seriesOf(rows,id),assets=overview.markets.map(x=>x.quote);
  const price=(q,label,group,path)=>({label,group,path,stamp:q?.marketDate||'Unavailable',value:num(q?.price,2),move:diff(q?.change?.percent),values:equityLine(q)});
  const metric=(id,label,group,path,unit='%')=>{
   const s=row(id),[stamp,v]=last(s);
   return {label,group,path,stamp,value:num(v,2)+unit,move:diff((v-s.at(-2)[1])*(unit?100:1),unit?' bp':''),values:s.slice(-85).map(x=>x[1])};
  };
- const usd=fx.rows.filter(([,r])=>r.USD&&r.IDR).map(([d,r])=>[d,r.IDR/r.USD]);
+ const usd=fx.rows.filter(([,r])=>r.USD&&r.JPY).map(([d,r])=>[d,r.JPY/r.USD]);
  const coin=crypto.rows.find(r=>r.sym==='BTC')||crypto.rows[0];
  const yc=overview.yieldCurve;
  return [
-  price(assets[0],'Jakarta Composite','Equities','market/idx'),
+  {label:'Global equities · ACWI',group:'Equities',path:'markets',stamp:world.at(-1)?.date||'Unavailable',value:world.length?'$'+num(world.at(-1).rawClose,2):'—',move:world.length?diff(100*(world.at(-1).rawClose/world.at(-2).rawClose-1)):'—',values:world.slice(-85).map(r=>r.rawClose)},
   metric('BAA10Y','Baa credit spread','Rates','market/cycle'),
   price(assets[1],'S&P 500','Equities','markets'),
   metric('ICSA','Initial claims','Macro','market/cycle',''),
   {label:'Treasury curve',group:'Rates',path:'market/fed',stamp:yc.date,value:num(yc.points.find(x=>x.years===10)?.value,2)+'%',move:'10Y',values:yc.points.map(x=>x.value),bars:true},
-  {label:'USD / IDR',group:'FX & crypto',path:'market/currencies',stamp:last(usd)[0],value:num(last(usd)[1],2),move:diff(100*(last(usd)[1]/usd.at(-2)[1]-1)),values:usd.map(x=>x[1])},
+  {label:'USD / JPY',group:'FX & crypto',path:'market/currencies',stamp:last(usd)[0],value:num(last(usd)[1],2),move:diff(100*(last(usd)[1]/usd.at(-2)[1]-1)),values:usd.map(x=>x[1])},
   metric('UNRATE','US unemployment','Macro','market/cycle'),
   price(assets[3],'Gold futures','Commodities','market/commodities'),
   {label:coin.name,group:'FX & crypto',path:'market/crypto',stamp:dayKey(coin.t),value:'$'+num(coin.price,2),move:diff(coin.change),values:coin.series}
@@ -87,9 +88,16 @@ function dashboards(root,data,api){
  const cards=boardData(data);
  const card=(item,index,wall)=>`<a href="#${item.path}" data-board="${index}" class="${wall?'board-preview':'board-item'}"><span>${esc(item.label)}<i>↗</i></span>
  <strong>${esc(item.value)} <small>${item.move}</small></strong>${miniChart(item)}<time>${item.stamp}</time></a>`;
- root.innerHTML=`<div class="gallery-stage"><div class="board-wall">${cards.map((m,i)=>card(m,i,true)).join('')}</div></div>
- <div class="obs-filter"><div class="obs-pills"></div><small>9 dashboards</small></div><div class="board-grid"></div>`;
+ root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><button type="button" data-boards aria-pressed="true">Show list</button><small>9 dashboards</small></div>
+ <div class="gallery-stage"><div class="board-wall">${cards.map((m,i)=>card(m,i,true)).join('')}</div></div><div class="board-grid"></div>`;
  const wall=root.querySelector('.board-wall'),stage=wall.parentNode;
+ const toggle=root.querySelector('[data-boards]'),table=root.querySelector('.board-grid');
+ table.hidden=true;
+ toggle.onclick=()=>{
+  stage.hidden=!stage.hidden;table.hidden=!stage.hidden;
+  toggle.setAttribute('aria-pressed',String(!stage.hidden));
+  toggle.textContent=stage.hidden?'Show charts':'Show list';
+ };
  stage.onpointermove=e=>{
   if(e.pointerType==='touch')return;
   const r=stage.getBoundingClientRect();
@@ -236,7 +244,7 @@ function map(root,{rows,policy},api){
  <div><button data-zoom="1" aria-label="Zoom in">+</button><button data-zoom="-1" aria-label="Zoom out">−</button><button data-zoom="0" aria-label="Reset map">⌖</button></div>
  <small>Index coverage · Select an economy</small></div><div><div class="map-read"></div><div class="map-list"></div></div></div>`;
  const $=s=>root.querySelector(s),canvas=$('svg'),list=$('.map-list'),readout=$('.map-read');
- let selected=entries.find(m=>m.id==='IDN')||entries[0],filtered=entries,mode='Indices',view=[0,0,1000,500],drag;
+ let selected=entries.find(m=>m.id==='USA')||entries[0],filtered=entries,mode='Indices',view=[0,0,1000,500],drag;
  const presets={'World':[0,0,1000,500],'Asia Pacific':[620,86,380,262],Americas:[0,42,420,394],'Europe & Africa':[405,40,304,345]};
  function frame(v){
   const [x,y,w,h]=v;
@@ -296,8 +304,8 @@ export function showRoom(root,key,data,api){
 }
 export function introduce(root,key,data,signal){
  const settings={
-  fed:['US monetary policy, Treasury yields and the next scheduled meeting.',-87,37,-.86],
-  currencies:['Daily reference rates and currency crosses from the European Central Bank.',101,17,.03],
+  fed:['US monetary policy, Treasury yields and the next scheduled meeting.',-89,-5,-.86],
+  currencies:['Daily reference rates and currency crosses from the European Central Bank.',12,32,.03],
   companies:['US and Indonesian listings, ranked by market value and session moves.',120,10,-.42],
   crypto:['Prices, market structure, exchanges and the Bitcoin network.',-42,12,-.6]
  }[key];
@@ -307,7 +315,7 @@ export function introduce(root,key,data,signal){
  box.innerHTML=`<p>${settings[0]}</p><div class="orb-earth"><canvas></canvas></div><button type="button" data-skip>Explore data ↓</button>`;
  root.prepend(box);
  const planet=box.querySelector('.orb-earth');
- mountPlanet(planet,{longitude:settings[1],latitude:settings[2],phase:settings[3],interactive:true},signal);
+ mountPlanet(planet,{longitude:settings[1],latitude:settings[2],phase:settings[3],nightView:key==='fed',interactive:true},signal);
  box.querySelector('button').onclick=()=>{
   const content=box.nextElementSibling;
   if(!content)return;content.tabIndex=-1;content.focus({preventScroll:true});

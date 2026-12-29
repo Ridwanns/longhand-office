@@ -79,8 +79,10 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await go('cycle');await tab('Fed & rates');await tab('5Y');
    test('yield curve history',await q('.obs-chart input').isVisible());
    await go('banks');
-   test('BIS defaults to Indonesia',await q('.bank-focus h2').innerText()==='Indonesia');
+   test('BIS defaults to the United States',await q('.bank-focus h2').innerText()==='United States');
    test('policy rates',await p.locator('.bank-links button').count()>=20);
+   await q('[data-bank="IDN"]').click();
+   test('Indonesia remains available',await q('.bank-focus h2').innerText()==='Indonesia');
    await q('[data-bank="USA"]').click();
    test('inspect US policy rate',await q('.bank-focus h2').innerText()==='United States'&&await q('.obs-chart input').isVisible());
    await tab('Lower');

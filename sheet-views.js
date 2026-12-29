@@ -67,7 +67,7 @@ function init(){
   if(page==='portfolio'||page==='records'){
     const related=page==='portfolio'
       ?[['#theses','Investment theses'],['#market/us','Market prices'],['#records','Records & backups']]
-      :[['#data-sources','Data sources'],['#library','Research Galaxy'],['#portfolios','Portfolios']];
+      :[['#data-sources','Data sources'],['#library','Longhand Research'],['#portfolios','Portfolios']];
     deep.innerHTML=`<nav class="lh-related" aria-label="Related pages">${related.map(([href,label])=>`<a href="${href}">${esc(label)} <span aria-hidden="true">↗</span></a>`).join('')}</nav>`;
   }
   const lastOv=secsOf('overview').at(-1);lastOv.after(deep);

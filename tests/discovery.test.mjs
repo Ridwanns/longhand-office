@@ -33,6 +33,8 @@ test('Related reports use whole terms or tickers, never ticker substrings',()=>{
  const rows=[{title:'Golden opportunity'},{title:'Gold.'},{ticker:'ADRO'}];
  assert.deepEqual(relatedReports(rows,'GC=F','Gold · futures'),[rows[1]]);
  assert.deepEqual(relatedReports(rows,'ADRO.JK','Adaro'),[rows[2]]);
+ const items=[{ticker:'IHSG',blurb:'Includes ADRO trading activity'},{ticker:'ADRO'},{ticker:'ADRO',title:'Prior coverage'}];
+ assert.deepEqual(relatedReports(items,'ADRO.JK','Adaro'),[items[1],items[2],items[0]]);
 });
 
 import transport from '../office-transport.js';
