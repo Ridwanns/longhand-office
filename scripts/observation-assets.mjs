@@ -1,5 +1,5 @@
-export const datasets=['ships','traffic','orbit','jets','predictions','attention','cycle','crypto','currencies','protocols','insiders'];
-export const observationAssets=['office-observations.js','office-observations.css','office-geography.js','observation-model.js','office-baltic.js','office-earth.webp','office-night.webp',...datasets.map(key=>'observations-'+key+'.json')];
+export const datasets=['ships','traffic','orbit','jets','predictions','venues','attention','cycle','crypto','currencies','protocols','insiders'];
+export const observationAssets=['office-observations.js','office-observations.css','office-geography.js','marine-data.js','office-coasts.js','observation-model.js','office-baltic.js','office-lanes.webp','office-earth.webp','office-night.webp',...datasets.map(key=>'observations-'+key+'.json')];
 
 export async function serveObservations(req,res,url,name){
  if(url.searchParams.get('refresh')!=='1'||!datasets.some(key=>'observations-'+key+'.json'===name))return false;

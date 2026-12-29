@@ -13,7 +13,10 @@ html:root[data-theme=dark] {
  & body header.office-topbar {--nav-gold:#e6e9ea;--nav-text:#b6babc}
  & body .lh-room-art,& body .lh-sculpture {--cc-brass:#e1e6f0}
 }
-html:root body>#office-sky {mask-image:none;opacity:.24}
+html:root body>#office-sky {mask-image:none;opacity:.24;transition:opacity .65s ease}
+html:root[data-theme=dark] body>#office-sky{opacity:.58}
+html:root[data-theme=dark] body:has(.obs-hub,.lh-horizon,.lh-explorer,.dx-sky)>#office-sky{opacity:1}
+html:root[data-theme=dark] body:has(.geo,.obs-forecast)>#office-sky{opacity:.36}
 html:root body:has(.lh-horizon)>#office-sky {opacity:1}
 html:root body main#main:has(.lh-horizon) {
  width:100%;max-width:none!important;margin-inline:0;padding:0!important;

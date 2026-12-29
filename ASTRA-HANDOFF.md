@@ -15,6 +15,8 @@
 
 ## Codex · 29 Desember 2026 · Pelacakan global dan kontrak
 
+- Tahap antarmuka sesudah bed724a9. Paket 9a832b5359177963 dibangun dengan Node 24.22.1. Peta dunia, pilihan Indonesia dan pelabuhan, pencarian, lapisan sejarah dan replay 24 jam. Harga kontrak per bursa, ringkasan Fed, Central banks untuk 30 ekonomi, diagram peran dan gerak langit. Saat meneruskan sesi, status lokal dan remote diperiksa ulang. Semua 1.008 tes Node dan 508 pemeriksaan Chrome pada tujuh suite lulus. Paket akhir lulus 195 cek observasi, 36 horizon dan 20 atlas. Tema terang perlu diaktifkan lewat tombol aplikasi, lalu 48 pemeriksaan lebar 320–1600 lulus. Server pratinjau sempat berhenti. Peluncuran latar ditolak, proses Node biasa di 127.0.0.1:4175 berhasil. Terverifikasi HTTP 200 untuk pembaruan pdata pada 10.28 UTC dan jejak AIS Batam. Dokumentasi docs/market-observations.md. Video dan cuplikan lokal di .tools/global-preview-29/. Langkah berikutnya verifikasi push dan lepaskan giliran. Dua lokasi pribadi tetap dilindungi.
+
 - Tahap sumber setelah 5c4b9252. Pada 08.36 UTC, pdata memberikan 266 kontrak pasar Kalshi dan Polymarket dua sisi. Akses langsung ke API kedua bursa timeout. Browser menerima tile Open Waters dunia dan posisi di Batam dan Jakarta, termasuk pencarian MMSI. Berkas lokal mengagregasi data kepadatan kapal niaga Bank Dunia dan IMF 2015–2021. Tidak ada feed AIS global mentah yang disimpan di repo. 11 tes Node dan 174 pemeriksaan Chrome observasi lulus pada berkas kerja. Filter per irisan gambar peta memperlambat uji tangkapan awal sehingga dihapus. Berikutnya selesaikan visualisasi, paket Pages dan uji server lokal. Giliran Codex masih aktif.
 
 ## Codex · 29 Desember 2026 · Observasi pasar

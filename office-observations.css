@@ -260,3 +260,219 @@ html:root body main#main .obs{
 @media(max-width:1180px){
  html:root body main#main .obs .obs-nav a:not(:first-child){display:none}
 }
+
+html:root body main#main .obs {
+ & .sea-zones,& .obs-venue-bar{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin:0 0 10px}
+ & .sea-zones .obs-pills,& .obs-venue-bar .obs-pills{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0}
+ & .sea-zones select{min-width:150px}
+ & [data-sea]{margin-bottom:4px}
+ & .sea-lookup{display:flex}
+ & .sea-lookup input{flex:1;width:100%}
+ & [data-lookup]{color:var(--accent);font-size:12px;border-bottom:1px solid var(--rule)}
+ & [data-lookup]:disabled{color:var(--sub);cursor:default}
+ & .sea-attribution{font-size:11px;color:var(--sub);line-height:1.65;padding:8px 0}
+ & .sea-attribution a{display:inline;color:inherit;min-height:0;padding:0;text-decoration:underline;text-underline-offset:3px}
+ & .sea-attribution a:hover{color:var(--cc-ink)}
+ & .obs-venue-bar{border-bottom:1px solid var(--rule);padding-bottom:9px}
+ & .obs-venue-bar button{font-size:16px}
+ & [data-source],& [data-venues] button:not(:first-child){--spot:var(--accent)}
+ & [data-source=Kalshi],& [data-venues] [data-option=Kalshi]{--spot:var(--p)}
+ & [data-source=Polymarket],& [data-venues] [data-option=Polymarket]{--spot:#638aff}
+ & [data-source]::before,& [data-venues] button:not(:first-child)::before{display:inline-block;content:"";width:7px;height:7px;background:var(--spot);border-radius:50%;margin-right:4px}
+ & [data-source]{margin:0 0 4px}
+ & .obs-related button{width:100%;justify-content:space-between;border-bottom:1px solid var(--rule);padding:9px 6px}
+ & .obs-related button[aria-pressed=true]{color:var(--accent);background:var(--wash)}
+ & .obs-related h3{margin-bottom:3px}
+ & .obs-moves button,& .obs-orders button{align-items:flex-start}
+ & .obs-forecast .obs-orders{max-height:clamp(470px,calc(100svh - 361px),910px)}
+ & .obs-book button span:first-child,& .obs-moves button span:first-child{-webkit-line-clamp:4;line-clamp:4}
+ & .geo-head .obs-label{margin-top:0}
+ @media(max-width:760px){
+  & .sea-zones .obs-pills,& .obs-venue-bar .obs-pills{gap:0 12px}
+  & .sea-zones .obs-pills button,& .obs-venue-bar button{font-size:13px;min-height:33px}
+  & .sea-zones select{flex:1}
+  & .obs-venue-bar small{font-size:11px}
+  & .obs-filter .obs-pills{gap:0 14px}
+  & .obs-venue-bar button{gap:3px}
+ }
+}
+
+/* Keep the map in the first viewport and reserve the strongest highlights for the active data. */
+html:root body main#main .obs {
+ & [data-venues] button[data-option=Kalshi]::before{background:var(--p)}
+ & [data-venues] button[data-option=Polymarket]::before{background:#638aff}
+ & .obs-scene canvas{mask-image:radial-gradient(ellipse 72% 61% at 50% 46%,black 48%,transparent 88%);mix-blend-mode:screen}
+ & .obs-scene a{translate:-50% 10px;font-weight:600;text-shadow:0 0 3px black,0 1px 7px black,0 0 12px black;transition:color .3s,scale .32s}
+ & .obs-scene a:is(:focus-visible,:hover){scale:1.08;color:#ffe7ba}
+ & .obs-venue-bar small{margin:0}
+ & .obs-filter{row-gap:0}
+ & .obs-orders [data-contract] small,& .obs-moves [data-contract] small{font-size:11px}
+ & .obs-contract h2{font-size:clamp(22px,1.8vw,32px);margin:8px 0}
+ & .geo-view{background:#050c10}
+ & .geo-detail{border-color:#a7c4de45;padding:10px 14px}
+ & .geo-results p{padding-right:12px}
+ @media(min-width:901px){
+  & .obs-hub{grid-template-columns:minmax(220px,24%) 1fr;min-height:54vh}
+  & .obs-intro{z-index:1;align-self:start;margin-top:clamp(45px,7vh,120px)}
+  & .obs-intro h1{font-size:clamp(39px,4.5vw,84px)}
+  & .obs-scene{margin-left:-7%;aspect-ratio:2.05}
+  & .obs-scene canvas{mask-image:radial-gradient(ellipse 71% 62% at 50% 45%,black 43%,transparent 83%)}
+  & .obs-decks{gap:0 22px}
+  & .obs-decks strong{font-size:15px;margin:0 0 6px}
+  & .obs-decks a{padding-block:14px}
+  & .obs-decks b{font-size:23px}
+  & .obs-decks small{font-size:11px}
+  & .obs-nav{padding-top:0}
+  & .obs-nav a{min-height:37px}
+  &:is([data-desk=ships],[data-desk=orbit],[data-desk=jets],[data-desk=predictions]){
+   & header{min-height:0!important;margin:8px 0 2px!important;padding:0!important;height:auto!important}
+   & header h1{font-size:clamp(25px,2.15vw,38px);line-height:1.1;margin:0!important;padding:0!important}
+   & .obs-pills button{min-height:34px;padding:4px 0;font-size:13px}
+   & .obs-info{font-size:12px}
+   & .geo{height:clamp(450px,calc(100svh - 191px),1120px);margin:6px 0}
+   & .sea-zones+.geo{height:clamp(420px,calc(100svh - 246px),1120px)}
+   & .sea-zones{margin-bottom:4px}
+   & .obs-venue-bar{margin-bottom:2px;padding-bottom:0}
+   & .obs-filter{column-gap:12px}
+   & .obs-filter .obs-pills{gap:17px}
+   & .obs-filter input{width:170px}
+   & .obs-heat{grid-auto-rows:clamp(49px,5.8vh,70px)}
+   & .obs-orders,& .obs-moves{max-height:calc(100svh - 304px);min-height:435px}
+  }
+ }
+ @media(min-width:1180px){
+  &[data-desk=ships] [data-sea]{position:relative;float:left;border-right:1px solid var(--rule);padding-right:22px;margin:3px 22px 0 0}
+  &[data-desk=ships] .geo{height:clamp(420px,calc(100svh - 222px),1120px);clear:both}
+  & .sea-zones .obs-pills{gap:12px}
+  & .sea-zones select{min-width:130px}
+ }
+ @media(min-width:1450px){
+  & .obs-decks{grid-template-columns:repeat(8,minmax(0,1fr))}
+  & .obs-decks a:nth-child(n+9){grid-column:span 2}
+  & .obs-decks a:nth-child(-n+8) strong{min-height:38px}
+ }
+ @media(max-width:900px){
+  &:is([data-desk=ships],[data-desk=orbit],[data-desk=jets],[data-desk=predictions]){
+   & header{height:auto!important;min-height:0!important;margin:4px 0!important;padding:0!important}
+   & header h1{font-size:25px}
+   & .obs-nav{padding:0}
+   & .obs-nav a,& .obs-pills button{min-height:34px}
+   & .obs-info button{min-height:29px}
+   & .geo{margin-top:2px;gap:7px}
+   & .geo-head .obs-pills{margin-top:3px}
+   & .sea-zones{margin-bottom:4px}
+   & .sea-zones .obs-pills{flex-wrap:nowrap}
+   & .geo-detail{padding:7px 10px}
+  }
+ }
+}
+@keyframes office-stage-in{from{opacity:0;transform:translate3d(0,9px,0)}to{opacity:1;transform:none}}
+@keyframes office-measure{from{transform:scaleX(.02)}to{transform:scaleX(1)}}
+@keyframes office-trace{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@media(prefers-reduced-motion:no-preference){
+ html:root body:not(.lh-still) main#main .obs{
+  & .obs-hub,& .obs-surface>*,& .obs-contract h2,& .obs-related,& .geo-detail:not([hidden])>div:first-child{animation:office-stage-in .42s cubic-bezier(.16,.72,.28,1) both}
+  & .obs-meter i,& .obs-flows i{animation:office-measure .55s cubic-bezier(.18,.7,.24,1);transform-origin:left}
+  & :is(.obs-contract,.obs-chart,.obs-episode,.geo-detail) .obs-line{animation:office-trace .66s ease-out}
+  & .geo-layer button,& .geo-tools button{transition:background-color .2s ease}
+  & .obs-heat button{transition:color .2s,background-color .22s,filter .25s}
+  & .obs-heat button:hover{filter:brightness(1.25)}
+ }
+}
+
+
+html:root body main#main .obs {
+ & .geo-density{position:absolute;top:58px;left:16px;pointer-events:none;font-size:11px;background:#030b12c9;color:#e0ecf0;padding:5px 10px}
+ & .geo-layer button:disabled{opacity:.46;cursor:default}
+ & .geo-view button[data-lanes][aria-pressed=true]{color:#ffdda0;background:#503f2c}
+ & .obs-scene canvas{filter:saturate(.72) contrast(1.2)}
+ @media(max-width:760px){
+  & .geo-density{left:8px;top:48px;font-size:10px}
+  & .geo-layer button{padding-inline:8px;font-size:12px}
+ }
+}
+
+html:root body main#main .obs {
+ & .geo-history{pointer-events:auto;min-width:min(305px,100%);margin-top:6px;border-top:1px solid #fff2}
+ & .geo-history>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+ & .geo-history button{font-size:12px;color:#ffdda0;min-height:26px;padding-block:4px}
+ & .geo-history output{color:white;font-size:11px;white-space:nowrap}
+ & .geo-history input{width:100%;display:block;min-height:22px;accent-color:#ffdda0}
+ & .geo-history small{font-size:11px}
+ & .geo-history button:hover{background:transparent;text-decoration:underline}
+ & .geo-detail:has([data-play]) .obs-stats{display:none}
+ & .geo-detail:has([data-play]) strong+small{display:none}
+ & .geo-detail:has([data-play]){min-width:min(330px,calc(100% - 16px))}
+ & .obs-scene canvas{mask-image:radial-gradient(ellipse 72% 64% at 50% 43%,black 52%,transparent 88%)}
+}
+
+
+html:root body main#main .obs {
+ & .obs-money svg{display:block;width:100%;max-height:215px;margin:10px auto 20px}
+ & .obs-money text{font:520 12px var(--lh-body);fill:currentColor}
+ & .obs-money path{transition:opacity .2s}
+ & .obs-money path:hover{opacity:1}
+ & .obs-related button{display:grid;grid-template-columns:minmax(90px,1.6fr) 1fr 64px 76px;gap:8px}
+ & .obs-related button>:is(b,span:last-child){text-align:right}
+ & .obs-related i{height:5px;background:var(--rule)}
+ & .obs-related em{display:block;height:100%;background:var(--accent)}
+ & .obs-decks .obs-line{display:block;height:31px;width:100%;margin:8px 0;color:var(--cc-brass)}
+ & .obs-decks a:nth-child(3n+1) .obs-line{color:var(--cc-ink)}
+ & .obs-decks a:nth-child(3n) .obs-line{color:var(--cc-up)}
+ & .obs-decks a:nth-child(-n+8) div{display:flex;flex-direction:column;flex:1}
+ & .obs-decks a:nth-child(-n+8) div small:first-of-type{min-height:2.95em}
+ & .obs-decks a:nth-child(-n+8) b{font-size:clamp(16px,1.24vw,22px)}
+ & .obs-decks a:nth-child(-n+8){display:flex;flex-direction:column;align-items:stretch}
+ & .geo-detail .geo-history{overflow:visible;height:auto}
+ & .geo-detail .geo-history [data-trail]{padding-bottom:0;line-height:1.3}
+ @media(max-width:600px){
+  & .obs-related button{grid-template-columns:minmax(0,1fr) 56px 74px;font-size:12px}
+  & .obs-related i{display:none}
+  & .obs-decks a:nth-child(-n+8) strong{min-height:38px}
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ html:root body:not(.lh-still) main#main .obs {
+  & .obs-money path,& .obs-decks svg{animation:office-trace .84s ease-out}
+  & .obs-related em{animation:office-measure .48s ease-out;transform-origin:left}
+ }
+}
+
+html:root body main#main .obs[data-desk=banks]{
+ & header{margin:16px 0 8px}
+ & .bank-field{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(218px,24%) 28% minmax(218px,24%);justify-content:space-between;align-items:center;padding:16px 0;min-height:320px}
+ & .bank-arcs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;overflow:visible}
+ & .bank-arcs path{stroke:var(--sub);stroke-width:1;opacity:.34;fill:none}
+ & .bank-arcs circle{fill:var(--sub)}
+ & .bank-arcs .chosen path{stroke:var(--accent);stroke-width:2;opacity:1;filter:drop-shadow(0 0 5px var(--accent))}
+ & .bank-arcs .chosen circle{fill:var(--accent)}
+ & .bank-links{display:flex;flex-direction:column}
+ & .bank-links button{width:100%;padding:6px 10px;min-height:32px;display:grid;gap:7px;grid-template-columns:1fr 56px 42px;font-size:13px;color:var(--cc-ink)}
+ & .bank-links button b,& .bank-links button span:last-child:not(:first-child){text-align:right}
+ & .bank-links button[aria-pressed=true],& .bank-links button:hover{background:var(--wash);color:var(--accent)}
+ & .bank-focus{text-align:center;position:relative;padding:26px 12px}
+ & .bank-focus:before,& .bank-focus:after{content:"";width:9px;height:9px;position:absolute;top:50%;border-radius:50%;background:var(--cc-ink);box-shadow:0 0 7px 2px var(--cc-ink),0 0 30px 9px var(--accent);transform:translate(-50%,-50%)}
+ & .bank-focus:before{left:1.8%}
+ & .bank-focus:after{left:98.2%}
+ & .bank-focus strong{font-size:clamp(45px,4.3vw,85px);font-weight:480;letter-spacing:-.065em}
+ & .bank-focus h2{margin:9px 0}
+ & .bank-focus .obs-line{display:block;width:72%;height:39px;margin:16px auto}
+ & .bank-links button b{font-weight:540}
+ & .bank-detail{border-top:1px solid var(--rule);padding-top:15px}
+ & .bank-detail .obs-simple{padding:9px 0;border-bottom:1px solid var(--rule)}
+ & .bank-detail .obs-simple b{font-weight:500}
+ @media(max-width:950px){
+  & .bank-field{display:flex;flex-direction:column;gap:0}
+  & .bank-arcs{display:none}
+  & .bank-focus{order:-1;width:min(100%,440px);padding:14px 0}
+  & .bank-links{width:100%}
+  & .bank-links button{border-bottom:1px solid var(--rule)}
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ html:root body:not(.lh-still) main#main .obs[data-desk=banks]{
+  & .bank-arcs path{stroke-dasharray:650;animation:office-arcs .92s ease-out}
+  & .bank-focus .obs-line{animation:office-trace .65s ease-out}
+ }
+}
+@keyframes office-arcs{from{stroke-dashoffset:650}to{stroke-dashoffset:0}}

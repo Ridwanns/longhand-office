@@ -40,8 +40,8 @@ export function mountSky(){
  // Composite a distant, cached dust field with separately projected moving stars.
  let seed=87123;
  const random=()=>((seed=seed*16807%2147483647)/2147483647);
- const stars=Array.from({length:2700},(_,i)=>({
-  u:random(),v:random(),z:random()*5-3,size:i%107===0?1.35+random():.48+random()**3*.94
+ const stars=Array.from({length:3550},(_,i)=>({
+  u:random(),v:random(),z:random()*5-3,size:i%80===0?1.5+random():.42+random()**3*.96
  }));
  const dust=document.createElement('canvas');
  dust.width=840;dust.height=540;
@@ -57,16 +57,30 @@ export function mountSky(){
  for(let row=0;row<dust.height;row++){
   for(let col=0;col<dust.width;col++){
    const u=col/dust.width,v=row/dust.height;
-   const off=v-.92+u*.83+noise(u*4,v*3)*.26;
-   let f=0;
-   for(let k=1,amount=1;k<=128;k*=2,amount*=.63)f+=amount*noise(k*(u*7+v*2),k*(v*5-u));
-   const density=Math.max(0,.4+f)**2*(.34+.8*Math.exp(-off*off*17));
+   // Curl the dust lanes at large scales, then erode the bright band with finer channels.
+   const a=u+noise(u*4,v*3)*.105,b=v+noise(3*u+57,v*4)*.15;
+   const off=b-.91+a*.79+noise(a*6,b*4)*.19;
+   let f=0,lanes=0;
+   for(let k=1,amount=1;k<=128;k*=2,amount*=.64){
+    const sample=noise(k*(a*7+b*2),k*(b*5-a));
+    f+=amount*sample;lanes+=amount*Math.abs(sample);
+   }
+   const band=Math.exp(-off*off*19);
+   const density=(.19+.95*band)*Math.max(0,.32+.56*f+.47*lanes)**2;
    const offset=(row*dust.width+col)*4;
-   texture.data[offset]=208;texture.data[offset+1]=211;texture.data[offset+2]=220;
-   texture.data[offset+3]=Math.min(54,density*(29+random()*4));
+   texture.data[offset]=215;texture.data[offset+1]=216;texture.data[offset+2]=222;
+   texture.data[offset+3]=Math.min(62,density*(30+random()*16));
   }
  }
  cloud.putImageData(texture,0,0);
+ for(let i=0;i<27500;i++){
+  const u=random(),v=.91-u*.79+(random()+random()+random()-1.5)*.23;
+  const sample=(Math.floor(v*dust.height)*dust.width+Math.floor(u*dust.width))*4;
+  const light=texture.data[sample+3];
+  if(!light||random()*52>light)continue;
+  cloud.fillStyle='rgba(255,255,255,'+(.06+random()**4*.53)+')';
+  cloud.fillRect(u*dust.width,v*dust.height,.55,.55);
+ }
  const flare=document.createElement('canvas');
  flare.width=flare.height=80;
  const glow=flare.getContext('2d');
@@ -95,20 +109,24 @@ export function mountSky(){
   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   ctx.clearRect(0,0,w,h);
   if(dark){
-   ctx.globalAlpha=.87;
-   const width=Math.max(w*1.12,h*1.34);
-   ctx.drawImage(dust,(w-width)/2+x*6,-h*.04+y*6-scroll*16,width,h*1.15);
+   const width=Math.max(w*1.24,h*1.46);
+   ctx.save();ctx.translate(w/2,h/2);ctx.rotate(bearing*.85);
+   ctx.globalAlpha=.94;
+   ctx.drawImage(dust,-width/2+x*11+Math.sin(time*.052)*13,-h*.66+y*10-scroll*18,width,h*1.31);
+   ctx.scale(-1,1);ctx.globalAlpha=.48;
+   ctx.drawImage(dust,-width*.49-x*5,-h*.63-y*7+Math.cos(time*.037)*11,width,h*1.27);
+   ctx.restore();
   }
-  const count=Math.min(stars.length,Math.max(620,Math.round(w*h/430)));
+  const count=Math.min(stars.length,Math.max(620,Math.round(w*h/375)));
   for(let i=0;i<count;i++){
    const s=stars[i],depth=1-s.z*.1;
    const v=(s.v+time*.001+scroll*.032)%1;
    point.set((s.u-.5)*2.55*span*depth,(.5-v)*12.4*depth,s.z).applyMatrix4(view);
    const a=(point.x+1)*w*.5,b=(1-point.y)*h*.5;
    if(a<-15||a>w+15||b<-15||b>h+15)continue;
-   const twinkle=.78+.21*Math.sin(i+time*.82);
+   const twinkle=.74+.25*Math.sin(i+time*(.48+s.size*.57));
    if(dark&&s.size>1.43){
-    const radius=s.size**2*3.5;
+    const radius=s.size**2*4.8;
     ctx.globalAlpha=twinkle*(s.size>1.62?.94:.5);
     ctx.drawImage(flare,a-radius,b-radius,radius*2,radius*2);
    }

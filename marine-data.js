@@ -88,6 +88,24 @@ export function positions(json,previous=[]){
  return rows;
 }
 const api='https://ais.openwaters.io/v1/vessels';
+export function trackPoints(json,id){
+ const props=json?.properties;
+ if(String(props?.mmsi)!==String(id)||Object.keys(json.attribution||{}).some(s=>!allowed.has(s)))throw Error('Unknown track');
+ if(json.geometry?.type!=='LineString')return [];
+ const result=[];
+ for(const [i,xy] of json.geometry.coordinates.entries()){
+  const t=Date.parse(props.times[i]),[lon,lat]=xy;
+  if(![t,lon,lat].every(Number.isFinite)||Math.abs(lon)>180||Math.abs(lat)>90||t<=result.at(-1)?.[0])continue;
+  result.push([t,lon,lat]);
+ }
+ return result;
+}
+export async function dailyTrack(id,signal){
+ if(!/^\d{9}$/.test(String(id)))throw Error('Invalid vessel');
+ const r=await fetch(api+'/'+id+'/track?interval=5m&limit=288',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.any([signal,AbortSignal.timeout(16000)])});
+ if(!r.ok)throw Error('Track unavailable');
+ return trackPoints(await r.json(),id);
+}
 const typesQuery='kind=vessel&type=31,32,52,60-89&max_age=2h&max_age_moving=30m';
 const mercator=lat=>(1-Math.asinh(Math.tan(clamp(lat,-85,85)*Math.PI/180))/Math.PI)/2;
 export function coverage(lon,lat,width,height){

@@ -1,4 +1,4 @@
-import {desks,title,change,episodes,attentionOn,matches,esc,num,compact,utc,tone,diff,stat,ext,spark,delta} from './observation-model.js';
+import {desks,title,change,episodes,attentionOn,matches,esc,num,compact,utc,tone,diff,stat,ext,spark,delta,policySeries} from './observation-model.js';
 
 const link=(key,label=title(key))=>`<a href="#market/${key}">${label}</a>`;
 const buttons=(choices,active=choices[0])=>choices.map(x=>`<button type="button" aria-pressed="${x===active}" data-option="${esc(x)}">${esc(x)}</button>`).join('');
@@ -13,6 +13,13 @@ function tabs(root,labels,select,initial=labels[0]){
 }
 const dataset={brief:'cycle',history:'cycle'};
 const get=async(key,signal,update=false)=>{
+ if(key==='banks'){
+  const [{CONTEXT_COUNTRIES},response]=await Promise.all([import('./macro-context-contract.js'),fetch(new URL('data/macro-extended.json',import.meta.url),{signal})]);
+  if(!response.ok)throw Error('BIS archive unavailable');
+  const data=await response.json(),rows=policySeries(data,CONTEXT_COUNTRIES);
+  if(!rows.length)throw Error('BIS archive empty');
+  return {rows,at:data.generatedAt};
+ }
  if(key==='filings'||key==='companies'){
   const file=key==='filings'?'sec-fundamentals':'market';
   const response=await fetch(new URL('data/'+file+'.json',import.meta.url),{signal});
@@ -32,6 +39,7 @@ const get=async(key,signal,update=false)=>{
  return data;
 };
 const refs={
+ banks:ext('https://data.bis.org/topics/CBPOL','BIS central bank policy rates')+' · Daily reported observations. Definitions vary by economy. Changes use the last available report at or before the comparison date. A basis point is 0.01 percentage point.',
  companies:'Yahoo Finance · Published US and Indonesian instruments, including funds. Daily moves use each instrument’s own previous close. Size ranks within the selected market only.',
  filings:ext('https://www.sec.gov/edgar/search/','SEC EDGAR')+' · Annual company facts as filed. Missing figures are omitted. Fiscal years may differ.',
  currencies:ext('https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html','European Central Bank')+' · Reference rates. Currency crosses use the same EUR fixing date. Indicative only.',
@@ -39,7 +47,7 @@ const refs={
  traffic:ext('https://portwatch.imf.org/','IMF PortWatch')+' · Daily ship transits. Locations are approximate. Change compares the same passage seven days earlier.',
  jets:ext('https://www.adsb.lol/','adsb.lol')+' · '+ext('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')+' · Selected jet models with recent position reports. Snapshot identifiers are anonymous and reset on update. '+ext('./observations-jets.json','Download adapted snapshot'),
  orbit:ext('https://firms.modaps.eosdis.nasa.gov/','NASA FIRMS')+' · NOAA-20 VIIRS 24h · Nominal and high confidence hotspots aggregated by 1° cell. Heat can come from fire or industry. Night filters observations taken in darkness.',
- predictions:ext('https://manifold.markets/','Manifold')+' · Binary community markets. Mana is a virtual currency. Participant estimates can change. No orders or real-money trading.',
+ predictions:'Data aggregated by '+ext('https://pdata.world/data','pdata.world')+' from Polymarket and Kalshi · '+ext('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+' · Filtered and grouped two-sided quotes. Source data © each venue. Volume units differ across venues. '+ext('https://manifold.markets/','Manifold')+' uses virtual Mana. Research only. No orders.',
  insiders:ext('https://www.nasdaq.com/market-activity/insiders','Nasdaq')+' · Up to 30 recent records per sampled issuer. Priced purchases and sales within 90 days, including automatic sales. Values equal shares × reported price.',
  attention:ext('https://wikimedia.org/api/rest_v1/','Wikimedia')+' · English Wikipedia daily user views, all access methods. Relative to the preceding 28 observations.',
  power:ext('https://www.eia.gov/electricity/gridmonitor/','US EIA')+' · Daily US Lower 48 electricity demand. Eastern time. Recent observations may be revised.',
@@ -69,15 +77,19 @@ export async function mountObservations(host,key,signal){
  const local=!!document.querySelector('meta[name="office-source-preview"]')||['4173','4174'].includes(location.port)&&['127.0.0.1','localhost'].includes(location.hostname);
  let active;
  signal.addEventListener('abort',()=>active?.abort(),{once:true});
- async function show(id){
-  active?.abort();active=new AbortController();
+ async function show(id,global=false){
+  active?.abort();active=new AbortController();reload.disabled=false;
   const job=active.signal;
   surface.onclick=null;surface.replaceChildren();
-  let data,revise,checking=false;
-  const remote=local&&!['power','filings','companies'].includes(id);
+  let data,revise,checking=false,cleanup;
+  const remote=local&&!['power','filings','companies','banks'].includes(id);
   reload.textContent=remote?'Refresh ↻':'Reload ↻';
-  const notify=(prefix='')=>status.textContent=prefix+(data?'Snapshot · '+utc(data.at):'');
+  const notify=(prefix='')=>{
+   const mana=id==='predictions'&&surface.querySelector('[data-venues] [aria-pressed=true]')?.dataset.option==='Manifold';
+   status.textContent=prefix+(data?'Snapshot · '+utc(mana?data.predictions.at:data.at):'');
+  };
   function render(){
+   if(id==='banks'){cleanup?.();cleanup=banks(surface,data);return;}
    if(geoKeys.includes(id))revise=geography(surface,id,data,job);
    else ({predictions,attention,crypto,cycle,brief,history:historyDesk,insiders,power,currencies,companies,filings})[id](surface,data,job);
   }
@@ -85,7 +97,13 @@ export async function mountObservations(host,key,signal){
    if(checking||job.aborted)return;
    checking=true;reload.disabled=true;notify(refresh?'Updating · ':'Loading…');
    try{
-    const next=await get(id,job,refresh&&remote);
+    let next;
+    if(id==='predictions'){
+     const community=surface.querySelector('[data-venues] [aria-pressed=true]')?.dataset.option==='Manifold';
+     const [exchanges,mana]=await Promise.all([['venues',!community],['predictions',community]].map(([key,chosen])=>
+      data&&!chosen?data[key]:get(key,job,refresh&&remote&&chosen)));
+     next={venues:exchanges,predictions:mana,at:exchanges.at,rows:[...exchanges.rows,...mana.rows.map(m=>({...m,venue:'Manifold'}))]};
+    }else next=await get(id,job,refresh&&remote);
     if(job.aborted)return;
     if(data&&Date.parse(next.at)<Date.parse(data.at))throw Error('Older snapshot');
     data=next;
@@ -98,10 +116,17 @@ export async function mountObservations(host,key,signal){
     else if(!(error instanceof TypeError||error.message==='Source unavailable'))console.warn(error);
    }finally{checking=false;if(!job.aborted)reload.disabled=false;}
   }
+  job.addEventListener('abort',()=>cleanup?.(),{once:true});
   let geography;
   if(geoKeys.includes(id))({geography}=await import('./office-geography.js'));
   if(job.aborted)return;
   $('footer').innerHTML=(refs[id]||refs.cycle)+(geography?' Map by '+ext('https://www.naturalearthdata.com/','Natural Earth')+' · '+ext('https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/','NASA Black Marble 2016')+'.':'');
+  if(global){
+   $('footer').innerHTML='Filtered commercial vessel reports via '+ext('https://openwaters.io/ais/#license','Open Waters AIS')+' · Coverage depends on local receivers. Overview positions are approximate and sampled. Zoom in for individual reports. Personal research only. Unsuitable for navigation. Base map by Natural Earth and NASA.';
+   reload.textContent='Refresh ↻';
+   geography(surface,id,{rows:[],global:true},job,{status,reload});
+   return;
+  }
   reload.onclick=()=>load(true);
   await load(false);
   if(job.aborted||!remote||id!=='ships')return;
@@ -109,99 +134,188 @@ export async function mountObservations(host,key,signal){
   tick();const timer=setInterval(tick,60000);
   job.addEventListener('abort',()=>clearInterval(timer),{once:true});
  }
- if(key==='ships')tabs($('[data-sea]'),['Vessels','Chokepoints'],label=>show(label==='Vessels'?'ships':'traffic'));
+ if(key==='ships')tabs($('[data-sea]'),['Vessels','Baltic archive','Chokepoints'],label=>show(label==='Chokepoints'?'traffic':'ships',label==='Vessels'));
  else await show(key);
 }
 
 function hub(root,pages,signal){
- const markers=[['ships',73,26],['orbit',84,9],['jets',58,15],['attention',23,34],['predictions',47,44],['power',36,20],['insiders',13,16],['crypto',70,56]];
+ const markers=[['ships',78,28],['orbit',87,7],['jets',58,13],['attention',20,32],['predictions',46,36],['power',37,17],['insiders',14,9],['crypto',66,47]];
  root.innerHTML=`<div class="obs-hub"><div class="obs-intro"><small>Longhand Office / Markets</small><h1>Alternative data</h1>
  <p>Trace shipping, activity and expectations across markets.</p><div>${link('managers','Fund holdings ↗')}${link('positioning','Futures positioning ↗')}</div></div>
  <div class="obs-scene"><canvas aria-hidden="true"></canvas>
  ${markers.map(([id])=>link(id)).join('')}</div></div>
  <nav class="obs-decks" aria-label="Data explorer">${pages.map(([id,label])=>`<a href="#market/${id}"><strong>${label} <span>↗</span></strong><div>Loading…</div></a>`).join('')}</nav>`;
- const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d'),img=new Image();
+ const canvas=root.querySelector('canvas'),out=canvas.getContext('2d'),img=new Image();
+ const plate=document.createElement('canvas'),ctx=plate.getContext('2d');
  const links=[...root.querySelectorAll('.obs-scene a')];
  const tones=['#92e0e1','#f0ce9a','#afbfe6','#e2a4be','#d8c3f3','#8bd3b8','#ffe3af','#88b7ed'];
- let focus=-1;
+ let focus=-1,raf,last=0,clock=0;
+ const still=matchMedia('(prefers-reduced-motion: reduce)');
+ const paths=[];
+ // Each trail is a decorative link to a research page, independent of the AIS map.
+ function render(){
+  out.setTransform(1,0,0,1,0,0);out.clearRect(0,0,canvas.width,canvas.height);out.drawImage(plate,0,0);
+  out.setTransform(2,0,0,2,0,0);out.globalCompositeOperation='lighter';
+  for(const {i,x,y,bx,by,cx,cy,color} of paths){
+   const active=focus===i;
+   const pos=t=>[(1-t)**2*x+2*t*(1-t)*cx+t*t*bx,(1-t)**2*y+2*t*(1-t)*cy+t*t*by];
+   for(let n=0;n<6;n++){
+    const t=(clock*(.105+.014*(i%4))+.125*i+n*.164)%1;
+    const [a,b]=pos(t);
+    out.globalAlpha=Math.sin(t*Math.PI)*(active?1:.64);
+    out.strokeStyle=color;out.lineWidth=active?1.55:.88;
+    out.beginPath();out.moveTo(...pos(Math.max(0,t-.028)));out.lineTo(a,b);out.stroke();
+    out.fillStyle='#fff';out.beginPath();out.arc(a,b,active?2:1,0,Math.PI*2);out.fill();
+   }
+   const pulse=(clock*.34+i*.19)%1;
+   out.globalAlpha=.8*(1-pulse);out.strokeStyle=color;out.lineWidth=.95;
+   out.beginPath();out.ellipse(bx,by,9+28*pulse,3+11*pulse,-.08,0,7);out.stroke();
+  }
+  out.globalAlpha=1;out.globalCompositeOperation='source-over';
+ }
+ function animate(now){
+  raf=0;
+  if(signal.aborted||document.hidden||still.matches||document.body.classList.contains('lh-still'))return;
+  if(now-last>=1000/30-1){clock+=Math.min(.08,(now-last)/1000);last=now;render();}
+  raf=requestAnimationFrame(animate);
+ }
+ function resume(){if(!raf&&!signal.aborted)raf=requestAnimationFrame(animate);}
  function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h||signal.aborted)return;
-  canvas.width=w*2;canvas.height=h*2;ctx.scale(2,2);
+  plate.width=canvas.width=w*2;plate.height=canvas.height=h*2;ctx.scale(2,2);paths.length=0;
+  const project=(u,v)=>[w*(.5+(u-.5)*(.72+.61*v)),h*(.24+.46*v+.27*v*v)];
   if(img.naturalWidth){
-   ctx.save();ctx.globalAlpha=.92;
+   ctx.save();ctx.globalAlpha=.64;
    for(let i=0;i<300;i++){
-    const t=i/300,wide=(.83+.65*t)*w,y=h*(.14+.84*t*t*.32+.55*t);
-    ctx.drawImage(img,0,t*img.height,img.width,img.height/300,(w-wide)/2,y,wide,h*(.55+.54*t)/300+.6);
+    const t=i/300,[x,y]=project(0,t);
+    ctx.drawImage(img,0,t*img.height,img.width,img.height/300,x,y,w-2*x,h*(.46+.54*t)/300+.5);
    }
    ctx.restore();
   }
   ctx.globalCompositeOperation='lighter';
+  const cities=[[-74,40],[2,49],[139,36],[-122,38],[104,1],[107,-6],[77,20],[15,44],[-46,-23],[31,30],[116,40],[29,-27],[145,-37]];
+  const nodes=cities.map(([a,b])=>project(.5+a/360,.5-b/180));
+  nodes.forEach(([x,y],i)=>{
+   for(const jump of [1,3]){
+    const [a,b]=nodes[(i+jump)%nodes.length];
+    ctx.strokeStyle='#bac7df29';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(x,y);
+    ctx.quadraticCurveTo((x+a)/2,(y+b)/2-.12*Math.abs(x-a),a,b);ctx.stroke();
+   }
+   ctx.fillStyle='#ffffffe0';ctx.beginPath();ctx.arc(x,y,1.25,0,7);ctx.fill();
+  });
   markers.forEach(([,a,b],i)=>{
    const anchors=[[82,41],[83,10],[59,24],[15,48],[42,62],[33,27],[13,7],[76,70]];
-   const [mx,my]=w<540?anchors[i]:[a,b],x=w*mx/100,y=h*my/100,bottom=h*Math.max(my/100+.18,.52+(i%5)*.077),color=tones[i];
+   const [mx,my]=w<540?anchors[i]:[a,b],x=w*mx/100,y=h*my/100,color=tones[i];
+   const [bx,bottom]=nodes[[5,6,7,8,11,1,0,12][i]],cx=x*.86+bx*.14,cy=(y+bottom)/2+h*.062;
+   paths.push({i,x,y,bx,by:bottom,cx,cy,color});
    const link=links[i];link.style.left=x/w*100+'%';link.style.top=y/h*100+'%';
-   const size=focus===i?23:14;
-   for(let j=-6;j<=6;j++){
-    ctx.beginPath();ctx.strokeStyle=color+'25';ctx.lineWidth=.75;ctx.moveTo(x+j*.55,y);
-    ctx.quadraticCurveTo(x+j*1.4,(y+bottom)/2,x+j*4.3,bottom);ctx.stroke();
+   const size=focus===i?23:13;
+   for(let j=-9;j<=9;j++){
+    ctx.beginPath();ctx.strokeStyle=color+(focus===i?'55':'24');ctx.lineWidth=.75;ctx.moveTo(x+j*.7,y);
+    ctx.quadraticCurveTo(cx+j*3.45,cy-j*2.1,bx+j*1.48,bottom);ctx.stroke();
    }
-   for(const [v,r] of [[bottom,21],[y,size]]){
-    const g=ctx.createRadialGradient(x,v,0,x,v,r*2.5);g.addColorStop(0,color+'e0');g.addColorStop(.15,color+'55');g.addColorStop(1,color+'00');
-    ctx.fillStyle=g;ctx.fillRect(x-r*2.5,v-r*2.5,r*5,r*5);
-    ctx.strokeStyle=color+'bb';ctx.beginPath();ctx.ellipse(x,v,r,r*.3,-.15,0,7);ctx.stroke();
+   for(const [u,v,r] of [[bx,bottom,21],[x,y,size]]){
+    const g=ctx.createRadialGradient(u,v,0,u,v,r*2.8);g.addColorStop(0,'#fff');g.addColorStop(.08,color+'84');g.addColorStop(.33,color+'2a');g.addColorStop(1,color+'00');
+    ctx.fillStyle=g;ctx.fillRect(u-r*3,v-r*3,r*6,r*6);
+    ctx.strokeStyle=color+'bb';ctx.beginPath();ctx.ellipse(u,v,r,r*.3,-.15,0,7);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(u,v,2.05,0,7);ctx.fill();
    }
   });
+  render();resume();
  }
  links.forEach((a,i)=>{a.onmouseenter=a.onfocus=()=>{focus=i;draw();};a.onmouseleave=a.onblur=()=>{focus=-1;draw();};});
  const observer=new ResizeObserver(draw);observer.observe(canvas);
  img.onload=draw;img.src=new URL('office-night.webp',import.meta.url);
- signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
- const samples={currencies:r=>[Object.keys(r.at(-1)[1]).length+' currencies','ECB'],filings:r=>[r.length+' filings','SEC'],ships:r=>[r.length+' vessels','Baltic AIS'],orbit:r=>[num(r.reduce((a,x)=>a+x.n,0))+' detections','Satellite heat'],jets:r=>[r.length+' jets','ADS-B'],predictions:r=>[r.length+' contracts','Manifold'],insiders:r=>[r.length+' issuers','Nasdaq'],attention:r=>[r.length+' topics','Wikimedia'],power:r=>[compact(r.at(-1)[1])+' MWh','US Lower 48'],crypto:r=>[r.length+' assets','CoinGecko'],cycle:r=>[r[0].series.at(-1)[1].toLocaleString()+' claims','Initial claims'],history:r=>['S&P 500','Peak to trough'],brief:r=>['US session','FRED']};
+ const pause=new MutationObserver(resume);pause.observe(document.body,{attributes:true,attributeFilter:['class']});
+ document.addEventListener('visibilitychange',resume,{signal});still.addEventListener('change',resume,{signal});
+ signal.addEventListener('abort',()=>{observer.disconnect();pause.disconnect();cancelAnimationFrame(raf);},{once:true});
+ const samples={currencies:r=>[Object.keys(r.at(-1)[1]).length+' currencies','ECB'],filings:r=>[r.length+' filings','SEC'],orbit:r=>[num(r.reduce((a,x)=>a+x.n,0))+' detections','Satellite heat'],jets:r=>[r.length+' jets','ADS-B'],predictions:r=>[r.length+' contracts','Kalshi · Polymarket'],insiders:r=>[r.length+' issuers','Nasdaq'],attention:r=>[r.length+' topics','Wikimedia'],power:r=>[compact(r.at(-1)[1])+' MWh','US Lower 48'],crypto:r=>[r.length+' assets','CoinGecko'],cycle:r=>[r[0].series.at(-1)[1].toLocaleString()+' claims','Initial claims'],history:r=>['S&P 500','Peak to trough'],brief:r=>['US session','FRED']};
+ const trends={
+  ships:r=>[r.find(p=>p.id===5)?.series.slice(-42).map(x=>x[1]),'Malacca transits · 42d'],
+  predictions:r=>{
+   const m=r.find(m=>/fed decision in/i.test(m.event)&&m.chart?.length>1&&m.outcome==='No change');
+   return [m?.chart,m?m.event.replace('Fed Decision in ','Fed ').replace('?','')+' · Hold · 24h':''];
+  },
+  power:r=>[r.slice(-42).map(x=>x[1]),'US power · 42d'],
+  orbit:r=>[Array.from({length:36},(_,i)=>r.reduce((total,p)=>total+(Math.floor((180+p.lon)/10)===i?p.n:0),0)),'Hotspots · west to east'],
+  jets:r=>[Array.from({length:20},(_,i)=>r.filter(p=>Number.isFinite(p.alt)&&Math.floor(p.alt/3000)===i).length),'Altitude · 3,000 ft bins'],
+  crypto:r=>[r.find(m=>m.sym==='BTC')?.series,'BTC · 7d'],
+  attention:r=>[r[0].series.slice(-42).map(x=>x[1]),r[0].name+' views · 42d'],
+  insiders:r=>{
+   const flow=Object.groupBy(r.flatMap(x=>x.trades),t=>t.day);
+   return [Object.keys(flow).sort().slice(-42).map(date=>flow[date].reduce((s,t)=>s+t.flow,0)),'Net USD · trading days'];
+  }
+ };
  const pending=new Map();
  pages.forEach(async([id],i)=>{
-  const out=root.querySelectorAll('.obs-decks a div')[i],key=dataset[id]||id;
+  const out=root.querySelectorAll('.obs-decks a div')[i],key=id==='predictions'?'venues':id==='ships'?'traffic':dataset[id]||id;
   if(key==='companies'){out.innerHTML='<b>US &amp; Indonesia</b><small>Quotes and market map</small>';return;}
+  if(key==='banks'){out.innerHTML='<b>Policy rates</b><small>BIS · Indonesia and peers</small>';return;}
   if(!pending.has(key))pending.set(key,get(key,signal));
   try{
    const {rows,at}=await pending.get(key);if(signal.aborted)return;
-   const [a,b]=samples[id](rows);
-   out.innerHTML=`<b>${esc(a)}</b><small>${esc(b)} · ${dateOnly(at)}</small>`;
+   const [a,b]=id==='ships'?['Global AIS','World · Indonesia']:samples[id](rows);
+   const [values,label]=trends[id]?.(rows)||[];
+   out.innerHTML=`<b>${esc(a)}</b><small>${esc(b)}${id==='ships'?'':' · '+dateOnly(at)}</small>
+   ${values?.length>1?spark(values,'accent',true)+'<small>'+esc(label)+'</small>':''}`;
+   if(id==='ships')out.title='IMF PortWatch · Through '+rows[0].series.at(-1)[0];
   }catch{if(!signal.aborted)out.textContent='No snapshot';}
  });
 }
 function predictions(root,data){
- const rows=data.rows.slice().sort((a,b)=>b.volume24-a.volume24||b.volume-a.volume);
- const saved=root.querySelector('.obs-orders')?{category:root.querySelector('[data-option][aria-pressed=true]')?.dataset.option,query:root.querySelector('input').value,order:root.querySelector('select').value,id:root.querySelector('.obs-contract')?.dataset.id}:null;
- let category='',q=saved?.query||'',selected=rows.find(m=>m.id===saved?.id),order=saved?.order||'volume24';
- root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div>
+ const labels=new Map();
+ for(const row of data.rows)labels.set(row.name,(labels.get(row.name)||0)+1);
+ const rows=data.rows.map(m=>m.outcome&&labels.get(m.name)>1?{...m,name:m.outcome+' · '+m.name}:m).sort((a,b)=>b.volume24-a.volume24||b.volume-a.volume);
+ const pressed=where=>root.querySelector(where+' [data-option][aria-pressed=true]')?.dataset.option;
+ const saved=root.querySelector('.obs-orders')?{venue:pressed('[data-venues]'),category:pressed('.obs-filter'),query:root.querySelector('input').value,order:root.querySelector('select').value,id:root.querySelector('.obs-contract')?.dataset.id}:null;
+ let category=saved?.category||'All',venue=saved?.venue||'Both venues',q=saved?.query||'',selected=rows.find(m=>m.id===saved?.id),order=saved?.order||'volume24';
+ root.innerHTML=`<div class="obs-venue-bar"><div class="obs-pills" data-venues></div><small></small></div><div class="obs-filter"><div class="obs-pills"></div>
  <input type="search" aria-label="Search contracts" placeholder="Filter contracts…">
  <select aria-label="Rank contracts"><option value="volume24">24h volume</option><option value="change">Largest moves</option><option value="close">Closing soon</option><option value="p">Highest chance</option></select></div>
  <div class="obs-forecast"><div class="obs-book"><div class="obs-caption">Contract <span>Yes / Δ 24h</span></div><div class="obs-orders"></div></div>
  <div><div class="obs-caption">Market map <span>24h change · pp</span></div><div class="obs-heat"></div><div class="obs-contract" aria-live="polite"></div></div>
  <div class="obs-moves"></div></div>`;
  const $=s=>root.querySelector(s);
- const item=(m,i)=>`<button data-contract="${i}" title="${esc(m.name)}"><span>${esc(m.name)}<small>${esc(m.type)} · M${compact(m.volume24)} in 24h</small></span><span>${num(100*m.p)}%<small>${diff(change(m),'')}</small></span></button>`;
+ const vol=(m,value)=>(m.venue==='Manifold'?'M':'')+compact(value);
+ const item=(m,i)=>`<button data-contract="${i}" title="${esc(m.name)}"><span><small data-source="${esc(m.venue)}">${esc(m.venue)} · ${esc(m.type)} · ${vol(m,m.volume24)} / 24h</small>${esc(m.name)}</span><span>${num(100*m.p,2)}%<small>${diff(change(m),'')}</small></span></button>`;
  function choose(m){
   selected=m;$('.obs-contract').dataset.id=m?.id||'';
   root.querySelectorAll('[data-contract]').forEach(b=>b.setAttribute('aria-pressed',String(rows[+b.dataset.contract]===m)));
   if(!m){$('.obs-contract').innerHTML='<p>No matches. Try another topic or search.</p>';return;}
   const closed=m.close<=Date.now();
-  $('.obs-contract').innerHTML=`<div class="obs-caption">${m.type} · ${closed?'Close time passed':'Closes'} ${utc(m.close)}</div><h2>${esc(m.name)}</h2>
-  <div class="obs-price"><strong>${num(m.p*100)}%</strong> Yes ${diff(change(m),' pp')}<span> No ${num((1-m.p)*100)}%</span></div>
+  const mana=m.venue==='Manifold';
+  const related=mana?[]:rows.filter(o=>o.url===m.url&&o.outcome).sort((a,b)=>b.p-a.p);
+  $('.obs-contract').innerHTML=`<div class="obs-caption"><span data-source="${esc(m.venue)}">${esc(m.venue)}</span> ${closed?'Close time passed':'Closes'} ${utc(m.close)}</div><h2>${esc(m.name)}</h2>
+  <div class="obs-price"><strong>${num(m.p*100,2)}%</strong> Yes ${diff(change(m),' pp')}<span> No ${num((1-m.p)*100,2)}%</span></div>
   <div class="obs-meter" aria-hidden="true"><i></i></div>
-  ${m.series?.length>1?spark(m.series.map(t=>t[1]),tone(change(m)),true)+'<small>Last '+m.series.length+' observations · '+dateOnly(m.series[0][0])+' to '+utc(m.series.at(-1)[0])+'</small>':'<small>Limited trade history</small>'}
-  ${stats([['24h volume','M'+compact(m.volume24)],['Total volume','M'+compact(m.volume)],['Participants',num(m.count)]])}
-  ${/^https:\/\/manifold\.markets\/[\w.-]+\/[\w.-]+$/.test(m.url)?ext(m.url,'Read resolution rules on Manifold'):''}`;
+  ${m.chart?.length>1?spark(m.chart.map(v=>v*100),tone(change(m)),true)+'<small>24h probability · '+m.chart.length+' samples</small>':m.series?.length>1?spark(m.series.map(t=>t[1]),tone(change(m)),true)+'<small>Last '+m.series.length+' observations · '+dateOnly(m.series[0][0])+' to '+utc(m.series.at(-1)[0])+'</small>':'<small>Limited history</small>'}
+  ${stats([['24h volume',vol(m,m.volume24)],['Total volume',vol(m,m.volume)],mana?['Participants',num(m.count)]:['Bid / ask',num(m.bid*100,2)+' / '+num(m.ask*100,2)+'¢']])}
+  <small>${mana?'Last activity':'Midpoint via pdata'} · ${utc(m.updated)}</small>
+  ${/^https:\/\/manifold\.markets\/[\w.-]+\/[\w.-]+$/.test(m.url)?ext(m.url,'Read resolution rules on Manifold'):/^https:\/\/pdata\.world\/events\/(?:kalshi|polymarket)\/[\w.-]+$/.test(m.url)?ext(m.url,'View '+esc(m.venue)+' event on pdata'):''}
+  ${related.length>1?'<div class="obs-related"><h3>'+esc(m.event)+'</h3><small>Selected contracts · Outcomes may overlap</small>'+related.map(o=>'<button data-contract="'+rows.indexOf(o)+'" aria-pressed="'+(o===m)+'"><span>'+esc(o.outcome)+'</span><i><em></em></i><b>'+num(o.p*100,2)+'%</b>'+diff(change(o),' pp')+'</button>').join('')+'</div>':''}`;
+  root.querySelectorAll('.obs-related em').forEach((el,i)=>el.style.width=related[i].p*100+'%');
   $('.obs-meter i').style.width=100*m.p+'%';
  }
  function paint(){
-  const filtered=matches(rows,q,category).sort((a,b)=>order==='close'?a.close-b.close:order==='change'?(Math.abs(change(b)??0)-Math.abs(change(a)??0)):b[order]-a[order]);
+  const both=venue==='Both venues',fed=category==='Fed meetings';
+  const filtered=matches(rows,q,fed||category==='All'?'':category).filter(m=>(both?m.venue!=='Manifold':m.venue===venue)&&(!fed||/^Fed decision in /i.test(m.event)))
+   .sort((a,b)=>order==='close'?a.close-b.close:order==='change'?(Math.abs(change(b)??0)-Math.abs(change(a)??0)):b[order]-a[order]);
+  if(both&&order==='volume24'){
+   const ranks=new Map(),seen=new Map();
+   for(const m of filtered){const i=seen.get(m.venue)||0;ranks.set(m,i);seen.set(m.venue,i+1);}
+   filtered.sort((a,b)=>ranks.get(a)-ranks.get(b));
+  }
+  $('.obs-venue-bar small').textContent=(venue==='Manifold'?'Mana · '+utc(data.predictions.at):'pdata · '+utc(data.venues.at))+(both&&order==='volume24'?' · Ranked within each venue':'');
+  $('.obs-orders').scrollTop=0;
   $('.obs-orders').innerHTML=filtered.map(m=>item(m,rows.indexOf(m))).join('');
   const moves=filtered.filter(m=>change(m)!=null).sort((a,b)=>Math.abs(change(b))-Math.abs(change(a)));
-  $('.obs-moves').innerHTML=`<div class="obs-caption">Manifold · ${filtered.length} contracts</div>
+  const meetings=Object.values(Object.groupBy(filtered.filter(m=>/^Fed decision in /i.test(m.event)),m=>m.url))
+   .filter(group=>group.length>=3).map(group=>group.sort((a,b)=>b.p-a.p)[0]).sort((a,b)=>a.close-b.close);
+  $('.obs-moves').innerHTML=`<div class="obs-caption">${esc(venue)} · ${filtered.length} contracts</div>
   ${stats([['Rising',moves.filter(m=>change(m)>0).length],['Falling',moves.filter(m=>change(m)<0).length]])}
+  ${meetings.length?'<h3>Fed decisions</h3><small>Highest Yes quote in each sample</small>'+meetings.slice(0,4).map(m=>'<button data-contract="'+rows.indexOf(m)+'"><span><small data-source="'+esc(m.venue)+'">'+esc(m.venue)+' · '+esc(m.event.replace(/^Fed decision in /i,'').replace(/\?$/,''))+'</small>'+esc(m.outcome)+'</span><b>'+num(m.p*100,2)+'%</b></button>').join(''):''}
   <h3>Largest moves</h3>${moves.filter(m=>change(m)!==0).slice(0,6).map(m=>item(m,rows.indexOf(m))).join('')}
-  <small>Change in percentage points since the last observation at or before the 24h cutoff. A dash means no baseline.</small>`;
+  <small>24h change in percentage points. A dash means no baseline. Prices and closing times are specific to each contract.</small>`;
   $('.obs-heat').innerHTML=filtered.slice(0,24).map((m,i)=>`<button class="${tone(change(m))}" title="${esc(m.name)}" data-contract="${rows.indexOf(m)}"><span>${esc(m.name)}</span><b>${num(100*m.p)}% &nbsp;${diff(change(m),'')}</b></button>`).join('');
   $('.obs-heat').querySelectorAll('button').forEach(b=>b.style.setProperty('--intensity',Math.min(63,14+Math.sqrt(Math.abs(change(rows[+b.dataset.contract])||0))*12)+'%'));
   choose(filtered.includes(selected)?selected:filtered[0]);
@@ -209,8 +323,13 @@ function predictions(root,data){
  root.querySelector('.obs-forecast').onclick=e=>{const b=e.target.closest('[data-contract]');if(b)choose(rows[+b.dataset.contract]);};
  $('input').oninput=e=>{q=e.target.value;paint();};$('select').onchange=e=>{order=e.target.value;paint();};
  $('input').value=q;$('select').value=order;
- const categories=['All','Rates','Economy','Markets','Crypto','Technology','World'].filter(k=>k==='All'||rows.some(m=>m.type===k));
- tabs($('.obs-pills'),categories,v=>{category=v==='All'?'':v;paint();},categories.includes(saved?.category)?saved.category:'All');
+ tabs($('[data-venues]'),['Both venues','Polymarket','Kalshi','Manifold'],v=>{
+  venue=v;
+  root.closest('.obs').querySelector('[role=status]').textContent='Snapshot · '+utc(v==='Manifold'?data.predictions.at:data.at);
+  const available=rows.filter(m=>v==='Both venues'?m.venue!=='Manifold':m.venue===v);
+  const categories=['All','Fed meetings','Rates','Economy','Markets','Crypto','Technology','World'].filter(k=>k==='All'||available.some(m=>k==='Fed meetings'?/^Fed decision in /i.test(m.event):m.type===k));
+  tabs($('.obs-filter .obs-pills'),categories,v=>{category=v;paint();},categories.includes(category)?category:'All');
+ },venue);
 }
 
 function plot(root,series,label,unit='',digits=2){
@@ -249,11 +368,38 @@ function attention(root,{rows}){
  slider.oninput=search.oninput=paint;
  tabs(root.querySelector('.obs-pills'),['All',...new Set(rows.map(a=>a.type))],v=>{category=v;paint();});
 }
+function roleFlow(trades){
+ const roles=['Officer','Director','Other'];
+ const parts=roles.map(role=>{
+  const list=trades.filter(t=>t.role===role);
+  return [role,...[1,-1].map(s=>list.reduce((a,t)=>a+Math.max(0,s*t.flow),0))];
+ });
+ const bought=parts.reduce((a,x)=>a+x[1],0),sold=parts.reduce((a,x)=>a+x[2],0);
+ if(!(bought+sold))return '';
+ const k=116/(bought+sold),ends=[0,12,48+k*bought];
+ let source=8,line='';
+ for(const [role,buy,sell] of parts){
+  if(!(buy+sell))continue;
+  const y=source+.5*(buy+sell)*k;
+  line+=`<text x="3" y="${y+4}">${role}</text>`;
+  for(const [i,value] of [[1,buy],[2,sell]]){
+   if(!value)continue;
+   const h=value*k,end=ends[i];
+   line+=`<g class="${i===1?'pos':'neg'}"><title>${role} · ${i===1?'Buys':'Sales'} · $${num(value,0)}</title>
+   <path d="M77 ${source} C168 ${source} 188 ${end} 302 ${end} v${h} C188 ${end+h} 168 ${source+h} 77 ${source+h}Z" fill="currentColor" opacity=".43"/>
+   <rect x="73" y="${source}" width="4" height="${h}" fill="currentColor"/><rect x="302" y="${end}" width="4" height="${h}" fill="currentColor"/></g>`;
+   source+=h;ends[i]+=h;
+  }
+  source+=22;
+ }
+ return `<div class="obs-caption">Insider flows <span>By role · USD</span></div><svg viewBox="0 0 420 180" role="img" aria-label="Buys and sales by officer, director and other insiders">${line}
+ <text x="316" y="${16+k*bought/2}" class="pos">Buys · $${compact(bought)}</text><text x="316" y="${52+k*(bought+sold/2)}" class="neg">Sales · $${compact(sold)}</text></svg>`;
+}
 function insiders(root,{rows,missing}){
  const trades=rows.flatMap(r=>r.trades.map(t=>({...t,sym:r.sym})));
  root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><input type="search" aria-label="Find an issuer" placeholder="Ticker…"></div><div class="obs-totals"></div>
  <div class="obs-two"><section><div class="obs-caption">Net activity by issuer <span>USD · 90 days</span></div><div class="obs-flows"></div></section>
- <section class="obs-issuer"></section></div><small>${rows.length} issuers sampled. No qualifying trade appears as a blank. ${missing.length?'Unavailable · '+esc(missing.join(', ')):''}</small>`;
+ <section><div class="obs-money"></div><div class="obs-issuer"></div></section></div><small>${rows.length} issuers sampled. No qualifying trade appears as a blank. ${missing.length?'Unavailable · '+esc(missing.join(', ')):''}</small>`;
  const $=s=>root.querySelector(s);
  let view='All',visible=[];
  const inspect=sym=>{
@@ -272,6 +418,7 @@ function insiders(root,{rows,missing}){
   $('.obs-totals').innerHTML=stats([['Net value',signDollar(buys+sells)],['Bought',signDollar(buys)],['Sold',signDollar(sells)],['Transactions',visible.length],['Issuers',totals.length]]);
   $('.obs-flows').innerHTML=totals.map(x=>`<button data-sym="${x.sym}"><b>${x.sym}</b><span>${x.n} trades</span><i class="${tone(x.flow)}"></i>${signDollar(x.flow)}</button>`).join('');
   $('.obs-flows').querySelectorAll('i').forEach((el,i)=>el.style.width=100*Math.abs(totals[i].flow)/(Math.abs(totals[0].flow)||1)+'%');
+  $('.obs-money').innerHTML=roleFlow(visible);
   inspect(totals[0]?.sym);
  }
  $('.obs-flows').onclick=e=>inspect(e.target.closest('button')?.dataset.sym);
@@ -281,6 +428,55 @@ function power(root,{rows}){
  const last=rows.at(-1),mean=rows.slice(-7).reduce((a,b)=>a+b[1],0)/7;
  root.innerHTML=stats([['Latest · '+last[0],num(last[1],0)+' MWh'],['7-day mean',num(mean,0)],['Daily change',diff(delta(rows.slice(-2).map(x=>x[1])))],['7 days',diff(delta(rows.slice(-8).map(x=>x[1]))) ]])+'<div class="obs-plot"></div>';
  plot(root.lastChild,rows,'Lower 48 · US electricity demand','MWh',0);
+}
+function banks(root,{rows}){
+ const previous=root.querySelector('[data-bank][aria-pressed=true]')?.dataset.bank;
+ let chosen=rows.find(x=>x.id===(previous||'IDN'))||rows[0];
+ let focus='All',order='Region',list;
+ root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><small>Change over one year · basis points</small>
+ <select aria-label="Order policy rates"><option>Region</option><option>Highest rate</option><option>Largest move</option></select>
+ ${link('cycle','Fed &amp; rates ↗')}${link('predictions','Meeting contracts ↗')}</div>
+ <div class="bank-field"><div class="bank-links"></div><div class="bank-focus" aria-live="polite"></div><div class="bank-links"></div>
+ <svg aria-hidden="true" class="bank-arcs" preserveAspectRatio="none"></svg></div>
+ <div class="obs-two bank-detail"><div class="obs-plot"></div><div class="bank-events"></div></div>`;
+ const $=s=>root.querySelector(s),field=$('.bank-field'),svg=$('.bank-arcs'),sides=root.querySelectorAll('.bank-links');
+ function lines(){
+  if(!field.clientWidth||getComputedStyle(svg).display==='none')return;
+  const bounds=field.getBoundingClientRect(),w=bounds.width,h=bounds.height;
+  svg.setAttribute('viewBox','0 0 '+w+' '+h);
+  svg.innerHTML=[...field.querySelectorAll('[data-bank]')].map(b=>{
+   const box=b.getBoundingClientRect(),left=box.x<bounds.x+w/2;
+   const x=(left?box.right:box.left)-bounds.x,y=box.y-bounds.y+box.height/2;
+   const dest=w*(left?.365:.635),mid=h*.5;
+   return `<g class="${b.getAttribute('aria-pressed')==='true'?'chosen':''}"><path d="M${x} ${y} C${x+(dest-x)*.54} ${y} ${x+(dest-x)*.7} ${mid} ${dest} ${mid}"/><circle cx="${x}" cy="${y}" r="2"/></g>`;
+  }).join('');
+ }
+ function select(bank){
+  chosen=bank;
+  for(const b of root.querySelectorAll('[data-bank]'))b.setAttribute('aria-pressed',String(b.dataset.bank===bank.id));
+  const {name,series,date,rate,url,move,events}=bank;
+  $('.bank-focus').innerHTML=`<small>${list.length} economies · BIS</small><h2>${esc(name)}</h2><strong>${num(rate,3)}%</strong>
+   <p>${diff(move,' bp')} · 1Y</p>${spark(series.map(r=>r[1]),'accent',true)}<small>${date}</small>
+   ${/^https:\/\/data\.bis\.org\/topics\/CBPOL\//.test(url)?ext(url,'BIS series'):''}`;
+  plot($('.obs-plot'),series,name+' · policy rate','%',3);
+  $('.bank-events').innerHTML='<div class="obs-caption">Changes in reported rate<span>Latest first</span></div>'+
+   (events.length?events.slice(-12).reverse().map(e=>`<div class="obs-simple"><time>${e.date}</time><b>${num(e.rate,3)}%</b>${diff(e.bp,' bp')}</div>`).join(''):'<p>No changes during this period.</p>');
+  lines();
+ }
+ function paint(){
+  list=rows.filter(m=>focus==='All'||(focus==='Higher'?m.move>0:focus==='Lower'?m.move<0:m.move===0));
+  if(order==='Highest rate')list.sort((a,b)=>b.rate-a.rate);
+  if(order==='Largest move')list.sort((a,b)=>Math.abs(b.move)-Math.abs(a.move));
+  const mid=Math.ceil(list.length/2);
+  sides.forEach((side,i)=>side.innerHTML=list.slice(i*mid,(i+1)*mid).map(bank=>`<button data-bank="${bank.id}"><span>${esc(bank.name)}</span><b>${num(bank.rate,3)}%</b>${diff(bank.move,'')}</button>`).join(''));
+  if(list.length)select(list.includes(chosen)?chosen:list[0]);
+  else{svg.replaceChildren();$('.bank-focus').textContent='No matching economies.';$('.obs-plot').replaceChildren();$('.bank-events').replaceChildren();}
+ }
+ field.onclick=e=>{const id=e.target.closest('[data-bank]')?.dataset.bank;if(id)select(rows.find(m=>m.id===id));};
+ $('select').onchange=e=>{order=e.target.value;paint();};
+ tabs($('.obs-pills'),['All','Higher','Lower','Unchanged'],v=>{focus=v;paint();});
+ const observer=new ResizeObserver(lines);observer.observe(field);
+ return ()=>observer.disconnect();
 }
 function cycle(root,{rows}){
  const metrics=rows.filter(m=>!['SP500','USREC'].includes(m.id));

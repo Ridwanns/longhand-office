@@ -1,7 +1,7 @@
 export const desks=[
  ['signals','Alternative data','satellite sea tracking prediction markets signals data'],
- ['ships','Ship tracking','vessels shipping ports Malacca AIS chokepoints kapal'],
- ['predictions','Prediction markets','events forecast probability Manifold'],
+ ['ships','Ship tracking','vessels global shipping ports Indonesia Batam Jakarta Surabaya Malacca AIS chokepoints kapal'],
+ ['predictions','Prediction markets','events forecast probability Kalshi Polymarket Manifold Fed meetings'],
  ['orbit','From orbit','NASA night lights thermal heat satellite'],
  ['jets','Business jets','aircraft flight tracker aviation'],
  ['insiders','Insider transactions','filing analyzer Nasdaq SEC sales purchases'],
@@ -9,6 +9,7 @@ export const desks=[
  ['power','Power demand','electricity consumption EIA'],
  ['crypto','Crypto','Bitcoin sentiment fear greed exchanges derivatives stablecoins network DeFi'],
  ['cycle','Recession watch','real yields Fed rates credit labor inflation jobs'],
+ ['banks','Central banks','policy rates BIS Bank Indonesia BI Rate Fed interest ECB bank sentral'],
  ['history','Market history','drawdown episodes S&P 500'],
  ['brief','Daily note','chart of the day markets prices'],
  ['currencies','FX','foreign exchange currencies IDR USD rupiah ECB chart of the day'],
@@ -17,6 +18,25 @@ export const desks=[
 ];
 export const title=key=>desks.find(d=>d[0]===key)?.[1];
 export const change=m=>Number.isFinite(m.baseline)?+(100*(m.p-m.baseline)).toFixed(2):null;
+export function policySeries(feed,countries){
+ const banks=[];
+ for(const record of feed.series){
+  const id=/^bis-([A-Z]{3})-policy-D$/.exec(record.id)?.[1];
+  if(!id||!countries[id])continue;
+  const series=record.observations.filter(p=>p.status==='reported'&&Number.isFinite(p.value)&&Number.isFinite(Date.parse(p.date)))
+   .map(p=>[p.date,p.value]).sort((a,b)=>a[0].localeCompare(b[0]));
+  if(series.length<2)continue;
+  const [date,rate]=series.at(-1),events=[];
+  for(let i=1;i<series.length;i++){
+   const bp=Math.round(10000*(series[i][1]-series[i-1][1]))/100;
+   if(bp)events.push({date:series[i][0],rate:series[i][1],bp});
+  }
+  const ref=series.findLast(p=>Date.parse(p[0])<=Date.parse(date)-365*86400000);
+  const move=ref?Math.round((rate-ref[1])*10000)/100:null;
+  banks.push({id,name:countries[id],series,date,rate,events,move,url:record.sourceUrl});
+ }
+ return banks;
+}
 export const delta=a=>a.length<2||!a[0]?null:100*(a.at(-1)/a[0]-1);
 export function gateChange(series){
  const [day,n]=series.at(-1);
@@ -46,7 +66,7 @@ export function attentionOn(series,date){
 export function matches(rows,q,category){
  const needle=q.trim().toLowerCase();
  return rows.filter(m=>(!category||m.type===category)&&(!needle||
-  [m.name,m.id,m.destination,m.imo,m.type].join(' ').toLowerCase().includes(needle)));
+  [m.name,m.id,m.destination,m.imo,m.type,m.venue,m.event,m.flag].join(' ').toLowerCase().includes(needle)));
 }
 export const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const num=(n,d=1)=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—';

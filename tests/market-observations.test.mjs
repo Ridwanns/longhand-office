@@ -1,7 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {vessels,contracts,probabilities,passages,current} from '../scripts/market-observations.mjs';
-import {episodes,attentionOn,matches,change,gateChange,esc} from '../observation-model.js';
+import {episodes,attentionOn,matches,change,gateChange,esc,policySeries} from '../observation-model.js';
+
+test('Policy rates skip missing days, use the last available comparison and keep basis-point units',()=>{
+ const report=(date,value)=>({date,value,status:'reported'});
+ const id='bis-IDN-policy-D',observations=[
+  report('2026-12-28',5.25),report('2025-12-27',5),report('2026-01-02',4.75),
+  {date:'2026-12-29',value:null,status:'missing'},report('2026-12-26',5.25)
+ ];
+ const series=[{id,observations},{id:'bis-IDN-policy-M',observations}];
+ const [row]=policySeries({series},{IDN:'Indonesia'});
+ assert.equal(row.date,'2026-12-28');assert.equal(row.rate,5.25);assert.equal(row.move,25);
+ assert.deepEqual(row.events.map(e=>e.bp),[-25,50]);
+ assert.equal(policySeries({series:[{id,observations:observations.filter(x=>x.date.startsWith('2026'))}]},{IDN:'Indonesia'})[0].move,null);
+});
 
 test('AIS keeps distinct observed fixes and omits unavailable speed, course and unknown types',()=>{
  const t=Date.now(),meta=[{name:'S',shipType:70,mmsi:123}];
@@ -108,4 +121,13 @@ test('Prediction venues retain two-sided binary quotes and reject missing or mis
  for(const bad of [{best_bid:null},{quote_tier:'one_sided'},{end_date:'2025-04-05'},{price_warning:'Thin'},{pdata_url:'https://example.com'},{source:'constructor'},{outcomes:['No','Yes']}]){
   assert.deepEqual(run(bad),[]);
  }
+});
+
+test('Track replay accepts ordered fixes for the selected vessel only',async()=>{
+ const {trackPoints}=await import('../marine-data.js');
+ const feature={properties:{mmsi:525123456,times:['2026-10-15T00:00:00Z','2026-10-15T00:05:00Z','2026-10-14T23:00:00Z']},
+  attribution:{aishub:'AIS'},geometry:{type:'LineString',coordinates:[[105,1],[105.1,1],[104,1]]}};
+ assert.equal(trackPoints(feature,525123456).length,2);
+ assert.throws(()=>trackPoints(feature,123456789));
+ assert.throws(()=>trackPoints({...feature,attribution:{unknown:''}},525123456));
 });
