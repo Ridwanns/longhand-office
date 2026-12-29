@@ -1,14 +1,14 @@
 # Longhand Office · Serah terima pengembangan
 
-## Status 28 Desember 2026
+## Status 29 Desember 2026
 
 | Bidang | Status |
 | --- | --- |
 | Branch bersama | `origin/codex/global-office-console` di Ridwanns/longhand-office |
-| Giliran | **Codex aktif · 28 Desember 2026 pukul 16.21 WIB. Pemilik menginstruksikan merge ke main. Memeriksa PR dan rilis. Berkas aktif ASTRA-HANDOFF.md.** |
+| Giliran | **Codex aktif · 29 Desember 2026 pukul 14.36 WIB. Desain Longhand berbasis rekaman Andra. Berkas aktif ASTRA-HANDOFF.md, antarmuka Overview, navigasi, tema, langit, Markets, Research, aset browser dan tes terkait.** |
 | Commit aplikasi terakhir | Harga alternatif dan akses sumber lokal bab50199 · dokumen BNI/ANTM c2856bbf · Peluncur lokal 57d30a4c · verifikasi Flowless 1780b017 · arsip BIS 32f87b36 · BCA 4a89598f · SEC cloud b55406f4 · Arsip Macro dan navigasi 1468498d · cache Markets ab4f9285 · pemulihan 4491c791 · pengujian harga 9c5901f3 · simbol 64c87870 · stabilisasi 2ae7558c s.d. 49b6f7da · Trading Pages 7bffe51 dan 4bcc330 · Quant screens fe8d20a · Trading insights 3ac3139 · Screener 2811e17 · Forward test e2ed36c · Eksekusi volume dan Core 6a01aff · Risiko dan indikator 287d040 · Studi pasar dan chart b7241c5 · Trading Lab c531b01 · Regresi Chrome 2c87cf8 · Lab tiga menu ad0e8af · Macro d02cac3 · Audit Chrome 2ebd506 · Submenu dan kontrol d7b3968 · Research Lab, Portfolio dan Records a2d2ca7 · Desain dan navigasi db61404 · Markets dan scorecard a7dceb7 · 13F fd523f1 · eksplorasi 6e4e6b7 · data 90318d3 · navigasi d539c8e · studi sesi 6cff480 · Pages 3804358 · cloud fa4cc3d |
 | HEAD termasuk dokumentasi | Ambil dengan `git rev-parse origin/codex/global-office-console` setelah fetch |
-| Pekerjaan aplikasi setengah jadi | Tidak ada berkas aktif. Dua lokasi milik pengguna di bawah tetap dilindungi. |
+| Pekerjaan aplikasi setengah jadi | Desain dan navigasi dari 3dfa47c0 di cabang bersama. Dua lokasi milik pengguna di bawah tetap dilindungi. |
 | Langkah berikutnya | Cek .tools/refresh-last.log setelah 17.00 WIB untuk hasil harga, BIS, dan laporan emiten. Periksa 7 harga tertahan hanya saat ada data lebih baru dan identitas cocok. BNI memakai arsip terverifikasi lokal selama unduhan gagal. Flowless tetap privat. Jangan merge ke main atau menerbitkan aplikasi tanpa instruksi pemilik. |
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
