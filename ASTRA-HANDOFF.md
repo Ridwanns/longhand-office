@@ -13,6 +13,10 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 29 Desember 2026 · Observasi pasar
+
+- Tahap data. Snapshot 29 Desember 2026 08.07–08.14 UTC, PortWatch hingga 20 Desember. Fintraffic, Manifold, FIRMS, adsb.lol, Wikimedia, FRED, Nasdaq dan kripto. 7 tes Node lulus. API ArcGIS membatasi query, ekspor resmi berhasil. Akses Kalshi dan Polymarket timeout. Nasdaq memakai sampel 30 catatan per emiten setelah timeout, BRK.B tidak tersedia. Lanjut verifikasi peta, navigasi dan panel. Giliran Codex aktif.
+
 ## Codex · 29 Desember 2026 · Antarmuka pasar
 
 - 9baf4f11. Globe interaktif berbagi pilihan negara dengan peta. Perbaikan bilah harga dan tab Markets pada layar kecil. Build Pages 03fe378d94a278b5 memakai 8.342 riwayat dari snapshot 28 Des 2026 pukul 23.15 UTC. Tanggal indeks dunia bervariasi, data lama ditandai jika penyegaran belum tersedia. Tidak ada sumber data baru dari Andra. Lulus 995 tes Node, 7 tes API lokal dan 878 pemeriksaan dari 16 suite Chrome dalam beberapa tahap. Uji ulang pada paket akhir di http://127.0.0.1:4175/office/ lulus 36 dari 36 pemeriksaan office-horizon pada lebar 320 sampai 1440 px. Tidak ada kegagalan tersisa. Hasil layar lokal di .tools/horizon-preview-29/. Tidak ada merge ke main atau publikasi. Giliran Codex dilepas.
