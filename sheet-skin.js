@@ -317,9 +317,9 @@ function mountIllustrations(main,route,key){
    <h2 aria-live="polite">Research</h2>
    <div class="lh-sculpture">${engraving('office')}</div>
    <div class="lh-links">${directoryLinks('Research')}</div>
-   <div class="lh-destinations"><a href="#macro">Macro atlas</a><a href="#market/positioning">Futures positioning</a><a href="#quant/view/trading">Trading Lab</a></div>`;
+   <div class="lh-destinations"><button type="button" data-open-globe disabled>World markets</button><a href="#macro">Macro atlas</a><a href="#market/positioning">Futures positioning</a><a href="#quant/view/trading">Trading Lab</a></div>`;
   nav.onclick=e=>{
-   const topic=e.target.closest('button');if(!topic||topic.getAttribute('aria-pressed')==='true')return;
+   const topic=e.target.closest('.lh-topics button');if(!topic||topic.getAttribute('aria-pressed')==='true')return;
    nav.querySelectorAll('.lh-topics button').forEach(b=>b.setAttribute('aria-pressed',String(b===topic)));
    nav.dataset.topic=topic.textContent;
    nav.querySelector('h2').textContent=topic.textContent;

@@ -10,7 +10,7 @@ export function indexChanges(left,right,range){
  if(!months||!left||!right||left.key===right.key)return [];
  const key=months<=36?'d':'w';
  if(![left,right].every(source=>Array.isArray(source[key])))return [];
- return compare([left[key],right[key]],months).map(([date,a,b])=>[date,a-100,b-100]);
+ return compare([left[key],right[key]],months).map(([date,a,b],i)=>i?[date,a-100,b-100]:[date,0,0]);
 }
 // Sheet 03 Markets: every desk, rendered from the published sheet data. Ported from design/preview/markets.js.
 // The watchlist chosen here only selects which instruments this sheet shows; it is kept in this browser.
@@ -232,6 +232,8 @@ function indices(){
     host.querySelector('[data-index-range]').textContent=cur.date
       ?`1Y ${pc(cur.y1)} · 52W range ${nf(cur.lo52,dec(cur.lo52))}–${nf(cur.hi52,dec(cur.hi52))} · ${dl(cur.date)}`:'Unavailable';
     if(other){
+     host.querySelector('[data-ix-close]').replaceChildren();
+     host.querySelector('[data-ixn]').textContent='Change since first shared close';
      const rows=d?.key===selected.sym&&peer?.key===other.sym?indexChanges(d,peer,range):[];
      const note=host.querySelector('[data-index-range]');
      const title=host.querySelector('[data-ixk]');
@@ -242,7 +244,7 @@ function indices(){
       return;
      }
      title.textContent=`${selected.sym} vs ${other.sym} · ${dl(rows[0][0])} → ${dl(rows.at(-1)[0])}`;
-     note.textContent=`${rows.length} common ${['5Y','10Y','20Y','All'].includes(range)?'weekly':'daily'} closes. Change from the first shared date in local index units. Gap in percentage points.`;
+     note.textContent=`${rows.length} shared ${['5Y','10Y','20Y','All'].includes(range)?'weekly':'daily'} closes. Each index starts at 0% on the first shared date. Gap in percentage points.`;
      slider.hidden=false;
      chart(svg,rows,{ro:'#ixro',pair:[selected.sym,other.sym],slider,h:260});
      return;

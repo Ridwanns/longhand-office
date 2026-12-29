@@ -95,10 +95,13 @@ html:root body main#main .lh-horizon {
  }
  & :is(button,a):is(:focus-visible,:hover){color:var(--cc-ink)}
  & :is(button,a):focus-visible{outline:2px solid var(--cc-brass);outline-offset:-2px}
- & .lh-discover {
-  position:absolute;bottom:12%;left:50%;transform:translateX(-50%);
-  flex-direction:column;gap:3px;min-width:90px;min-height:52px;letter-spacing:.02em
+ & .lh-launch{
+  position:absolute;bottom:12%;left:50%;transform:translateX(-50%);display:flex;
+  align-items:center;gap:22px;white-space:nowrap
  }
+ & .lh-launch button{min-height:44px;letter-spacing:.01em}
+ & .lh-launch button:disabled{display:none}
+ & .lh-launch button+button::before{content:"";height:16px;border-left:1px solid var(--cc-edge-hi);margin-right:13px}
  & .lh-sections{
   display:flex;flex-direction:column;align-items:end;z-index:3;position:absolute;top:44%;right:1.4%;transform:translateY(-50%)
  }
@@ -111,16 +114,16 @@ html:root body main#main .lh-horizon {
  & .lh-sections button:is([aria-current],:hover,:focus-visible)::after{width:25px;opacity:1}
  & .lh-tape{
   display:flex;align-items:stretch;position:absolute;inset:auto 0 0;
-  min-height:62px;gap:5vw;padding:0 4.25%;border-top:1px solid var(--cc-edge-hi);
+  min-height:62px;gap:3.2vw;padding:0 4.25%;border-top:1px solid var(--cc-edge-hi);
   background:color-mix(in srgb,var(--cc-ground) 38%,transparent)
  }
  & .lh-tape>a{font-size:12px;letter-spacing:.15em;text-transform:uppercase;font-weight:610;color:var(--cc-ink);gap:15px}
  & .lh-tape>a svg{opacity:.72}
  & .lh-quotes{
   display:flex;flex:1;min-width:0;overflow-x:auto;align-items:stretch;
-  justify-content:space-between;gap:clamp(20px,3.1vw,88px);scroll-snap-type:x proximity;scrollbar-width:none
+  justify-content:space-between;gap:clamp(18px,1.4vw,42px);scroll-snap-type:x proximity;scrollbar-width:none
  }
- & .lh-quotes button{font-size:clamp(13px,1vw,16px);flex:none;white-space:nowrap;scroll-snap-align:start}
+ & .lh-quotes button{font-size:clamp(13px,.98vw,16px);flex:none;white-space:nowrap;scroll-snap-align:start}
  & .lh-quotes button:disabled{cursor:default}
  & .lh-quotes strong{font-variant-numeric:tabular-nums;font-weight:540;color:var(--cc-ink)}
  & .lh-quotes b{font-weight:540}
@@ -136,10 +139,18 @@ html:root[data-theme=light] body main#main .lh-horizon{
  --dawn:#ad833f;background:radial-gradient(ellipse 53% 42% at 50% 63%,#fffbf3cc,#e1ca9e38,transparent);
  & .lh-sunrise {opacity:.78}
 }
+@media(min-width:701px) and (max-width:1279px){
+ html:root body main#main .lh-horizon{
+  & .lh-quotes button{display:grid;grid-template-columns:auto auto;align-content:center;gap:2px 10px;text-align:left}
+  & .lh-quotes time{grid-area:1/2;text-align:right}
+  & .lh-quotes b{text-align:right}
+  & .lh-tape{padding-inline:3%}
+ }
+}
 @media(max-width:1000px){
  html:root body main#main .lh-horizon{
   & .lh-sections{display:none}
-  & .lh-quotes{gap:32px}
+  & .lh-quotes{gap:32px;padding-right:24px;mask-image:linear-gradient(to right,black calc(100% - 21px),transparent)}
   & .lh-tape{gap:28px;padding-right:0}
  }
 }
@@ -154,12 +165,12 @@ html:root[data-theme=light] body main#main .lh-horizon{
   & .lh-quotes{gap:22px}
   & .lh-quotes button{display:grid;align-content:center;text-align:left;grid-template-columns:auto auto;gap:2px 7px}
   & .lh-quotes time{grid-area:1/2;text-align:right}
-  & .lh-discover{bottom:max(14%,76px)}
+  & .lh-launch{bottom:max(14%,76px)}
  }
 }
 @media(max-height:560px){
  html:root body main#main .lh-horizon{
-  & .lh-discover{bottom:70px}
+  & .lh-launch{bottom:70px}
   & #lh-intro{font-size:min(7vw,55px)!important;max-width:none}
   & .lh-sunrise{top:55%}
  }
@@ -274,6 +285,7 @@ html:root body main#main .lh-sheet-markets.cc {
  & .ix-move.dn{color:var(--loss)!important}
  & #indices :is(.ixchart,.mk-schedule){margin:0;padding:0!important;min-width:0}
  & #indices .ixchart{--peer:#4964b2;--series:#93682b}
+ & #indices .ixchart:has(.ix-difference) .source-strip{display:none}
  & #indices .ix-controls{
   display:flex;gap:7px 20px;justify-content:space-between;align-items:center;
   flex-wrap:wrap;color:var(--cc-ink2);font:450 13px/1.45 var(--lh-body);margin:6px 0 12px
@@ -359,5 +371,78 @@ html:root[data-theme=light] body main#main:has(#report-search) {
   & .dx-views button{font-size:14px}
   & .dx-views span{margin-left:auto;font-size:13px}
   & .dx-browse{margin-top:10px}
+ }
+}
+
+/* Globe shares the map's country set and its dated index feed. */
+html:root body main#main .command-center {
+ & .lh-destinations {align-items:center;flex-wrap:wrap;row-gap:0}
+ & .lh-destinations button,& .cc-map-tools button[data-open-globe]{
+  appearance:none;background:none;border:0;box-shadow:none;border-radius:0;color:var(--cc-ink);
+  font:510 15px/1.4 var(--lh-body);padding:8px 0;width:auto;cursor:pointer
+ }
+ & .lh-destinations button:hover,& .cc-map-tools button[data-open-globe]:hover{text-decoration:underline;text-underline-offset:4px}
+ & .cc-map-tools button[data-open-globe]{background:var(--cc-ground);padding:4px 9px;font-size:14px}
+ & [data-open-globe]:disabled{opacity:.45;cursor:wait}
+}
+html:root body:has(.lh-world[open]){overflow:hidden}
+html:root body main#main dialog.lh-world {
+ width:min(1300px,96vw);max-width:none;max-height:94dvh;overflow:auto;overscroll-behavior:contain;
+ background:radial-gradient(ellipse at 34% 30%,#19345c40,transparent 60%),#040609f5;
+ margin:auto;padding:clamp(16px,3.4vw,58px);color:#f4f6fc;
+ border:1px solid #ffffff21;border-radius:4px;
+ &::backdrop{background:#020406c7;backdrop-filter:blur(8px)}
+ & header {display:flex;align-items:center;justify-content:space-between}
+ & header h2{font:640 clamp(30px,3.7vw,68px)/1.05 var(--lh-title);letter-spacing:-.05em;color:inherit;margin:0}
+ & button{background:none;box-shadow:none;border:0;border-radius:0;color:#e1e6ee;font:520 15px var(--lh-body);padding:0;cursor:pointer;min-height:42px}
+ & button:hover{color:white;text-decoration:underline;text-underline-offset:4px}
+ & :is(button,select,a,canvas):focus-visible{outline:2px solid #e9c780;outline-offset:2px}
+ & .world-close,& .world-turn button{width:44px;font:400 28px/1 var(--lh-body)}
+ & .world-body{display:grid;align-items:center;grid-template-columns:minmax(0,1.72fr) minmax(290px,1fr);gap:4%}
+ & .world-stage{position:relative;min-width:0}
+ & canvas{
+  display:block;width:100%;height:min(65dvh,51vw,720px);cursor:grab;touch-action:none;
+  mask-image:radial-gradient(closest-side circle,black 91%,transparent 100%)
+ }
+ & canvas:active{cursor:grabbing}
+ & .world-turn{display:flex;justify-content:center;align-items:center;gap:20px;font:470 14px var(--lh-body);color:#b2bacc}
+ & .world-hover{position:absolute;top:0;left:0;color:white;pointer-events:none}
+ & section{min-width:0;max-width:450px;margin:0;padding:0}
+ & label,& .world-detail h3,& .world-detail p,& .world-detail small,& .world-credit{
+  color:#b4bccc;font:440 14px/1.45 var(--lh-body);letter-spacing:.005em;margin:0
+ }
+ & select{
+  display:block;appearance:auto;font:570 clamp(23px,2.25vw,42px)/1.35 var(--lh-title);
+  letter-spacing:-.035em;color:white;background:#070b12;border:0;border-radius:0;
+  border-bottom:1px solid #ffffff36;width:100%;padding:8px 0;cursor:pointer
+ }
+ & option{font-size:17px}
+ & .world-detail{font:470 15px/1.45 var(--lh-body);color:#ced5e0}
+ & .world-detail h3{margin:24px 0 5px}
+ & .world-detail strong{font:550 clamp(26px,3vw,52px)/1.1 var(--lh-body);color:#f4f6fc;letter-spacing:-.04em}
+ & .world-detail>div{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:9px 0;border-bottom:1px solid #ffffff18}
+ & .world-detail a,& .world-detail b{color:white;font:500 16px/1.34 var(--lh-body)}
+ & .world-detail b{font-variant-numeric:tabular-nums}
+ & .world-detail small{grid-column:1/-1;font-size:13px}
+ & .world-detail small.world-older{color:#f0c784}
+ & .world-credit{font-size:13px;margin-top:20px}
+ & .world-return{color:#efcd8a;margin-top:8px}
+}
+@media(max-width:760px){
+ html:root body main#main dialog.lh-world{
+  & .world-body{display:block}
+  & canvas{height:min(78vw,45dvh)}
+  & section{margin:14px auto}
+  & .world-detail h3{margin-top:14px}
+  & .world-turn{margin-top:-6px}
+  & header{position:sticky;top:-16px;background:#070b11;z-index:1}
+ }
+ html:root body main#main .command-center .lh-directory .lh-destinations{display:grid;grid-template-columns:auto auto;gap:0 24px}
+ html:root body main#main .command-center .lh-destinations button{font-size:13px}
+}
+
+@media(min-width:961px){
+ html:root body[data-office-scrolled]:has(>#office-sky) main#main .lh-sheet.cc #mtabs[data-switcher]{
+  background:var(--cc-ground)!important
  }
 }

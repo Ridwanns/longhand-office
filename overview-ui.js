@@ -41,7 +41,7 @@ export function commandCenterPage(asOf){return `<div class="command-center desk 
 <header class="cc-bar"><div class="cc-crumb"><span>Sheet 01</span><i aria-hidden="true">/</i><strong>Market overview</strong></div><span class="cc-chip"><b class="cc-live" aria-hidden="true"></b>Dated quotes</span><span class="cc-bar-date" data-cc-bar-date>${labelDate(asOf)}</span><button class="lh-explore" type="button">Explore ↓</button></header>
 <section class="cc-panel cc-hero" aria-labelledby="cc-hero-title"><header class="command-heading desk-hero cc-hero-copy"><p class="desk-kicker" id="cc-hero-title"><span data-desk-close>${labelDate(asOf)}</span></p><h2 data-desk-headline>Global macro</h2></header>
 <div class="cc-map">${consoleMapMarkup()}
-<div class="cc-map-tools"><label title="Indices by country"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><select data-global-country aria-label="Indices by country"><option value="">Choose a country</option></select></label>
+<div class="cc-map-tools"><button type="button" data-open-globe disabled>Globe</button><label title="Indices by country"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><select data-global-country aria-label="Indices by country"><option value="">Choose a country</option></select></label>
 </div></div>
 <div class="cc-map-key" hidden><strong data-global-name></strong><span class="cc-map-credit">Yahoo Finance · index points · may be delayed</span><button type="button" data-map-close aria-label="Close indices">×</button></div><div class="cc-index-tape" data-global-value aria-live="polite" hidden></div></section>
 <section class="cc-tiles" aria-label="Headline markets" data-cc-tiles>${OVERVIEW_MARKETS.map(s=>`<article class="cc-panel cc-tile"><header><h2>${esc(s.label)}</h2></header><p class="cc-tile-last">—</p><p class="cc-tile-meta">Reading published closes…</p></article>`).join('')}</section>
@@ -165,7 +165,8 @@ function renderConsole(root,quotes,history){
   const price=num(q.price,q.price>=1000?0:2);
   const date=q.marketDate||q.timestamp?.slice(0,10);
   const status=quotes[i].error?' · Retained':session.intraday?' · Intraday':'';
-  updateTape(root,i,{price:num(q.price,2),move:pct(chg),tone:tone(chg),date,when:date?shortDate(date)+status:'Date unavailable'});
+  const stamp=Date.now()-Date.parse(date)>7*864e5?labelDate:shortDate;
+  updateTape(root,i,{price:num(q.price,2),move:pct(chg),tone:tone(chg),date,when:date?stamp(date)+status:'Date unavailable'});
   const meta=`<b class="${Number.isFinite(chg)?tone(chg):'flat'}">${Number.isFinite(chg)?pct(chg):'Change unavailable'}</b> <span>${labelDate(q.marketDate||q.timestamp)}${q.priceKind==='source-snapshot'?' · '+esc(intradayTime(q)):''}</span>${quotes[i].error?' <span class="cc-intraday">Retained</span>':session.intraday?' <span class="cc-intraday">Intraday</span>':''}`;
   if(stable){
    previous.querySelector('.cc-tile-last').textContent=price;
@@ -339,6 +340,20 @@ function showCoverage(root,countries){
  layer.innerHTML=targets.join('')+links.join('')+nodes.map(n=>`<circle cx="${n.x}" cy="${n.y}" r="4" data-country="${n.id}"><title>${esc(n.name)}</title></circle>`).join('');
  select.replaceChildren(new Option('World',''),...nodes.map(n=>new Option(n.name,n.id)));
  let rows=[];
+ let globe,loadingGlobe=false;
+ for(const button of root.querySelectorAll('[data-open-globe]')){
+  button.disabled=false;
+  button.onclick=async()=>{
+   if(loadingGlobe||globe?.open)return;
+   loadingGlobe=true;
+   try{
+    const {openGlobe}=await import('./office-globe.js');
+    if(root.isConnected)globe=openGlobe(root,nodes,select.value,rows,id=>choose(id));
+   }catch{
+    button.textContent='Globe unavailable';
+   }finally{loadingGlobe=false;}
+  };
+ }
  function choose(id,interactive=true){
   const n=byId.get(id);
   key.hidden=output.hidden=!n;
@@ -408,12 +423,13 @@ function showCoverage(root,countries){
   }catch{rows=rows.map(r=>({...r,retained:true}));}
   finally{pending=false;}
   if(root.isConnected){
+   globe?.refresh(rows);
    for(const dot of layer.querySelectorAll('circle'))dot.classList.toggle('no-index',!rows.some(r=>r.country===dot.dataset.country));
    if(select.value)choose(select.value,false);
   }
  }
  const timer=setInterval(refresh,60000);
- stopCoverage=()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
+ stopCoverage=()=>{globe?.close();clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
  document.addEventListener('visibilitychange',refresh);
  refresh();
 }

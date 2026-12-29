@@ -28,7 +28,10 @@ export function mountHorizon(grid,directory){
     <use href="#lh-limb" stroke-width="1.8"/>
    </svg><i></i>
   </div>
-  <button type="button" class="lh-discover">Explore <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="m4 7 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+  <div class="lh-launch">
+   <button type="button" class="lh-discover">Explore <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="m4 7 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+   <button type="button" data-open-globe disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>World markets</button>
+  </div>
   <nav class="lh-tape" aria-label="Dated market quotes">
    <a href="#markets">Markets <svg width="36" height="10" viewBox="0 0 36 10" aria-hidden="true"><path d="M0 5H34m-5-4 5 4-5 4" stroke="currentColor" fill="none"/></svg></a>
    <div class="lh-quotes">${OVERVIEW_MARKETS.map(m=>`<button type="button" disabled><span>${m.label}</span><strong>—</strong><b></b><time></time></button>`).join('')}</div>
@@ -56,7 +59,10 @@ export function mountHorizon(grid,directory){
   const button=document.createElement('button');
   button.type='button';
   button.textContent=label;
-  button.onclick=()=>advance(section);
+  button.onclick=()=>{
+   if(section===cover)window.scrollTo({top:0,behavior:'instant'});
+   else advance(section);
+  };
   rail.append(button);
   entries.push({section,button});
  }
