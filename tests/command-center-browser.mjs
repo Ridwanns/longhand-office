@@ -19,7 +19,10 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  };
  async function portfolio(name,currency,cash,real=true){await p.goto(base+(real?'#portfolios/real':'#portfolios'));await p.getByRole('button',{name:real?'＋ Create real portfolio':'＋ Create paper portfolio',exact:true}).click();await p.locator('#record-form [name=name]').fill(name);await p.locator('#record-form [name=currency]').selectOption(currency);await p.locator('#record-form [name=openingCash]').fill(cash);await p.locator('#record-form [type=submit]').click();await p.locator('#editor').waitFor({state:'hidden'});}
  try{
-  await p.goto(base+'#overview');await ready();check('Command Center replaces the landing hero without a password gate',await p.locator('.entrance').count()===0&&await p.locator('#secure-gate').count()===0&&await p.locator('[data-desk-headline]').innerText().then(t=>t==='Global macro'));
+  await p.goto(base+'#overview');await ready();check('Overview and its desk open without a password gate',await p.locator('.lh-horizon').isVisible()&&await p.locator('#secure-gate').count()===0&&await p.locator('[data-desk-headline]').innerText().then(t=>t==='Global macro'));
+  check('New workspace starts in dark mode',await p.locator('html').getAttribute('data-theme')==='dark');
+  await p.locator('#theme-toggle').click();
+  check('Light mode is still available',await p.locator('html').getAttribute('data-theme')==='light');
   check('Market schedule shows four rows with a sparkline per available market and a dated market focus',await p.locator('.desk-table tbody tr').count()===4&&await p.locator('.desk-spark').count()>=1&&await p.locator('[data-desk-dek]').innerText().then(t=>/\d{1,2} [A-Za-z]+ \d{4}/.test(t)&&t.includes('1D')));
   check('Featured chart plots published closes with a high and a low mark',await p.locator('.desk-feature-plot .desk-line').count()===1&&await p.locator('.desk-feature-plot .desk-mark').count()===2);
   const before2=await p.locator('[data-desk-feature-name]').innerText();await p.locator('.desk-spark').last().click();check('Choosing a market in the schedule features it',await p.locator('[data-desk-feature-name]').innerText()!==before2);

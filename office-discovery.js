@@ -35,28 +35,29 @@ function galaxyField(){
  let seed=41;
  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
  const noise=()=>rand()+rand()+rand()-1.5;
- const hue=['#fff2ce','#ffce79','#d39449','#ffedc2','#fffbef'];
+ const core=['#ffceef','#f583eb','#ac8bfd','#faf6ff','#f7b2ff'];
+ const rim=['#74c3f7','#939bff','#5b85f9','#afdeff','#dbc7ff'];
  function glow(x,y,r,c,alpha){
   const g=ctx.createRadialGradient(x,y,0,x,y,r);
   g.addColorStop(0,c);g.addColorStop(1,'transparent');
   ctx.fillStyle=g;ctx.globalAlpha=alpha;
   ctx.fillRect(x-r,y-r,2*r,2*r);
  }
- glow(0,0,615,'#c98d49',.14);
+ glow(0,0,625,'#7c52dc',.19);
  for(let i=0;i<37000;i++){
   const f=rand()**.76,r=12+642*f;
-  const a=i%3*2*Math.PI/3+Math.log(1+f*6)*2.65+noise()*(i%7===0?2.6:.38);
+  const a=i%3*2*Math.PI/3+Math.log(1+f*6)*2.85+noise()*(i%7===0?2.6:.26);
   const x=Math.cos(a)*r+26*noise(),y=Math.sin(a)*r+26*noise();
-  const size=.48+rand()**5*2.35;
-  const c=hue[i%5],fade=1-f**2;
-  if(i%37===0)glow(x,y,28+rand()*69,c,.038*fade);
-  if(i%443===0)glow(x,y,10,c,.7*fade);
+  const size=.54+rand()**5*2.92;
+  const c=(f+noise()*.21>.52?rim:core)[i%5],fade=1-f**3;
+  if(i%37===0)glow(x,y,26+rand()*65,c,.052*fade);
+  if(i%263===0)glow(x,y,15,c,.88*fade);
   ctx.fillStyle=c;ctx.globalAlpha=(.24+rand()*.72)*fade;
   ctx.fillRect(x,y,size,size);
  }
- glow(0,0,210,'#f5b756',.55);
- glow(0,0,87,'#ffce79',.74);
- glow(0,0,31,'#fff7e8',1);
+ glow(0,0,225,'#d54def',.65);
+ glow(0,0,94,'#ffbded',.82);
+ glow(0,0,34,'#fff7ff',1);
  field=plane;return field;
 }
 function stars(sky){
@@ -68,6 +69,12 @@ function stars(sky){
  sky.querySelector('canvas').getContext('2d')?.drawImage(galaxyField(),0,0);
 }
 export function mountGalaxy(){
+ const results=document.querySelector('#report-results');
+ if(results){
+  const total=results.querySelectorAll('.report-list article').length;
+  const count=document.querySelector('[data-matched-reports]');
+  if(count)count.textContent=total+' '+(total===1?'match':'matches');
+ }
  const root=document.querySelector('.publication-atlas');
  if(!root||root.classList.contains('dx'))return;
  const articles=new Map([...document.querySelectorAll('.report-list article')].map(a=>[a.querySelector('h2 a').href,a]));
@@ -94,7 +101,7 @@ export function mountGalaxy(){
  groups.forEach((group,i)=>{
   sky.append(group);
   group.className='dx-cluster';
-  group.style.setProperty('--tone','var(--cc-brass)');
+  group.style.setProperty('--tone',['#a5cfff','#d4b6ff','#93ecdf','#f5b5df'][i%4]);
   group.dataset.arm=i;
   group.querySelectorAll('a').forEach((a,k)=>{
    const offsets=[0,-11,-6,8,12,2,-7,5];
@@ -115,8 +122,17 @@ export function mountGalaxy(){
   output.textContent=a.title;
   if(!article)return;
   detail.innerHTML=`<small>${[...article.querySelectorAll('.record-meta span')].map(n=>esc(n.textContent)).join('　')}</small><h2>${esc(article.querySelector('h2').textContent.replace(/ ↗$/,''))}</h2>
-  <p>${esc(article.querySelector('p').textContent)}</p><div class="dx-row">${ext(a.href,'Open report')}<button type="button">Use in a thesis</button></div>`;
+  <p>${esc(article.querySelector('p').textContent)}</p><div class="dx-row">${ext(a.href,'Open report')}<button type="button">Use in a thesis</button></div>
+  <div class="dx-browse"><button type="button" aria-label="Previous report">←</button><span role="status">${points.indexOf(a)+1} of ${points.length}</span><button type="button" aria-label="Next report">→</button></div>`;
   detail.querySelector('button').onclick=()=>article.querySelector('button').click();
+  const browse=detail.querySelectorAll('.dx-browse button');
+  browse.forEach((button,i)=>{
+   button.disabled=points.length<2;
+   button.onclick=()=>{
+    select(points[(points.indexOf(a)+(i?1:-1)+points.length)%points.length]);
+    detail.querySelectorAll('.dx-browse button')[i].focus({preventScroll:true});
+   };
+  });
   const ticker=article.querySelector('.record-meta span:nth-child(3)')?.textContent;
   if(ticker)loadSheetData(['markets-sheet']).then(([m])=>{
    if(current!==a||!detail.isConnected)return;
@@ -544,6 +560,20 @@ export function mountDiscovery(main,route,reports,url){
   results.after(main.querySelector('.wb-evidence'));
   const toolbar=main.querySelector('.library-toolbar');
   const title=main.querySelector('.page-heading');
+  title.querySelector('h1').textContent='Research Library';
+  const views=document.createElement('div');
+  views.className='dx-views';
+  views.setAttribute('role','group');
+  views.setAttribute('aria-label','Research view');
+  views.innerHTML='<button type="button" data-library-view="galaxy" aria-pressed="true">Galaxy</button><button type="button" data-library-view="list" aria-pressed="false">List</button><span role="status" data-matched-reports></span>';
+  results.dataset.layout='galaxy';
+  views.onclick=e=>{
+   const view=e.target.dataset.libraryView;
+   if(!view)return;
+   results.dataset.layout=view;
+   for(const button of views.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button===e.target));
+  };
+  title.append(views);
   title.append(toolbar);
   const topics=main.querySelector('.wb-topics');
   topics.after(main.querySelector('.dx-library-info'));

@@ -4,6 +4,7 @@
 // "Deep analysis" chooser that lists the sheet's other views. Labels and routes come from the Office's own navigation.
 import {mountSky} from './office-sky.js';
 import {mountSwarm} from './office-swarm.js';
+import {mountHorizon} from './office-horizon.js';
 import {mountEvidence} from './lab-workbench.js';
 import {WORKSPACE_PAGES} from './workspace-navigation.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -311,18 +312,26 @@ function mountIllustrations(main,route,key){
   bar.append(shortcuts);
   const nav=document.createElement('nav');
   nav.className='lh-directory';nav.setAttribute('aria-label','Explore Longhand');
-  nav.innerHTML=`<div class="lh-topics"><p class="desk-kicker">Explore Longhand</p>${DIRECTORY.map(([group])=>`<button type="button" aria-pressed="${group==='Research'}">${group}</button>`).join('')}</div><div class="lh-sculpture">${engraving('office')}</div><div class="lh-links" aria-live="polite">${directoryLinks('Research')}</div>`;
+  nav.dataset.topic='Research';
+  nav.innerHTML=`<div class="lh-topics">${DIRECTORY.map(([group])=>`<button type="button" aria-pressed="${group==='Research'}">${group}</button>`).join('')}</div>
+   <h2 aria-live="polite">Research</h2>
+   <div class="lh-sculpture">${engraving('office')}</div>
+   <div class="lh-links">${directoryLinks('Research')}</div>
+   <div class="lh-destinations"><a href="#macro">Macro atlas</a><a href="#market/positioning">Futures positioning</a><a href="#quant/view/trading">Trading Lab</a></div>`;
   nav.onclick=e=>{
    const topic=e.target.closest('button');if(!topic||topic.getAttribute('aria-pressed')==='true')return;
    nav.querySelectorAll('.lh-topics button').forEach(b=>b.setAttribute('aria-pressed',String(b===topic)));
+   nav.dataset.topic=topic.textContent;
+   nav.querySelector('h2').textContent=topic.textContent;
    nav.querySelector('.lh-links').innerHTML=directoryLinks(topic.textContent);
    nav.querySelector('.lh-engraving').outerHTML=engraving(({Markets:'markets',Research:'office',Tools:'research',Workspace:'records'})[topic.textContent]);
   };
-  grid.querySelector('.cc-tiles').after(nav);
+  mountHorizon(grid,nav);
 
   mountSwarm(nav);
   const explore=main.querySelector('.lh-explore');
   shortcuts.append(explore);
+  explore.textContent='Explore ↑';
   explore.onclick=()=>{
    nav.querySelector('.lh-topics [aria-pressed=true]').focus({preventScroll:true});
    nav.scrollIntoView({block:'center',behavior:document.body.classList.contains('lh-still')||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});

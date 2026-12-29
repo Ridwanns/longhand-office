@@ -1,6 +1,17 @@
 import {mountSourceSearch} from './sheet-host.js';
 import {mountTape} from './market-stream.js';
 import {watchSourcePrice} from './native-prices.js';
+import {compare} from './discovery-math.js';
+
+// Index levels and the VIX have different units. Compare only changes from
+// the first *common* close, using the same clock as the Deep Analysis view.
+export function indexChanges(left,right,range){
+ const months={'1M':1,'3M':3,'6M':6,'1Y':12,'3Y':36,'5Y':60,'10Y':120,'20Y':240,All:1200}[range];
+ if(!months||!left||!right||left.key===right.key)return [];
+ const key=months<=36?'d':'w';
+ if(![left,right].every(source=>Array.isArray(source[key])))return [];
+ return compare([left[key],right[key]],months).map(([date,a,b])=>[date,a-100,b-100]);
+}
 // Sheet 03 Markets: every desk, rendered from the published sheet data. Ported from design/preview/markets.js.
 // The watchlist chosen here only selects which instruments this sheet shows; it is kept in this browser.
 // Sheet 03 Markets — every desk of the original Office Markets page, rendered from window.MARKETS.
@@ -25,9 +36,11 @@ function chart(svg,pts,o={}){
   if(o.ro&&$(o.ro))$(o.ro).textContent='';
   pts=(pts||[]).filter(p=>Number.isFinite(p[1]));
   if(pts.length<2){svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" class="t">${pts.length?'Only one observation is published for this series':'Unavailable'}</text>`;return}
-  const v=pts.map(p=>p[1]).filter(Number.isFinite),mn=Math.min(...v),mx=Math.max(...v),pad=(mx-mn)*.08||Math.abs(mx)*.02||1,lo=mn-pad,hi=mx+pad;
+  const v=pts.map(p=>p[1]).filter(Number.isFinite);
+  const extent=o.pair?v.concat(pts.map(p=>p[2])):v;
+  const mn=Math.min(...extent),mx=Math.max(...extent),pad=(mx-mn)*.08||Math.abs(mx)*.02||1,lo=mn-pad,hi=mx+pad;
   const X=i=>L+(R-L)*(pts.length===1?.5:i/(pts.length-1)),Y=x=>B-(B-T)*(x-lo)/(hi-lo);
-  let s='';for(let k=0;k<=4;k++){const y=lo+(hi-lo)*k/4;s+=`<line class="g" x1="${L}" x2="${R}" y1="${Y(y)}" y2="${Y(y)}"/><text x="${R+8}" y="${Y(y)+3}">${nf(y,o.yield?2:dec(y))+(o.yield?'%':'')}</text>`}
+  let s='';for(let k=0;k<=4;k++){const y=lo+(hi-lo)*k/4;s+=`<line class="g" x1="${L}" x2="${R}" y1="${Y(y)}" y2="${Y(y)}"/><text x="${R+8}" y="${Y(y)+3}">${o.pair?nf(y,1)+'%':nf(y,o.yield?2:dec(y))+(o.yield?'%':'')}</text>`}
   const ticks=Math.min(pts.length,7,Math.max(2,Math.floor((R-L)/78)));
   const elapsed=(Date.parse(pts.at(-1)[0])-Date.parse(pts[0][0]))/864e5;
   for(let k=0;k<ticks;k++){
@@ -36,13 +49,37 @@ function chart(svg,pts,o={}){
     s+=`<text x="${X(i)}" y="${H-4}" text-anchor="${!k?'start':k===ticks-1?'end':'middle'}">${label}</text>`;
   }
   const up=v.at(-1)>=v[0],d=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
-  s+=`<path class="a ${up?'up':'dn'}" d="${d} L${X(pts.length-1)} ${B} L${X(0)} ${B}Z"/><path class="l ${up?'up':'dn'}" d="${d}"/>`;
+  if(o.pair){
+   const second=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[2]).toFixed(1)).join('');
+   s+=`<path class="l ix-primary" d="${d}"/><path class="l ix-peer" d="${second}"/>`;
+  }else s+=`<path class="a ${up?'up':'dn'}" d="${d} L${X(pts.length-1)} ${B} L${X(0)} ${B}Z"/><path class="l ${up?'up':'dn'}" d="${d}"/>`;
   if(o.ref)for(const r of o.ref)if(r[1]>=lo&&r[1]<=hi)s+=`<line class="ref" x1="${L}" x2="${R}" y1="${Y(r[1])}" y2="${Y(r[1])}"/><text class="reft" x="${L+4}" y="${Y(r[1])-4}">${esc(r[0])} ${nf(r[1],dec(r[1]))}</text>`;
   if(o.vol){const vv=pts.map(p=>p[3]||0),vm=Math.max(...vv)||1,bw=Math.max(1,(R-L)/pts.length*.7);
     s+=`<line class="g" x1="${L}" x2="${R}" y1="${H-22}" y2="${H-22}"/>`+pts.map((p,i)=>p[3]?`<rect class="vol" x="${X(i)-bw/2}" y="${H-22-(p[3]/vm)*36}" width="${bw}" height="${(p[3]/vm)*36}"/>`:'').join('')+`<text x="${R+8}" y="${H-52}">vol</text>`}
   s+=`<circle class="last" cx="${X(pts.length-1)}" cy="${Y(v.at(-1))}" r="3.6"/><line class="xh" y1="${T}" y2="${H-22}"/><circle class="xd" r="4"/>`;
   svg.innerHTML=s;
   const xh=svg.querySelector('.xh'),xd=svg.querySelector('.xd'),ro=o.ro&&$(o.ro);
+  if(o.pair){
+   const [a,b]=o.pair,slider=o.slider;
+   const inspect=i=>{
+    const [date,left,right]=pts[i];
+    xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.style.opacity=.5;
+    xd.setAttribute('cx',X(i));xd.setAttribute('cy',Y(left));xd.style.opacity=1;
+    slider.value=i;
+    const gap=left-right;
+    ro.innerHTML=`<time>${dl(date)}</time> <b>${esc(a)} ${pc(left)}</b> <b>${esc(b)} ${pc(right)}</b> <span>Gap ${gap>0?'+':''}${nf(gap,2)} pp</span>`;
+    slider.setAttribute('aria-valuetext',ro.textContent);
+   };
+   slider.max=pts.length-1;
+   slider.oninput=()=>inspect(Number(slider.value));
+   svg.onpointermove=e=>{
+    const box=svg.getBoundingClientRect();
+    const t=((e.clientX-box.left)*W/box.width-L)/(R-L);
+    inspect(Math.round(Math.min(1,Math.max(0,t))*(pts.length-1)));
+   };
+   inspect(pts.length-1);
+   return;
+  }
   svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),i=Math.round(Math.min(1,Math.max(0,((e.clientX-r.left)/r.width*W-L)/(R-L)))*(pts.length-1)),p=pts[i];
     xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.style.opacity=.5;xd.setAttribute('cx',X(i));xd.setAttribute('cy',Y(p[1]));xd.style.opacity=1;
     if(ro&&o.yield){
@@ -136,26 +173,56 @@ function desk(id,cfg){
 }
 
 /* ---------- 1. indices strip ---------- */
+function indexStrip(items){
+ const labels={'^JKSE':'IHSG','^GSPC':'S&P 500','^IXIC':'Nasdaq','^DJI':'Dow Jones','^VIX':'VIX'};
+ return `<div class="ix-pulse" role="group" aria-label="Indices, last 30 sessions">${items.map((item,i)=>{
+  const {sym,name,d1,date,last,spark:points}=item;
+  const tone=d1>0?'up':d1<0?'dn':'flat';
+  let line='';
+  if(date&&points?.length>=2&&points.every(Number.isFinite)){
+   const min=Math.min(...points),max=Math.max(...points);
+   const path=points.map((n,j)=>(j?'L':'M')+(200*j/(points.length-1)).toFixed(2)+' '+(max===min?28:52-48*(n-min)/(max-min)).toFixed(2)).join('');
+   line=`<svg aria-hidden="true" viewBox="0 0 200 60" preserveAspectRatio="none">
+    <defs><linearGradient id="pulse-${i}" x1="0" x2="0" y1="0" y2="1"><stop stop-color="currentColor" stop-opacity=".32"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+    <path d="${path}L200 60H0Z" fill="url(#pulse-${i})"/><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.55" vector-effect="non-scaling-stroke"/></svg>`;
+  }
+  return `<button type="button" data-pulse="${esc(sym)}" aria-pressed="${i===0}" title="${esc(name)} · 30 sessions">
+   <span>${esc(labels[sym]||name)} <time>${esc(dl(date))}</time></span>
+   <strong>${date?nf(last,2):'Unavailable'}</strong>
+   <span class="ix-move ${tone}">${date?pc(d1):'—'}${line}</span></button>`;
+ }).join('')}</div>`;
+}
 function indices(){
   const host=$('#indices .panel');
-  host.innerHTML=`<div class="cc-panel mk-schedule"><div class="sec-head"><div><div class="kicker">Daily closes</div><h2>Global indices</h2><p>Select a row to change the chart.</p></div></div>
+  host.innerHTML=`${indexStrip(K.indices)}<div class="cc-panel mk-schedule"><div class="sec-head"><div><div class="kicker">Daily closes</div><h2>Global indices</h2><p>Select a row to change the chart.</p></div></div>
     <div class="ix"><div class="ixr head"><span>Index</span><span>Last</span><span>1D</span><span>1M</span><span>1Y</span><span>52-week range</span><span>30 sessions</span></div>
     ${K.indices.map(x=>`<div class="ixr" data-s="${esc(x.sym)}" tabindex="0" role="button"><span class="wn"><b>${esc(x.name)}</b><small>${esc(x.sym)} · ${esc(x.unit||'')} · ${dl(x.date)}</small></span><b class="num">${nf(x.last,dec(x.last))}</b><span class="num ${x.d1>=0?'up':'dn'}">${pc(x.d1)}</span><span class="num ${x.m1>=0?'up':'dn'}">${pc(x.m1)}</span><span class="num ${x.y1>=0?'up':'dn'}">${pc(x.y1)}</span>${rangeBar(x)}${spark(x.spark)}</div>`).join('')}</div>
     </div><div class="ixchart cc-panel"><div class="ih"><div><div class="kicker" data-ixk></div><h3 data-ixn></h3></div><div class="mk-close" data-ix-close></div><div class="seg" data-ixr>${RANGES.map(([r])=>`<button data-v="${r}" class="${r==='1Y'?'on':''}">${r}</button>`).join('')}</div></div><div class="source-strip" data-latest></div><svg class="pc" id="ixc"></svg><div class="ro" id="ixro"></div><p class="mk-range-note" data-index-range></p></div>`;
-  let cur=K.indices[0],range='1Y';
+  const plot=host.querySelector('#ixc');
+  plot.insertAdjacentHTML('beforebegin',`<div class="ix-controls"><label>Compare with <select><option value="">None</option>${K.indices.map(x=>`<option value="${esc(x.sym)}">${esc(x.name)}</option>`).join('')}</select></label>
+    <a href="#market/compare">Deep Analysis ↗</a></div>`);
+  plot.insertAdjacentHTML('afterend','<input class="ix-scrub" type="range" min="0" aria-label="Inspect shared session" hidden>');
+  const choice=host.querySelector('.ix-controls select'),slider=host.querySelector('.ix-scrub');
+  let cur=K.indices[0],range='1Y',request=0;
   const draw=async()=>{
     if(!cur){host.querySelector('[data-ixn]').textContent='Unavailable';return}
-    const selected=cur;
+    const selected=cur,own=++request;
+    if(choice.value===selected.sym)choice.value='';
+    for(const opt of choice.options)opt.disabled=opt.value===selected.sym;
+    const other=K.indices.find(x=>x.sym===choice.value);
     const latest=host.querySelector('[data-latest]');
     if(latest.dataset.symbol!==selected.sym){
      const slot=latest.cloneNode(false);latest.replaceWith(slot);slot.dataset.symbol=selected.sym;
      watchSourcePrice(slot,'macro',selected.sym);
     }
-    let d;
-    try{d=await load(selected.file)}catch{d=null}
-    if(cur!==selected||!host.isConnected)return;
+    const [d,peer]=await Promise.all([load(selected.file).catch(()=>null),other?load(other.file).catch(()=>null):null]);
+    if(own!==request||!host.isConnected)return;
     host.querySelector('#ixro').textContent=d?'':'Unavailable';
     const svg=host.querySelector('#ixc');
+    const result=host.querySelector('#ixro');
+    slider.hidden=true;
+    slider.oninput=null;
+    result.classList.toggle('ix-difference',!!other);
     svg.replaceChildren();
     svg.onpointermove=svg.onpointerleave=null;
     host.querySelector('[data-ixn]').textContent=cur.name;
@@ -164,12 +231,40 @@ function indices(){
       :'Unavailable';
     host.querySelector('[data-index-range]').textContent=cur.date
       ?`1Y ${pc(cur.y1)} · 52W range ${nf(cur.lo52,dec(cur.lo52))}–${nf(cur.hi52,dec(cur.hi52))} · ${dl(cur.date)}`:'Unavailable';
+    if(other){
+     const rows=d?.key===selected.sym&&peer?.key===other.sym?indexChanges(d,peer,range):[];
+     const note=host.querySelector('[data-index-range]');
+     const title=host.querySelector('[data-ixk]');
+     if(rows.length<2){
+      title.textContent='Comparison unavailable';
+      note.textContent='Two matching closing dates are required. Try a longer window or another index.';
+      result.textContent='';
+      return;
+     }
+     title.textContent=`${selected.sym} vs ${other.sym} · ${dl(rows[0][0])} → ${dl(rows.at(-1)[0])}`;
+     note.textContent=`${rows.length} common ${['5Y','10Y','20Y','All'].includes(range)?'weekly':'daily'} closes. Change from the first shared date in local index units. Gap in percentage points.`;
+     slider.hidden=false;
+     chart(svg,rows,{ro:'#ixro',pair:[selected.sym,other.sym],slider,h:260});
+     return;
+    }
     const {pts,days}=d?pick(d,range,'Daily'):{pts:[]};
     host.querySelector('[data-ixk]').textContent=pts.length?`${cur.sym} · ${dl(pts[0][0])} → ${dl(pts.at(-1)[0])}`:'Unavailable';
     if(d)chart(svg,pts,{ro:'#ixro',span:days,h:260});
   };
   listen(window,'resize',()=>{if(!host.closest('.view-off'))draw()});
-  host.querySelectorAll('.ixr[data-s]').forEach(r=>{r.onclick=()=>{cur=K.indices.find(x=>x.sym===r.dataset.s);host.querySelectorAll('.ixr').forEach(z=>z.classList.toggle('sel',z===r));draw()};r.onkeydown=e=>{if(e.key==='Enter')r.click()}});
+  choice.onchange=draw;
+  function select(symbol){
+   if(choice.value===symbol)choice.value=cur.sym;
+   cur=K.indices.find(x=>x.sym===symbol);
+   for(const row of host.querySelectorAll('.ixr[data-s]'))row.classList.toggle('sel',row.dataset.s===symbol);
+   for(const button of host.querySelectorAll('[data-pulse]'))button.setAttribute('aria-pressed',String(button.dataset.pulse===symbol));
+   draw();
+  }
+  host.querySelectorAll('[data-pulse]').forEach(button=>button.onclick=()=>select(button.dataset.pulse));
+  host.querySelectorAll('.ixr[data-s]').forEach(r=>{
+   r.onclick=()=>select(r.dataset.s);
+   r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();r.click()}};
+  });
   host.querySelectorAll('[data-ixr] button').forEach(b=>b.onclick=()=>{range=b.dataset.v;host.querySelectorAll('[data-ixr] button').forEach(z=>z.classList.toggle('on',z===b));draw()});
   host.querySelector('.ixr[data-s]')?.classList.add('sel');draw();
 }

@@ -6,6 +6,7 @@ import {validatePublicQuote} from './public-quote-contract.js';
 import {marketComparisonChart,bindMarketComparison} from './overview-chart.js';
 import {SCHEDULE_WINDOWS,FEATURE_WINDOWS,scheduleRow,sparkGeometry,featureChart,shortDate,longDate,monthYear} from './overview-desk.js';
 import {loadSheetData} from './sheet-host.js';
+import {updateTape} from './office-horizon.js';
 import {coverageNodes,consoleMapMarkup,tileBars,tileBarsSvg,sessionMatrix} from './overview-console.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const numberFormats=new Map();
@@ -38,7 +39,7 @@ export function overviewAllocation(group,asOf){
 export function commandCenterPage(asOf){return `<div class="command-center desk cc">
 <div class="cc-grid">
 <header class="cc-bar"><div class="cc-crumb"><span>Sheet 01</span><i aria-hidden="true">/</i><strong>Market overview</strong></div><span class="cc-chip"><b class="cc-live" aria-hidden="true"></b>Dated quotes</span><span class="cc-bar-date" data-cc-bar-date>${labelDate(asOf)}</span><button class="lh-explore" type="button">Explore ↓</button></header>
-<section class="cc-panel cc-hero" aria-labelledby="cc-hero-title"><header class="command-heading desk-hero cc-hero-copy"><p class="desk-kicker" id="cc-hero-title"><span data-desk-close>${labelDate(asOf)}</span></p><h1 data-desk-headline>Global macro</h1></header>
+<section class="cc-panel cc-hero" aria-labelledby="cc-hero-title"><header class="command-heading desk-hero cc-hero-copy"><p class="desk-kicker" id="cc-hero-title"><span data-desk-close>${labelDate(asOf)}</span></p><h2 data-desk-headline>Global macro</h2></header>
 <div class="cc-map">${consoleMapMarkup()}
 <div class="cc-map-tools"><label title="Indices by country"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><select data-global-country aria-label="Indices by country"><option value="">Choose a country</option></select></label>
 </div></div>
@@ -153,6 +154,7 @@ function renderConsole(root,quotes,history){
  if(!tiles)return;
  OVERVIEW_MARKETS.forEach((spec,i)=>{const q=quotes[i]?.quote,head=`<header><h2><a href="${spec.route}">${esc(spec.label)}</a></h2>${q?`<span class="cc-unit">${esc(q.unit||'')}</span>`:''}</header>`;
   if(!q){
+   updateTape(root,i,{price:'Unavailable',move:'',tone:'flat',when:''});
    tiles.children[i].outerHTML=`<article class="cc-panel cc-tile is-empty">${head}<p class="cc-tile-last">Unavailable</p><p class="cc-tile-meta">No published price.</p></article>`;
    return;
   }
@@ -161,6 +163,9 @@ function renderConsole(root,quotes,history){
   const stable=previous?.dataset.focusMarket===spec.category+':'+spec.symbol;
   const bars=stable?null:tileBars(history(i),32);
   const price=num(q.price,q.price>=1000?0:2);
+  const date=q.marketDate||q.timestamp?.slice(0,10);
+  const status=quotes[i].error?' · Retained':session.intraday?' · Intraday':'';
+  updateTape(root,i,{price:num(q.price,2),move:pct(chg),tone:tone(chg),date,when:date?shortDate(date)+status:'Date unavailable'});
   const meta=`<b class="${Number.isFinite(chg)?tone(chg):'flat'}">${Number.isFinite(chg)?pct(chg):'Change unavailable'}</b> <span>${labelDate(q.marketDate||q.timestamp)}${q.priceKind==='source-snapshot'?' · '+esc(intradayTime(q)):''}</span>${quotes[i].error?' <span class="cc-intraday">Retained</span>':session.intraday?' <span class="cc-intraday">Intraday</span>':''}`;
   if(stable){
    previous.querySelector('.cc-tile-last').textContent=price;

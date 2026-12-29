@@ -31,8 +31,13 @@ export function mountMarketsLead(){
  const mov=K.commodities.filter(c=>Number.isFinite(c.m1)&&c.n>60&&c.date).sort((a,b)=>Math.abs(b.m1)-Math.abs(a.m1))[0];
  const nf=v=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:0}):'Unavailable';
  const pc=v=>Number.isFinite(v)?(v>=0?'+':'−')+Math.abs(v).toFixed(2)+'%':'Unavailable';
- document.getElementById('mk-dek').textContent='Equities, rates and futures';
- const facts=document.querySelector('.mk-facts');
+ document.getElementById('mk-dek').textContent='Daily closes and 30-session trends';
+ const facts=document.createElement('div');
+ facts.className='mk-facts';
+ const breadth=document.querySelector('[data-breadth]');
+ const table=document.createElement('div');
+ table.append(...breadth.childNodes);
+ breadth.append(facts,table);
  const change=Number.isFinite(ten)&&Number.isFinite(prior)?Math.round((ten-prior)*100):null;
  const readings=[
   ['IHSG',j?.date?nf(j.last):'Unavailable',j?.date?pc(j.d1)+' · 1D':'Unavailable',j?.date],
@@ -41,7 +46,6 @@ export function mountMarketsLead(){
    change==null?'Unavailable':(change>0?'+':'')+change+' bp · 1Y',K.ust.date],
   ['Largest 1M move',mov?pc(mov.m1):'Unavailable',mov?mov.name.replace(' · futures',''):'Unavailable',mov?.date]
  ];
- facts.replaceChildren();
  for(const [label,value,detail,date] of readings){
   const cell=document.createElement('span');
   cell.innerHTML='<small></small><b></b><span></span><time></time>';

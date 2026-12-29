@@ -37,51 +37,54 @@ export function mountSky(){
  const camera=skyCamera(1),view=new Matrix4(),point=new Vector3();
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const opaque=matchMedia('(prefers-reduced-transparency: reduce)');
- const stars=Array.from({length:640},(_,i)=>({
-  u:(i*.754877666)%1,v:(i*.569840291)%1,z:(i*.438579)%1*5-3,
-  size:i%31===0?1.7:i%5===0?1:.58
+ // Composite a distant, cached dust field with separately projected moving stars.
+ let seed=87123;
+ const random=()=>((seed=seed*16807%2147483647)/2147483647);
+ const stars=Array.from({length:2700},(_,i)=>({
+  u:random(),v:random(),z:random()*5-3,size:i%107===0?1.35+random():.48+random()**3*.94
  }));
+ const dust=document.createElement('canvas');
+ dust.width=840;dust.height=540;
+ const cloud=dust.getContext('2d');
+ const texture=cloud.createImageData(dust.width,dust.height);
+ const grain=Float32Array.from({length:256*256},()=>random()-.5);
+ const smooth=t=>t*t*(3-2*t);
+ function noise(x,y){
+  const i=Math.floor(x),j=Math.floor(y),u=smooth(x-i),v=smooth(y-j);
+  const a=(j&255)*256,b=((j+1)&255)*256,left=i&255,right=(i+1)&255;
+  return (grain[a+left]*(1-u)+grain[a+right]*u)*(1-v)+(grain[b+left]*(1-u)+grain[b+right]*u)*v;
+ }
+ for(let row=0;row<dust.height;row++){
+  for(let col=0;col<dust.width;col++){
+   const u=col/dust.width,v=row/dust.height;
+   const off=v-.92+u*.83+noise(u*4,v*3)*.26;
+   let f=0;
+   for(let k=1,amount=1;k<=128;k*=2,amount*=.63)f+=amount*noise(k*(u*7+v*2),k*(v*5-u));
+   const density=Math.max(0,.4+f)**2*(.34+.8*Math.exp(-off*off*17));
+   const offset=(row*dust.width+col)*4;
+   texture.data[offset]=208;texture.data[offset+1]=211;texture.data[offset+2]=220;
+   texture.data[offset+3]=Math.min(54,density*(29+random()*4));
+  }
+ }
+ cloud.putImageData(texture,0,0);
+ const flare=document.createElement('canvas');
+ flare.width=flare.height=80;
+ const glow=flare.getContext('2d');
+ const halo=glow.createRadialGradient(40,40,0,40,40,40);
+ for(const [t,c] of [[0,'#fff'],[.055,'#fffffff5'],[.12,'#edefef85'],[.23,'#e4e7ff36'],[.5,'#dae2ff0f'],[1,'#dae2ff00']])halo.addColorStop(t,c);
+ glow.fillStyle=halo;glow.fillRect(0,0,80,80);
+ for(const vertical of [true,false]){
+  const beam=glow.createLinearGradient(0,40,80,40);
+  beam.addColorStop(0,'#fff0');beam.addColorStop(.5,'#fffc');beam.addColorStop(1,'#fff0');
+  glow.fillStyle=beam;glow.globalAlpha=.57;glow.fillRect(9,39.25,62,1.5);
+  if(vertical){glow.translate(80,0);glow.rotate(Math.PI/2);}
+ }
  let w=0,h=0,x=0,y=0,aimX=0,aimY=0,scroll=0,time=0,last=0,raf=0;
  let bearing=skyBearing(location.hash),destination=bearing;
- let brass,ink,nextPaint=0,activeUntil=0;
+ let dark=true,nextPaint=0,activeUntil=0;
  const wake=()=>{activeUntil=performance.now()+650};
- // Reading scrollY on every frame forces layout during route changes.
  let offset=window.scrollY;
  window.addEventListener('scroll',()=>{offset=window.scrollY;wake()},{passive:true});
- // Cache the soft light on a small surface instead of shading the viewport each frame.
- const light=document.createElement('canvas');
- light.width=light.height=320;
- const soft=light.getContext('2d');
- // A small reusable engraving of a planet's lit edge. The offscreen cache
- // changes with the ink, not with pointer movement or the market feed.
- const plate=document.createElement('canvas');
- plate.width=1024;plate.height=440;
- const etch=plate.getContext('2d');
- let plateColor;
- function engrave(){
-  if(plateColor===brass)return;
-  plateColor=brass;
-  etch.clearRect(0,0,1024,440);
-  etch.save();
-  etch.translate(512,776);
-  const halo=etch.createRadialGradient(0,0,414,0,0,750);
-  for(const [stop,alpha] of [[0,0],[.48,.07],[.66,.22],[.7,.7],[.71,.33],[.8,.05],[1,0]]){
-   halo.addColorStop(stop,brass+Math.round(alpha*255).toString(16).padStart(2,'0'));
-  }
-  etch.fillStyle=halo;etch.fillRect(-512,-776,1024,440);
-  etch.strokeStyle=brass;
-  for(let i=0;i<36;i++){
-   etch.globalAlpha=i===0 ? .86 : .26*(1-i/36);
-   etch.lineWidth=i===0?1.6:.8;
-   etch.beginPath();etch.arc(0,0,650-i*(2+i*.09),-2.5,-.6);etch.stroke();
-  }
-  etch.restore();
-  const fade=etch.createRadialGradient(512,150,20,512,150,480);
-  fade.addColorStop(0,'#000');fade.addColorStop(1,'transparent');
-  etch.globalCompositeOperation='destination-in';
-  etch.fillStyle=fade;etch.fillRect(0,0,1024,440);
-  etch.globalCompositeOperation='source-over';
- }
  const paused=()=>document.body.classList.contains('lh-still');
  function paint(){
   const span=camera.aspect*5;
@@ -91,68 +94,27 @@ export function mountSky(){
   camera.updateMatrixWorld();
   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   ctx.clearRect(0,0,w,h);
-  const r=Math.max(w,h)*.48;
-  ctx.globalAlpha=.05;
-  ctx.drawImage(light,w*(.72+x*.09)-r,h*(.09+y*.09)-r,2*r,2*r);
-  // Stars are distributed over several depth planes. Wrap only beyond the viewport.
-  for(let i=0;i<(w<600?300:stars.length);i++){
+  if(dark){
+   ctx.globalAlpha=.87;
+   const width=Math.max(w*1.12,h*1.34);
+   ctx.drawImage(dust,(w-width)/2+x*6,-h*.04+y*6-scroll*16,width,h*1.15);
+  }
+  const count=Math.min(stars.length,Math.max(620,Math.round(w*h/430)));
+  for(let i=0;i<count;i++){
    const s=stars[i],depth=1-s.z*.1;
-   const v=(s.v+time*.002+scroll*.032)%1;
+   const v=(s.v+time*.001+scroll*.032)%1;
    point.set((s.u-.5)*2.55*span*depth,(.5-v)*12.4*depth,s.z).applyMatrix4(view);
    const a=(point.x+1)*w*.5,b=(1-point.y)*h*.5;
-   if(a<-2||a>w||b<-2||b>h)continue;
-   ctx.globalAlpha=(.28+.15*Math.sin(i+time*.86))*(s.size>1?1.45:1);
-   ctx.fillStyle=i%3?brass:ink;
-   ctx.fillRect(a,b,s.size,s.size);
-  }
-  const width=Math.min(w*1.12,1280);
-  ctx.save();
-  ctx.translate(w*.83+x*12,Math.min(h*.22,172)+y*12-scroll*100);
-  ctx.rotate(-.34+bearing*2);
-  ctx.globalAlpha=(w<600 ? .16 : .32)*Math.max(0,1-scroll*2);
-  if(ctx.globalAlpha>0)ctx.drawImage(plate,-width/2,-width*.17,width,width*440/1024);
-  ctx.restore();
-  // Curves traverse the entire field, including the masthead. Slowly changing
-  // inclination moves the near rim against the more distant meridians.
-  const lines=w<600?9:15;
-  ctx.strokeStyle=brass;ctx.fillStyle=brass;
-  const segments=Math.min(100,Math.max(48,Math.ceil(w/14)));
-  for(let i=0;i<lines;i++){
-   const f=i/(lines-1),outer=i%4===0;
-   const phase=.13*time+f*1.7+scroll*.4;
-   const bend=Math.sin(phase)*.063+x*.04;
-   const slope=.48+.18*f+.075*y;
-   const orbit=t=>{
-    const z=1.45*Math.sin(3.3*t+f*.94+phase*.42)-.58;
-    const height=.06+f*.56+slope*t+.19*Math.sin(t*3.3+f*1.3+bend)+bend;
-    return point.set(t*span,height*5-scroll*.39,z).applyMatrix4(view);
-   };
-   ctx.beginPath();
-   for(let j=0;j<=segments;j++){
-    const p=orbit(j/segments*2.8-1.4);
-    ctx.lineTo((1+p.x)*w*.5,(1-p.y)*h*.5);
+   if(a<-15||a>w+15||b<-15||b>h+15)continue;
+   const twinkle=.78+.21*Math.sin(i+time*.82);
+   if(dark&&s.size>1.43){
+    const radius=s.size**2*3.5;
+    ctx.globalAlpha=twinkle*(s.size>1.62?.94:.5);
+    ctx.drawImage(flare,a-radius,b-radius,radius*2,radius*2);
    }
-   ctx.globalAlpha=outer ? .135 : .052;
-   ctx.lineWidth=outer ? .9 : .7;
-   ctx.stroke();
-   if(!outer)continue;
-   for(let k=0;k<8;k++){
-    const t=((k/8+i*.36+time*.015)%1-.5)*2.8;
-    const p=orbit(t),a=(1+p.x)*w*.5,b=(1-p.y)*h*.5;
-    const big=k%4===0;
-    ctx.globalAlpha=big ? .5 : .36;
-    ctx.beginPath();ctx.arc(a,b,big?2.25:1,0,2*Math.PI);
-    if(big){
-     ctx.stroke();
-     // The glint runs along the projected curve, never across the chart data.
-     const tail=orbit(t-.045);
-     const tx=(1+tail.x)*w*.5,ty=(1-tail.y)*h*.5;
-     const trail=ctx.createLinearGradient(tx,ty,a,b);
-     trail.addColorStop(0,'transparent');trail.addColorStop(1,brass);
-     ctx.strokeStyle=trail;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(a,b);ctx.stroke();
-     ctx.strokeStyle=brass;
-    }else ctx.fill();
-   }
+   ctx.globalAlpha=twinkle*(dark?.84:.39);
+   ctx.fillStyle=dark?(i%5?'#f7f7f7':'#cddcff'):'#866b40';
+   ctx.beginPath();ctx.arc(a,b,s.size*.58,0,Math.PI*2);ctx.fill();
   }
  }
  function frame(now){
@@ -174,14 +136,7 @@ export function mountSky(){
  function sync(){
   cancelAnimationFrame(raf);raf=0;last=0;
   if(document.hidden||opaque.matches)return;
-  const style=getComputedStyle(document.body);
-  brass=style.getPropertyValue('--cc-brass').trim();
-  ink=style.getPropertyValue('--cc-ink').trim();
-  if(!brass||!ink)return;
-  engrave();
-  const glow=soft.createRadialGradient(160,160,0,160,160,160);
-  glow.addColorStop(0,brass);glow.addColorStop(1,'transparent');
-  soft.clearRect(0,0,320,320);soft.fillStyle=glow;soft.fillRect(0,0,320,320);
+  dark=document.documentElement.dataset.theme==='dark';
   if(reduce.matches){
    bearing=destination;
    x=y=aimX=aimY=scroll=time=0;
