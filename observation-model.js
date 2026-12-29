@@ -14,7 +14,14 @@ export const desks=[
  ['brief','Daily note','chart of the day markets prices'],
  ['currencies','FX','foreign exchange currencies IDR USD rupiah ECB chart of the day'],
  ['filings','Filing analyzer','SEC EDGAR financial accounts company 10-K'],
- ['companies','Companies','market map heatmap stocks US IDX companies']
+ ['companies','Companies','market map heatmap stocks US IDX companies'],
+ ['dashboards','Dashboards','rates credit equities dashboard gallery cross asset'],
+ ['fed','Fed & rates','Federal Reserve meetings US policy curve yields inflation'],
+ ['calendar','Economic calendar','FOMC BLS economic releases payrolls prices'],
+ ['chart','Chart of the day','daily movers ranking currencies commodities'],
+ ['map','Market map','global trading centers equity index map sessions markets'],
+ ['lab','Pricing & risk','Black Scholes option payoff Greeks position size bond yield frontier correlation compound growth'],
+ ['challenge','Market challenge','practice paper historical prices guess Fed recession call return higher lower replay']
 ];
 export const title=key=>desks.find(d=>d[0]===key)?.[1];
 export const change=m=>Number.isFinite(m.baseline)?+(100*(m.p-m.baseline)).toFixed(2):null;

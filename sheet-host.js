@@ -35,7 +35,7 @@ export function hostSheet(root){
  const listen=(target,type,fn,options)=>{const handler=e=>{if(!root.isConnected){stop();return;}fn(e);};target.addEventListener(type,handler,options);stops.push(()=>target.removeEventListener(type,handler,options));};
  root.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented||a.hasAttribute('data-view'))return;const id=a.getAttribute('href').slice(1),target=id&&root.querySelector('#'+CSS.escape(id));if(target){e.preventDefault();target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}});
  function stop(){watcher.disconnect();stops.splice(0).forEach(f=>f());}
- return {listen,stop};
+ return {listen,stop,onStop:fn=>stops.push(fn)};
 }
 
 // Share the original table between screen sizes and filter existing rows only.

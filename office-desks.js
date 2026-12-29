@@ -1,0 +1,367 @@
+import {esc,utc,num,spark,diff,stat,tone,ext,compact} from './observation-model.js';
+import {monthlyGrid,calendarRows,dayKey,dayDistance,fxRank,equityRank,meetings,fomcSource,blsSource} from './desk-math.js';
+import {mountPlanet} from './office-planet.js';
+import {ATLAS_LABELS} from './macro-atlas-labels.js';
+import {CONTEXT_COUNTRIES} from './macro-context-contract.js';
+import {MAP_COUNTRIES} from './macro-map-data.js';
+import {openPanel} from './office-portal.js';
+
+const read=async(name,signal)=>{
+ const res=await fetch(new URL('data/'+name+'.json',import.meta.url),{signal,cache:'no-cache'});
+ if(!res.ok)throw Error('Missing '+name);
+ return res.json();
+};
+export const rooms=['dashboards','fed','calendar','chart','map','lab','challenge'];
+const quoteSource=ext('https://finance.yahoo.com/','Yahoo Finance');
+const fred=ext('https://fred.stlouisfed.org/','FRED');
+const ecb=ext('https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html','ECB');
+export const attribution={
+ dashboards:quoteSource+' · '+fred+' · '+ecb+' · Treasury and CoinGecko. Each panel uses its own observation date and range. The wall previews the same nine panels.',
+ calendar:ext(blsSource,'Bureau of Labor Statistics')+' · '+ext(fomcSource,'Federal Reserve')+' · Dates are US calendar days, subject to change. FOMC entries mark the last scheduled day. BLS coverage ends with the published calendar.',
+ chart:ecb+' · Changes refer to the quote currency per unit of the base. Positive numbers mean one unit of the base buys more of the quote currency.',
+ fed:fred+' · '+ext('https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics','US Treasury')+' · '+ext(fomcSource,'Federal Reserve')+' · Effective federal funds rate and Treasury yields are separate series.',
+ map:quoteSource+' · '+ext('https://data.bis.org/topics/CBPOL','BIS')+' · '+ext('https://www.naturalearthdata.com/','Natural Earth')+' · Markers represent economies, not exchange addresses. Index levels use their local units and observation dates.',
+ lab:'Educational calculations. Assumptions are editable examples. Values exclude taxes, fees, slippage and currency conversion.',
+ challenge:fred+' · S&P 500 closes, effective Fed funds rate, unemployment and USREC recession months. Historical samples include revisions. Large rate moves are not a record of policy votes. Recession months are oversampled. Flat closes are excluded from the score.'
+};
+export async function roomData(key,signal,get){
+ const load=k=>get(k,signal);
+ if(key==='calendar'){
+  const {calendar}=await read('macro-context',signal);
+  return {at:calendar.retrievedAt,rows:calendarRows(calendar.events),last:calendar.events.at(-1)?.date};
+ }
+ if(key==='chart')return load('currencies');
+ if(key==='map'){
+  const [indexes,policy]=await Promise.all([read('world-indices',signal),load('banks')]);
+  return {rows:indexes,policy:policy.rows,at:policy.at};
+ }
+ if(key==='lab')return {rows:[],at:null};
+ if(key==='challenge')return load('cycle');
+ const [overview,series]=await Promise.all([read('overview',signal),load('cycle')]);
+ if(key==='fed')return {overview,rows:series.rows,at:overview.assembledAt};
+ const [fx,crypto]=await Promise.all([load('currencies'),load('crypto')]);
+ return {rows:series.rows,overview,fx,crypto,at:overview.assembledAt};
+}
+const dateLabel=day=>new Date(day).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const action=(id,text)=>'<a href="#market/'+id+'">'+text+' ↗</a>';
+const options=values=>values.map(v=>'<option>'+esc(v)+'</option>').join('');
+const todayUS=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const deltaLabel=days=>days===0?'Today':days===1?'Tomorrow':days>0?days+' days away':-days+' days ago';
+const equityLine=row=>(row?.history||[]).map(h=>h.close).filter(Number.isFinite);
+const seriesOf=(rows,key)=>rows.find(m=>m.id===key).series;
+const last=a=>a.at(-1);
+const small=(title,value)=>'<span>'+esc(title)+'</span><b>'+value+'</b>';
+const picker=(key,label,value)=>'<button data-'+key+'="'+esc(value)+'">'+esc(label)+'</button>';
+
+function boardData({overview,rows,fx,crypto}){
+ const row=id=>seriesOf(rows,id),assets=overview.markets.map(x=>x.quote);
+ const price=(q,label,group,path)=>({label,group,path,stamp:q?.marketDate||'Unavailable',value:num(q?.price,2),move:diff(q?.change?.percent),values:equityLine(q)});
+ const metric=(id,label,group,path,unit='%')=>{
+  const s=row(id),[stamp,v]=last(s);
+  return {label,group,path,stamp,value:num(v,2)+unit,move:diff((v-s.at(-2)[1])*(unit?100:1),unit?' bp':''),values:s.slice(-85).map(x=>x[1])};
+ };
+ const usd=fx.rows.filter(([,r])=>r.USD&&r.IDR).map(([d,r])=>[d,r.IDR/r.USD]);
+ const coin=crypto.rows.find(r=>r.sym==='BTC')||crypto.rows[0];
+ const yc=overview.yieldCurve;
+ return [
+  price(assets[0],'Jakarta Composite','Equities','market/idx'),
+  metric('BAA10Y','Baa credit spread','Rates','market/cycle'),
+  price(assets[1],'S&P 500','Equities','markets'),
+  metric('ICSA','Initial claims','Macro','market/cycle',''),
+  {label:'Treasury curve',group:'Rates',path:'market/fed',stamp:yc.date,value:num(yc.points.find(x=>x.years===10)?.value,2)+'%',move:'10Y',values:yc.points.map(x=>x.value),bars:true},
+  {label:'USD / IDR',group:'FX & crypto',path:'market/currencies',stamp:last(usd)[0],value:num(last(usd)[1],2),move:diff(100*(last(usd)[1]/usd.at(-2)[1]-1)),values:usd.map(x=>x[1])},
+  metric('UNRATE','US unemployment','Macro','market/cycle'),
+  price(assets[3],'Gold futures','Commodities','market/commodities'),
+  {label:coin.name,group:'FX & crypto',path:'market/crypto',stamp:dayKey(coin.t),value:'$'+num(coin.price,2),move:diff(coin.change),values:coin.series}
+ ];
+}
+function miniChart(item){
+ if(!item.bars)return spark(item.values,'accent',true);
+ const hi=Math.max(...item.values.map(Math.abs),.01);
+ return '<svg class="obs-line" viewBox="0 0 250 95" preserveAspectRatio="none">'+item.values.map((v,i)=>{
+  const height=78*Math.abs(v)/hi,w=250/item.values.length;
+  return `<rect x="${w*i+4}" y="${89-height}" width="${w-8}" height="${height}" fill="currentColor" opacity="${.46+i*.1}"/>`;
+ }).join('')+'</svg>';
+}
+function dashboards(root,data,api){
+ const cards=boardData(data);
+ const card=(item,index,wall)=>`<a href="#${item.path}" data-board="${index}" class="${wall?'board-preview':'board-item'}"><span>${esc(item.label)}<i>↗</i></span>
+ <strong>${esc(item.value)} <small>${item.move}</small></strong>${miniChart(item)}<time>${item.stamp}</time></a>`;
+ root.innerHTML=`<div class="gallery-stage"><div class="board-wall">${cards.map((m,i)=>card(m,i,true)).join('')}</div></div>
+ <div class="obs-filter"><div class="obs-pills"></div><small>9 dashboards</small></div><div class="board-grid"></div>`;
+ const wall=root.querySelector('.board-wall'),stage=wall.parentNode;
+ stage.onpointermove=e=>{
+  if(e.pointerType==='touch')return;
+  const r=stage.getBoundingClientRect();
+  wall.style.setProperty('--rx',((.5-(e.clientY-r.top)/r.height)*13).toFixed(2)+'deg');
+  wall.style.setProperty('--ry',(((e.clientX-r.left)/r.width-.5)*-23).toFixed(2)+'deg');
+ };
+ stage.onpointerleave=()=>{wall.style.removeProperty('--rx');wall.style.removeProperty('--ry');};
+ api.tabs(root.querySelector('.obs-pills'),['All',...new Set(cards.map(m=>m.group))],group=>{
+  const show=m=>group==='All'||m.group===group;
+  wall.querySelectorAll('a').forEach((a,i)=>{a.inert=!show(cards[i]);a.classList.toggle('board-dim',a.inert);});
+  root.querySelector('.board-grid').innerHTML=cards.map((m,i)=>show(m)?card(m,i,false):'').join('');
+  root.querySelector('.obs-filter small').textContent=cards.filter(show).length+' of '+cards.length+' dashboards';
+ });
+}
+function calendar(root,{rows,last:cutoff},api){
+ let agency='All',query='',selected;
+ const today=todayUS(),next=rows.find(r=>r.date>=today);
+ let month=(next||last(rows)).date.slice(0,7);
+ root.innerHTML=`<div class="time-feature"><small></small><h2></h2><p></p></div><div class="obs-filter"><div class="obs-pills"></div><input type="search" aria-label="Search releases" placeholder="Search releases…">
+ <button data-now>Next release ↗</button></div>
+ <div class="cal-columns"><section><div class="obs-caption"><button data-back aria-label="Previous month">←</button><select aria-label="Calendar month"></select><button data-next aria-label="Next month">→</button></div>
+ <div class="calendar-days"></div><small>US dates · BLS entries through ${esc(cutoff)}</small></section>
+ <section class="cal-agenda"></section></div>`;
+ const $=s=>root.querySelector(s),months=$('select');
+ const filtered=()=>rows.filter(r=>(agency==='All'||r.agency===agency)&&r.title.toLowerCase().includes(query));
+ function choose(r){
+  selected=r;
+  $('.time-feature small').textContent=r?r.agency+'  /  '+deltaLabel(dayDistance(today,r.date)):'No announcements';
+  $('.time-feature h2').textContent=r?r.title:'No matching releases';
+  $('.time-feature p').textContent=r?dateLabel(r.date)+(r.agency==='Fed'?' · Dates subject to confirmation':''):'Change the source or search term.';
+ }
+ function monthView(){
+  const list=filtered().filter(r=>r.date.startsWith(month));
+  if(!list.includes(selected))choose(list[0]);
+  const date=new Date(month+'-01T00:00:00Z');
+  const count=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
+  const blank=(date.getUTCDay()+6)%7;
+  $('.calendar-days').innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=>'<small>'+day+'</small>').join('')+'<i></i>'.repeat(blank)+Array.from({length:count},(_,i)=>{
+   const d=month+'-'+String(i+1).padStart(2,'0'),matches=list.filter(r=>r.date===d);
+   return matches.length?`<button aria-pressed="${selected?.date===d}" data-day="${d}" aria-label="${d} · ${matches.length} scheduled">${i+1}<i></i></button>`:'<span>'+(i+1)+'</span>';
+  }).join('');
+  months.value=month;
+  $('[data-back]').disabled=months.selectedIndex<=0;
+  $('[data-next]').disabled=months.selectedIndex>=months.length-1;
+  $('.cal-agenda').innerHTML=list.map((r,i)=>`<button data-event="${i}" aria-pressed="${r===selected}"><time>${r.date.slice(-2)}</time><span>${esc(r.title)}<small>${r.agency} · ${dateLabel(r.date)}</small></span></button>`).join('')||'<p>No matching events.</p>';
+  $('.cal-agenda').onclick=e=>{const b=e.target.closest('[data-event]');if(b){choose(list[+b.dataset.event]);monthView();$('.cal-agenda [aria-pressed=true]').focus({preventScroll:true});}};
+ }
+ function findNext(){
+  const result=filtered();
+  choose(result.find(r=>r.date>=today)||last(result));
+  months.innerHTML=[...new Set(result.map(e=>e.date.slice(0,7)))].map(day=>'<option value="'+day+'">'+new Date(day+'-01').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})+'</option>').join('');
+  if(selected)month=selected.date.slice(0,7);
+  months.disabled=!result.length;
+  monthView();
+ }
+ $('.calendar-days').onclick=e=>{const day=e.target.closest('button')?.dataset.day;if(day){choose(filtered().find(r=>r.date===day));monthView();$('.calendar-days [aria-pressed=true]').focus({preventScroll:true});$('.cal-agenda [aria-pressed=true]')?.scrollIntoView({block:'nearest'});}};
+ months.onchange=()=>{month=months.value;monthView();};
+ $('[data-back]').onclick=()=>{months.selectedIndex--;months.onchange();};
+ $('[data-next]').onclick=()=>{months.selectedIndex++;months.onchange();};
+ $('[data-now]').onclick=findNext;
+ $('input').oninput=e=>{query=e.target.value.trim().toLowerCase();findNext();};
+ api.tabs($('.obs-pills'),['All','BLS','Fed'],v=>{agency=v;findNext();});
+}
+function daily(root,{rows},api){
+ const currencies=Object.keys(last(rows)[1]).sort();
+ root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><div>Base <select aria-label="Ranking base">${options(currencies)}</select></div><select aria-label="Ranking date"></select></div>
+ <div class="obs-two"><div class="daily-bars"></div><div class="daily-story"></div></div>`;
+ const [currency,date]=root.querySelectorAll('select');
+ currency.value='USD';
+ let series,period,selected;
+ const bars=root.querySelector('.daily-bars'),story=root.querySelector('.daily-story');
+ function draw(){
+  const group=series.find(r=>r.day===date.value);
+  if(!group){bars.innerHTML='';story.textContent='No common fixings.';return;}
+  const {day,from,moves}=group;
+  const size=Math.max(...moves.map(m=>Math.abs(m.change)),.0001),top=moves[0],bottom=last(moves);
+  const choice=moves.find(r=>r.code===selected)||top;
+  bars.innerHTML=moves.map(m=>`<button data-fx="${m.code}" aria-pressed="${m===choice}"><span>${m.name}</span><i><em class="${tone(m.change)}"></em></i>${diff(m.change)}</button>`).join('');
+  bars.querySelectorAll('em').forEach((el,i)=>el.style.width=49*Math.abs(moves[i].change)/size+'%');
+  story.innerHTML=`<div class="obs-note"><small>${from} – ${day} · ECB</small><h2>${top.name} ${diff(top.change)}<br>${bottom.name} ${diff(bottom.change)}</h2>
+  <p>${moves.filter(r=>r.change>0).length} of ${moves.length} pairs rose against the previous fixing window.</p></div>
+  <div class="obs-plot"></div>${action('currencies','Explore FX rates')} <button data-copy>Copy summary</button> <small role="status"></small>`;
+  api.plot(story.querySelector('.obs-plot'),rows.filter(([d,v])=>d<=day&&v[choice.code]&&v[currency.value]).map(([d,v])=>[d,v[choice.code]/v[currency.value]]),choice.name,choice.code,5);
+  story.querySelector('[data-copy]').onclick=async()=>{
+   try{await navigator.clipboard.writeText(story.querySelector('.obs-note').innerText+' · Source: ECB');story.querySelector('[role=status]').textContent='Copied';}
+   catch{story.querySelector('[role=status]').textContent='Clipboard unavailable. Select the text above.';}
+  };
+ }
+ function reset(){
+  const prior=date.value;
+  series=fxRank(rows,currency.value,period);
+  date.innerHTML=options(series.map(row=>row.day).reverse());
+  if(series.some(r=>r.day===prior))date.value=prior;
+  draw();
+ }
+ currency.onchange=reset;date.onchange=draw;
+ bars.onclick=e=>{const b=e.target.closest('button');if(b){selected=b.dataset.fx;draw();bars.querySelector('[aria-pressed=true]').focus({preventScroll:true});}};
+ api.tabs(root.querySelector('.obs-pills'),['1 session','5 sessions','20 sessions'],v=>{period=parseInt(v);reset();});
+}
+
+function fed(root,{rows,overview},api){
+ const next=meetings.find(r=>r.date>=todayUS());
+ const dff=seriesOf(rows,'DFF'),[date,rate]=last(dff),curve=overview.yieldCurve;
+ const two=curve.points.find(m=>m.years===2),ten=curve.points.find(m=>m.years===10);
+ root.innerHTML=`<div class="fed-focus">
+ <div>${stat('Effective federal funds rate',num(rate,2)+'%')}<small>${date} · FRED</small></div>
+ <div>${stat('Next scheduled FOMC close',next?dateLabel(next.date):'No date published')}<small>${next?deltaLabel(dayDistance(todayUS(),next.date))+' · US date':''}</small></div>
+ <div>${stat('10Y minus 2Y',ten&&two?diff((ten.value-two.value)*100,' bp'):'—')}<small>${curve.date} · US Treasury</small></div></div>
+ <div class="obs-filter"><div class="obs-pills"></div><a href="#market/predictions" data-fed>Fed meeting contracts ↗</a>${action('calendar','Calendar')}</div>
+ <div class="obs-two"><section class="obs-plot"></section><section class="obs-series"></section></div>`;
+ const list=root.querySelector('.obs-series'),graph=root.querySelector('.obs-plot');
+ root.querySelector('[data-fed]').onclick=e=>{if(!e.ctrlKey&&!e.metaKey)openPanel('#market/predictions','Fed meetings');};
+ api.tabs(root.querySelector('.obs-pills'),['Policy rate','Treasury curve','Real yields','Inflation & jobs'],label=>{
+  let metrics;
+  if(label==='Treasury curve'){
+   api.plot(graph,curve.points.map(m=>[m.tenor,m.value]),'Yields · '+curve.date+' · by tenor','%');
+   list.innerHTML=curve.points.map(m=>'<div class="obs-simple">'+small(m.tenor,num(m.value,3)+'%')+'</div>').join('');
+   list.onclick=null;return;
+  }
+  const keys=label==='Real yields'?['DFII10','DGS10','DGS2','T10Y3M']:label==='Inflation & jobs'?['CPIAUCSL','PAYEMS','ICSA','UNRATE']:['DFF','DGS2','DGS10'];
+  metrics=keys.map(id=>rows.find(m=>m.id===id)).filter(Boolean);
+  list.innerHTML=metrics.map((m,i)=>`<button data-rate="${i}"><span>${esc(m.name)}<small>${last(m.series)[0]}</small></span>${spark(m.series.map(p=>p[1]),'accent')}<b>${num(last(m.series)[1],2)} ${esc(m.unit)}</b></button>`).join('');
+  function choose(i){
+   const m=metrics[i];
+   [...list.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+   api.plot(graph,m.series,m.name,m.unit,3);
+  }
+  list.onclick=e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.rate);};choose(0);
+ });
+}
+
+function map(root,{rows,policy},api){
+ const names=Object.fromEntries(MAP_COUNTRIES.map(m=>[m.id,m.name]));
+ const entries=Object.entries(Object.groupBy(rows,m=>m.country)).map(([id,quotes])=>{
+  const point=ATLAS_LABELS[id],bank=policy.find(m=>m.id===id);
+  return {id,name:CONTEXT_COUNTRIES[id]||names[id]||id,quotes,point,bank};
+ }).filter(m=>m.point).sort((a,b)=>a.name.localeCompare(b.name));
+ root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><input type="search" aria-label="Find economy or index" placeholder="Country, index or symbol…">
+ <select aria-label="Map region">${options(['World','Asia Pacific','Americas','Europe & Africa'])}</select></div>
+ <div class="map-composition"><div class="map-frame">
+ <svg viewBox="0 0 1000 500" aria-label="Index markets by economy" role="group">
+ <image href="./office-earth.webp" x="0" y="0" width="1000" height="500" preserveAspectRatio="none"/>
+ <g class="map-borders">${MAP_COUNTRIES.map(c=>'<path d="'+c.d+'"/>').join('')}</g><g class="map-routes"></g><g class="map-stations"></g></svg>
+ <div><button data-zoom="1" aria-label="Zoom in">+</button><button data-zoom="-1" aria-label="Zoom out">−</button><button data-zoom="0" aria-label="Reset map">⌖</button></div>
+ <small>Index coverage · Select an economy</small></div><div><div class="map-read"></div><div class="map-list"></div></div></div>`;
+ const $=s=>root.querySelector(s),canvas=$('svg'),list=$('.map-list'),readout=$('.map-read');
+ let selected=entries.find(m=>m.id==='IDN')||entries[0],filtered=entries,mode='Indices',view=[0,0,1000,500],drag;
+ const presets={'World':[0,0,1000,500],'Asia Pacific':[620,86,380,262],Americas:[0,42,420,394],'Europe & Africa':[405,40,304,345]};
+ function frame(v){
+  const [x,y,w,h]=v;
+  view=[Math.max(0,Math.min(1000-w,x)),Math.max(0,Math.min(500-h,y)),w,h];
+  canvas.setAttribute('viewBox',view.join(' '));
+ }
+ function zoom(direction){
+  if(!direction){$('select').value='World';frame(presets.World);return;}
+  const [x,y,w,h]=view,k=direction===1?.68:1/.68;
+  const width=Math.min(1000,Math.max(105,w*k)),height=Math.min(500,Math.max(66,h*k));
+  frame([x+(w-width)/2,y+(h-height)/2,width,height]);
+ }
+ function select(m,reveal=false){
+  selected=m;
+  if(!m){readout.innerHTML='<p>No matching economies.</p>';$('.map-routes').replaceChildren();return;}
+  const {point:p}=m,[x,y,w,h]=view;
+  if(reveal&&(p.x<x||p.x>x+w||p.y<y||p.y>y+h))frame([p.x-w/2,p.y-h/2,w,h]);
+  for(const b of root.querySelectorAll('[data-place]'))b.setAttribute('aria-pressed',String(b.dataset.place===m.id));
+  readout.innerHTML='<h2>'+esc(m.name)+'</h2>'+m.quotes.map(q=>`<div class="obs-simple"><span>${esc(q.name)}<small>${esc(q.currency)} · ${esc(q.date)}</small></span><b>${num(q.price,2)}</b></div>`).join('')+
+   (m.bank?'<div class="obs-simple"><span>BIS policy rate<small>'+m.bank.date+'</small></span><b>'+num(m.bank.rate,3)+'%</b></div>':'')+
+   '<small>Lines link the selection to other index markets for comparison.</small>';
+  $('.map-routes').innerHTML=filtered.filter(o=>o!==m).map(({point:q})=>{
+   const rise=Math.min(96,Math.hypot(q.x-p.x,q.y-p.y)*.29);
+   return `<path d="M${p.x} ${p.y} Q${(p.x+q.x)/2} ${(p.y+q.y)/2-rise} ${q.x} ${q.y}" pathLength="1"/>`;
+  }).join('');
+ }
+ function render(){
+  const q=$('input').value.toLowerCase().trim();
+  filtered=entries.filter(m=>(mode==='Indices'||m.bank)&&[m.name,m.id,...m.quotes.flatMap(x=>[x.name,x.symbol])].join(' ').toLowerCase().includes(q));
+  $('.map-stations').innerHTML=filtered.map(({id,name,point:p,bank})=>`<g tabindex="0" role="button" aria-label="${esc(name)}" data-place="${id}" transform="translate(${p.x} ${p.y})" class="${mode==='Policy rates'?tone(bank?.move):''}"><title>${esc(name)}</title><circle r="8"/><circle r="3"/></g>`).join('');
+  list.innerHTML=filtered.map(m=>`<button data-place="${m.id}"><span>${esc(m.name)}</span><b>${mode==='Policy rates'?num(m.bank.rate,2)+'%':esc(m.quotes[0].symbol)}</b></button>`).join('');
+  select(filtered.includes(selected)?selected:filtered[0],true);
+ }
+ const pick=e=>{
+  const b=e.target.closest('[data-place]');
+  if(b){select(filtered.find(m=>m.id===b.dataset.place),true);if(canvas.contains(b))list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});}
+ };
+ root.querySelector('.map-composition').onclick=e=>{const b=e.target.closest('[data-zoom]');if(b)zoom(+b.dataset.zoom);else pick(e);};
+ canvas.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e);}};
+ canvas.onpointerdown=e=>{
+  if(e.target.closest('[data-place]')||!e.isPrimary)return;
+  canvas.setPointerCapture(e.pointerId);drag={p:e.clientX,q:e.clientY,view};
+ };
+ canvas.onpointermove=e=>{
+  if(!drag||!e.isPrimary)return;
+  const [x,y,w,h]=drag.view,ratio=Math.max(w/canvas.clientWidth,h/canvas.clientHeight);
+  frame([x+(drag.p-e.clientX)*ratio,y+(drag.q-e.clientY)*ratio,w,h]);
+ };
+ canvas.onlostpointercapture=()=>{drag=null;};
+ $('select').onchange=e=>frame(presets[e.target.value]);
+ $('input').oninput=render;
+ api.tabs($('.obs-pills'),['Indices','Policy rates'],v=>{mode=v;render();});
+}
+
+export function showRoom(root,key,data,api){
+ return ({dashboards,calendar,chart:daily,fed,map})[key](root,data,api);
+}
+export function introduce(root,key,data,signal){
+ const settings={
+  fed:['US monetary policy, Treasury yields and the next scheduled meeting.',-87,37,-.86],
+  currencies:['Daily reference rates and currency crosses from the European Central Bank.',101,17,.03],
+  companies:['US and Indonesian listings, ranked by market value and session moves.',120,10,-.42],
+  crypto:['Prices, market structure, exchanges and the Bitcoin network.',-42,12,-.6]
+ }[key];
+ if(!settings)return;
+ const box=document.createElement('section');
+ box.className='orb-opening';
+ box.innerHTML=`<p>${settings[0]}</p><div class="orb-earth"><canvas></canvas></div><button type="button" data-skip>Explore data ↓</button>`;
+ root.prepend(box);
+ const planet=box.querySelector('.orb-earth');
+ mountPlanet(planet,{longitude:settings[1],latitude:settings[2],phase:settings[3],interactive:true},signal);
+ box.querySelector('button').onclick=()=>{
+  const content=box.nextElementSibling;
+  if(!content)return;content.tabIndex=-1;content.focus({preventScroll:true});
+  content.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('lh-still')?'instant':'smooth'});
+ };
+ if(key==='companies'){
+  const markets=[['US','US'],['IDX','Indonesia']];
+  const strip=document.createElement('div');strip.className='orb-totals';
+  for(const [id,title] of markets){
+   const days=equityRank(data.rows,id),most=days.filter(x=>x.rows.length>=Math.max(...days.map(d=>d.rows.length))*.25).at(-1);
+   if(!most)continue;
+   const up=most.rows.filter(m=>m.change.percent>0).length,down=most.rows.filter(m=>m.change.percent<0).length;
+   strip.insertAdjacentHTML('beforeend',`<div><b>${title}</b><small>${most.day}</small><span class="pos">${num(up)} up</span> · <span class="neg">${num(down)} down</span></div>`);
+  }
+  box.append(strip);
+ }
+}
+
+export function cycleTimeline(area,rows,tabs){
+ const metrics=['UNRATE','ICSA','BAA10Y','T10Y3M','SAHMREALTIME','SP500','USREC'].map(id=>rows.find(m=>m.id===id));
+ const grid=monthlyGrid(metrics);
+ area.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><small>Shaded months · US recessions (USREC)</small></div>
+ <div class="cycle-timeline"></div><p>Last observation in each month. Each chart uses its own scale. The latest month can be incomplete. Recession dates are retrospective.</p>`;
+ const host=area.querySelector('.cycle-timeline');
+ tabs(area.firstChild.firstChild,['3Y','5Y','Full sample'],range=>{
+  const window=grid.slice(-(parseInt(range)||100)*12);
+  const count=window.length,scale=1000/(count-1);
+  const shade=window.map((r,i)=>r.values.at(-1)?.[1]===1?`<rect x="${(i-.5)*scale}" width="${scale}" height="100" fill="var(--n)" opacity=".21"/>`:'').join('');
+  const panel=(m,k)=>{
+   const vals=window.map(r=>r.values[k]?.[1]),finite=vals.filter(Number.isFinite);
+   const min=Math.min(...finite),max=Math.max(...finite);
+   const path=vals.map((v,i)=>Number.isFinite(v)?(Number.isFinite(vals[i-1])?'L':'M')+(i*scale).toFixed(2)+' '+(max===min?50:94-88*(v-min)/(max-min)).toFixed(2):'').join('');
+   return `<div class="cycle-slice"><div>${esc(m.name)}<b></b><small></small></div><svg class="obs-line" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${shade}
+    <path d="${path}" fill="none" stroke-width="1.6" stroke="currentColor" vector-effect="non-scaling-stroke"/></svg></div>`;
+  };
+  host.innerHTML=`<div class="obs-caption">${window[0].month}<output></output>${last(window).month}</div><div class="cycle-block">
+   ${metrics.slice(0,-1).map(panel).join('')}<div class="cycle-track"><i></i><input type="range" min="0" max="${count-1}" value="${count-1}" aria-label="Comparison month"></div></div>`;
+  const slider=host.querySelector('input'),panels=host.querySelectorAll('.cycle-slice');
+  slider.oninput=()=>{
+   const {month,values}=window[+slider.value];
+   host.querySelector('output').textContent=month+(values.at(-1)?.[1]===1?' · Recession':'');
+   slider.setAttribute('aria-valuetext',month);
+   host.querySelector('i').style.left=100*slider.value/(count-1)+'%';
+   panels.forEach((node,i)=>{
+    const v=values[i];
+    node.querySelector('b').textContent=v?num(v[1],2)+' '+metrics[i].unit:'—';
+    node.querySelector('small').textContent=v?v[0]:'No report';
+   });
+  };
+  slider.onpointermove=e=>{
+   if(e.pointerType!=='mouse')return;
+   slider.value=Math.round((count-1)*(e.clientX-slider.getBoundingClientRect().left)/slider.clientWidth);
+   slider.oninput();
+  };
+  slider.oninput();
+ },'Full sample');
+}

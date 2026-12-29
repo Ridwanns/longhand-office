@@ -2,6 +2,7 @@
 // These pages hold the visitor's own records, kept in this browser, so their tools stay exactly as they are; this layer
 // only adds the sheet's presentation: the sheet label above the page heading, the heading first on the page, and the
 // "Deep analysis" chooser that lists the sheet's other views. Labels and routes come from the Office's own navigation.
+import {mountPortal} from './office-portal.js';
 import {mountSky} from './office-sky.js';
 import {mountSwarm} from './office-swarm.js';
 import {mountHorizon} from './office-horizon.js';
@@ -106,7 +107,7 @@ export function applySheetSkin(route){
  if(main&&route==='library')mountEvidence(main);
  main?.classList.toggle('cc',key==='research'||route==='library');
  document.body.dataset.sheet=key||'';
- mountSky();
+ mountSky();mountPortal();
 
  if(!key||!main)return;
  const sheet=SHEETS[key],head=main.querySelector('.quant-head,.page-heading');

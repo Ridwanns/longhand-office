@@ -11,8 +11,10 @@ function tabs(root,labels,select,initial=labels[0]){
  };
  select(initial);
 }
+import {rooms,roomData,showRoom,attribution,introduce,cycleTimeline} from './office-desks.js';
 const dataset={brief:'cycle',history:'cycle'};
 const get=async(key,signal,update=false)=>{
+ if(rooms.includes(key))return roomData(key,signal,get);
  if(key==='banks'){
   const [{CONTEXT_COUNTRIES},response]=await Promise.all([import('./macro-context-contract.js'),fetch(new URL('data/macro-extended.json',import.meta.url),{signal})]);
   if(!response.ok)throw Error('BIS archive unavailable');
@@ -82,16 +84,28 @@ export async function mountObservations(host,key,signal){
   const job=active.signal;
   surface.onclick=null;surface.replaceChildren();
   let data,revise,checking=false,cleanup;
-  const remote=local&&!['power','filings','companies','banks'].includes(id);
+  const remote=local&&!rooms.includes(id)&&!['power','filings','companies','banks'].includes(id);
+  reload.hidden=id==='lab';
   reload.textContent=remote?'Refresh ↻':'Reload ↻';
   const notify=(prefix='')=>{
    const mana=id==='predictions'&&surface.querySelector('[data-venues] [aria-pressed=true]')?.dataset.option==='Manifold';
-   status.textContent=prefix+(data?'Snapshot · '+utc(mana?data.predictions.at:data.at):'');
+   status.textContent=prefix+(id==='lab'?'Illustrative inputs':data?(id==='calendar'?'BLS · ':id==='map'?'BIS · ':'Snapshot · ')+utc(mana?data.predictions.at:data.at):'');
   };
-  function render(){
+  let decoration;
+  job.addEventListener('abort',()=>decoration?.abort(),{once:true});
+  async function render(){
+   decoration?.abort();decoration=new AbortController();
+   const scene=decoration.signal,helpers={plot,tabs,stats,signal:scene};
+   if(id==='challenge'||id==='lab'){
+    const {practice}=await import('./office-practice.js');
+    if(!job.aborted)practice(surface,id,data,helpers);
+    return;
+   }
    if(id==='banks'){cleanup?.();cleanup=banks(surface,data);return;}
-   if(geoKeys.includes(id))revise=geography(surface,id,data,job);
+   if(rooms.includes(id))showRoom(surface,id,data,helpers);
+   else if(geoKeys.includes(id))revise=geography(surface,id,data,job);
    else ({predictions,attention,crypto,cycle,brief,history:historyDesk,insiders,power,currencies,companies,filings})[id](surface,data,job);
+   introduce(surface,id,data,scene);
   }
   async function load(refresh){
    if(checking||job.aborted)return;
@@ -107,7 +121,8 @@ export async function mountObservations(host,key,signal){
     if(job.aborted)return;
     if(data&&Date.parse(next.at)<Date.parse(data.at))throw Error('Older snapshot');
     data=next;
-    if(revise)revise(data);else render();
+    if(revise)revise(data);else await render();
+    if(job.aborted)return;
     notify();
    }catch(error){
     if(job.aborted)return;
@@ -120,7 +135,7 @@ export async function mountObservations(host,key,signal){
   let geography;
   if(geoKeys.includes(id))({geography}=await import('./office-geography.js'));
   if(job.aborted)return;
-  $('footer').innerHTML=(refs[id]||refs.cycle)+(geography?' Map by '+ext('https://www.naturalearthdata.com/','Natural Earth')+' · '+ext('https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/','NASA Black Marble 2016')+'.':'');
+  $('footer').innerHTML=(attribution[id]||refs[id]||refs.cycle)+(geography?' Map by '+ext('https://www.naturalearthdata.com/','Natural Earth')+' · '+ext('https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/','NASA Black Marble 2016')+'.':'');
   if(global){
    $('footer').innerHTML='Filtered commercial vessel reports via '+ext('https://openwaters.io/ais/#license','Open Waters AIS')+' · Coverage depends on local receivers. Overview positions are approximate and sampled. Zoom in for individual reports. Personal research only. Unsuitable for navigation. Base map by Natural Earth and NASA.';
    reload.textContent='Refresh ↻';
@@ -251,6 +266,10 @@ function hub(root,pages,signal){
   const out=root.querySelectorAll('.obs-decks a div')[i],key=id==='predictions'?'venues':id==='ships'?'traffic':dataset[id]||id;
   if(key==='companies'){out.innerHTML='<b>US &amp; Indonesia</b><small>Quotes and market map</small>';return;}
   if(key==='banks'){out.innerHTML='<b>Policy rates</b><small>BIS · Indonesia and peers</small>';return;}
+  if(rooms.includes(key)){
+   const [top,sub]=({fed:['Policy & yields','US rates and Treasury curve'],calendar:['US releases','Fed and BLS'],dashboards:['9 dashboards','Cross-asset charts'],map:['World indices','Exchange and policy map'],lab:['4 calculators','Pricing, risk and growth'],challenge:['10 rounds','Historical S&P 500'],chart:['FX ranking','ECB reference rates']})[key];
+   out.innerHTML='<b>'+top+'</b><small>'+sub+'</small>';return;
+  }
   if(!pending.has(key))pending.set(key,get(key,signal));
   try{
    const {rows,at}=await pending.get(key);if(signal.aborted)return;
@@ -480,7 +499,8 @@ function banks(root,{rows}){
 }
 function cycle(root,{rows}){
  const metrics=rows.filter(m=>!['SP500','USREC'].includes(m.id));
- tabsShell(root,['Recession watch','Fed & rates','Inflation and jobs'],(area,label)=>{
+ tabsShell(root,['Compare over time','Recession watch','Fed & rates','Inflation and jobs'],(area,label)=>{
+  if(label==='Compare over time')return cycleTimeline(area,rows,tabs);
   const items=label==='Recession watch'?metrics.slice(0,4):label==='Fed & rates'?metrics.slice(5,9):[metrics[4],...metrics.slice(9)];
   area.innerHTML=`<div class="obs-two"><section><div class="obs-plot"></div><div class="obs-pills"></div><p></p></section><div class="obs-series"></div></div>`;
   area.querySelector('.obs-series').innerHTML=items.map((m,i)=>`<button data-index="${i}"><span>${m.name}<small>${m.series.at(-1)[0]}</small></span>${spark(m.series.map(x=>x[1]),'accent')}<b>${num(m.series.at(-1)[1],2)} ${m.unit}</b></button>`).join('');

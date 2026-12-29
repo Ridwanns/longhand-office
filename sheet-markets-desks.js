@@ -15,8 +15,26 @@ export function indexChanges(left,right,range){
 // Sheet 03 Markets: every desk, rendered from the published sheet data. Ported from design/preview/markets.js.
 // The watchlist chosen here only selects which instruments this sheet shows; it is kept in this browser.
 // Sheet 03 Markets — every desk of the original Office Markets page, rendered from window.MARKETS.
-export function mountMarketsDesks(dataBase,listen){
+export function mountMarketsDesks(dataBase,listen,onStop){
 const K=window.MARKETS;if(!K)return;
+// A sheet can finish layout after a view switch, even without a window resize.
+// Observe the stable panel around each chart so replacing an instrument cannot
+// retain its detached plot. Redraw only when its visible geometry actually changed.
+const plots=[];
+function fitPlot(panel,selector,render){
+ const resize=()=>{
+  if(!panel.isConnected||panel.closest('.view-off'))return;
+  const svg=panel.querySelector(selector);
+  if(!svg||!svg.clientWidth||!svg.clientHeight)return;
+  const box=svg.viewBox.baseVal;
+  if(box.width!==svg.clientWidth||box.height!==svg.clientHeight)render();
+ };
+ plots.push(resize);
+ if(!window.ResizeObserver||!onStop){listen(window,'resize',resize);return;}
+ const observer=new ResizeObserver(resize);
+ observer.observe(panel);
+ onStop(()=>observer.disconnect());
+}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sept','Oct','Nov','Dec'];
@@ -106,7 +124,6 @@ const rangeBar=x=>{if(![x.last,x.hi52,x.lo52].every(Number.isFinite))return '<sp
 function desk(id,cfg){
   const host=$('#'+id+' .panel');if(!host)return;
   let redraw,request=0;
-  listen(window,'resize',()=>{if(!host.closest('.view-off'))redraw?.()});
   let list=cfg.items.slice(),sel=list[0]?.sym,range='1Y',freq='Daily',basis='adj',group='All';
   let S=null;try{S=JSON.parse(localStorage.getItem('lh-watch-'+id)||'null')}catch(e){}if(S&&Array.isArray(S))list=cfg.items.filter(x=>S.includes(x.sym));if(!S&&cfg.defaults)list=cfg.items.filter(x=>cfg.defaults.includes(x.sym));if(!list.length)list=cfg.items.slice();sel=list[0]?.sym;
   const save=()=>{try{localStorage.setItem('lh-watch-'+id,JSON.stringify(list.map(x=>x.sym)))}catch(e){}};
@@ -115,6 +132,7 @@ function desk(id,cfg){
     <div class="desk"><aside class="wl cc-panel"><div class="wl-head"><span class="kicker">Watchlist · <span data-n></span></span>${cfg.addable?`<form class="add" data-add><input placeholder="Add ticker" aria-label="Add ticker" list="${id}-dl"><datalist id="${id}-dl">${cfg.universe.map(x=>`<option value="${esc(x.sym)}">${esc(x.name)}</option>`).join('')}</datalist><button>Add</button></form>`:''}</div>
       <div class="wl-rows" data-rows></div>${cfg.addable?`<div class="wl-foot"><button class="link" data-reset>Reset list</button><span class="src">${esc(cfg.addNote)}</span></div>`:''}</aside>
       <section class="inst cc-panel" data-inst aria-live="polite"></section></div>`;
+  fitPlot(host.querySelector('[data-inst]'),'[data-c]',()=>redraw?.());
   const rows=host.querySelector('[data-rows]');
   function drawList(){
     const shown=list.filter(x=>group==='All'||x.group===group);host.querySelector('[data-n]').textContent=`${shown.length} instrument${shown.length===1?'':'s'}`;
@@ -253,7 +271,7 @@ function indices(){
     host.querySelector('[data-ixk]').textContent=pts.length?`${cur.sym} · ${dl(pts[0][0])} → ${dl(pts.at(-1)[0])}`:'Unavailable';
     if(d)chart(svg,pts,{ro:'#ixro',span:days,h:260});
   };
-  listen(window,'resize',()=>{if(!host.closest('.view-off'))draw()});
+  fitPlot(plot.parentElement,'#ixc',draw);
   choice.onchange=draw;
   function select(symbol){
    if(choice.value===symbol)choice.value=cur.sym;
@@ -299,7 +317,7 @@ async function treasury(){
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
   }
   drawCurve();
-  listen(window,'resize',()=>{if(!host.closest('.view-off'))drawCurve()});
+  fitPlot(host.querySelector('#curve').parentElement,'#curve',drawCurve);
   // history
   const H2=await load('mk/ust.json').catch(()=>null);
   if(!host.isConnected)return;
@@ -308,7 +326,7 @@ async function treasury(){
   const plot=()=>{
     if(!H2[m]){host.querySelector('#yh').replaceChildren();host.querySelector('#yhn').textContent='Unavailable';return}
     const {pts,days,note,frequency}=pick(H2[m],range,freq);chart($('#yh'),pts,{ro:'#yhro',yield:true,span:days,h:260});$('#yhn').textContent=`${m} · ${pts.length} ${frequency.toLowerCase()} observations · ${pts.length?dl(pts[0][0])+' → '+dl(pts.at(-1)[0]):'Unavailable'}${note?' · '+note:''}`};
-  listen(window,'resize',()=>{if(!host.closest('.view-off'))plot()});
+  fitPlot(host.querySelector('#yh').parentElement,'#yh',plot);
   host.querySelectorAll('[data-m] button').forEach(b=>b.onclick=()=>{m=b.dataset.v;host.querySelectorAll('[data-m] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
   host.querySelectorAll('[data-r] button').forEach(b=>b.onclick=()=>{range=b.dataset.v;host.querySelectorAll('[data-r] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
   host.querySelectorAll('[data-f] button').forEach(b=>b.onclick=()=>{freq=b.dataset.v;host.querySelectorAll('[data-f] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
@@ -338,7 +356,9 @@ const build={
 };
 const mounted=new Set();
 return function ensureDesk(view){
- if(mounted.has(view))return;
+ // Inactive tabs can keep a nonzero width. Restoring the tab may therefore
+ // have no resize event even though its chart still has the old coordinates.
+ if(mounted.has(view)){for(const fit of plots)fit();return;}
  build[view]();
  mounted.add(view);
  const number=order.indexOf(view)+1;
