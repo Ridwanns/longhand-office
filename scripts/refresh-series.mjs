@@ -18,8 +18,11 @@ export function verifySeries(id,s,now=Date.now()){
  const symbol=stockKey.exec(id)?.[1],date=Date.parse(s.retrievedAt);
  if(!symbol&&!macroKeys.test(id)||!Number.isFinite(date)||date>now+300000||!Array.isArray(s.points)||!s.points.length||s.points.length>1000||
    ![s.label,s.note,s.source,s.unit,s.sourceUrl].every(x=>typeof x==='string'&&x.length<=550)||!s.sourceUrl.startsWith('https://')||
-   !urlHosts.has(new URL(s.sourceUrl).hostname)||!(symbol?['D','S','5m']:['A','M','Q']).includes(s.frequency))throw Error('Invalid supplemental source '+id);
+   !urlHosts.has(new URL(s.sourceUrl).hostname)||!(symbol?['D','S','5m','session']:['A','M','Q']).includes(s.frequency))throw Error('Invalid supplemental source '+id);
  if(symbol){
+  if(s.frequency==='session'&&(id!=='quote:us:CBIF'||s.source!=='Nasdaq'||s.sourceUrl!=='https://www.nasdaq.com/market-activity/etf/cbif'||
+     s.points.length!==3||s.points.some((p,i)=>p.length!==2||p[0]!==['2026-12-29T19:44:00.000Z','2026-12-29T21:00:00.000Z','2026-12-30T01:32:00.000Z'][i])))
+    throw Error('Invalid session identity or timestamp');
   if(s.unit!=='USD'||s.quote&&s.quote.market!=='US')throw Error('Invalid US series '+id);
   if(s.quote){
    validatePublicQuote(s.quote,'us',symbol,new Date(now).toISOString());
@@ -30,7 +33,7 @@ export function verifySeries(id,s,now=Date.now()){
  for(const point of s.points){
   const [day,close,o,h,l,v]=point;
   if(!Number.isFinite(Date.parse(day))||Date.parse(day)>date+300000||prior>=day||
-   new Date(day).toISOString().slice(0,s.frequency==='5m'?24:10)!==day||!Number.isFinite(close)||symbol&&close<=0||
+   new Date(day).toISOString().slice(0,['5m','session'].includes(s.frequency)?24:10)!==day||!Number.isFinite(close)||symbol&&close<=0||
    point.length!==2&&(!symbol||point.length!==6||![o,h,l].every(x=>Number.isFinite(x)&&x>0)||l>Math.min(close,o)||h<Math.max(close,o)||v!==null&&(!Number.isSafeInteger(v)||v<0)))throw Error('Invalid price or observation '+id+' '+day);
   prior=day;
  }

@@ -62,10 +62,11 @@ export function indexReading(meta,checkedAt){
 // dates, discard incomplete quotes, and keep the dated index reading authoritative.
 function withHistory(reading,result,previous){
  const times=result.timestamp,prices=result.indicators?.quote?.[0]?.close;
- if(!Array.isArray(times)||!Array.isArray(prices)||times.length!==prices.length||result.meta.dataGranularity!=='1d')return reading;
+ const daily=Array.isArray(times)&&Array.isArray(prices)&&times.length===prices.length&&result.meta.dataGranularity==='1d';
  const formatter=new Intl.DateTimeFormat('sv-SE',{timeZone:result.meta.exchangeTimezoneName});
  const points=new Map();
- for(const [i,t] of times.entries()){
+ let historySource;
+ for(const [i,t] of (daily?times:[]).entries()){
   if(!Number.isSafeInteger(t)||t<=0||t>=result.meta.regularMarketTime||result.meta.regularMarketTime-t>40*86400||
      !Number.isFinite(prices[i])||prices[i]<=0)continue;
   const day=formatter.format(t*1000);
@@ -76,12 +77,15 @@ function withHistory(reading,result,previous){
  if(previous&&['symbol','country','currency','exchange'].every(k=>previous[k]===reading[k])){
   for(const [date,value] of [...(previous.history||[]),[previous.date,previous.price]]){
    if(/^\d{4}-\d{2}-\d{2}$/.test(date)&&date<reading.date&&Date.parse(reading.date)-Date.parse(date)<=40*86400000&&
-      Number.isFinite(value)&&value>0&&!points.has(date))points.set(date,value);
+      Number.isFinite(value)&&value>0&&!points.has(date)){
+     points.set(date,value);
+     if(date<=previous.historySource?.through)historySource=previous.historySource;
+   }
   }
  }
  if(!points.size)return reading;
  points.set(reading.date,reading.price);
- return {...reading,history:[...points].sort(([a],[b])=>a.localeCompare(b))};
+ return {...reading,...(historySource?{historySource}:{}),history:[...points].sort(([a],[b])=>a.localeCompare(b))};
 }
 
 export async function refreshIndices(previous=[],fetcher=fetch){

@@ -40,15 +40,15 @@ export async function openSeriesChart(r,button,publication){
   if(!dialog.open)return;
   const {points,frequency:f,unit}=series;
   const date=d=>f==='Q'?'Q'+Math.ceil(Number(d.slice(5,7))/3)+' '+d.slice(0,4):f==='A'?d.slice(0,4):f==='M'?d.slice(0,7):
-   f==='5m'?d.slice(0,10)+' · '+new Date(d).toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit'})+' ET':d;
-  const cadence=({M:'Monthly',Q:'Quarterly',A:'Annual',D:'Daily',S:'Dated snapshots','5m':'5 minutes'})[f];
+   ['5m','session'].includes(f)?new Date(d).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})+' · '+new Date(d).toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit'})+' ET':d;
+  const cadence=({M:'Monthly',Q:'Quarterly',A:'Annual',D:'Daily',S:'Dated snapshots','5m':'5 minutes',session:'Session prices'})[f];
   const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:unit==='USD'&&n<1?6:unit==='USD'?4:2});
   const n=points.length,values=points.map(p=>p[1]),lo=Math.min(...values),hi=Math.max(...values);
   const end=580,H=188,start=Date.parse(points[0][0]),span=Date.parse(points.at(-1)[0])-start;
   const x=i=>span?12+(end-24)*(Date.parse(points[i][0])-start)/span:end/2;
   const y=v=>hi===lo?H/2:12+(H-24)*(hi-v)/(hi-lo);
   const grid=[0,1,2,3,4].map(t=>'<path d="M0 '+(12+(H-24)*t/4)+'H'+end+'" stroke="currentColor" opacity=".14"/>').join('');
-  const trace=f==='S'||n===1?points.map(([,v],i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4" fill="currentColor"/>').join(''):
+  const trace=f==='S'||f==='session'||n===1?points.map(([,v],i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4" fill="currentColor"/>').join(''):
    '<polyline points="'+points.map(([,v],i)=>x(i)+','+y(v)).join(' ')+'" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>';
   body.removeAttribute('role');
   body.innerHTML=`<div class="series-value"><output></output><span>${cadence} · ${nf(n)} observations</span></div>

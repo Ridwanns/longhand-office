@@ -64,3 +64,24 @@ test('Sovereign charts sample the last actual date per month and reject ambiguou
  assert.throws(()=>monthlyCloses([row],'SG',cut));
  assert.throws(()=>monthlyCloses([row],'MY',cut-86400000*10));
 });
+
+test('All 40 indices have distinct ordered dates, a verified last price and credited supplementary histories',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const all=JSON.parse(await readFile(new URL('../sources/world-indices.json',import.meta.url),'utf8'));
+ assert.equal(new Set(all.map(q=>q.symbol)).size,40);
+ for(const q of all){
+  assert.ok(q.history.length>=15,q.symbol);
+  assert.deepEqual(q.history.at(-1),[q.date,q.price]);
+  for(const [i,[d,v]] of q.history.entries()){
+   assert.ok(d>(q.history[i-1]?.[0]||'')&&new Date(d).toISOString().slice(0,10)===d&&v>0);
+  }
+  if(q.historySource)assert.ok(/^https:\/\/(?:www\.biznesradar\.pl|(?:www|ca)\.investing\.com)\//.test(q.historySource.url));
+ }
+ const prior=all.find(q=>q.symbol==='WIG20.WA');
+ const result={meta:{symbol:prior.symbol,instrumentType:'INDEX',exchangeName:prior.exchange,currency:'PLN',
+   regularMarketTime:Date.parse(prior.observedAt)/1000,regularMarketPrice:prior.price,exchangeTimezoneName:'Europe/Warsaw'}};
+ const refreshed=await refreshIndices([prior],async url=>Response.json({spark:{result:url.searchParams.get('symbols').includes(prior.symbol)?
+  [{symbol:prior.symbol,response:[result]}]:[]}}));
+ assert.deepEqual(refreshed[0].history,prior.history);
+ assert.deepEqual(refreshed[0].historySource,prior.historySource);
+});

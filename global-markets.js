@@ -75,7 +75,7 @@ export function mountGlobalMarket(host,onStop){
  const $=s=>host.querySelector(s);
  host.querySelectorAll('[data-window]').forEach((b,i)=>b.textContent=['1M','3M','6M','1Y'][i]);
  const svg=$('svg'),plot=$('.candle-price'),slider=$('input[type=range]');
- const chartPrice=n=>stock&&(n<1||series?.frequency==='5m')?Number(n.toPrecision(7)).toString():n.toFixed(stock?.currency==='IDR'&&Number.isInteger(n)?0:2);
+ const chartPrice=n=>stock&&(n<1||['5m','session'].includes(series?.frequency))?Number(n.toPrecision(7)).toString():n.toFixed(stock?.currency==='IDR'&&Number.isInteger(n)?0:2);
  const market=mountDirectory($('aside'),async q=>{
   const ticket=++request;
   stock=q;stockBars=null;series=null;symbol=null;update();
@@ -93,7 +93,8 @@ export function mountGlobalMarket(host,onStop){
  });
  function draw(){
   const bars=stock?stockBars:data.get(symbol);
-  const intraday=series?.frequency==='5m',sparse=series?.frequency==='S';
+  const sessions=series?.frequency==='session';
+  const intraday=sessions||series?.frequency==='5m',sparse=sessions||series?.frequency==='S';
   const brief=!!stock&&!(bars?.length>=2||series&&bars?.length===1);
   const candles=!!bars?.length&&bars.every(r=>Number.isFinite(r.open)),one=bars?.length===1;
   const selected=one&&candles?'Candles':!candles&&mode==='Candles'?'Line':mode;
@@ -133,7 +134,7 @@ export function mountGlobalMarket(host,onStop){
   }
   const {value,move}=quote(bars),rows=intraday||sparse?bars:bars.slice(-count),offset=bars.length-rows.length;
   const name=stock?stock.market+' · '+stock.symbol:badge(symbol)+funds.find(x=>x[0]===symbol)[1]+' · '+symbol;
-  title.innerHTML=`<b>${name}</b> ${chartPrice(value)} <span class="${color(move)}">${move==null||sparse?'':pct(move)}</span>`;
+  title.innerHTML=`<b>${name}</b> ${chartPrice(value)}${sessions?' · Global session':''} <span class="${color(move)}">${move==null||sparse?'':pct(move)}</span>`;
   svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
   const studies=(sparse?[]:[20,50]).filter(n=>overlays.has('SMA '+n)).map(n=>({
    n,values:rows.map((r,i)=>i+offset+1<n?null:bars.slice(i+offset+1-n,i+offset+1).reduce((t,b)=>t+b.rawClose,0)/n)
@@ -177,7 +178,7 @@ export function mountGlobalMarket(host,onStop){
    const r=rows[i];slider.value=String(i);
    svg.querySelector('.cursor').setAttribute('d',`M${x(i)} 0V${bottom}M0 ${y(r.rawClose)}H${end}`);
    const dot=svg.querySelector('circle:last-child');dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(r.rawClose));
-   out.textContent=(intraday?r.date.slice(0,10)+' '+dateLabel(r.date)+' ET':r.date)+(candles?'　 O '+chartPrice(r.open)+'　H '+chartPrice(r.high)+'　L '+chartPrice(r.low)+'　C ':sparse?' · Quote ':' · Close ')+chartPrice(r.rawClose)+(vol&&Number.isFinite(r.volume)?'　 Vol '+pretty(r.volume):'');
+   out.textContent=(intraday?new Date(r.date).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})+' '+dateLabel(r.date)+' ET':r.date)+(candles?'　 O '+chartPrice(r.open)+'　H '+chartPrice(r.high)+'　L '+chartPrice(r.low)+'　C ':sessions?' · '+['Intraday','Regular close','Global session'][i]+' ':sparse?' · Quote ':' · Close ')+chartPrice(r.rawClose)+(vol&&Number.isFinite(r.volume)?'　 Vol '+pretty(r.volume):'');
    slider.setAttribute('aria-valuetext',out.textContent);
   };
   slider.oninput=()=>inspect(+slider.value);

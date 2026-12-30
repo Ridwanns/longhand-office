@@ -18,6 +18,17 @@ export async function attachSeries(input,market){
  const data=await readFile(input+'/series-recovery.json','utf8').catch(e=>{if(e.code!=='ENOENT')throw e;});
  const feed=data?JSON.parse(data):{version:1,series:{}};
  if(feed.version!==1||!feed.series||data&&(!Number.isFinite(Date.parse(feed.generatedAt))||Date.parse(feed.generatedAt)>Date.now()+300000))throw Error('Invalid series supplement.');
+ // Reviewed opening-day observations are chart-only. Preserve the official
+ // close in market.quotes and automatically prefer multi-session history.
+ const key='quote:us:CBIF',cbif=market.quotes['us:CBIF']?.quote;
+ if(cbif?.marketDate==='2026-12-29'&&cbif.currency==='USD'&&cbif.symbol==='CBIF'&&
+    /Callodine BDC Income ETF/i.test(cbif.name)&&cbif.history?.length===1&&!(feed.series[key]?.points?.length>=2)){
+  const sessions=JSON.parse(await readFile(new URL('../sources/cbif-sessions.json',import.meta.url),'utf8'));
+  if(sessions.points[1][1]===cbif.price){
+   feed.series[key]=verifySeries(key,sessions);
+   feed.generatedAt=[feed.generatedAt,sessions.retrievedAt].filter(Boolean).sort().at(-1);
+  }
+ }
  const prices={},charts={};
  for(const [id,item] of Object.entries(feed.series)){
   verifySeries(id,item);
@@ -32,7 +43,7 @@ export async function attachSeries(input,market){
   if(!original?.quote&&item.quote)prices[key]={quote:item.quote,archived:!original};
   if(original||prices[key])charts[key]=item.frequency;
  }
- if(data)market.supplement={publishedAt:feed.generatedAt,prices,charts};
+ if(data||feed.generatedAt)market.supplement={publishedAt:feed.generatedAt,prices,charts};
  return feed;
 }
 export async function installSeries(input,dest){

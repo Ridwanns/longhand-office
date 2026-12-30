@@ -318,7 +318,7 @@ function map(root,{rows,policy},api){
   if(reveal&&(p.x<x||p.x>x+w||p.y<y||p.y>y+h))frame([p.x-w/2,p.y-h/2,w,h]);
   for(const b of root.querySelectorAll('[data-place]'))b.setAttribute('aria-pressed',String(b.dataset.place===m.id));
   canvas.querySelector('[data-land="'+m.id+'"]')?.classList.add('chosen');
-  readout.innerHTML='<h2>'+esc(m.name)+'</h2><div class="map-instrument"><div></div><strong></strong><small></small></div><div class="office-trace"></div>'+
+  readout.innerHTML='<h2>'+esc(m.name)+'</h2><div class="map-instrument"><div></div><strong></strong><small></small></div><div class="office-trace"></div><small class="map-provider"></small>'+
    m.quotes.map((q,i)=>`<button type="button" class="obs-simple" data-index="${i}"><span>${esc(q.name)}<small>${esc(q.currency)} · ${esc(q.date)}</small></span><b>${num(q.price,2)}</b></button>`).join('')+
    (m.bank?'<button type="button" class="obs-simple" data-index="bank"><span>BIS policy rate<small>'+m.bank.date+'</small></span><b>'+num(m.bank.rate,3)+'%</b></button>':'');
   function plot(q){
@@ -329,6 +329,11 @@ function map(root,{rows,policy},api){
    const note=bank?'1Y change':series.length>1?'vs '+series.at(-2)[0]:'Latest';
    const current=bank?q.rate:q.price;
    head.firstElementChild.textContent=caption;
+   const origin=q.historySource;
+   const provider=$('.map-provider');
+   provider.hidden=!origin;
+   provider.innerHTML=origin&&/^https:\/\/(?:www\.biznesradar\.pl|(?:ca|www)\.investing\.com)\//.test(origin.url)?
+    ext(origin.url,origin.name)+' through '+esc(origin.through)+' · Yahoo Finance latest':'';
    graph.className='office-trace '+tone(delta);
    for(const b of readout.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.index===(bank?'bank':String(m.quotes.indexOf(q)))));
    function display(point){
