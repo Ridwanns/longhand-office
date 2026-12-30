@@ -1,3 +1,4 @@
+import {trace} from './office-trace.js';
 import {daily as fundHistory} from './global-markets.js';
 import {esc,utc,num,spark,diff,stat,tone,ext,compact} from './observation-model.js';
 import {monthlyGrid,calendarRows,dayKey,dayDistance,fxRank,equityRank,meetings,fomcSource,blsSource} from './desk-math.js';
@@ -48,7 +49,7 @@ const action=(id,text)=>'<a href="#market/'+id+'">'+text+'</a>';
 const options=values=>values.map(v=>'<option>'+esc(v)+'</option>').join('');
 const todayUS=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const deltaLabel=days=>days===0?'Today':days===1?'Tomorrow':days>0?days+' days away':-days+' days ago';
-const equityLine=row=>(row?.history||[]).map(h=>h.close).filter(Number.isFinite);
+const equityLine=row=>(row?.history||[]).filter(h=>Number.isFinite(h.close)).slice(-85).map(h=>[h.date,h.close]);
 const seriesOf=(rows,key)=>rows.find(m=>m.id===key).series;
 const last=a=>a.at(-1);
 const small=(title,value)=>'<span>'+esc(title)+'</span><b>'+value+'</b>';
@@ -56,41 +57,60 @@ const picker=(key,label,value)=>'<button data-'+key+'="'+esc(value)+'">'+esc(lab
 
 function boardData({overview,rows,fx,crypto,world}){
  const row=id=>seriesOf(rows,id),assets=overview.markets.map(x=>x.quote);
- const price=(q,label,group,path)=>({label,group,path,stamp:q?.marketDate||'Unavailable',value:num(q?.price,2),move:diff(q?.change?.percent),values:equityLine(q)});
+ const price=(q,label,group,path)=>({label,group,path,stamp:q?.marketDate||'Unavailable',value:num(q?.price,2),move:diff(q?.change?.percent),points:equityLine(q)});
  const metric=(id,label,group,path,unit='%')=>{
   const s=row(id),[stamp,v]=last(s);
-  return {label,group,path,stamp,value:num(v,2)+unit,move:diff((v-s.at(-2)[1])*(unit?100:1),unit?' bp':''),values:s.slice(-85).map(x=>x[1])};
+  return {label,group,path,stamp,value:num(v,2)+unit,move:diff((v-s.at(-2)[1])*(unit?100:1),unit?' bp':''),unit,points:s.slice(-85)};
  };
  const usd=fx.rows.filter(([,r])=>r.USD&&r.JPY).map(([d,r])=>[d,r.JPY/r.USD]);
  const coin=crypto.rows.find(r=>r.sym==='BTC')||crypto.rows[0];
  const yc=overview.yieldCurve;
  return [
-  {label:'Global equities · ACWI',group:'Equities',path:'markets',stamp:world.at(-1)?.date||'Unavailable',value:world.length?'$'+num(world.at(-1).rawClose,2):'—',move:world.length?diff(100*(world.at(-1).rawClose/world.at(-2).rawClose-1)):'—',values:world.slice(-85).map(r=>r.rawClose)},
+  {label:'Global equities · ACWI',group:'Equities',path:'markets',stamp:world.at(-1)?.date||'Unavailable',value:world.length?'$'+num(world.at(-1).rawClose,2):'—',move:world.length?diff(100*(world.at(-1).rawClose/world.at(-2).rawClose-1)):'—',prefix:'$',points:world.slice(-85).map(r=>[r.date,r.rawClose])},
   metric('BAA10Y','Baa credit spread','Rates','market/cycle'),
   price(assets[1],'S&P 500','Equities','markets'),
   metric('ICSA','Initial claims','Macro','market/cycle',''),
-  {label:'Treasury curve',group:'Rates',path:'market/fed',stamp:yc.date,value:num(yc.points.find(x=>x.years===10)?.value,2)+'%',move:'10Y',values:yc.points.map(x=>x.value),bars:true},
-  {label:'USD / JPY',group:'FX & crypto',path:'market/currencies',stamp:last(usd)[0],value:num(last(usd)[1],2),move:diff(100*(last(usd)[1]/usd.at(-2)[1]-1)),values:usd.map(x=>x[1])},
+  {label:'Treasury curve',group:'Rates',path:'market/fed',stamp:yc.date,value:num(yc.points.find(x=>x.years===10)?.value,2)+'%',move:'10Y',unit:'%',years:yc.points.map(x=>x.years),points:yc.points.map(x=>[x.years+'Y',x.value])},
+  {label:'USD / JPY',group:'FX & crypto',path:'market/currencies',stamp:last(usd)[0],value:num(last(usd)[1],2),move:diff(100*(last(usd)[1]/usd.at(-2)[1]-1)),points:usd},
   metric('UNRATE','US unemployment','Macro','market/cycle'),
   price(assets[3],'Gold futures','Commodities','market/commodities'),
-  {label:coin.name,group:'FX & crypto',path:'market/crypto',stamp:dayKey(coin.t),value:'$'+num(coin.price,2),move:diff(coin.change),values:coin.series}
+  {label:coin.name,group:'FX & crypto',path:'market/crypto',stamp:dayKey(coin.t),value:'$'+num(coin.price,2),move:diff(coin.change),prefix:'$',points:coin.series.map((v,i)=>['Sample '+(i+1),v])}
  ];
 }
-function miniChart(item){
- if(!item.bars)return spark(item.values,'accent',true);
- const hi=Math.max(...item.values.map(Math.abs),.01);
- return '<svg class="obs-line" viewBox="0 0 250 95" preserveAspectRatio="none">'+item.values.map((v,i)=>{
-  const height=78*Math.abs(v)/hi,w=250/item.values.length;
-  return `<rect x="${w*i+4}" y="${89-height}" width="${w-8}" height="${height}" fill="currentColor" opacity="${.46+i*.1}"/>`;
- }).join('')+'</svg>';
+function boardCharts(region,cards){
+ for(const link of region.querySelectorAll('[data-board]')){
+  const item=cards[+link.dataset.board],host=link.querySelector('.office-trace');
+  const price=link.querySelector('strong'),time=link.querySelector('time');
+  const latest=price.innerHTML;
+  link.dataset.change=price.querySelector('.pos,.neg')?.className||'';
+  const format=v=>(item.prefix||'')+num(v,2)+(item.unit||'');
+  trace(host,item.points,{name:item.label,format,link,stamps:item.years,initial:item.years?.indexOf(10),axis:!link.classList.contains('board-item'),
+   read:point=>{
+    if(!point){price.innerHTML=latest;time.textContent=item.stamp;return}
+    price.textContent=point.text;
+    time.textContent=point.date;
+   }
+  });
+  if(item.years){
+   const axis=host.querySelector('.trace-dates');
+   if(!axis)continue;
+   axis.replaceChildren(...item.points.map(([label],i)=>{
+    const el=document.createElement('span');el.textContent=label;
+    el.style.left=(1.875+96.25*(item.years[i]-item.years[0])/(last(item.years)-item.years[0]))+'%';
+    return el;
+   }));
+   axis.classList.add('tenors');
+  }
+ }
 }
 function dashboards(root,data,api){
  const cards=boardData(data);
  const card=(item,index,wall)=>`<a href="#${item.path}" data-board="${index}" class="${wall?'board-preview':'board-item'}"><span>${esc(item.label)}</span>
- <strong>${esc(item.value)} <small>${item.move}</small></strong>${miniChart(item)}<time>${item.stamp}</time></a>`;
+ <strong>${esc(item.value)} <small>${item.move}</small></strong><span class="office-trace"></span><time>${item.stamp}</time></a>`;
  root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><button type="button" data-boards aria-pressed="true">Show list</button><small>9 dashboards</small></div>
  <div class="gallery-stage"><div class="board-wall">${cards.map((m,i)=>card(m,i,true)).join('')}</div></div><div class="board-grid"></div>`;
  const wall=root.querySelector('.board-wall'),stage=wall.parentNode;
+ boardCharts(wall,cards);
  const toggle=root.querySelector('[data-boards]'),table=root.querySelector('.board-grid');
  table.hidden=true;
  toggle.onclick=()=>{
@@ -102,6 +122,7 @@ function dashboards(root,data,api){
   const show=m=>group==='All'||m.group===group;
   wall.querySelectorAll('a').forEach((a,i)=>{a.hidden=!show(cards[i]);});
   root.querySelector('.board-grid').innerHTML=cards.map((m,i)=>show(m)?card(m,i,false):'').join('');
+  boardCharts(table,cards);
   root.querySelector('.obs-filter small').textContent=cards.filter(show).length+' of '+cards.length+' dashboards';
  });
 }
@@ -232,48 +253,117 @@ function map(root,{rows,policy},api){
  <select aria-label="Map region">${options(['World','Asia Pacific','Americas','Europe & Africa'])}</select></div>
  <div class="map-composition"><div class="map-frame">
  <svg viewBox="0 0 1000 500" aria-label="Index markets by economy" role="group">
- <image href="./office-earth.webp" x="0" y="0" width="1000" height="500" preserveAspectRatio="none"/>
- <g class="map-borders">${MAP_COUNTRIES.map(c=>'<path d="'+c.d+'"/>').join('')}</g><g class="map-routes"></g><g class="map-stations"></g></svg>
+ <image href="./office-night.webp" x="0" y="0" width="1000" height="500" preserveAspectRatio="none"/>
+ <g class="map-borders">${MAP_COUNTRIES.map(c=>'<path data-land="'+c.id+'" d="'+c.d+'"/>').join('')}</g><g class="map-routes"></g><g class="map-stations"></g></svg>
  <div><button data-zoom="1" aria-label="Zoom in">+</button><button data-zoom="-1" aria-label="Zoom out">−</button><button data-zoom="0" aria-label="Reset map">⌖</button></div>
- <small>Index coverage · Select an economy</small></div><div><div class="map-read"></div><div class="map-list"></div></div></div>`;
+ <aside class="map-hover" hidden></aside><small></small></div><div><div class="map-read"></div><div class="map-list"></div></div></div>`;
  const $=s=>root.querySelector(s),canvas=$('svg'),list=$('.map-list'),readout=$('.map-read');
+ const tip=$('.map-hover'),routes=$('.map-routes');
  let selected=entries.find(m=>m.id==='USA')||entries[0],filtered=entries,mode='Indices',view=[0,0,1000,500],drag;
+ const policyMode=()=>mode==='Policy rates';
  const presets={'World':[0,0,1000,500],'Asia Pacific':[620,86,380,262],Americas:[0,42,420,394],'Europe & Africa':[405,40,304,345]};
  function frame(v){
   const [x,y,w,h]=v;
   view=[Math.max(0,Math.min(1000-w,x)),Math.max(0,Math.min(500-h,y)),w,h];
   canvas.setAttribute('viewBox',view.join(' '));
+  const ratio=canvas.getScreenCTM()?.a||1;
+  for(const node of canvas.querySelectorAll('[data-place]')){
+   const p=byId.get(node.dataset.place).point;
+   node.setAttribute('transform','translate('+p.x+' '+p.y+') scale('+Math.min(1.7,1/ratio)+')');
+  }
+  hideTip();
  }
  function zoom(direction){
   if(!direction){$('select').value='World';frame(presets.World);return;}
   const [x,y,w,h]=view,k=direction===1?.68:1/.68;
   const width=Math.min(1000,Math.max(105,w*k)),height=Math.min(500,Math.max(66,h*k));
-  frame([x+(w-width)/2,y+(h-height)/2,width,height]);
+  const p=selected?.point;
+  const inside=p&&p.x>=x&&p.x<=x+w&&p.y>=y&&p.y<=y+h;
+  frame([x+(inside?p.x-x:w/2)*(1-width/w),y+(inside?p.y-y:h/2)*(1-height/h),width,height]);
+ }
+ const byId=new Map(entries.map(m=>[m.id,m]));
+ const movements=q=>q.history?.length>=2?(q.price/q.history.at(-2)[1]-1)*100:null;
+ function quoteFor(m){
+  const term=$('input').value.toLowerCase().trim();
+  return m.quotes.find(q=>[q.symbol,q.name].some(t=>t.toLowerCase().includes(term)))||m.quotes[0];
+ }
+ const change=m=>policyMode()?m.bank.move:movements(quoteFor(m));
+ function hideTip(){tip.hidden=true;routes.replaceChildren()}
+ function hover(e){
+  const b=e.target.closest('[data-place]'),m=byId.get(b?.dataset.place);
+  if(!m||drag)return;
+  const q=quoteFor(m),policy=policyMode();
+  const marker=canvas.querySelector('[data-place="'+m.id+'"]');
+  if(!marker)return;
+  const rect=canvas.parentElement.getBoundingClientRect(),r=marker.getBoundingClientRect();
+  const x=r.left+r.width/2-rect.left,y=r.top+r.height/2-rect.top;
+  if(x<0||y<0||x>rect.width||y>rect.height)return;
+  const price=policy?num(m.bank.rate,3)+'%':num(q.price,2);
+  const detail=policy?'Policy rate · '+m.bank.date:q.name+' · '+q.date;
+  tip.innerHTML='<b>'+esc(m.name)+'</b><strong>'+price+' '+diff(change(m),policy?' bp':'%')+'</strong><small>'+esc(detail)+'</small>';
+  tip.hidden=false;
+  tip.style.left=Math.max(6,Math.min(rect.width-tip.offsetWidth-6,x-tip.offsetWidth/2))+'px';
+  tip.style.top=(y>tip.offsetHeight+24?y-tip.offsetHeight-15:y+15)+'px';
+  if(selected&&m!==selected){
+   const p=selected.point,t=m.point,rise=Math.min(90,Math.hypot(t.x-p.x,t.y-p.y)*.25);
+   routes.innerHTML=`<path d="M${p.x} ${p.y} Q${(p.x+t.x)/2} ${(p.y+t.y)/2-rise} ${t.x} ${t.y}" pathLength="1"/>`;
+  }else routes.replaceChildren();
  }
  function select(m,reveal=false){
   selected=m;
-  if(!m){readout.innerHTML='<p>No matching economies.</p>';$('.map-routes').replaceChildren();return;}
+  hideTip();
+  for(const land of canvas.querySelectorAll('.map-borders .chosen'))land.classList.remove('chosen');
+  if(!m){readout.innerHTML='<p>No matching economies.</p>';return;}
   const {point:p}=m,[x,y,w,h]=view;
   if(reveal&&(p.x<x||p.x>x+w||p.y<y||p.y>y+h))frame([p.x-w/2,p.y-h/2,w,h]);
   for(const b of root.querySelectorAll('[data-place]'))b.setAttribute('aria-pressed',String(b.dataset.place===m.id));
-  readout.innerHTML='<h2>'+esc(m.name)+'</h2>'+m.quotes.map(q=>`<div class="obs-simple"><span>${esc(q.name)}<small>${esc(q.currency)} · ${esc(q.date)}</small></span><b>${num(q.price,2)}</b></div>`).join('')+
-   (m.bank?'<div class="obs-simple"><span>BIS policy rate<small>'+m.bank.date+'</small></span><b>'+num(m.bank.rate,3)+'%</b></div>':'')+
-   '<small>Lines link the selection to other index markets for comparison.</small>';
-  $('.map-routes').innerHTML=filtered.filter(o=>o!==m).map(({point:q})=>{
-   const rise=Math.min(96,Math.hypot(q.x-p.x,q.y-p.y)*.29);
-   return `<path d="M${p.x} ${p.y} Q${(p.x+q.x)/2} ${(p.y+q.y)/2-rise} ${q.x} ${q.y}" pathLength="1"/>`;
-  }).join('');
+  canvas.querySelector('[data-land="'+m.id+'"]')?.classList.add('chosen');
+  readout.innerHTML='<h2>'+esc(m.name)+'</h2><div class="map-instrument"><div></div><strong></strong><small></small></div><div class="office-trace"></div>'+
+   m.quotes.map((q,i)=>`<button type="button" class="obs-simple" data-index="${i}"><span>${esc(q.name)}<small>${esc(q.currency)} · ${esc(q.date)}</small></span><b>${num(q.price,2)}</b></button>`).join('')+
+   (m.bank?'<button type="button" class="obs-simple" data-index="bank"><span>BIS policy rate<small>'+m.bank.date+'</small></span><b>'+num(m.bank.rate,3)+'%</b></button>':'');
+  function plot(q){
+   const bank=q===m.bank,series=(bank?q.series.slice(-365):q.history)||[];
+   const caption=bank?'BIS policy rate':q.name,delta=bank?q.move:movements(q);
+   const format=v=>num(v,bank?3:2)+(bank?'%':'');
+   const head=$('.map-instrument'),graph=$('.map-read .office-trace');
+   const note=bank?'1Y change':series.length>1?'vs '+series.at(-2)[0]:'Latest';
+   const current=bank?q.rate:q.price;
+   head.firstElementChild.textContent=caption;
+   graph.className='office-trace '+tone(delta);
+   for(const b of readout.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.index===(bank?'bank':String(m.quotes.indexOf(q)))));
+   function display(point){
+    head.querySelector('strong').innerHTML=point?point.text:format(current)+' '+(Number.isFinite(delta)?diff(delta,bank?' bp':'%'):'');
+    head.querySelector('small').textContent=point?point.date+(bank?'':' · '+q.currency):note+' · '+series.length+' observations';
+   }
+   display(null);
+   trace(graph,series,{name:m.name+' · '+caption,format,read:display,step:bank,baseline:true,stamps:series.map(p=>Date.parse(p[0]))});
+  }
+  readout.onclick=e=>{
+   const b=e.target.closest('[data-index]');
+   if(b)plot(b.dataset.index==='bank'?m.bank:m.quotes[+b.dataset.index]);
+  };
+  plot(policyMode()?m.bank:quoteFor(m));
  }
  function render(){
   const q=$('input').value.toLowerCase().trim();
-  filtered=entries.filter(m=>(mode==='Indices'||m.bank)&&[m.name,m.id,...m.quotes.flatMap(x=>[x.name,x.symbol])].join(' ').toLowerCase().includes(q));
-  $('.map-stations').innerHTML=filtered.map(({id,name,point:p,bank})=>`<g tabindex="0" role="button" aria-label="${esc(name)}" data-place="${id}" transform="translate(${p.x} ${p.y})" class="${mode==='Policy rates'?tone(bank?.move):''}"><title>${esc(name)}</title><circle r="8"/><circle r="3"/></g>`).join('');
-  list.innerHTML=filtered.map(m=>`<button data-place="${m.id}"><span>${esc(m.name)}</span><b>${mode==='Policy rates'?num(m.bank.rate,2)+'%':esc(m.quotes[0].symbol)}</b></button>`).join('');
+  filtered=entries.filter(m=>(!policyMode()||m.bank)&&[m.name,m.id,...m.quotes.flatMap(x=>[x.name,x.symbol])].join(' ').toLowerCase().includes(q));
+  canvas.setAttribute('aria-label',mode+' by economy');
+  $('.map-stations').innerHTML=filtered.map(m=>`<g tabindex="0" role="button" aria-label="${esc(m.name)}" data-place="${m.id}" class="${tone(change(m))}"><circle r="8"/><circle r="3.4"/></g>`).join('');
+  $('.map-frame>small').innerHTML='<b>'+filtered.length+' economies</b> · '+(policyMode()?'1Y rate change':'Index move')+' <span><i class="pos"></i>Up <i class="neg"></i>Down <i></i>Flat / N/A</span>';
+  list.innerHTML=filtered.map(m=>`<button data-place="${m.id}"><span>${esc(m.name)}</span><b>${policyMode()?num(m.bank.rate,2)+'%':esc(quoteFor(m).symbol)}</b></button>`).join('');
+  frame(view);
   select(filtered.includes(selected)?selected:filtered[0],true);
+ }
+ for(const target of [canvas,list]){
+  target.onpointerover=target.onfocusin=hover;
+  target.onpointerout=target.onfocusout=e=>{if(!e.target.closest('[data-place]')?.contains(e.relatedTarget))hideTip()};
  }
  const pick=e=>{
   const b=e.target.closest('[data-place]');
-  if(b){select(filtered.find(m=>m.id===b.dataset.place),true);if(canvas.contains(b))list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});}
+  if(b){select(filtered.find(m=>m.id===b.dataset.place),true);if(canvas.contains(b)){
+   const item=list.querySelector('[aria-pressed=true]');
+   if(item)list.scrollTop+=item.getBoundingClientRect().top-list.getBoundingClientRect().top;
+  }}
  };
  root.querySelector('.map-composition').onclick=e=>{const b=e.target.closest('[data-zoom]');if(b)zoom(+b.dataset.zoom);else pick(e);};
  canvas.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e);}};
@@ -305,7 +395,7 @@ export function introduce(root,key,data,signal){
  if(!settings)return;
  const box=document.createElement('section');
  box.className='orb-opening';
- box.innerHTML=`<p>${settings[0]}</p><div class="orb-earth"><canvas></canvas></div><button type="button" data-skip>Explore data ↓</button>`;
+ box.innerHTML=`<p>${settings[0]}</p><div class="orb-earth"><canvas></canvas></div><button type="button" data-skip>Explore data</button>`;
  root.prepend(box);
  const planet=box.querySelector('.orb-earth');
  mountPlanet(planet,{longitude:settings[1],latitude:settings[2],phase:settings[3],nightView:key==='fed',interactive:true},signal);

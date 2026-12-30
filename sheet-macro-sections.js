@@ -130,7 +130,7 @@ const latestQuad=iso=>{const k=cyc(iso);return k&&!k.latest.missing?k.latest.qua
 /* small 2×2 key: quad cells laid out as on the chart (3 2 / 4 1) */
 const qglyph=(q,s=26)=>{const h=s/2,cell=(n,x,y)=>`<rect x="${x+1}" y="${y+1}" width="${h-2}" height="${h-2}" rx="1.5" class="${n===q?'on':''}"/>`;return `<svg class="qglyph" viewBox="0 0 ${s} ${s}" width="${s}" height="${s}" aria-hidden="true">${cell(3,0,0)}${cell(2,h,0)}${cell(4,0,h)}${cell(1,h,h)}</svg>`};
 window.cycleChip=iso=>{const k=cyc(iso);if(!k)return '';const L=k.latest;
-  return `<button class="cychip" type="button" data-cyc="${iso}">${qglyph(L.missing?0:L.quad)}<span><small>Growth &amp; inflation quad · latest releases</small><b>${L.missing?'Not enough comparable observations':L.quad?'Quad '+L.quad+' · '+esc(L.text):esc(axisTxt)}</b></span><em>Cycle analysis ↓</em></button>`};
+  return `<button class="cychip" type="button" data-cyc="${iso}">${qglyph(L.missing?0:L.quad)}<span><small>Growth &amp; inflation quad · latest releases</small><b>${L.missing?'Not enough comparable observations':L.quad?'Quad '+L.quad+' · '+esc(L.text):esc(axisTxt)}</b></span><em>Cycle analysis</em></button>`};
 function goCycle(iso){setCycle(iso,true);if(window.showView)window.showView('cycle')}
 listen(document,'click',e=>{const b=e.target.closest('[data-cyc]');if(!b)return;e.preventDefault();const iso=b.dataset.cyc;
   if(b.closest('#qboard')&&window.selectEconomy)window.selectEconomy(iso,false);goCycle(iso)});
@@ -141,7 +141,7 @@ function board(){
   for(const i of isos){const q=latestQuad(i);(q?by[q]:by.x).push(i)}
   const btn=i=>`<button type="button" data-cyc="${i}" class="${i===CYC?'on':''}" title="${esc(CY[i].name)}">${esc(CY[i].name)}</button>`;
   const cellB=(q,g,inf)=>`<div class="qb q${q}"><header><b>Quad ${q}</b><span>${g} · ${inf}</span><strong>${by[q].length}</strong></header><div>${by[q].map(btn).join('')}</div></div>`;
-  return `<div class="qboard" id="qboard"><div class="qb-axis y">Inflation rising ↑</div><div class="qb-grid">${cellB(3,'Growth slowing','inflation rising')}${cellB(2,'Growth accelerating','inflation rising')}${cellB(4,'Growth slowing','inflation easing')}${cellB(1,'Growth accelerating','inflation easing')}</div><div class="qb-axis x">Growth accelerating →</div>
+  return `<div class="qboard" id="qboard"><div class="qb-axis y">Inflation rising</div><div class="qb-grid">${cellB(3,'Growth slowing','inflation rising')}${cellB(2,'Growth accelerating','inflation rising')}${cellB(4,'Growth slowing','inflation easing')}${cellB(1,'Growth accelerating','inflation easing')}</div><div class="qb-axis x">Growth accelerating</div>
     ${by.x.length?`<div class="qb-none"><small>Not enough comparable observations</small>${by.x.map(btn).join('')}</div>`:''}</div>`;
 }
 let archiveYear=null;
@@ -199,16 +199,28 @@ function cycleWorld(){
   for(const el of host.querySelectorAll('[data-world-iso]')){
    const iso=el.dataset.worldIso,q=points.get(iso)?.q||0;
    el.dataset.quad=q;
+   el.classList.toggle('covered',!!CY[iso]);
    el.classList.toggle('chosen',iso===CYC);
    el.classList.toggle('muted',group!==null&&q!==group);
   }
   const describe=iso=>{
-   const k=CY[iso],p=points.get(iso);
-   host.querySelector('.cycle-focus').innerHTML=`<h3>${esc(k?.name||iso)}</h3>`+
-    (p?`<p>${p.q?'Quad '+p.q+' · '+QTXT[p.q]:axisTxt}</p><b>GDP ${sp(p.g)} pp</b> · <b>CPI ${sp(p.c)} pp</b><p class="src">${esc(p.period||'Unavailable')}</p>`:'<p>Unavailable</p>');
+   const k=cyc(iso),p=points.get(iso),target=host.querySelector('.cycle-focus');
+   const title='<h3>'+esc(k.name)+'</h3>';
+   const caption=(q,period)=>`<p><b data-quad="${q||0}">${q?'Quad '+q:axisTxt}</b> · ${esc(period)}</p>`;
+   const numbers=(growth,inflation)=>`<div class="cycle-changes"><span>GDP <b>${esc(growth)}</b></span><span>CPI <b>${esc(inflation)}</b></span></div>`;
+   if(p){
+    target.innerHTML=title+caption(p.q,p.q?QTXT[p.q]:'No change on one axis')+
+     numbers(sp(p.g)+' pp',sp(p.c)+' pp')+'<p class="src">'+esc(p.period||'')+'</p>';
+    return;
+   }
+   const r=k.regime,previous=k.annual.filter(a=>recent||+a[0]<archiveYear).at(-1);
+   const note=recent?k.latest.missing:'No matching pair for '+archiveYear;
+   const context=recent&&!r.missing?caption(r.quad,'Quarterly · '+r.label)+numbers(r.gdp.ch,r.cpi.ch)
+    :previous?caption(previous[3],'Annual WDI · '+previous[0])+numbers(sp(previous[1])+' pp',sp(previous[2])+' pp'):'';
+   target.innerHTML=title+context+'<p class="src">'+esc(note||'No comparable releases')+(context?' · Outside map totals':'')+'</p>';
   };
   describe(CYC);
-  host.querySelector('.cycle-counts').innerHTML=[1,2,3,4,0].map(q=>`<button type="button" aria-pressed="${group===q}" data-pick-q="${q}"><i data-quad="${q}"></i><span>${q?'Q'+q+' · '+QTXT[q]:'On an axis or unavailable'}</span><b>${by[q].length}</b></button>`).join('');
+  host.querySelector('.cycle-counts').innerHTML=[1,2,3,4,0].map(q=>`<button type="button" aria-pressed="${group===q}" data-pick-q="${q}"><i data-quad="${q}"></i><span>${q?'Q'+q+' · '+QTXT[q]:'Unchanged or unclassified'}</span><b>${by[q].length}</b></button>`).join('');
   host.querySelector('.cycle-members').innerHTML=group===null?'':by[group].map(k=>`<button type="button" data-cycle-member="${k.iso}">${esc(k.name)}</button>`).join('');
   host.onpointerover=e=>{const iso=e.target.dataset.worldIso;if(iso&&CY[iso])describe(iso)};
   host.querySelector('svg').onpointerleave=()=>describe(CYC);

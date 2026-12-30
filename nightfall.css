@@ -516,7 +516,20 @@ html:root[data-theme] body main#main{
   & .board-wall .board-preview time{grid-column:2;grid-row:1;font-size:12px;font-variant-numeric:tabular-nums}
   & .board-wall .board-preview strong{grid-column:1/-1;font-size:clamp(23px,1.7vw,32px);font-weight:540;font-variant-numeric:tabular-nums}
   & .board-wall .board-preview small{display:inline;font-size:14px;letter-spacing:0}
-  & .board-wall .board-preview .obs-line{grid-column:1/-1;height:clamp(64px,9vh,116px);width:100%}
+  & .board-wall .board-preview .office-trace{grid-column:1/-1;--trace-height:clamp(60px,8.1vh,112px);width:100%}
+  & [data-board] .office-trace{--trace-ink:var(--geo-blue)}
+  & [data-board][data-change=pos] .office-trace{--trace-ink:var(--geo-mint)}
+  & [data-board][data-change=neg] .office-trace{--trace-ink:var(--geo-coral)}
+  & [data-board] .trace-dates{min-height:18px;position:relative}
+  & [data-board] .tenors span{position:absolute;transform:translateX(-50%)}
+  & [data-board] .tenors span:first-child{transform:none}
+  & [data-board] .tenors span:last-child{transform:translateX(-100%)}
+  & [data-board] .trace-area{cursor:pointer}
+  & .board-item .office-trace{--trace-height:36px}
+  & .board-item strong{min-width:0}
+  & [data-board]:has(.inspecting) time{color:var(--cc-ink)}
+  & .board-wall .board-preview:hover{text-decoration:none}
+  @media(max-width:900px){& .board-item .office-trace{display:none}}
   & .board-wall .board-preview:is(:focus-visible,:hover){border-color:var(--cc-ink)}
   & .board-wall .board-preview:is(:focus-visible,:hover)>span:first-child{text-decoration:underline;text-underline-offset:.2em}
   &[data-desk=challenge] header h1{font-size:clamp(34px,4.2vw,72px)!important}
@@ -631,3 +644,58 @@ dialog.series-dialog{position:fixed;inset:0;width:min(680px,94vw);max-height:88d
 .macro-alternatives button:hover{background:#89898918}
 .macro-alternatives strong{font-weight:550;font-size:20px;font-variant-numeric:tabular-nums}
 .macro-alternatives small{opacity:.78;font-size:12px}
+
+/* Numeric scales retain distinct hues in either theme. */
+html:root{
+ --geo-mint:#00856b;--geo-blue:#2671bf;--geo-iris:#7952b4;--geo-coral:#c84434;
+ &[data-theme=dark]{--geo-mint:#62e2bd;--geo-blue:#6eaaff;--geo-iris:#ad94ec;--geo-coral:#ff8f7d}
+}
+html:root body main#main{
+ & .office-trace{display:block;min-width:0;color:var(--trace-ink,var(--geo-mint));font-variant-numeric:tabular-nums;cursor:crosshair}
+ & .office-trace:focus-visible{outline:1px solid currentColor;outline-offset:5px}
+ & .trace-area{position:relative;display:block;height:var(--trace-height,85px);overflow:hidden;touch-action:pan-y;user-select:none}
+ & .trace-area svg{display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
+ & .trace-cursor{position:absolute;pointer-events:none;width:6px;height:6px;transform:translate(-50%,-50%);border-radius:50%;background:currentColor;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 16%,transparent)}
+ & .office-trace.inspecting .trace-cursor:before{content:"";position:absolute;left:2.5px;top:-150px;bottom:-150px;width:1px;background:currentColor;opacity:.5}
+ & .trace-dates{display:flex;justify-content:space-between;gap:6px;font:450 12px/1.5 var(--lh-body);color:var(--cc-ink2);margin-top:4px}
+ & .lh-sheet-macro.cc #top .atlas-lead{
+  & .atlas-inspector{min-width:0;--trace-ink:var(--geo-blue);margin-block:14px}
+  & .atlas-inspector select{width:100%;max-width:100%;font:560 clamp(19px,1.65vw,26px)/1.3 var(--lh-body);letter-spacing:-.025em;color:var(--cc-ink);padding:6px 30px 8px 0;cursor:pointer;border:none!important;border-bottom:1px solid var(--cc-edge)!important;border-radius:0;background-color:transparent!important}
+  & .atlas-inspector .atlas-focus{width:100%}
+  & .atlas-inspector .atlas-focus em{display:inline-block;font-size:13px;padding:4px 0 4px 12px;color:var(--geo-blue)}
+  & .atlas-history{margin-top:22px}
+  & .atlas-history>div:first-child{display:flex;align-items:baseline;justify-content:space-between;font-size:13px;color:var(--cc-ink2);margin-bottom:6px}
+  & .atlas-history b{font-size:15px;color:var(--geo-blue);font-variant-numeric:tabular-nums}
+  & #map .ctry:not(.none){stroke:color-mix(in srgb,var(--cc-ground) 60%,transparent)}
+  & #map .ctry:not(.none):is(.sel,:hover){fill-opacity:1!important;stroke:var(--cc-ink)}
+  & #map .ctry.none{fill:color-mix(in srgb,var(--cc-ink) 13%,transparent)!important}
+  & .mapcard:not(:fullscreen) #map{background:radial-gradient(ellipse at 51% 44%,color-mix(in srgb,var(--geo-blue) 9%,transparent),transparent 71%)}
+  & #legend .sw{width:17px;height:10px;border-radius:2px}
+ }
+}
+@media(max-width:1000px){
+ html:root body main#main .lh-sheet-macro.cc #top .atlas-lead>.atlas-inspector{
+  grid-area:3/1/4/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);align-items:center;gap:14px;--trace-height:52px;
+  & select{font-size:17px;padding-right:20px}
+  & .atlas-focus{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 9px;grid-column:1}
+  & .atlas-focus strong{font-size:26px;margin:0}
+  & .atlas-focus small{font-size:12px}
+  & .atlas-focus em{padding-left:0!important}
+  & .atlas-history{grid-column:2;grid-row:1/3}
+  & .atlas-history{margin:0}
+  & .atlas-history>div:first-child{font-size:12px}
+  & .atlas-history b{font-size:12px}
+  & .trace-dates{font-size:11px}
+ }
+}
+@media(max-width:520px){
+ html:root body main#main .lh-sheet-macro.cc #top .atlas-lead>.atlas-inspector{
+  grid-template-columns:1fr;gap:10px;margin-block:5px;
+  & select{font-size:17px}
+  & .atlas-history{grid-column:1;grid-row:3}
+  & .atlas-history>div:first-child{margin-bottom:0}
+ }
+ html:root body main#main .lh-sheet-macro.cc #top .atlas-lead>#legend{
+  display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:6px 4px;font-size:11px;margin:14px 0 5px
+ }
+}

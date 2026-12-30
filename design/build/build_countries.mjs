@@ -36,7 +36,13 @@ function cpiHist(iso, src) {
   return first(map[src], `bis-${iso}-inflation`, `gem-${iso}-inflation`);
 }
 const policyHist = iso => first(`bis-${EMU.has(iso) ? 'EMU' : iso}-policy-M`);
-const yieldHist = iso => iso === 'USA' ? first(['us-10y', true]) : first(`euro-${iso}-yield`, `oecd-${iso}-yield`);
+const bonds = JSON.parse(fs.readFileSync(path.join(repo,'sources','atlas-yields.json'),'utf8'));
+function yieldHist(iso){
+  const existing=iso==='USA'?first(['us-10y',true]):first(`euro-${iso}-yield`,`oecd-${iso}-yield`);
+  const archive=bonds.history[iso];
+  if(existing||!archive)return existing;
+  return {id:'adb-'+iso+'-10y',src:bonds.source,url:bonds.url,pts:archive.points};
+}
 
 const out = {}, log = [];
 const latest = {
@@ -62,7 +68,7 @@ for (const iso of isos) {
       continue;
     }
     if (!L && !h) continue;
-    c[ind] = { ...(L || {}), hist: h ? h.pts : [], histSrc: h ? label(h.id) : '', histId: h?.id || '' };
+    c[ind] = { ...(L || {}), hist: h ? h.pts : [], histSrc: h ? h.src||label(h.id) : '', histId: h?.id || '',...(h?.url?{histUrl:h.url}:{}) };
     if (L && h) {
       const lp = h.pts.at(-1), gap = Math.abs(lp[1] - L.v);
       if (gap > 0.15) log.push(`${iso} ${ind}: latest ${L.v} (${L.per}, ${L.src}) vs history end ${lp[1]} (${lp[0]}, ${h.id})`);

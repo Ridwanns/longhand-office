@@ -1,5 +1,6 @@
 // Sheet 02 Macro: world map, schedule and country dossier. Ported from design/preview/macro.html.
 // Every value comes from the published sheet data (window.COUNTRIES), built from the Office snapshot.
+import {trace} from './office-trace.js';
 import {MAP_COUNTRIES} from './macro-map-data.js';
 
 // Natural Earth rings use absolute M/L/Z in a 1000 by 500 viewBox.
@@ -113,29 +114,52 @@ const paths=Object.fromEntries($$('#countries [data-iso]').map(p=>[p.dataset.iso
 // indicator on every change. The original paths remain the hit targets.
 const layers=IND.gdp.bins.map(([, ,ink])=>{
  const p=document.createElementNS(svg.namespaceURI,'path');
- for(const [key,value] of Object.entries({stroke:ink,fill:'none','stroke-width':'2.16',
+ for(const [key,value] of Object.entries({stroke:ink,fill:'none','stroke-width':'1.48',
   'stroke-linecap':'round','stroke-dasharray':'.01 2.99','pointer-events':'none','aria-hidden':'true'}))
   p.setAttribute(key,value);
  return p;
 });
 countries.prepend(...layers);
 const reading=$('.atlas-reading');
- const focus=document.createElement('button');
- focus.className='atlas-focus';focus.type='button';
- focus.innerHTML='<span></span><strong></strong><small></small><em>Country profile ↓</em>';
+ const rail=document.createElement('section');
+ rail.className='atlas-inspector';
+ rail.innerHTML=`<select aria-label="Select economy"></select>
+  <button type="button" class="atlas-focus"><strong></strong><small></small><em>Country profile</em></button>
+  <div class="atlas-history"><div><span></span><b></b></div><div class="office-trace"></div></div>`;
+ $('#headline').after(rail);
+ const choose=rail.querySelector('select'),focus=rail.querySelector('button'),history=rail.querySelector('.atlas-history');
  focus.onclick=()=>reading.click();
- $('#headline').after(focus);
+ choose.onchange=()=>select(choose.value,true);
  function updateReading(){
   const item=C[SEL]?.[K];
-  const value=has(SEL,K)?f2(item.v)+'%':'Unavailable';
+  const value=has(SEL,K)?f2(item.v)+'%':'No reading';
   const period=has(SEL,K)?item.per+(item.stale?' · outdated':''):'';
   const name=names[SEL]||SEL;
-  reading.textContent=name+' · '+IND[K].t+' · '+value+(period?' · '+period:'')+' ↓';
-  const focus=$('.atlas-focus');
-  focus.querySelector('span').textContent=name;
+  reading.textContent=name+' · '+IND[K].t+' · '+value+(period?' · '+period:'');
+  choose.replaceChildren();
+  if(!has(SEL,K))choose.add(new Option(name,SEL));
+  for(const row of ranked(K).sort((a,b)=>a.name.localeCompare(b.name)))choose.add(new Option(row.name,row.iso));
+  choose.value=SEL;
   focus.querySelector('strong').textContent=value;
   focus.querySelector('small').textContent=period;
-  focus.setAttribute('aria-label',reading.textContent);
+  focus.setAttribute('aria-label',reading.textContent+' · Country profile');
+  const h=item?.hist||[],freq=historyFrequency(item);
+  history.hidden=h.length<2;
+  if(history.hidden)return;
+  const points=h.slice(-({Q:20,M:48,A:10}[freq]));
+  const label=history.querySelector('span'),stat=history.querySelector('b');
+  const caption=item.histUrl?'ADB · monthly closes':({Q:'Quarterly',M:'Monthly',A:'Annual'})[freq]+' history';
+  const fmt=v=>f2(v)+'%';
+  const plot=history.querySelector('.office-trace');
+  plot.title=item.histSrc||item.src;
+  trace(plot,points.map(([d,v])=>[perLabel(d,freq),v]),{
+   name:name+' · '+IND[K].t+' · '+caption,format:fmt,step:K==='policy',
+   stamps:points.map(([d])=>Date.parse(d)),
+   read:p=>{
+    label.textContent=p?p.date:caption;
+    stat.textContent=p?p.text:fmt(points.at(-1)[1]);
+   }
+  });
  }
  reading.onclick=async()=>{
   if(document.fullscreenElement===svg.parentElement)await document.exitFullscreen();
@@ -153,7 +177,7 @@ function paint(){
    p.classList.toggle('none',index<0);
    if(index<0){p.style.removeProperty('fill');p.style.removeProperty('fill-opacity');continue}
    p.style.fill=IND[K].bins[index][2];
-   p.style.fillOpacity=iso==='SGP'?'1':'.5';
+   p.style.fillOpacity=iso==='SGP'?'1':'.78';
    if(iso==='SGP')continue;
    if(!dotRows.has(iso))dotRows.set(iso,atlasDotRows(p.getAttribute('d')));
    marks[index]+=dotRows.get(iso);
@@ -220,9 +244,10 @@ function focusCountry(iso){const p=paths[iso];if(!p)return;let b=p.getBBox();
 // tooltip (rAF throttled)
 let tipReq=null;
 function tipMove(e){if(tipReq)return;tipReq=requestAnimationFrame(()=>{tipReq=null;const t=$('#tip'),iso=e.target.closest?.('[data-iso]')?.dataset.iso;
-  if(!iso||drag&&moved>3){t.style.opacity=0;return}
+  if(!svg.matches(':hover')||!iso||drag&&moved>3){t.style.opacity=0;return}
   const c=C[iso],k=c?.[K];t.innerHTML=`<b>${names[iso]||iso}</b>`+(k&&Number.isFinite(k.v)?`<span class="v">${f2(k.v)}%</span> <span class="src">${IND[K].t.toLowerCase()} · ${k.per}${k.stale?' · outdated':''}</span>`:`<span class="src">no connected ${IND[K].t.toLowerCase()} series</span>`);
   const card=$('.mapcard').getBoundingClientRect();let x=e.clientX-card.left+14,y=e.clientY-card.top+14;if(x+t.offsetWidth>card.width-8)x-=t.offsetWidth+28;
+  x=Math.max(6,x);y=Math.max(6,Math.min(y,card.height-t.offsetHeight-6));
   t.style.transform=`translate(${x}px,${y}px)`;t.style.opacity=1})}
 
 /* ---------- headline, legend, schedule ---------- */
@@ -274,15 +299,20 @@ function schedule(){
 }
 
 /* ---------- dossier ---------- */
-const Q=s=>/^\d{4}-(01|04|07|10)$/.test(s);
-function perLabel(d,freq){if(freq==='Q'||freq==='q')return `${d.slice(0,4)}-Q${(+d.slice(5,7)+2)/3}`;return d}
+function historyFrequency(item){return ['Q','A'].includes(item?.f)?item.f:'M'}
+function perLabel(d,freq){
+ if(freq==='A')return d.slice(0,4);
+ if(freq==='Q'&&/^\d{4}-\d{2}$/.test(d))return d.slice(0,4)+'-Q'+Math.ceil(+d.slice(5,7)/3);
+ return d;
+}
 function chart(id,k,ind){
   const h=ind.hist||[];if(h.length<2)return `<div class="src">No history series in the snapshot.</div>`;
-  return `<svg class="spark" id="sp-${id}" data-k="${k}"></svg><div class="ro" id="ro-${id}"></div>`;
+  const source=ind.histUrl?'<div class="src">ADB monthly closes · through '+h.at(-1)[0]+'</div>':'';
+  return source+`<svg class="spark" id="sp-${id}" data-k="${k}"></svg><div class="ro" id="ro-${id}"></div>`;
 }
 function drawChart(el,ind,width){
   const h=ind.hist,W=Math.max(240,width),H=88,L=2,R=W-44,T=8,B=H-16;el.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  const latestNewer=ind.per&&Number.isFinite(ind.v)&&(ind.per.slice(0,7).replace(/-Q(\d)/,(m,q)=>'-'+String((q-1)*3+1).padStart(2,'0'))>h.at(-1)[0]);
+  const latestNewer=!ind.histUrl&&ind.per&&Number.isFinite(ind.v)&&(ind.per.slice(0,7).replace(/-Q(\d)/,(m,q)=>'-'+String((q-1)*3+1).padStart(2,'0'))>h.at(-1)[0]);
   const vals=h.map(p=>p[1]).concat(latestNewer?[ind.v]:[]),mn=Math.min(...vals,0>Math.min(...vals)?0:Infinity),mx=Math.max(...vals),pad=(mx-mn)*.1||1,lo=mn-pad,hi=mx+pad;
   const n=h.length+(latestNewer?1:0),X=i=>L+(R-L)*i/(n-1),Y=v=>B-(B-T)*(v-lo)/(hi-lo);
   const d=h.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
@@ -291,9 +321,9 @@ function drawChart(el,ind,width){
   s+=`<path class="l" d="${d}"/>`;
   s+=`<text x="${R+6}" y="${Y(mx)+3}">${f2(mx)}</text><text x="${R+6}" y="${Y(Math.min(...vals))+3}">${f2(Math.min(...vals))}</text>`;
   s+=`<text x="${L}" y="${H-2}">${h[0][0].slice(0,4)}</text><text x="${R}" y="${H-2}" text-anchor="end">${(latestNewer?ind.per:h.at(-1)[0]).slice(0,7)}</text>`;
-  const lx=latestNewer?X(n-1):X(h.length-1),ly=Number.isFinite(ind.v)?Y(ind.v):Y(h.at(-1)[1]);
+  const lx=X(n-1),ly=Y(vals.at(-1));
   if(latestNewer)s+=`<line class="j" x1="${X(h.length-1)}" y1="${Y(h.at(-1)[1])}" x2="${lx}" y2="${ly}"/>`;
-  if(Number.isFinite(ind.v))s+=`<circle cx="${lx}" cy="${ly}" r="3.6" fill="var(--focus)"/>`;
+  s+=`<circle cx="${lx}" cy="${ly}" r="3.6" fill="var(--focus)"/>`;
   s+=`<line class="xh" y1="${T}" y2="${B}"/>`;el.innerHTML=s;
   const xh=el.querySelector('.xh'),ro=document.getElementById(el.id.replace('sp-','ro-'));
   el.onpointermove=e=>{const r=el.getBoundingClientRect(),i=Math.round(Math.min(1,Math.max(0,((e.clientX-r.left)/r.width*W-L)/(R-L)))*(n-1));
@@ -311,7 +341,7 @@ function dossier(iso){
     const ind=c[k];
     if(!has(iso,k)){html+=`<div class="ind none"><div class="ind-head"><span class="t">${IND[k].t}</span></div><div class="ind-val"><b>No connected series</b></div></div>`;continue}
     const R=ranked(k),rk=R.findIndex(r=>r.iso===iso)+1,med=median(R),diff=ind.v-med;
-    ind.histFreq=(k==='gdp'&&(ind.histId.includes('-gdp')))?'Q':'M';
+    ind.histFreq=historyFrequency(ind);
     html+=`<div class="ind"><div class="ind-head"><span class="t">${IND[k].t}</span><span class="rank">rank ${rk} of ${R.length} · ${diff>=0?'+':'−'}${f2(Math.abs(diff))} pp vs median ${f2(med)}%</span></div>
       <div class="ind-val"><b class="num ${k==='gdp'&&ind.v<0?'dn':''}">${f2(ind.v)}%</b><span>${IND[k].u} · ${ind.per}${ind.f==='A'?' (annual)':''}${ind.stale?' · <span class="stale">outdated</span>':''}</span></div>${chart(iso+k,k,ind)}</div>`;
   }
@@ -321,7 +351,8 @@ function dossier(iso){
     const methods=avail.map(k=>{
       const ind=c[k],h=ind.hist||[];
       const history=h.length>1?`. History from ${ind.histSrc} (${ind.histId}), ${h.length} observations since ${h[0][0]}`:'';
-      return `<p><b>${IND[k].t}</b> ${ind.src}${history}</p>`;
+      const origin=ind.histUrl==='https://asianbondsonline.adb.org/market-watch/'?' · <a href="'+ind.histUrl+'" rel="noopener noreferrer" target="_blank">Market Watch</a>':'';
+      return `<p><b>${IND[k].t}</b> ${ind.src}${history}${origin}</p>`;
     });
     if(c.wdi)methods.push('<p>Annual structural data from World Bank WDI</p>');
     html+=`<details class="lh-about"><summary>Methodology</summary>${methods.join('')}</details>`;

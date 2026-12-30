@@ -28,7 +28,6 @@ html:root body main#main {
  & .command-center .cc-hero .cc-map-tools label,
  & .lh-sheet-macro .mapcard .mapctl .iconbtn {background:transparent;box-shadow:none;border:none;color:var(--cc-ink2)}
  & .lh-sheet-macro .atlas-focus {color:var(--cc-ink);cursor:pointer;background:none;border:none;text-align:left;padding:0;display:none}
- & .lh-sheet-macro .atlas-focus span {font:500 22px var(--lh-body)}
  & .lh-sheet-macro .atlas-focus strong {display:block;font:440 clamp(42px,4vw,76px)/1.15 var(--lh-body);letter-spacing:-.05em;margin:6px 0}
  & .lh-sheet-macro .atlas-focus small {font:400 14px var(--lh-body);color:var(--cc-ink2)}
  & .lh-sheet-macro .atlas-focus em {font:500 14px var(--lh-body);color:var(--cc-brass);display:block;padding:14px 0}
@@ -52,7 +51,8 @@ html:root body main#main {
   & .lh-sheet-macro.cc #top .atlas-lead #headline {grid-area:1/1/2/3;max-width:56%;justify-self:start;z-index:1}
   & .lh-sheet-macro.cc #top .atlas-lead #indseg {grid-area:1/2;justify-self:end}
   & .lh-sheet-macro.cc #top .atlas-lead>.lh-room-art {grid-area:1/2;justify-self:start;margin-left:16%;width:21%;height:95px;pointer-events:none}
-  & .lh-sheet-macro.cc #top .atlas-lead>.atlas-focus {display:block;grid-area:2/1;align-self:center;justify-self:start}
+  & .lh-sheet-macro.cc #top .atlas-lead>.atlas-inspector {grid-area:2/1;align-self:center;justify-self:stretch;max-width:380px}
+  & .lh-sheet-macro.cc #top .atlas-inspector .atlas-focus {display:block}
   & .lh-sheet-macro.cc #top .atlas-lead>.mapcard {grid-area:2/2/4/3;width:100%}
   & .lh-sheet-macro.cc #top .atlas-lead>.mapcard:not(:fullscreen) .atlas-reading {display:none}
   & .lh-sheet-macro.cc #top .atlas-lead>#legend {grid-area:3/1;display:grid;grid-template-columns:auto auto;gap:12px;justify-content:start;margin:0 0 32px}

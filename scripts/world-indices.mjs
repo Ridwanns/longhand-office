@@ -58,6 +58,32 @@ export function indexReading(meta,checkedAt){
  return {...spec,price:meta.regularMarketPrice,observedAt,date,checkedAt};
 }
 
+// The spark response already carries a month of daily closes. Use exchange
+// dates, discard incomplete quotes, and keep the dated index reading authoritative.
+function withHistory(reading,result,previous){
+ const times=result.timestamp,prices=result.indicators?.quote?.[0]?.close;
+ if(!Array.isArray(times)||!Array.isArray(prices)||times.length!==prices.length||result.meta.dataGranularity!=='1d')return reading;
+ const formatter=new Intl.DateTimeFormat('sv-SE',{timeZone:result.meta.exchangeTimezoneName});
+ const points=new Map();
+ for(const [i,t] of times.entries()){
+  if(!Number.isSafeInteger(t)||t<=0||t>=result.meta.regularMarketTime||result.meta.regularMarketTime-t>40*86400||
+     !Number.isFinite(prices[i])||prices[i]<=0)continue;
+  const day=formatter.format(t*1000);
+  if(day<reading.date)points.set(day,prices[i]);
+ }
+ // Some exchanges return only one price. Preserve our own older observations
+ // without interpolating any of the unreported sessions.
+ if(previous&&['symbol','country','currency','exchange'].every(k=>previous[k]===reading[k])){
+  for(const [date,value] of [...(previous.history||[]),[previous.date,previous.price]]){
+   if(/^\d{4}-\d{2}-\d{2}$/.test(date)&&date<reading.date&&Date.parse(reading.date)-Date.parse(date)<=40*86400000&&
+      Number.isFinite(value)&&value>0&&!points.has(date))points.set(date,value);
+  }
+ }
+ if(!points.size)return reading;
+ points.set(reading.date,reading.price);
+ return {...reading,history:[...points].sort(([a],[b])=>a.localeCompare(b))};
+}
+
 export async function refreshIndices(previous=[],fetcher=fetch){
  const rows=new Map(previous.map(row=>[row.symbol,{...row,retained:true}]));
  for(let i=0;i<catalogue.length;i+=15){
@@ -72,7 +98,7 @@ export async function refreshIndices(previous=[],fetcher=fetch){
    for(const [symbol,body] of data){
     try{
      const reading=indexReading(body.chart.result[0].meta,new Date().toISOString());
-     if(!rows.has(symbol)||reading.observedAt>=rows.get(symbol).observedAt)rows.set(symbol,reading);
+     if(!rows.has(symbol)||reading.observedAt>=rows.get(symbol).observedAt)rows.set(symbol,withHistory(reading,body.chart.result[0],rows.get(symbol)));
     }catch{ /* Keep only previously verified, dated values. */ }
    }
   }catch{ /* A failed batch must not replace the last good reading. */ }

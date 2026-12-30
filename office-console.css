@@ -54,10 +54,8 @@ html:root .cc :is(.desk-stat b,.cc-matrix-count strong){font-weight:500!importan
 /* Macro atlas. Background dots are geography. The four tones follow the published indicator bins. */
 html:root .lh-sheet-macro.cc{
  --ocean:var(--cc-panel);--border:var(--cc-edge-hi);--land:var(--cc-land);
- --atlas-0:color-mix(in srgb,var(--cc-ink2) 54%,var(--cc-panel));
- --atlas-1:color-mix(in srgb,var(--cc-ink2) 90%,var(--cc-panel));
- --atlas-2:color-mix(in srgb,var(--cc-brass) 62%,var(--cc-panel));
- --atlas-3:var(--cc-brass)
+ --atlas-0:var(--geo-coral);--atlas-1:var(--geo-iris);
+ --atlas-2:var(--geo-blue);--atlas-3:var(--geo-mint)
 }
 html:root .lh-sheet-macro.cc #top{padding:0 0 var(--cc-gap)!important;grid-template-columns:minmax(0,1fr)}
 html:root .lh-sheet-macro.cc #top[hidden]{display:none!important}
