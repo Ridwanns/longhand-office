@@ -49,7 +49,9 @@ export function mountForward(host,signal){
    const title=strategies[k]||'Buy & hold';
    if(signals){
     const t=s.targets[i],o=s.orders[i];
-    return row([title,direction(o,t),pct(t),action(o,t),s.last[i]]);
+    const result=row([title,direction(o,t),pct(t),action(o,t),s.last[i]]);
+    if(Number.isFinite(t))result.cells[2].style.setProperty('--allocation',pct(t));
+    return result;
    }
    const stats=m.models[k],show=v=>ready&&k!=='hold'?pct(v):'—';
    return row([title,ready?pct(stats.net):'—',show(stats.excess),show(stats.beat),show(stats.wins)]);

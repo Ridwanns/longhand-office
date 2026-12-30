@@ -21,11 +21,12 @@ export async function run(original,base){
    await q('.tl-readout span').first().waitFor();
    const bar=()=>q('.tl-readout').innerText(),stats=()=>q('.tl-stats').innerText();
    check('Native chart, no external frame',await canvas.isVisible()&&await q('iframe').count()===0);
-   if((await page.request.get(base+'data/screener.json')).ok()){
+   const response=await page.request.get(base+'data/screener.json');
+   const report=response.ok()?await response.json():null;
+   if(report){
     await q('[data-screen-toggle]').click();
     await q('.tl-screen tbody button').first().waitFor();
     check('Rankings replace chart within viewport',!await canvas.isVisible()&&await q('.tl-screen').evaluate(n=>n.getBoundingClientRect().right<=innerWidth+1));
-    const report=await (await page.request.get(base+'data/screener.json')).json();
     for(const id of ['trend63','surge55','rebound']){
      await q('[data-setup='+id+']').click();
      const expected=report.rows.filter(r=>Number.isFinite(r[id])&&r.volume>0).sort((a,b)=>b[id]-a[id]||b.strength-a.strength||a.key.localeCompare(b.key));
@@ -42,8 +43,17 @@ export async function run(original,base){
     await q('[data-universe=IDX]').click();
     await q('[data-rating=Buy]').click();
     await q('.tl-screen select').selectOption('rsi');
+    const sampleFor=label=>report.rows.filter(r=>r.market==='IDX'&&r.label===label)
+     .sort((a,b)=>(b.rsi??-Infinity)-(a.rsi??-Infinity)||b.strength-a.strength||a.key.localeCompare(b.key));
+    const buy=sampleFor('Buy');
+    if(!buy.length){
+     check('No Buy majority in published universe',await q('.tl-screen tbody tr').count()===0&&await q('.tl-screen [data-info]').textContent()==='No matching stocks.');
+     await q('[data-rating=Hold]').click();
+    }
+    const expected=(buy.length?buy:sampleFor('Hold')).slice(0,15);
     const rows=await q('.tl-screen tbody tr').evaluateAll(nodes=>nodes.map(n=>Array.from(n.cells,c=>c.querySelector('[data-symbol]')?.dataset.symbol||c.textContent)));
-    check('IDX votes and RSI order',rows.length>0&&rows.every(([key,v,,r],i)=>key.startsWith('IDX:')&&v==='Buy'&&(!i||+rows[i-1][3]>=+r)));
+    check('IDX votes and RSI order',rows.length>0&&rows.length===expected.length&&rows.every(([key,v,,r],i)=>
+     key===expected[i].key&&v===expected[i].label&&r===(Number.isFinite(expected[i].rsi)?expected[i].rsi.toLocaleString('en-US',{maximumFractionDigits:2}):'—')));
     await q('[data-clear-filters]').click();
     await q('.tl-screen input').fill('US:NVDA');
     await q('.tl-screen [data-star]').click();
@@ -126,6 +136,8 @@ export async function run(original,base){
    check('Switching metrics restores returns',before===await equity());
    await q('.tl-risk summary').click();
    check('Risk table includes sizing control',await q('.tl-risk tbody tr').count()===8&&await q('.tl-risk tr').first().locator('th').count()===4);
+   check('Area gradient colours resolve',await canvas.evaluate(el=>['gold','bg'].every(key=>
+    CSS.supports('color',getComputedStyle(el).getPropertyValue('--trade-'+key)))));
    const download=page.waitForEvent('download');await q('[data-png]').click();
    check('Export chart', (await download).suggestedFilename()==='US-NVDA day.png');
    if(mobile){
@@ -149,7 +161,11 @@ export async function run(original,base){
    await q('[name=fee]').fill('10');
    await q('.tl-results').waitFor();
    check('Cost edits recalculate',snapshot!==await stats());
-   await input.fill('IDX:SMMA');await input.press('Enter');
+   // Suspensions change with each market publication. Pick an actual zero-volume
+   // session in the available strategy universe for the liquidation check.
+   const cutoff=report?.rows.find(r=>r.market==='IDX'&&r.volume===0&&r.votes&&!r.replay);
+   if(report)check('Published zero-volume case available',!!cutoff);
+   await input.fill(cutoff?.key??'IDX:SMMA');await input.press('Enter');
    await page.waitForFunction(()=>document.querySelector('#lab-trading [data-price]').textContent.includes('IDR'));
    await q('[name=model]').selectOption('core');
    check('No phantom liquidation on a zero-volume cutoff',(await q('[data-volume-warning]').innerText()).includes('Marked open · strategy, hold'));

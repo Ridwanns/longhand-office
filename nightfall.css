@@ -1056,6 +1056,11 @@ html:root[data-theme] body main#main{
   & .market-console .desk-leaders:not([hidden]) .leader-group{grid-template-columns:minmax(0,1fr);gap:1px}
  }
 }
+/* The console also aliases app colours to cc colours. Resolve these on the
+   parent first, so gradients and chart exports always receive actual colours. */
+html:root[data-theme] body[data-sheet=research] main#main.cc{
+ --app-accent:inherit;--app-paper:inherit;--app-white:inherit;--app-surface:inherit;--app-line:inherit;
+}
 html:root[data-theme] body[data-sheet=research] main#main.cc .research-lab #lab-trading{
  --trade-gold:var(--geo-iris);--trade-blue:var(--geo-blue);--trade-up:var(--gain);--trade-down:var(--loss);
  --trade-bg:var(--app-paper);--trade-muted:var(--app-muted);--trade-grid:var(--app-line);
@@ -1594,4 +1599,95 @@ html:root[data-theme] body main#main .obs .brief-layout{
 }
 @media(prefers-reduced-motion:no-preference){
  html:root body:not(.lh-still) main#main .obs .chain-study svg g{transition:opacity .15s ease-out}
+}
+
+/* Projection review shares a calendar quarter across both models. */
+html:root[data-theme] body main#main #macro-content .macro-outlook{
+ --forecast:#116454;--recorded:#285eab;--scenario:var(--cc-ink2);
+ & .outlook-heading h2{font:610 clamp(23px,2.25vw,36px)/1.13 var(--lh-title);letter-spacing:-.045em}
+ & .outlook-charts{gap:24px 4vw}
+ & .outlook-chart{--plot-blue:var(--recorded);--plot-teal:var(--forecast)}
+ & .outlook-chart :is(.outlook-observed,.outlook-projected){stroke-linejoin:round;stroke-linecap:round}
+ & .outlook-chart .outlook-observed{stroke:var(--recorded)!important}
+ & .outlook-chart .outlook-projected{stroke:var(--forecast)!important}
+ & .outlook-chart :is(.outlook-band,circle){fill:var(--forecast)!important}
+ & .outlook-chart svg{cursor:crosshair;touch-action:pan-y;height:auto!important;aspect-ratio:720/242;margin:15px 0 20px}
+ & .outlook-chart svg:focus-visible{outline:1px dotted var(--cc-ink2);outline-offset:5px}
+ & .outlook-marker{pointer-events:none}
+ & .outlook-marker path{stroke:var(--cc-ink2);stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+ & .outlook-chart .outlook-marker circle{fill:var(--cc-ink)!important;stroke:var(--cc-ink);stroke-width:2;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 6px var(--forecast))}
+ & .outlook-reading{display:flex;gap:12px;align-items:baseline;margin:10px 0 0;font-variant-numeric:tabular-nums}
+ & .outlook-reading strong{font:600 clamp(23px,2vw,36px)/1.3 var(--lh-title);letter-spacing:-.045em}
+ & .outlook-reading span,.outlook-legend span{font-size:13px!important;color:var(--cc-ink2)}
+ & .outlook-legend span:first-child{color:var(--recorded)}
+ & .outlook-legend span:nth-child(2){color:var(--forecast)}
+ & .table-wrap,& table,& table :is(thead,th,tr,td){background:transparent!important;box-shadow:none!important;border-radius:0!important}
+ & .table-wrap{border:none!important}
+ & table :is(td,th){vertical-align:middle;padding:15px 10px!important;border:0!important;border-bottom:1px solid var(--cc-edge)!important;font:500 13px/1.4 var(--lh-body)!important}
+ & table :is(td,th)>small,& table td>span:not(.evidence-label){font:450 12px/1.45 var(--lh-body)!important;color:var(--cc-ink2)}
+ & table td strong{font:580 20px/1.3 var(--lh-title)!important;letter-spacing:-.025em}
+ & table thead th{color:var(--cc-ink2);text-transform:none!important;letter-spacing:0!important}
+ & table [data-quad="1"]{--scenario:#209f79}
+ & table [data-quad="2"]{--scenario:#528bea}
+ & table [data-quad="3"]{--scenario:#da577a}
+ & table [data-quad="4"]{--scenario:#9f7ae0}
+ & .outlook-table tbody tr{cursor:pointer}
+ & .outlook-table tbody tr.is-quarter{background:color-mix(in srgb,var(--scenario) 8%,transparent)!important}
+ & .outlook-table tbody tr.is-quarter th{box-shadow:inset 2px 0 var(--scenario)!important}
+ & table td .evidence-label{background:none!important;border:0!important;padding:0!important;white-space:nowrap;font:600 15px/1.2 var(--lh-body)!important}
+ & .outlook-table td .evidence-label:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--scenario);margin-right:7px}
+ & .outlook-table th button{font:620 16px/1.35 var(--lh-title)!important;white-space:nowrap;border:none!important;background:none!important;padding:0!important;min-height:30px!important}
+ & .outlook-table th button[aria-pressed=true]{color:var(--cc-ink)!important}
+ & .outlook-sensitivity table{min-width:0!important;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:3px}
+ & .outlook-sensitivity caption{padding:12px 0;font-size:13px;white-space:normal!important}
+ & .outlook-sensitivity table :is(td,th){text-align:center!important;padding:0!important;border:none!important}
+ & .outlook-sensitivity table th{font-variant-numeric:tabular-nums!important;white-space:normal!important}
+ & .outlook-sensitivity table td button{display:block;min-width:0!important;min-height:46px!important;width:100%;padding:0!important;border:0!important;border-radius:2px!important;
+  background:color-mix(in srgb,var(--scenario) 16%,transparent)!important;color:var(--cc-ink)!important;font:580 14px/1.2 var(--lh-body)!important;white-space:normal!important}
+ & .outlook-sensitivity td.outlook-base-cell button{box-shadow:inset 0 0 0 1px var(--cc-ink2)!important}
+ & .outlook-sensitivity td button:is([aria-pressed=true],:focus-visible){box-shadow:inset 0 0 0 2px var(--scenario)!important;background:color-mix(in srgb,var(--scenario) 36%,transparent)!important}
+ & .shock-reading{display:block;text-align:center;font:550 16px/1.45 var(--lh-body);margin:8px 0 16px;font-variant-numeric:tabular-nums}
+ & details>summary{font:560 15px/1.5 var(--lh-body)!important}
+ @media(max-width:850px){
+  & :is(.outlook-table,.outlook-validation) :is(table,tbody){display:block;width:100%;min-width:0!important}
+  & :is(.outlook-table,.outlook-validation) thead{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px}
+  & :is(.outlook-table,.outlook-validation) tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding:15px 10px!important;border-bottom:1px solid var(--cc-edge)}
+  & :is(.outlook-table,.outlook-validation) tbody :is(th,td){white-space:normal!important;padding:0!important;border:0!important;overflow-wrap:anywhere}
+  & :is(.outlook-table,.outlook-validation) th,& .outlook-validation td[colspan]{grid-column:1/-1}
+  & :is(.outlook-table,.outlook-validation) th{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  & .outlook-table tbody tr.is-quarter th{box-shadow:none!important}
+  & .outlook-table tbody tr.is-quarter{box-shadow:inset 2px 0 var(--scenario)!important}
+  & :is(.outlook-table,.outlook-validation) td[data-field]:before{content:attr(data-field);display:block;color:var(--cc-ink2);font-size:12px;margin-bottom:3px}
+  & .outlook-table td:nth-child(2):before{content:"GDP YoY projection"}
+  & .outlook-table td:nth-child(3):before{content:"CPI YoY projection"}
+  & .outlook-table td strong{font-size:23px!important}
+  & .outlook-validation td[data-field]{font-size:15px!important}
+ }
+ @media(max-width:590px){
+  & .outlook-sensitivity table th span{display:none}
+  & .outlook-sensitivity table th,& .outlook-sensitivity table td button{font-size:clamp(11px,3vw,13px)!important}
+  & .outlook-reading span{font-size:12px!important}
+ }
+}
+html:root[data-theme=dark] body main#main #macro-content .macro-outlook{--forecast:#62dfbe;--recorded:#86b4ff}
+html:root[data-theme] body[data-sheet=research] main#main.cc .research-lab #lab-trading .tl-forward .tl-table{
+ & td[data-label=Target]{position:relative}
+ & td[data-label=Target]:after{content:"";position:absolute;bottom:2px;right:0;height:2px;width:var(--allocation,0%);background:var(--trade-blue);transform-origin:right}
+ @media(max-width:700px){
+  & table:not([hidden]),& tbody{display:block;width:100%;min-width:0!important}
+  & thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  & tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:6px;border-bottom:1px solid var(--cc-edge);padding:12px 0}
+  & tbody tr td{display:block;min-width:0!important;width:auto!important;white-space:normal!important;text-align:left!important;overflow-wrap:anywhere;font-size:13px!important;padding:4px 0!important;border:0!important;line-height:1.35!important}
+  & tbody tr td:first-child{position:static;background:transparent;grid-column:1/-1;max-width:none;font-size:15px!important;font-weight:610!important}
+  & tbody tr td:not(:first-child):before{content:attr(data-label);display:block;color:var(--cc-ink2);font:430 12px/1.5 var(--lh-body)}
+  & tbody tr td[data-label="Last step"]{grid-row:1;grid-column:3/-1;text-align:right!important;align-self:center;font-size:12px!important;color:var(--cc-ink2)}
+  & tbody tr:has([data-label="Last step"]) td:first-child{grid-row:1;grid-column:1/3}
+  & tbody tr td[data-label="Last step"]:before{display:inline;margin-right:6px}
+  & tbody tr:has([data-label="Last step"]){grid-template-columns:repeat(3,minmax(0,1fr))}
+  & td[data-label=Target]:after{left:0;bottom:0;transform-origin:left}
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ html:root body:not(.lh-still) main#main.cc .tl-forward td[data-label=Target]:after{animation:rank-unfold-x .4s cubic-bezier(.15,.7,.24,1) backwards}
+ html:root body:not(.lh-still) main#main .outlook-sensitivity button{transition:background-color .14s ease,box-shadow .14s ease}
 }

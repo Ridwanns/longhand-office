@@ -1,7 +1,7 @@
 import {readingDetails} from './reading-details.js';
 import {mountWindGauge} from './macro-winds.js';
 import {renderQuarterlyRegime} from './quarterly-regime.js';
-import {renderMacroOutlook,downloadMacroOutlook} from './macro-forecast-ui.js';
+import {renderMacroOutlook,downloadMacroOutlook,mountOutlookInspection} from './macro-forecast-ui.js';
 import {readSupplementaryIndicators,supplementaryIndicatorEntries,renderMacroScorecard,filterMacroScorecard,renderSupplementaryLedger,renderSurveyOutlook} from './macro-indicators-ui.js';
 import {macroEconomy,syncMacroScope,macroDeskRoute} from './macro-navigation.js';
 import {renderLatestCycle} from './macro-cycle.js';
@@ -164,6 +164,7 @@ export async function mountMacroContext(parent,selection){
    if(mode==='releases'){const items=releaseCandidates(releases,legacy,country,releaseMetric,extended),selected=releaseHistory(items,releaseSource);if(selected)controls.insertAdjacentHTML('beforeend','<details class="release-advanced" '+(advancedOpen?'open':'')+'><summary>History options'+(releaseSource?' · Custom source':'')+'</summary><label>History source<select data-context-release-source><option value="" '+(!releaseSource?'selected':'')+'>Automatic history</option>'+releaseSourceOptions(items,releaseSource)+'</select></label><p>Automatic history uses a longer connected series. A newer release stays separate when its source or basis differs.</p></details>');}
    if(mode==='monitor'){body.innerHTML=renderMacroScorecard(allIndicators(),{country,error:supplementaryError})+renderMacroMonitor({feed,releases,legacy,extended,country},{width,range,errors:[releaseError,extendedError]});
    }else if(mode==='forecast'){body.innerHTML=renderMacroOutlook(briefingReadings({context:feed,releases,legacy,extended,country}),{country,name:CONTEXT_COUNTRIES[country],asOf:projectionAsOf})+renderSurveyOutlook(supplementary,country,projectionAsOf);
+    mountOutlookInspection(body);
    }else if(mode==='briefing'){
     body.innerHTML=renderMacroBriefing({releases,legacy,extended,context:feed,country},{width,range,errors:[releaseError,extendedError]});
    }else if(mode==='indicators'){body.innerHTML=renderEconomicIndicators(indicatorEntries,{group:indicatorGroup,selected:indicatorId,width,range})+(supplementaryError?'<p class="macro-warning">'+esc(supplementaryError)+'</p>':'');
