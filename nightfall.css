@@ -172,15 +172,11 @@ html:root body :is(main#main:has(.stories),#office-dawn){
  & .lh-headline{position:absolute;top:31%;left:50%;translate:-50% -50%;width:93%;max-width:none;
   font:755 clamp(50px,6.22vw,144px)/1 var(--lh-title)!important;text-align:center;text-wrap:balance;
   letter-spacing:-.054em!important;word-spacing:.035em;margin:0;padding:0;color:color-mix(in srgb,var(--cc-ink) 86%,var(--cc-ground))}
+ /* Projected atmospheric rim. The cover and the mounted page share one
+    decoded texture instead of separately compositing multiple large blurs. */
  & .lh-sunrise{
-  position:absolute;inset:61% 0 auto;height:41%;pointer-events:none;color:#f9faff;
-  & svg{position:absolute;left:0;top:-6.6667%;width:100%;height:100%;overflow:visible}
-  & .lh-corona{filter:blur(12px);opacity:.57}
-  & .lh-bloom{filter:blur(2.1px);opacity:.67}
-  & i,& i::after,& i::before{content:"";position:absolute;inset:0 auto auto 50%;translate:-50% -50%;width:min(86vw,1700px);height:143%;
-   background:radial-gradient(ellipse closest-side,#fffe,#fffc .8%,#fff6 3%,#fff3 13%,#f9f9fb10 44%,transparent 90%)}
-  & i::after,& i::before{top:50%;height:5%;width:30%;background:radial-gradient(ellipse closest-side,#fff,#fff6 9%,#fff1 40%,transparent 100%)}
-  & i::after{width:2.5%;height:75%;opacity:.45}
+  position:absolute;inset:23% 0 auto;height:76%;pointer-events:none;
+  background:url("office-sunrise.webp") center / 100% 100% no-repeat
  }
  & :is(.lh-horizon,.feature) :is(a,button){
   appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0;min-height:40px;
@@ -265,7 +261,6 @@ html:root body :is(main#main:has(.stories),#office-dawn){
  @media(max-width:700px){
   & .lh-headline{font-size:clamp(44px,13.2vw,77px)!important;line-height:1.02!important;max-width:10ch}
   & .lh-sunrise{left:-40%;right:-40%}
-  & .lh-sunrise i{width:160vw;height:96%}
   & .lh-tape{min-height:69px;gap:24px}
   & .lh-tape>a{flex-direction:column;align-items:start;gap:5px}
   & .lh-horizon button.lh-discover{bottom:80px}
@@ -290,7 +285,7 @@ html:root[data-theme=light] body :is(main#main .lh-horizon,#office-dawn) .lh-sun
  }
 }
 @keyframes section-reveal{from{opacity:.06;transform:translateY(7vh) scale(.96)}to{opacity:1;transform:none}}
-@keyframes sun-set{to{translate:0 40%;opacity:.16}}
+@keyframes sun-set{to{translate:0 22%;opacity:.16}}
 /* Market close and watchlist */
 html:root body main#main {
  & :is(.lh-quotes,.global-market) .positive{color:var(--gain)!important}
@@ -1709,6 +1704,10 @@ html:root #office-dawn{display:none}
 html:root[data-arrival],html:root[data-arrival] body:not(:has(#secure-gate)){background:var(--app-paper)!important}
 html:root body main#main :is(.dx-body:has(>p[role=status]:only-child),.obs-surface:empty){min-height:72svh}
 html:root[data-arrival] body:not(:has(#secure-gate))>:is(header.office-topbar,main,footer,.skip){visibility:hidden!important}
+/* Chrome may lay out even a skipped SVG grid when the session opens.
+   Keep the desk out of layout while only the public cover is visible.
+   Its regular content-visibility and sizing resume with the page. */
+html:root[data-secure-gated=true] body main#main .cc-grid{display:none!important}
 html:root:is([data-arrival=home],[data-secure-gated=true]:has(.lh-horizon[data-initial])):not(:has(#secure-gate)) body>#office-dawn{
  --cc-ink:var(--app-ink);--cc-ground:var(--app-paper);
  position:fixed;display:block;visibility:visible!important;pointer-events:none;inset:var(--entry-top) 0 auto;
@@ -1716,8 +1715,16 @@ html:root:is([data-arrival=home],[data-secure-gated=true]:has(.lh-horizon[data-i
 }
 @media(prefers-reduced-motion:no-preference){
  html:root body:not(.lh-still) #office-dawn .lh-headline{animation:arrival-type .28s ease-out backwards}
- html:root body:not(.lh-still):has(.lh-horizon[data-initial])>#office-sky{animation:arrival-disc .46s ease-out backwards}
- html:root body:not(.lh-still) .lh-horizon[data-initial] :is(.lh-corona,.lh-bloom,.lh-tape){animation:arrival-disc .3s ease-out backwards}
+ html:root body:not(.lh-still)>#office-sky.sky-lit{animation:arrival-disc .55s cubic-bezier(.16,.64,.3,1) backwards}
+ html:root body:not(.lh-still) .lh-horizon[data-initial]{
+  & .lh-tape{animation:signal-arrive .4s cubic-bezier(.2,.72,.25,1) backwards}
+  & .lh-quotes button{animation:arrival-type .24s ease-out backwards}
+  & .lh-quotes button:nth-child(2){animation-delay:30ms}
+  & .lh-quotes button:nth-child(3){animation-delay:60ms}
+  & .lh-quotes button:nth-child(4){animation-delay:90ms}
+  & .lh-quotes button:nth-child(5){animation-delay:120ms}
+  & .lh-quotes button:nth-child(6){animation-delay:150ms}
+ }
  html:root body:not(.lh-still) .star-disc.disc-ready{animation:arrival-disc .3s ease-out backwards}
 }
 @keyframes arrival-type{from{opacity:.6}}
@@ -1792,4 +1799,108 @@ html:root[data-theme] body main#main .obs {
 @media(prefers-reduced-motion:no-preference){
  html:root body:not(.lh-still) main#main .obs :is(.energy-grid,.fx-grid) button{transition:background-color .18s ease,filter .14s ease,transform .16s ease-out}
  html:root body:not(.lh-still) main#main .obs .data-lens .obs-plot .plot-window{animation:chart-settle .2s ease-out}
+}
+
+/* The underlying series stays visible when the window or cursor changes. */
+html:root body main#main .obs .obs-chart .plot-window .obs-line{animation:none!important;clip-path:none!important}
+html:root[data-theme] body main#main .obs{
+ & .topic-layout,& .trade-layout{gap:clamp(25px,4.4vw,86px);grid-template-columns:minmax(0,1.38fr) minmax(360px,1fr)}
+ & .topic-feature{scroll-margin-top:calc(var(--lh-masthead-height,65px) + 15px)}
+ & .topic-feature .obs-caption{padding:0;min-height:49px}
+ & .topic-feature select{font-size:clamp(18px,1.55vw,26px);font-weight:580;letter-spacing:-.035em;max-width:68%;border:none;padding-right:16px}
+ & .topic-reading,& .topic-axis,& .topic-key,& .flow-read,& .trade-read{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+ & .topic-reading{margin-top:16px;align-items:baseline}
+ & .topic-reading b{font-size:clamp(24px,2.7vw,44px);letter-spacing:-.045em;font-weight:570}
+ & .topic-plot .obs-canvas{height:clamp(185px,27svh,385px);margin:15px 0 7px;color:var(--geo-blue)}
+ & .topic-plot svg.accent{color:var(--geo-blue)}
+ & .topic-plot .topic-mean{color:var(--geo-mint)}
+ & .topic-plot .obs-dot{background:var(--geo-blue);box-shadow:0 0 12px var(--geo-blue)}
+ & .topic-axis,& .topic-key{font-size:13px;color:var(--sub)}
+ & .topic-key{justify-content:start;gap:6px 18px}
+ & .topic-key span:before{content:"";display:inline-block;width:20px;border-top:2px solid var(--geo-blue);vertical-align:middle;margin-right:7px}
+ & .topic-key span+span:before{border-top:2px dashed var(--geo-mint)}
+ & .topic-key button:first-of-type{margin-left:auto}
+ & :is(.topic-key,.flow-read,.trade-read) button{font-weight:560;color:var(--cc-ink);min-height:40px}
+ & :is(.topic-key,.flow-read,.trade-read) button:not(:disabled):hover{text-decoration:underline;text-underline-offset:5px}
+ & :is(.flow-read,.trade-read) button:disabled{opacity:.46;cursor:default}
+ & .topic-rank .obs-caption{min-height:49px}
+ & .topic-rank small{padding:10px 0}
+ & .topic-rank .obs-leaders{height:clamp(265px,38svh,490px)}
+ & .topic-rank .obs-leaders button{padding:11px 8px;font-size:14px}
+ & .topic-rank .obs-leaders button:is(:hover,[aria-pressed=true]){background:var(--wash)}
+ & .topic-rank .obs-leaders button[aria-pressed=true]{box-shadow:inset 2px 0 var(--geo-blue)}
+ & .obs-traces{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,470px),1fr));max-height:none;column-gap:4vw}
+ & .topic-row{display:grid;grid-template-columns:minmax(110px,1.05fr) minmax(0,2.6fr);align-items:center;gap:15px;border-bottom:1px solid var(--rule)}
+ & .obs-traces .topic-row a{display:flex;align-items:center;width:auto;min-height:47px;padding:6px 0;border:0;color:var(--sub);text-align:left;overflow-wrap:anywhere;font-size:14px}
+ & .obs-traces .topic-row a:hover{color:var(--cc-ink);text-decoration:underline;text-underline-offset:4px}
+ & .topic-row button{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:12px;width:100%;font-variant-numeric:tabular-nums;text-align:right;min-height:58px;padding-inline:3px}
+ & .obs-traces .topic-row svg{height:35px;color:var(--geo-blue);opacity:.84}
+ & .topic-row:has(button[aria-pressed=true]){background:var(--wash)}
+ & .topic-row button:is(:hover,[aria-pressed=true],:focus-visible) svg{color:var(--geo-mint);opacity:1}
+ & .trade-layout .obs-flows{max-height:clamp(520px,74svh,900px)}
+ & .obs-money svg{max-height:240px;margin:12px auto 0}
+ & .obs-money g[data-role]{cursor:pointer;outline:none}
+ & .obs-money g.muted{opacity:.3}
+ & .obs-money g path:first-child{opacity:.6}
+ & .obs-money g:is([aria-pressed=true],:focus-visible,:hover) path:first-child{opacity:1}
+ & .obs-money g:is([aria-pressed=true],:focus-visible) rect{stroke:var(--cc-ink);stroke-width:1.6}
+ & .obs-money g path+rect+rect+path{pointer-events:stroke}
+ & .obs-money text{font-size:13px}
+ & .flow-read,& .trade-read{color:var(--sub);font-size:13px}
+ & .flow-read{padding-bottom:8px;border-bottom:1px solid var(--rule)}
+ & .flow-read output,& .trade-read output{color:var(--cc-ink);font-variant-numeric:tabular-nums}
+ & .obs-issuer h2{margin:14px 0 6px}
+ & .trade-axis{display:flex;justify-content:space-between;color:var(--sub);font-size:12px;line-height:1.4;padding-top:4px}
+ & .obs-money select{border:0;font-size:13px;max-width:63%;padding:4px}
+ & .trade-days{display:flex;height:86px;position:relative;isolation:isolate;gap:3px;overflow:auto;justify-content:safe center}
+ & .trade-days:before{position:absolute;top:50%;width:100%;border-top:1px solid var(--rule);content:""}
+ & .trade-days button{flex:1 0 20px;position:relative;display:block;min-width:20px;max-width:68px;height:100%;padding:0}
+ & .trade-days i{position:absolute;inset-inline:12%;background:var(--n);top:50%;transform-origin:top}
+ & .trade-days .buys{bottom:50%;top:auto;background:var(--p);transform-origin:bottom}
+ & .trade-days button:is([aria-pressed=true],:hover,:focus-visible){background:var(--wash)}
+ & .trade-days button[aria-pressed=true]{box-shadow:inset 0 -2px var(--cc-ink)}
+ & .obs-issuer .obs-transactions{max-height:340px}
+ @media(max-width:900px){
+  & .topic-layout,& .trade-layout{display:flex;flex-direction:column;gap:16px;margin-bottom:14px}
+  & .trade-layout .obs-flows{max-height:290px}
+  & .trade-layout>section:last-child{display:contents}
+  & .trade-layout .obs-money{order:-1}
+  & .topic-key{gap:4px 12px}
+ }
+ @media(max-width:570px){
+  & .topic-feature select{max-width:62%}
+  & .topic-key{display:grid;grid-template-columns:1fr 1fr;gap:2px 5px;font-size:12px}
+  & .topic-key span:before{width:13px;margin-right:4px}
+  & .topic-key button{min-width:50px;margin:0!important}
+  & .topic-rank .obs-caption output{flex:0 0 auto;width:auto}
+  &[data-desk=insiders] .obs-totals .obs-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 6px}
+  &[data-desk=insiders] .obs-totals .obs-stats b{font-size:clamp(16px,4.7vw,20px)}
+  & .topic-row{grid-template-columns:100px minmax(0,1fr);gap:8px}
+  & .topic-row button{grid-template-columns:minmax(0,1fr) 49px;gap:6px}
+  & .topic-reading b{font-size:22px}
+  & .topic-reading{min-height:50px}
+  & .topic-rank .obs-leaders{height:230px}
+  & .trade-layout .obs-flows button{font-size:12px;gap:6px;padding-inline:6px}
+  & .trade-layout .obs-flows button span{white-space:nowrap}
+  & .obs-money text{font-size:15px}
+  & .trade-read output,& .flow-read output{font-size:12px}
+  & .trade-read,& .flow-read{display:grid;grid-template-columns:1fr auto;min-height:48px}
+ }
+}
+@keyframes signal-arrive{from{opacity:.44;transform:translateY(7px)}}
+@keyframes signal-line{from{opacity:.45;transform:scaleY(.86)}}
+@media(prefers-reduced-motion:no-preference){
+ html:root[data-theme] body:not(.lh-still) main#main .obs{
+  &>header h1{animation:signal-arrive .28s cubic-bezier(.17,.75,.23,1) backwards}
+  &>header .obs-info{animation:arrival-type .22s 35ms ease-out backwards}
+  & .obs-surface>:not(.scene-sky){animation:signal-arrive .32s cubic-bezier(.18,.7,.24,1) backwards}
+  & .obs-surface>.obs-filter:first-child{animation-duration:.22s}
+  & .obs-surface>:is(.topic-layout,.trade-layout){animation-delay:55ms}
+  & .topic-plot .obs-line{animation:signal-line .26s ease-out backwards;transform-origin:center bottom}
+  & .obs-money g[data-role]{transition:opacity .15s ease}
+  & .obs-money svg path{animation:none}
+  & .obs-money svg{animation:signal-line .3s ease-out backwards;transform-origin:left center}
+  & .trade-days i{animation:signal-line .22s ease-out backwards}
+  & .topic-row button svg{transition:color .15s ease,opacity .15s ease}
+ }
 }

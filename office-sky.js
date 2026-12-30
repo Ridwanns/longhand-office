@@ -30,11 +30,24 @@ export function skyBearing(route){
 export function mountSky(){
  if(document.getElementById('office-sky'))return;
  const canvas=document.createElement('canvas');
- const ctx=canvas.getContext('2d',{alpha:true});
- if(!ctx)return;
  canvas.id='office-sky';
  canvas.setAttribute('aria-hidden','true');
  document.body.prepend(canvas);
+ // Native canvas creation can block behind the first GPU command buffer.
+ // Present the public cover first. Background tabs paint when visible again.
+ const begin=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>startSky(canvas)));
+ if(!('PerformanceObserver' in window)||!PerformanceObserver.supportedEntryTypes?.includes('paint')||
+    performance.getEntriesByType('paint').length){begin();return}
+ const observer=new PerformanceObserver(()=>{observer.disconnect();begin()});
+ observer.observe({type:'paint',buffered:true});
+}
+
+function startSky(canvas){
+ if(!canvas.isConnected)return;
+ // Many tiny points and additive flares need no GPU readback. Keep their
+ // raster surface separate from Chrome's first accelerated page composite.
+ const ctx=canvas.getContext('2d',{alpha:true,willReadFrequently:true});
+ if(!ctx)return;
  const camera=skyCamera(1),view=new Matrix4(),point=new Vector3();
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const opaque=matchMedia('(prefers-reduced-transparency: reduce)');
@@ -47,7 +60,7 @@ export function mountSky(){
  let dust=null,density=0,requested=false;
  const flare=document.createElement('canvas');
  flare.width=flare.height=80;
- const glow=flare.getContext('2d');
+ const glow=flare.getContext('2d',{willReadFrequently:true});
  const halo=glow.createRadialGradient(40,40,0,40,40,40);
  for(const [t,c] of [[0,'#fff'],[.055,'#fffffff5'],[.12,'#edefef85'],[.23,'#e4e7ff36'],[.5,'#dae2ff0f'],[1,'#dae2ff00']])halo.addColorStop(t,c);
  glow.fillStyle=halo;glow.fillRect(0,0,80,80);
@@ -145,7 +158,7 @@ export function mountSky(){
  }
  function resize(){
   const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
-  const ratio=Math.min(devicePixelRatio||1,1.5,Math.sqrt(2800000/(width*height)));
+  const ratio=Math.min(devicePixelRatio||1,1.5,Math.sqrt(1900000/(width*height)));
   if(w===width&&h===height&&canvas.width===Math.round(w*ratio)&&canvas.height===Math.round(h*ratio)){
    return;
   }
@@ -153,13 +166,14 @@ export function mountSky(){
   canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
   ctx.setTransform(ratio,0,0,ratio,0,0);
   camera.aspect=w/h;camera.updateProjectionMatrix();sync();
+  canvas.classList.add('sky-lit');
  }
  window.addEventListener('hashchange',()=>{
   wake();destination=skyBearing(location.hash);
   if(reduce.matches)sync();
  });
  window.addEventListener('pointermove',e=>{
-  if(e.pointerType==='touch'||paused()||reduce.matches)return;
+  if(!w||!h||e.pointerType==='touch'||paused()||reduce.matches)return;
   wake();aimX=2*e.clientX/w-1;aimY=2*e.clientY/h-1;
  },{passive:true});
  document.documentElement.addEventListener('pointerleave',()=>{aimX=aimY=0});

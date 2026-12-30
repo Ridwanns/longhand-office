@@ -83,12 +83,9 @@ function sessionFor(quote){
  return sessions.get(quote);
 }
 function renderMarkets(root,quotes,quotesOnly=false){
- // Read dimensions together before writes invalidate the entire dashboard layout.
- const widths=quotesOnly?null:{
-  feature:root.querySelector('[data-desk-feature-chart]')?.clientWidth,
-  comparison:root.querySelector('[data-command-comparison]')?.clientWidth,
-  rates:root.querySelector('[data-desk-curve]')?.clientWidth
- };
+ // Reading clientWidth inside a skipped content-visibility subtree forces
+ // layout of every chart and country. Observe the plotting areas instead.
+ const widths=root._chartWidths;
  const published=i=>feedCache.markets[i]?.quote,history=i=>published(i)?sessionFor(published(i)).history:[];
  // Periodic checks often return identical observations. Leave focused controls
  // and animated charts in place while still updating the separate check time.
@@ -140,7 +137,7 @@ function renderMarkets(root,quotes,quotesOnly=false){
  target.hidden=!archive.hidden&&!expanded;
  if(target.hidden)target.replaceChildren();
  else if(result.available){
-  target.innerHTML=marketComparisonChart(result,widths.comparison||target.clientWidth);
+  target.innerHTML=marketComparisonChart(result,widths.comparison||widths.feature||900);
   bindMarketComparison(target,result);
  }else target.innerHTML='<p class="command-empty">Unavailable. '+esc(result.reason)+'</p>';
  root.querySelector('[data-command-context]').innerHTML=feedCache.context.filter(c=>!feedCache.yieldCurve||c.key!=='UST10Y').map(c=>'<a href="'+(c.key==='UST10Y'?'#market/bonds':'#market/macro/id/markets')+'"><span>'+esc(c.label)+'</span><strong>'+num(c.value,c.key==='USDIDR'?0:2)+' <small>'+esc(c.unit)+'</small></strong><time>'+labelDate(c.date)+'</time></a>').join('');
@@ -186,7 +183,7 @@ function renderFocus(root,spec,history,d){
  const filled=box.dataset.filled;box.dataset.filled='1';
  box.innerHTML=`<div class="cc-matrix-count"><strong>${m.up}<small>/${m.cells.length}</small></strong><span>sessions closed higher</span></div><div class="cc-matrix-grid${filled?'':' cc-enter'}" role="img" aria-label="${m.cells.length} ${esc(spec.label)} sessions from ${longDate(m.first.date)} to ${longDate(m.last.date)}: ${m.up} higher, ${m.down} lower, ${m.flat} unchanged">${m.cells.map(c=>`<i class="${c.move>0?'up':c.move<0?'dn':'flat'}" title="${longDate(c.date)} · ${num(c.close,d)} · ${pct(c.move)}"></i>`).join('')}</div><dl class="cc-matrix-facts"><div><dt>Lower</dt><dd>${m.down}</dd></div><div><dt>Best</dt><dd class="${tone(m.best.move)}">${pct(m.best.move)}<small>${shortDate(m.best.date)}</small></dd></div><div><dt>Worst</dt><dd class="${tone(m.worst.move)}">${pct(m.worst.move)}<small>${shortDate(m.worst.date)}</small></dd></div></dl>`;
 }
-function renderFeature(root,width=root.querySelector('[data-desk-feature-chart]')?.clientWidth){
+function renderFeature(root,width=root._chartWidths.feature){
  const target=root.querySelector('[data-desk-feature-chart]');if(!target||!feedCache)return;
  const index=Math.max(0,OVERVIEW_MARKETS.findIndex(s=>s.category+':'+s.symbol===featured)),spec=OVERVIEW_MARKETS[index],q=feedCache.markets[index]?.quote,d=decimals(spec);
  root.querySelectorAll('[data-desk-feature-window]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.deskFeatureWindow)===featureSessions)));
@@ -282,8 +279,27 @@ export function releaseCommandCenter(){
 export async function mountCommandCenter(data,asOf){
  const root=document.querySelector('.command-center');if(!root)return;const own=++ticket;
  stopSizing?.();
- let lastWidth,resizeFrame;
- const sizing=new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(!root.isConnected){sizing.disconnect();return;}if(lastWidth===undefined){lastWidth=width;return;}if(width===lastWidth)return;lastWidth=width;cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{if(root.isConnected&&feedCache)renderMarkets(root,root._quotes||feedCache.markets);});});sizing.observe(root.querySelector('.command-markets'));
+ const widths=root._chartWidths={};
+ const panels=new Map([
+  [root.querySelector('[data-desk-feature-chart]'),'feature'],
+  [root.querySelector('[data-command-comparison]'),'comparison'],
+  [root.querySelector('[data-desk-curve]'),'rates']
+ ]);
+ let resizeFrame;
+ const sizing=new ResizeObserver(entries=>{
+  if(!root.isConnected){sizing.disconnect();return}
+  let changed=false;
+  for(const entry of entries){
+   const key=panels.get(entry.target),width=Math.round(entry.contentRect.width);
+   if(width>0&&widths[key]!==width){widths[key]=width;changed=true}
+  }
+  if(!changed||!root._quoteSignature)return;
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame=requestAnimationFrame(()=>{
+   if(root.isConnected&&own===ticket&&feedCache)renderMarkets(root,root._quotes||feedCache.markets);
+  });
+ });
+ for(const area of panels.keys())if(area)sizing.observe(area);
  stopSizing=()=>{sizing.disconnect();cancelAnimationFrame(resizeFrame);};
  renderPrivate(root,data,asOf);
  // On a return visit the country list and quotes are already cached.
@@ -293,6 +309,7 @@ export async function mountCommandCenter(data,asOf){
  const returning=feedCache&&!document.hidden?afterPaint():null;
  loadSheetData(['countries']).then(async()=>{
   if(returning)await returning;
+  else if(!document.hidden)await afterPaint();
   if(root.isConnected&&own===ticket)showCoverage(root,window.COUNTRIES);
  }).catch(()=>{ /* The GDP readout stays unavailable independently of market quotes. */ });
  root.querySelector('.cc-switch').addEventListener('keydown',event=>{
@@ -313,7 +330,10 @@ export async function mountCommandCenter(data,asOf){
   // Yield one paint on a cached return, so the new room appears before chart layout.
   if(returning)await returning;
   else if(!document.hidden)await afterPaint();
-  if(!root.isConnected||own!==ticket)return;renderMarkets(root,feedCache.markets);renderMacro(root);root.querySelector('[data-command-data-status]').textContent='Dated source snapshots. Market publication '+labelDate(feedCache.marketPublishedAt)+'.';
+  if(!root.isConnected||own!==ticket)return;renderMarkets(root,feedCache.markets);
+  if(!document.hidden)await afterPaint();
+  if(!root.isConnected||own!==ticket)return;
+  renderMacro(root);root.querySelector('[data-command-data-status]').textContent='Dated source snapshots. Market publication '+labelDate(feedCache.marketPublishedAt)+'.';
   const quotes=await Promise.all(feedCache.markets.map(async m=>selectNativePrice(m,await readNativePrices(m.category,m.symbol),m.category,m.symbol).item));if(root.isConnected&&own===ticket){root._quotes=quotes;if(quotes.some((q,i)=>q!==feedCache.markets[i]))renderMarkets(root,quotes,true);startLivePrices(root,own);}
  }catch{if(!root.isConnected)return;root.querySelectorAll('[data-desk-dek],[data-desk-feature-last],[data-desk-feature-change],[data-desk-feature-high],.cc-tile-last,[data-cc-matrix-range]').forEach(e=>e.textContent='Unavailable');root.querySelectorAll('.cc-tile .cc-tile-meta').forEach(e=>{e.textContent='Publication unavailable.';});root.querySelector('[data-cc-matrix] .cc-matrix-body').innerHTML='<p class="command-empty">Unavailable</p>';root.querySelector('[data-command-prices]').innerHTML='<p class="command-empty">Published market data unavailable. <a href="#market/us">Open Markets</a></p>';root.querySelector('[data-command-regime]').textContent='Macro publication unavailable. No regime inferred.';root.querySelector('[data-command-data-status]').textContent='Source publication could not be loaded. Your records remain available.';}
 }

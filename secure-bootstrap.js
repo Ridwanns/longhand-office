@@ -243,7 +243,7 @@ async function startOffice(){
  if(landing||openPrivate){
   history.scrollRestoration='manual';
   history.replaceState({...history.state,officeDesk:false},'','#overview');
-  window.scrollTo({top:0,behavior:'instant'});
+  if(returning)window.scrollTo({top:0,behavior:'instant'});
  }
  const rememberDesk=()=>{
   const desk=/^#(?:markets?|macro)(?:\/|$)/.test(location.hash);

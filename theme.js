@@ -5,6 +5,14 @@ const routeAtEntry=location.hash;
 const landingAtEntry=!routeAtEntry||routeAtEntry==='#overview'||
  (/^#(?:markets?|macro)\/?$/.test(routeAtEntry)&&document.querySelector('meta[http-equiv="Content-Security-Policy"]'));
 opening.dataset.arrival=landingAtEntry?'home':'room';
+if(landingAtEntry){
+ // Begin decoding the shared light before the stylesheet graph completes.
+ // A deep link into research should not download the home artwork.
+ const sunrise=new Image();
+ sunrise.fetchPriority='high';
+ sunrise.src='office-sunrise.webp';
+ sunrise.decode?.().catch(()=>{});
+}
 const restoredThemeScope=new URLSearchParams(location.search).get('restored-workspace')||'';
 const themeKey='longhand-office.theme'+(restoredThemeScope?'.'+restoredThemeScope:'');
 let preference;try{preference=localStorage.getItem(themeKey);}catch{}

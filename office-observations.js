@@ -1,6 +1,6 @@
 import {probe,trace,setReading} from './office-trace.js';
 import {rangeFinder} from './office-range.js';
-import {desks,title,change,episodes,attentionOn,matches,esc,num,compact,utc,tone,diff,stat,ext,spark,delta,policySeries} from './observation-model.js';
+import {desks,title,change,episodes,attentionOn,matches,esc,num,compact,utc,tone,diff,stat,ext,spark,sparkPath,delta,policySeries} from './observation-model.js';
 
 const link=(key,label=title(key))=>`<a href="#market/${key}">${label}</a>`;
 const buttons=(choices,active=choices[0])=>choices.map(x=>`<button type="button" aria-pressed="${x===active}" data-option="${esc(x)}">${esc(x)}</button>`).join('');
@@ -356,7 +356,8 @@ function predictions(root,data){
 // Preserve the reported values. The focus point is clamped to the nearest
 // observation even for a sparse series or a chart resized during inspection.
 function cursor(plot,values,onRead,pair){
- const input=plot.querySelector('input[type=range]'),min=pair?.min??Math.min(...values),max=pair?.max??Math.max(...values);
+ const input=plot.querySelector('input[type=range]');
+ let min=pair?.min??Math.min(...values),max=pair?.max??Math.max(...values);
  const dot=document.createElement('span');dot.className='obs-dot';plot.append(dot);
  const i=plot.querySelector('i'),tip=probe(plot);
  const second=pair?dot.cloneNode():null;
@@ -386,7 +387,11 @@ function cursor(plot,values,onRead,pair){
  input.onpointerleave=reset;
  input.onblur=reset;
  input.oninput();
- return {reset,move(n,preview){
+ return {reset,window(next,lo,hi){
+  values=next;min=lo;max=hi;
+  input.max=next.length-1;
+  restore=next.length-1;inspect(restore);
+ },move(n,preview){
   if(!preview)restore=n;
   if(+input.value!==n)inspect(n);
  }};
@@ -416,22 +421,38 @@ function plot(root,series,label,unit='',digits=2,options={}){
   area.querySelector('input').setAttribute('aria-valuetext',out.textContent);
   return [d,fmt(v)];
  }
+ function sync(){
+  const pin=area.querySelector('.obs-anchor');
+  pin.hidden=anchor===null||anchor<start||anchor>finish;
+  if(!pin.hidden)pin.style.left=(anchor-start)*100/(finish-start)+'%';
+ }
+ mark.onclick=()=>{
+  anchor=anchor===null?selected:null;
+  mark.textContent=anchor===null?'Set reference':'Clear reference';
+  mark.setAttribute('aria-pressed',String(anchor!==null));
+  sync();read(selected);
+ };
  function draw(offset,end){
   const count=end-offset+1,subset=vals.slice(offset,end+1);
+  start=offset;finish=end;
+  const lo=Math.min(...subset),hi=Math.max(...subset);
   for(const b of chart.querySelectorAll('[data-range]'))b.setAttribute('aria-pressed',String(end===clean.length-1&&+b.dataset.range===count));
-  area.innerHTML=`<div class="obs-canvas">${spark(subset,'accent',true)}<i></i><em>${num(Math.max(...subset),digits)}</em><em>${num(Math.min(...subset),digits)}</em>
-   <input type="range" aria-label="Inspect observations" min="0" max="${count-1}" value="${count-1}"><span class="obs-anchor" hidden></span></div>
-   <div class="obs-caption">${esc(clean[offset][0])}<span>${esc(clean[end][0])}</span></div>`;
-  options.decorate?.(area.firstChild,offset,end,subset);
-  const pin=area.querySelector('.obs-anchor');
-  function sync(){
-   pin.hidden=anchor===null||anchor<offset||anchor>end;
-   if(!pin.hidden)pin.style.left=(anchor-offset)*100/(count-1)+'%';
-   mark.textContent=anchor===null?'Set reference':'Clear reference';
-   mark.setAttribute('aria-pressed',String(anchor!==null));read(selected);
+  if(!control){
+   area.innerHTML=`<div class="obs-canvas">${spark(subset,'accent',true)}<i></i><em></em><em></em>
+    <input type="range" aria-label="Inspect observations" min="0" max="${count-1}" value="${count-1}"><span class="obs-anchor" hidden></span></div>
+    <div class="obs-caption"><span></span><span></span></div>`;
+   control=cursor(area.firstChild,subset,i=>read(i+start));
+  }else{
+   // Keep the live SVG, tooltip and slider mounted throughout a pan.
+   const [fill,line]=area.querySelectorAll('svg.obs-line path');
+   const path=sparkPath(subset,[lo,hi]);
+   fill.setAttribute('d',path+'V100H0Z');line.setAttribute('d',path);
+   control.window(subset,lo,hi);
   }
-  start=offset;finish=end;control=cursor(area.firstChild,subset,i=>read(i+offset));
-  mark.onclick=()=>{anchor=anchor===null?selected:null;sync()};
+  const [high,low]=area.querySelectorAll('em');
+  setReading(high,num(hi,digits));setReading(low,num(lo,digits));
+  setReading(area.lastChild.firstChild,clean[start][0]);setReading(area.lastChild.lastChild,clean[finish][0]);
+  options.decorate?.(area.firstChild,offset,end,subset);
   sync();
  }
  const zoom=allowRange?rangeFinder(chart,clean,draw):()=>draw(0,clean.length-1);
@@ -455,130 +476,283 @@ function plot(root,series,label,unit='',digits=2,options={}){
  };
 }
 function attention(root,{rows}){
+ const dates=rows[0].series.map(x=>x[0]),last=dates.length-1;
  root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><input placeholder="Find a topic…" aria-label="Find a topic" type="search"></div>
- <div class="obs-two"><div><div class="obs-caption">Daily article views <time class="attention-date"></time></div><div class="obs-traces"></div></div>
- <div><div class="obs-caption">Reading date <output></output></div><input type="range" aria-label="Reading date" min="0">
- <h2>Above average</h2><div class="obs-leaders"></div></div></div>`;
- const dates=rows[0].series.map(x=>x[0]),slider=root.querySelector('input[type=range]'),search=root.querySelector('[type=search]');
- let category='All';
- slider.max=dates.length-1;slider.value=dates.length-1;
- const tracks=root.querySelector('.obs-traces'),leaders=root.querySelector('.obs-leaders');
- const readout=root.querySelector('output');
- let visible=[],numbers=[],drag=null,moved=false;
- const message=document.createElement('p'),ranks=[];
+ <div class="obs-two topic-layout"><section class="topic-feature">
+  <div class="obs-caption"><select aria-label="Featured topic"></select><time class="attention-date"></time></div>
+  <div class="topic-reading" id="topic-reading"><b></b><span></span></div>
+  <div class="topic-plot"></div>
+  <div class="topic-key"><span>Daily views</span><span>Prior 28-day mean</span><button data-peak>Peak</button><button data-last>Latest</button></div>
+ </section><section class="topic-rank"><div class="obs-caption"><span>Above average</span><output></output></div>
+ <small>Views relative to the prior 28 days</small><div class="obs-leaders"></div></section></div>
+ <div class="obs-caption">Daily article views <span>Wikipedia · English</span></div><div class="obs-traces"></div>`;
+ const $=s=>root.querySelector(s),search=$('[type=search]'),picker=$('.topic-feature select'),feature=$('.topic-feature');
+ const tracks=$('.obs-traces'),leaders=$('.obs-leaders'),date=$('.attention-date'),readout=$('.topic-rank output');
+ const total=$('.topic-reading b'),change=$('.topic-reading span'),plot=$('.topic-plot');
+ let category='All',chosen,visible=[],numbers=[],drag=null,moved=false,control,index=last;
+ const message=document.createElement('p'),ranks=[],lookup=new Map();
  leaders.append(message);
- function paint(){
-  const index=+slider.value,day=dates[index];
-  const items=visible.map((m,i)=>{
-   const reading=attentionOn(m.series,day);
-   setReading(numbers[i],compact(reading.views));
-   return {name:m.name,ratio:reading.ratio};
+ // Cache each topic's published dates and baseline once. Horizontal drags
+ // only update text and markers, leaving the chart and list in place.
+ function series(m){
+  if(!lookup.has(m)){
+   const days=dates.map(day=>attentionOn(m.series,day));
+   lookup.set(m,days);
+  }
+  return lookup.get(m);
+ }
+ function paint(i){
+  index=i;
+  const day=dates[i],reading=series(chosen)[i],ratio=reading.ratio;
+  const items=visible.map((m,k)=>{
+   const r=series(m)[i];
+   setReading(numbers[k],compact(r.views));
+   return {name:m.name,ratio:r.ratio,views:r.views};
   });
-  setReading(readout,day);
-  setReading(root.querySelector('.attention-date'),day);
-  slider.setAttribute('aria-valuetext',day);
-  tracks.style.setProperty('--cursor',(100*index/(dates.length-1))+'%');
-  const above=items.filter(x=>x.ratio>1).sort((a,b)=>b.ratio-a.ratio);
+  setReading(readout,day);setReading(date,day);date.dateTime=day;
+  setReading(total,num(reading.views,0)+' views');
+  change.className=ratio===null?'':tone(ratio-1);
+  setReading(change,ratio===null?'No prior 28-day mean':(ratio>1?'+':'')+num(100*(ratio-1),1)+'% vs mean');
+  plot.querySelector('input').setAttribute('aria-valuetext',day);
+  tracks.style.setProperty('--cursor',(100*i/last)+'%');
+  const early=i<28;
+  const above=early?items.filter(x=>Number.isFinite(x.views)).sort((a,b)=>b.views-a.views)
+   :items.filter(x=>x.ratio>1).sort((a,b)=>b.ratio-a.ratio);
+  setReading($('.topic-rank .obs-caption span'),early?'Most viewed':'Above average');
+  setReading($('.topic-rank small'),early?'Daily views · fewer than 28 prior days':'Views relative to the prior 28 days');
   message.hidden=above.length>0;
-  if(!above.length)setReading(message,index<28?'28 prior days are needed to compare with the average.':'No observations above the 28-day average.');
+  if(!above.length)setReading(message,'No observations above the 28-day average.');
   while(ranks.length<above.length){
-   const row=document.createElement('div');
+   const row=document.createElement('button');
    row.className='obs-simple';
    row.innerHTML='<span></span><i aria-hidden="true"></i><b class="pos"></b>';
    leaders.append(row);ranks.push(row);
   }
-  ranks.forEach((row,i)=>{
-   const item=above[i];row.hidden=!item;
+  ranks.forEach((row,k)=>{
+   const item=above[k];row.hidden=!item;
    if(!item)return;
    setReading(row.firstChild,item.name);
-   setReading(row.lastChild,num(item.ratio,2)+'×');
-   row.children[1].style.setProperty('--share',item.ratio/above[0].ratio);
+   setReading(row.lastChild,early?compact(item.views):num(item.ratio,2)+'×');
+   row.setAttribute('aria-pressed',String(chosen.name===item.name));
+   row.children[1].style.setProperty('--share',early?item.views/(above[0].views||1):item.ratio/above[0].ratio);
   });
+  return [day,total.textContent];
+ }
+ function select(topic){
+  if(!topic)return;
+  chosen=topic;picker.value=topic.name;
+  const values=series(topic).map(p=>p.views),hi=Math.max(...values),lo=Math.min(...values);
+  // The dashed line begins only when 28 preceding daily values exist.
+  let mean='',connected=false;
+  for(let i=28;i<values.length;i++){
+   const history=values.slice(i-28,i);
+   if(!history.every(Number.isFinite)){connected=false;continue}
+   const value=history.reduce((sum,n)=>sum+n,0)/28;
+   mean+=(connected?'L':'M')+(1000*i/last).toFixed(1)+' '+(hi===lo?50:96-92*(value-lo)/(hi-lo)).toFixed(2);
+   connected=true;
+  }
+  plot.innerHTML=`<div class="obs-canvas">${spark(values,'accent',true)}<i></i>
+   <input aria-label="Reading date" aria-describedby="topic-reading" type="range" min="0" max="${last}" value="${index}"></div>
+   <div class="topic-axis"><span>${dates[0]}</span><span>${dates[last]}</span></div>`;
+  if(mean)plot.querySelector('svg').insertAdjacentHTML('beforeend',`<path class="topic-mean" d="${mean}" stroke="currentColor" stroke-dasharray="5 4" vector-effect="non-scaling-stroke" stroke-width="1.6" fill="none"/>`);
+  control=cursor(plot.firstChild,values,paint);
+  $('[data-peak]').onclick=()=>control.move(values.indexOf(hi));
+  $('[data-last]').onclick=()=>control.move(last);
+  tracks.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(visible[i]===chosen)));
  }
  function filter(){
   visible=matches(rows,search.value,category==='All'?'':category);
-  tracks.innerHTML=visible.map(m=>`<a draggable="false" href="https://en.wikipedia.org/wiki/${encodeURIComponent(m.name.replaceAll(' ','_'))}" target="_blank" rel="noopener noreferrer"><span>${esc(m.name)}</span>${spark(m.series.map(x=>x[1]),'accent')}<b></b></a>`).join('')||'<p>No matching articles.</p>';
+  feature.hidden=!visible.length;
+  $('.topic-rank').hidden=!visible.length;
+  tracks.innerHTML=visible.map((m,i)=>`<div class="topic-row"><a draggable="false" href="https://en.wikipedia.org/wiki/${encodeURIComponent(m.name.replaceAll(' ','_'))}" target="_blank" rel="noopener noreferrer">${esc(m.name)}</a>
+   <button data-topic="${i}" aria-label="Inspect ${esc(m.name)}">${spark(series(m).map(x=>x.views),'accent',true)}<b></b></button></div>`).join('')||'<p>No matching articles.</p>';
   numbers=tracks.querySelectorAll('b');
-  paint();
+  picker.innerHTML=visible.map(t=>'<option>'+esc(t.name)+'</option>').join('');
+  select(visible.includes(chosen)?chosen:visible[0]);
  }
  function move(e){
   const line=drag?.line||e.target.closest('.obs-line');
-  if(!line)return;
+  if(!line||!control)return;
   const rect=line.getBoundingClientRect();
-  const i=Math.round((e.clientX-rect.left)*(dates.length-1)/rect.width);
-  const next=Math.max(+slider.min,Math.min(+slider.max,i));
-  if(+slider.value!==next){slider.value=next;paint()}
+  const next=Math.max(0,Math.min(last,Math.round((e.clientX-rect.left)*last/rect.width)));
+  if(next!==index)control.move(next);
  }
  tracks.onpointerdown=e=>{
   moved=false;
   const line=e.target.closest('.obs-line');
   if(!e.isPrimary||e.button!==0||!line)return;
-  drag={line,x:e.clientX};line.setPointerCapture(e.pointerId);move(e);
+  // Keep a tap on its original button. Reordering the ranking on touch
+  // down would move the target before the browser dispatches click.
+  drag={line,x:e.clientX};line.setPointerCapture(e.pointerId);
+  if(e.pointerType==='mouse')move(e);
  };
  tracks.onpointermove=e=>{
   if(drag&&Math.abs(e.clientX-drag.x)>6)moved=true;
-  if(drag||e.pointerType==='mouse')move(e);
+  if((moved&&drag)||e.pointerType==='mouse')move(e);
  };
  tracks.onlostpointercapture=()=>{drag=null};
- tracks.onclick=e=>{if(moved&&e.detail){e.preventDefault();moved=false}};
- slider.oninput=paint;search.oninput=filter;
- tabs(root.querySelector('.obs-pills'),['All',...new Set(rows.map(a=>a.type))],v=>{category=v;filter()});
+ tracks.onclick=e=>{
+  if(moved&&e.detail){moved=false;return}
+  const b=e.target.closest('button');
+  if(b){
+   if(e.detail)move(e);
+   select(visible[+b.dataset.topic]);
+   if(feature.getBoundingClientRect().bottom<130){
+    feature.scrollIntoView({block:'start',behavior:document.body.classList.contains('lh-still')||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+   }
+  }
+ };
+ leaders.onclick=e=>{
+  const name=e.target.closest('button')?.firstChild.textContent;
+  if(name)select(visible.find(m=>m.name===name));
+ };
+ picker.onchange=()=>select(visible[picker.selectedIndex]);
+ search.oninput=filter;
+ tabs($('.obs-pills'),['All',...new Set(rows.map(a=>a.type))],v=>{category=v;filter()});
 }
+const insiderRoles=['Officer','Director','Other'];
 function roleFlow(trades){
- const roles=['Officer','Director','Other'];
- const parts=roles.map(role=>{
+ const parts=insiderRoles.map(role=>{
   const list=trades.filter(t=>t.role===role);
   return [role,...[1,-1].map(s=>list.reduce((a,t)=>a+Math.max(0,s*t.flow),0))];
  });
  const bought=parts.reduce((a,x)=>a+x[1],0),sold=parts.reduce((a,x)=>a+x[2],0);
- if(!(bought+sold))return '';
- const k=116/(bought+sold),ends=[0,12,48+k*bought];
- let source=8,line='';
+ if(!(bought+sold))return '<p>No matching transactions.</p>';
+ const k=122/(bought+sold),ends=[0,14,56+k*bought];
+ let source=11,line='',options='';
  for(const [role,buy,sell] of parts){
   if(!(buy+sell))continue;
   const y=source+.5*(buy+sell)*k;
-  line+=`<text x="3" y="${y+4}">${role}</text>`;
+  line+=`<text x="0" y="${y+4}" data-label-role="${role}">${role}</text>`;
   for(const [i,value] of [[1,buy],[2,sell]]){
    if(!value)continue;
-   const h=value*k,end=ends[i];
-   line+=`<g class="${i===1?'pos':'neg'}"><title>${role} · ${i===1?'Buys':'Sales'} · $${num(value,0)}</title>
-   <path d="M77 ${source} C168 ${source} 188 ${end} 302 ${end} v${h} C188 ${end+h} 168 ${source+h} 77 ${source+h}Z" fill="currentColor" opacity=".43"/>
-   <rect x="73" y="${source}" width="4" height="${h}" fill="currentColor"/><rect x="302" y="${end}" width="4" height="${h}" fill="currentColor"/></g>`;
+   const h=value*k,end=ends[i],side=i===1?'Buys':'Sales';
+   const label=role+' · '+side+' · $'+num(value,0);
+   options+='<option value="'+role+'-'+side+'">'+role+' · '+side+'</option>';
+   line+=`<g class="${i===1?'pos':'neg'}" data-role="${role}" data-side="${side}" data-flow="${role}-${side}" tabindex="0" role="button" aria-label="${label}" aria-pressed="false">
+    <path d="M77 ${source} C166 ${source} 181 ${end} 291 ${end} v${h} C181 ${end+h} 166 ${source+h} 77 ${source+h}Z" fill="currentColor"/>
+    <rect x="72" y="${source}" width="5" height="${h}" fill="currentColor"/><rect x="291" y="${end}" width="5" height="${h}" fill="currentColor"/>
+    <path d="M77 ${source+h/2} C166 ${source+h/2} 181 ${end+h/2} 291 ${end+h/2}" stroke="currentColor" stroke-width="1" stroke-opacity=".64" fill="none"/>
+   </g>`;
    source+=h;ends[i]+=h;
   }
   source+=22;
  }
- return `<div class="obs-caption">Insider flows <span>By role · USD</span></div><svg viewBox="0 0 420 180" role="img" aria-label="Buys and sales by officer, director and other insiders">${line}
- <text x="316" y="${16+k*bought/2}" class="pos">Buys · $${compact(bought)}</text><text x="316" y="${52+k*(bought+sold/2)}" class="neg">Sales · $${compact(sold)}</text></svg>`;
+ return `<div class="obs-caption">Insider flows <select aria-label="Insider flow"><option value="">All roles · USD</option>${options}</select></div><svg viewBox="0 0 420 188" role="group" aria-label="Filter transactions by role and direction">${line}
+ <text x="305" y="${18+k*bought/2}" class="pos">Buys · $${compact(bought)}</text><text x="305" y="${60+k*(bought+sold/2)}" class="neg">Sales · $${compact(sold)}</text></svg>
+ <div class="flow-read"><output></output><button data-clear-flow disabled>Clear</button></div>`;
+}
+
+// Use one column per reported trading date. The baseline is shared by
+// purchases and sales, and selecting a date narrows the ledger below it.
+function tradeDays(host,subset){
+ const days=Object.entries(Object.groupBy(subset,t=>t.day)).sort(([a],[b])=>a.localeCompare(b)).map(([day,trades])=>({
+  day,trades,buys:trades.reduce((s,t)=>s+Math.max(0,t.flow),0),sales:trades.reduce((s,t)=>s-Math.min(0,t.flow),0)
+ }));
+ const max=Math.max(...days.map(t=>Math.max(t.buys,t.sales)),1);
+ const axis=host.querySelector('.trade-days'),out=host.querySelector('output'),reset=host.querySelector('[data-all-days]');
+ const ledger=host.querySelector('.obs-transactions');
+ const dates=host.querySelector('.trade-axis');
+ dates.firstChild.textContent=days[0].day;
+ dates.lastChild.textContent=days.length>1?days.at(-1).day:'';
+ let selected=-1;
+ const label=({day,buys,sales})=>day+' · '+[buys?'Buy $'+compact(buys):'',sales?'Sell $'+compact(sales):''].filter(Boolean).join(' · ');
+ const bars=days.map((d,i)=>{
+  const b=document.createElement('button');
+  b.dataset.tradeDay=d.day;b.setAttribute('aria-label',label(d));b.setAttribute('aria-pressed','false');
+  b.tabIndex=i===days.length-1?0:-1;
+  for(const key of ['buys','sales']){
+   const bar=document.createElement('i');bar.className=key;
+   if(d[key])bar.style.height='max(2px,'+(46*d[key]/max)+'%)';
+   b.append(bar);
+  }
+  axis.append(b);return b;
+ });
+ const read=i=>setReading(out,i<0?days.length+' trading '+(days.length===1?'date':'dates')+' · '+subset.length+' trades':label(days[i]));
+ function choose(i){
+  if(selected>=0)bars[selected].setAttribute('aria-pressed','false');
+  selected=selected===i?-1:i;
+  reset.disabled=selected<0;
+  if(selected>=0)bars[selected].setAttribute('aria-pressed','true');
+  read(selected);
+  const list=selected<0?subset:days[selected].trades;
+  ledger.innerHTML=list.map(t=>`<div class="obs-simple"><span>${esc(t.action)} · ${esc(t.role)}<small>${t.day} · ${num(t.shares)} × $${num(t.price,2)}</small></span>${signDollar(t.flow)}</div>`).join('');
+  ledger.scrollTop=0;
+ }
+ for(const [i,b] of bars.entries()){
+  b.onfocus=b.onpointerenter=()=>read(i);
+  b.onblur=b.onpointerleave=()=>read(selected);
+  b.onclick=()=>choose(i);
+  b.onkeydown=e=>{
+   if(e.key==='Escape'){choose(-1);return}
+   const n={Home:0,End:days.length-1,ArrowLeft:i-1,ArrowRight:i+1}[e.key];
+   if(!bars[n])return;
+   e.preventDefault();axis.querySelector('[tabindex="0"]').tabIndex=-1;
+   bars[n].tabIndex=0;bars[n].focus();
+  };
+ }
+ reset.onclick=()=>choose(-1);choose(-1);
 }
 function insiders(root,{rows,missing}){
  const trades=rows.flatMap(r=>r.trades.map(t=>({...t,sym:r.sym})));
  root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><input type="search" aria-label="Find an issuer" placeholder="Ticker…"></div><div class="obs-totals"></div>
- <div class="obs-two"><section><div class="obs-caption">Net activity by issuer <span>USD · 90 days</span></div><div class="obs-flows"></div></section>
+ <div class="obs-two trade-layout"><section><div class="obs-caption">Net activity by issuer <span>USD · 90 days</span></div><div class="obs-flows"></div></section>
  <section><div class="obs-money"></div><div class="obs-issuer"></div></section></div><small>${rows.length} issuers sampled. No qualifying trade appears as a blank. ${missing.length?'Unavailable · '+esc(missing.join(', ')):''}</small>`;
- const $=s=>root.querySelector(s);
- let view='All',visible=[];
+ const $=s=>root.querySelector(s),money=$('.obs-money'),flows=$('.obs-flows'),result=$('.obs-issuer');
+ let view='All',filtered=[],visible=[],active,issuer;
  const inspect=sym=>{
+  issuer=sym;
   const subset=visible.filter(x=>x.sym===sym).sort((a,b)=>b.day.localeCompare(a.day));
-  const result=$('.obs-issuer');
-  result.innerHTML=sym?`<div class="obs-caption">${sym} <span>${ext('https://www.nasdaq.com/market-activity/stocks/'+sym.toLowerCase()+'/insider-activity','Source filing data')}</span></div>
+  result.innerHTML=sym?`<div class="obs-caption">${esc(sym)} <span>${ext('https://www.nasdaq.com/market-activity/stocks/'+encodeURIComponent(sym.toLowerCase())+'/insider-activity','Source filing data')}</span></div>
   <h2>${signDollar(subset.reduce((a,t)=>a+t.flow,0))} net</h2>
-  <div class="obs-transactions">${subset.map(t=>`<div class="obs-simple"><span>${esc(t.action)} · ${esc(t.role)}<small>${t.day} · ${num(t.shares)} × $${num(t.price,2)}</small></span>${signDollar(t.flow)}</div>`).join('')}</div>`:'<p>No matching transactions.</p>';
-  root.querySelectorAll('[data-sym]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sym===sym));
+  <div class="trade-days" role="group" aria-label="Filter ledger by trading date"></div>
+  <div class="trade-axis"><span></span><span></span></div><div class="trade-read"><output></output><button data-all-days>All dates</button></div>
+  <div class="obs-transactions"></div>`:'';
+  if(sym)tradeDays(result,subset);
+  flows.querySelectorAll('[data-sym]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sym===sym));
  };
- function paint(){
-  const query=$('input').value.toUpperCase().trim();
-  visible=trades.filter(t=>t.sym.includes(query)&&(view==='All'||(view==='Buys'?t.flow>0:view==='Sales'?t.flow<0:!t.action.includes('Automatic'))));
+ function list(){
+  visible=active?filtered.filter(t=>t.role===active.dataset.role&&(active.dataset.side==='Buys'?t.flow>0:t.flow<0)):filtered;
   const totals=Object.entries(Object.groupBy(visible,t=>t.sym)).map(([sym,list])=>({sym,n:list.length,flow:list.reduce((a,t)=>a+t.flow,0)})).sort((a,b)=>Math.abs(b.flow)-Math.abs(a.flow));
   const buys=visible.reduce((s,t)=>s+Math.max(0,t.flow),0),sells=visible.reduce((s,t)=>s+Math.min(0,t.flow),0);
   $('.obs-totals').innerHTML=stats([['Net value',signDollar(buys+sells)],['Bought',signDollar(buys)],['Sold',signDollar(sells)],['Transactions',visible.length],['Issuers',totals.length]]);
-  $('.obs-flows').innerHTML=totals.map(x=>`<button data-sym="${x.sym}"><b>${x.sym}</b><span>${x.n} trades</span><i class="${tone(x.flow)}"></i>${signDollar(x.flow)}</button>`).join('');
-  $('.obs-flows').querySelectorAll('i').forEach((el,i)=>el.style.width=100*Math.abs(totals[i].flow)/(Math.abs(totals[0].flow)||1)+'%');
-  $('.obs-money').innerHTML=roleFlow(visible);
-  inspect(totals[0]?.sym);
+  flows.innerHTML=totals.map(x=>`<button data-sym="${esc(x.sym)}"><b>${esc(x.sym)}</b><span>${x.n} trades</span><i class="${tone(x.flow)}"></i>${signDollar(x.flow)}</button>`).join('');
+  flows.querySelectorAll('i').forEach((el,i)=>el.style.width=100*Math.abs(totals[i].flow)/(Math.abs(totals[0].flow)||1)+'%');
+  inspect(totals.some(x=>x.sym===issuer)?issuer:totals[0]?.sym);
  }
- $('.obs-flows').onclick=e=>inspect(e.target.closest('button')?.dataset.sym);
- $('input').oninput=paint;tabs($('.obs-pills'),['All','Buys','Sales','Exclude automatic'],v=>{view=v;paint();});
+ function highlight(node){
+  const output=money.querySelector('output');
+  if(!output)return;
+  setReading(output,node?.getAttribute('aria-label')||'Select a flow to filter issuers');
+  for(const group of money.querySelectorAll('g[data-role]'))group.classList.toggle('muted',!!node&&node!==group);
+ }
+ function choose(node){
+  active?.setAttribute('aria-pressed','false');
+  active=node===active?null:node;
+  active?.setAttribute('aria-pressed','true');
+  money.querySelector('[data-clear-flow]').disabled=!active;
+  money.querySelector('select').value=active?.dataset.flow||'';
+  highlight(active);list();
+ }
+ function paint(){
+  const query=$('input').value.toUpperCase().trim();
+  filtered=trades.filter(t=>t.sym.includes(query)&&(view==='All'||(view==='Buys'?t.flow>0:view==='Sales'?t.flow<0:!t.action.includes('Automatic'))));
+  active=null;money.innerHTML=roleFlow(filtered);
+  highlight(null);list();
+ }
+ const group=e=>e.target.closest('g[data-role]');
+ money.onpointerover=e=>highlight(group(e)||active);
+ money.onpointerleave=()=>highlight(active);
+ money.addEventListener('focusin',e=>highlight(group(e)||active));
+ money.addEventListener('focusout',()=>highlight(active));
+ money.onchange=e=>choose(money.querySelector('g[data-flow="'+e.target.value+'"]'));
+ money.onclick=e=>{if(group(e)||e.target.closest('[data-clear-flow]'))choose(group(e))};
+ money.onkeydown=e=>{
+  if(e.key==='Escape'&&active){choose(null);return}
+  if(group(e)&&['Enter',' '].includes(e.key)){e.preventDefault();choose(group(e))}
+ };
+ flows.onclick=e=>{const b=e.target.closest('[data-sym]');if(b)inspect(b.dataset.sym)};
+ $('input').oninput=paint;tabs($('.obs-pills'),['All','Buys','Sales','Exclude automatic'],v=>{view=v;paint()});
 }
 // Keep the actual calendar offsets, including empty days, and compare the
 // same weekday across weeks. A missing observation never becomes zero.
@@ -784,7 +958,8 @@ function drawEpisodes(chart,from,to,values,intervals){
   dot.style.top=(high===low?50:96-92*(values[p.trough-from]-low)/(high-low))+'%';
   map.append(dot);
  }
- chart.prepend(map);
+ const previous=chart.querySelector('.history-bands');
+ if(previous)previous.replaceWith(map);else chart.prepend(map);
 }
 
 function historyDesk(root,{rows}){

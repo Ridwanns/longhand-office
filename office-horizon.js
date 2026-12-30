@@ -15,21 +15,7 @@ export function mountHorizon(grid){
  cover.className='lh-horizon';
  cover.setAttribute('aria-labelledby','lh-intro');
  cover.innerHTML=`<h1 id="lh-intro" class="lh-headline">The shape of markets.</h1>
-  <div class="lh-sunrise" aria-hidden="true">
-   <svg viewBox="0 0 1400 300" preserveAspectRatio="none">
-    <defs>
-     <linearGradient id="lh-rim">
-      <stop stop-color="currentColor" stop-opacity=".08"/><stop offset=".28" stop-color="currentColor" stop-opacity=".54"/>
-      <stop offset=".5" stop-color="currentColor"/><stop offset=".72" stop-color="currentColor" stop-opacity=".54"/>
-      <stop offset="1" stop-color="currentColor" stop-opacity=".08"/>
-     </linearGradient>
-    <path id="lh-limb" d="M-10 242 Q700 -202 1410 242" fill="none" stroke="url(#lh-rim)"/>
-    </defs>
-    <use href="#lh-limb" stroke-width="11" class="lh-corona"/>
-    <use href="#lh-limb" stroke-width="4" class="lh-bloom"/>
-    <use href="#lh-limb" stroke-width="1.8"/>
-   </svg><i></i>
-  </div>
+  <div class="lh-sunrise" aria-hidden="true"></div>
   <button type="button" class="lh-discover" aria-label="Explore Longhand"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m4 9 8 8 8-8" fill="none" stroke="currentColor" stroke-width="1.25"/></svg></button>
   <nav class="lh-tape" aria-label="Dated market quotes">
    <a href="#markets">Markets <svg width="36" height="10" viewBox="0 0 36 10" aria-hidden="true"><path d="M0 5H34m-5-4 5 4-5 4" stroke="currentColor" fill="none"/></svg></a>

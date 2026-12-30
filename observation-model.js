@@ -83,10 +83,13 @@ export const tone=x=>x>0?'pos':x<0?'neg':'';
 export const diff=(x,suffix='%')=>Number.isFinite(x)?`<span class="${tone(x)}">${x>0?'+':''}${num(x,2)}${suffix}</span>`:'—';
 export const stat=(label,value)=>`<div><small>${esc(label)}</small><b>${value}</b></div>`;
 export const ext=(url,text)=>`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(text)}</a>`;
+export function sparkPath(values,range){
+ const [lo,hi]=range||[Math.min(...values),Math.max(...values)];
+ return values.map((v,i)=>(i?'L':'M')+(1000*i/(values.length-1)).toFixed(1)+' '+(hi===lo?50:96-92*(v-lo)/(hi-lo)).toFixed(2)).join('');
+}
 export function spark(values,cls='',fill=false,range){
  if(values.length<2)return '';
- const [lo,hi]=range||[Math.min(...values),Math.max(...values)];
- const d=values.map((v,i)=>(i?'L':'M')+(1000*i/(values.length-1)).toFixed(1)+' '+(hi===lo?50:96-92*(v-lo)/(hi-lo)).toFixed(2)).join('');
+ const d=sparkPath(values,range);
  return `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true" class="obs-line ${cls}">
  ${fill?'<path fill="currentColor" opacity=".11" d="'+d+'V100H0Z"/>':''}<path stroke-width="1.6" stroke="currentColor" vector-effect="non-scaling-stroke" fill="none" d="${d}"/></svg>`;
 }
