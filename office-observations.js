@@ -405,6 +405,7 @@ function plot(root,series,label,unit='',digits=2,options={}){
  function read(n){
   selected=n;
   const [d,v]=clean[n];
+  options.onRead?.(d);
   const change=anchor===null?'':' · '+(v>=clean[anchor][1]?'+':'')+fmt(v-clean[anchor][1])+' vs '+clean[anchor][0];
   setReading(out,d+' · '+fmt(v)+(options.extra?' · '+options.extra(n):'')+change);
   area.querySelector('input').setAttribute('aria-valuetext',out.textContent);
@@ -748,23 +749,82 @@ function historyDesk(root,{rows}){
  filter();
 }
 function brief(root,{rows}){
- const sp=rows.find(x=>x.id==='SP500').series;
  const instruments=['BAA10Y','T10Y3M','DGS2','DGS10','DFII10','SP500'].map(id=>rows.find(m=>m.id===id));
- const days=sp.filter(([d])=>instruments.every(m=>m.series.some(x=>x[0]===d))).slice(-90);
- root.innerHTML=`<div class="obs-two"><section><div class="obs-caption">Chart of the day <select aria-label="Session">${days.slice(1).reverse().map(([d])=>'<option>'+d+'</option>').join('')}</select></div>
- <div class="obs-plot"></div></section><div class="obs-note"></div></div>`;
- function render(){
-  const i=days.findIndex(d=>d[0]===root.querySelector('select').value),day=days[i][0];
-  const moves=instruments.map(m=>m.series.filter(([d])=>d===day||d===days[i-1][0]).map(x=>x[1]));
-  const ret=delta(moves[5]),spread=(moves[3][1]-moves[2][1])*100;
-  root.querySelector('.obs-note').innerHTML=`<small>US markets · ${day}</small><h2>S&P 500 ${ret>0?'gains':ret<0?'falls':'flat'} ${num(Math.abs(ret),2)}%</h2>
-   <p>The index closed at ${num(days[i][1],2)}. The 10-year Treasury yielded ${num(moves[3][1],2)}%, ${num(Math.abs(spread))} bp ${spread>=0?'above':'below'} the 2-year.</p>
-   ${instruments.map((m,k)=>`<div class="obs-simple"><span>${m.name}</span>${m.id==='SP500'?diff(ret):diff((moves[k][1]-moves[k][0])*100,' bp')}</div>`).join('')}
-   <small>Calculated from common dates · Previous session ${days[i-1][0]}</small>
-   <p>${link('history','Market history')} &nbsp; ${link('cycle','Fed & rates')}</p>`;
-  plot(root.querySelector('.obs-plot'),sp.filter(x=>x[0]<=day).slice(-60),'60 sessions · S&P 500','points');
+ // Restrict the note and all changes to dates published for all six series.
+ const maps=instruments.map(m=>new Map(m.series));
+ const days=instruments.at(-1).series.map(([d])=>d).filter(d=>maps.every(m=>Number.isFinite(m.get(d)))).slice(-90);
+ if(days.length<2){root.textContent='No common sessions to compare.';return}
+ const recent=days.slice(1).reverse(),$=s=>root.querySelector(s);
+ let selected=5;
+ root.innerHTML=`<div class="obs-two brief-layout"><section>
+ <div class="obs-caption"><span>Daily closes</span><div class="session-nav">
+ <button type="button" data-prev-day aria-label="Previous shared session">‹</button>
+ <select aria-label="Session">${recent.map(d=>'<option>'+d+'</option>').join('')}</select>
+ <button type="button" data-next-day aria-label="Next shared session">›</button></div></div>
+ <label class="brief-picker">Chart<select aria-label="Daily chart indicator">${instruments.map((m,i)=>'<option value="'+i+'">'+esc(m.name)+'</option>').join('')}</select></label>
+ <div class="obs-plot"></div></section><div class="obs-note"><small></small><h2></h2><p></p>
+ <div class="brief-caption"><span>Indicators</span><span></span></div>
+ <div class="brief-list" role="group" aria-label="Chart a market indicator">
+ ${instruments.map((m,i)=>`<button type="button" data-indicator="${i}"><span>${esc(m.name)}</span><span></span><b></b></button>`).join('')}
+ </div><small class="brief-previous"></small>
+ <p>${link('history','Market history')} &nbsp; ${link('cycle','Fed & rates')}</p></div></div>`;
+ const picker=$('.session-nav select'),buttons=[...root.querySelectorAll('[data-indicator]')],area=$('.obs-plot');
+ const selector=$('.brief-picker select'),list=$('.brief-list'),caption=$('.brief-caption span:last-child');
+ const changes=buttons.map(()=>({}));
+ // The note stays on the chosen date. During inspection, report actual
+ // readings for the crosshair date, leaving gaps when an exchange was closed.
+ const footer=$('.brief-previous');
+ let inspected,previous;
+ function readings(day){
+  if(day===inspected)return;
+  inspected=day;
+  const latest=day===picker.value;
+  setReading(caption,latest?'Change · '+day:'Level · '+day);
+  setReading(footer,latest?'Changes since '+previous+' · Previous common date':'Levels on '+day+' · A dash means no observation on this date.');
+  list.classList.toggle('reading',!latest);
+  buttons.forEach((button,i)=>{
+   const v=maps[i].get(day),m=instruments[i],{text,style,dates}=changes[i];
+   const value=button.lastChild;
+   value.className=latest?style:'';
+   setReading(value,latest?text:Number.isFinite(v)?num(v,2)+(m.unit==='points'?'':' '+m.unit):'—');
+   const pos=dates.indexOf(day),line=button.children[1];
+   line.classList.toggle('located',!latest&&pos>=0);
+   if(!latest&&pos>=0)line.style.setProperty('--at',100*pos/(dates.length-1)+'%');
+  });
  }
- root.querySelector('select').onchange=render;render();
+ function show(k){
+  selected=k;selector.value=String(k);
+  const m=instruments[k],series=m.series.filter(([d])=>d<=picker.value).slice(-60);
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===k)));
+  plot(area,series,series.length+' sessions · '+m.name,m.unit,2,{onRead:readings});
+ }
+ function render(){
+  const i=days.indexOf(picker.value),day=days[i],prev=days[i-1];
+  const moves=maps.map(m=>[m.get(prev),m.get(day)]);
+  const ret=delta(moves[5]),spread=(moves[3][1]-moves[2][1])*100;
+  $('[data-prev-day]').disabled=i===1;$('[data-next-day]').disabled=i===days.length-1;
+  $('.obs-note small').textContent='US markets · '+day;
+  $('.obs-note h2').textContent='S&P 500 '+(ret>0?'gains':ret<0?'falls':'flat')+' '+num(Math.abs(ret),2)+'%';
+  $('.obs-note p').textContent='The index closed at '+num(moves[5][1],2)+'. The 10-year Treasury yielded '+num(moves[3][1],2)+'%, '+num(Math.abs(spread))+' bp '+(spread>=0?'above':'below')+' the 2-year.';
+  previous=prev;
+  buttons.forEach((b,k)=>{
+   const index=instruments[k].id==='SP500',change=index?ret:(moves[k][1]-moves[k][0])*100;
+   const sample=instruments[k].series.filter(([d])=>d<=day).slice(-60);
+   b.children[1].innerHTML=spark(sample.map(r=>r[1]),tone(change));
+   changes[k]={dates:sample.map(r=>r[0]),style:tone(change),text:(change>0?'+':'')+num(change,2)+(index?'%':' bp')};
+   b.title=instruments[k].name+' · '+num(moves[k][1],2)+' '+instruments[k].unit+' · '+day;
+  });
+  inspected=null;show(selected);
+ }
+ selector.onchange=()=>show(+selector.value);
+ $('.brief-list').onclick=e=>{
+  const b=e.target.closest('[data-indicator]');if(!b)return;
+  show(+b.dataset.indicator);
+  if(matchMedia('(max-width:850px)').matches)area.scrollIntoView({block:'center'});
+ };
+ $('[data-prev-day]').onclick=()=>{picker.selectedIndex++;render()};
+ $('[data-next-day]').onclick=()=>{picker.selectedIndex--;render()};
+ picker.onchange=render;render();
 }
 // Length encodes a single published metric. Clicking the column or using
 // the picker changes the metric without disturbing the source table.
@@ -812,16 +872,21 @@ function network(area,chain){
   <small>Uses the published medium fee per 1,000 bytes. Actual fees may vary.</small></div>
   <svg viewBox="0 0 540 240" aria-hidden="true"></svg></div><p>BlockCypher · ${utc(chain.t)}</p>`;
  const input=area.querySelector('input'),size=input.previousElementSibling,out=area.querySelector('output'),svg=area.querySelector('svg');
+ svg.innerHTML=Array.from({length:20},(_,i)=>{
+  const col=i%5,row=Math.floor(i/5),x=67+63*col+52*row,y=94-17*col+34*row;
+  return `<g transform="translate(${x} ${y})" stroke="currentColor" stroke-width="1.4">
+  <path d="M-50 0 6 -16 50 0 -6 16Z" fill="currentColor" fill-opacity=".3"/>
+  <path d="M-50 0v22l44 16 56-16V0M-6 16V38" fill="none"/></g>`;
+ }).join('');
+ const blocks=[...svg.children],opacity=[];
  input.oninput=()=>{
   const bytes=+input.value;
-  size.textContent=bytes+' bytes';out.textContent=num(Math.ceil(bytes*chain.fee/1000))+' sat';
+  setReading(size,bytes+' bytes');setReading(out,num(Math.ceil(bytes*chain.fee/1000))+' sat');
   input.setAttribute('aria-valuetext',bytes+' bytes');
-  svg.innerHTML=Array.from({length:20},(_,i)=>{
-   const col=i%5,row=Math.floor(i/5),x=67+63*col+52*row,y=94-17*col+34*row;
-   return `<g transform="translate(${x} ${y})" opacity="${.1+.9*Math.min(1,Math.max(0,bytes/100-i))}" stroke="currentColor" stroke-width="1.4">
-   <path d="M-50 0 6 -16 50 0 -6 16Z" fill="currentColor" fill-opacity=".3"/>
-   <path d="M-50 0v22l44 16 56-16V0M-6 16V38" fill="none"/></g>`;
-  }).join('');
+  for(const [i,node] of blocks.entries()){
+   const alpha=.1+.9*Math.min(1,Math.max(0,bytes/100-i));
+   if(opacity[i]!==alpha){node.setAttribute('opacity',alpha);opacity[i]=alpha}
+  }
  };
  input.oninput();
 }
@@ -830,9 +895,12 @@ function crypto(root,data,signal){
  const score=sentiment.at(-1);
  tabsShell(root,['Prices','Compare','Where it trades','Derivatives','Stablecoins','DeFi','Bitcoin network','Fear & Greed'],(area,label)=>{
   root.dataset.cryptoView=label;
-  const usd=v=>'$'+compact(v),pc=v=>num(v,3)+'%';
+  const usd=v=>'$'+compact(v);
+  // Small funding rates need significant digits even below 0.001%.
+  const pc=v=>v.toLocaleString('en-US',Math.abs(v)<1?{maximumSignificantDigits:4}:{maximumFractionDigits:3})+'%';
+  const percentCell=v=>Number.isFinite(v)?`<span class="${tone(v)}">${v>0?'+':''}${pc(v)}</span>`:'—';
   const table=(head,items)=>{
-   area.innerHTML=`<div class="obs-table"><table><thead><tr>${head.map(h=>'<th>'+esc(h)+'</th>').join('')}</tr></thead><tbody>${items.map(xs=>'<tr>'+xs.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
+   area.innerHTML=`<div class="obs-table"><table><thead><tr>${head.map(h=>'<th>'+esc(h)+'</th>').join('')}</tr></thead><tbody>${items.map(xs=>'<tr>'+xs.map((x,i)=>'<td data-field-name="'+esc(head[i])+'">'+x+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
   };
   if(label==='Prices'){
    area.innerHTML=`<div class="obs-two"><section><div class="obs-totals"></div><div class="obs-plot"></div></section><div class="obs-series">${rows.map((c,i)=>`<button data-coin="${i}"><span>${esc(c.sym)}<small>$${num(c.price,c.price<1?6:2)}</small></span>${spark(c.series,tone(c.change))}${diff(c.change)}</button>`).join('')}</div></div>`;
@@ -861,7 +929,7 @@ function crypto(root,data,signal){
     cursor(box,Array.from({length:n},(_,i)=>vals[0][Math.round(i*(vals[0].length-1)/(n-1))]),i=>{
      const value=k=>vals[k][Math.round(i*(vals[k].length-1)/(n-1))];
      const l=value(0),r=value(1);
-     out.textContent='Sample '+(i+1)+' · '+x.sym+' '+num(l,2)+'% · '+y.sym+' '+num(r,2)+'% · '+num(l-r,2)+' pp';
+     setReading(out,'Sample '+(i+1)+' · '+x.sym+' '+num(l,2)+'% · '+y.sym+' '+num(r,2)+'% · '+num(l-r,2)+' pp');
      slider.setAttribute('aria-valuetext',out.textContent);
      return ['Sample '+(i+1),'Gap '+num(l-r,2)+' pp'];
     },{min,max,value:i=>vals[1][Math.round(i*(vals[1].length-1)/(n-1))]});
@@ -873,16 +941,16 @@ function crypto(root,data,signal){
    const active=area.firstChild;
    get('protocols',signal).then(feed=>{
     if(!active.isConnected)return;
-    table(['Protocol','Sector','Chains','TVL · USD','24h'],feed.rows.map(x=>[esc(x.name),esc(x.type),num(x.chains),compact(x.tvl),diff(x.change)]));
+    table(['Protocol','Sector','Chains','TVL · USD','24h'],feed.rows.map(x=>[esc(x.name),esc(x.type),num(x.chains),compact(x.tvl),percentCell(x.change)]));
     ranking(area,feed.rows,[['TVL',r=>r.tvl,usd],['24h change',r=>r.change,pc],['Chains',r=>r.chains,v=>num(v)]],r=>r.name);
     area.insertAdjacentHTML('afterbegin','<small>DefiLlama · '+utc(feed.at)+'</small>');
    }).catch(()=>{if(active.isConnected)active.textContent='Protocol data unavailable.';});
   }
   else if(label==='Derivatives'){
-   table(['Perpetual','Market','Open interest · USD','Funding','Volume · USD'],deriv.map(x=>[esc(x.sym),esc(x.market),compact(x.oi),diff(x.rate),compact(x.vol)]));
+   table(['Perpetual','Market','Open interest · USD','Funding','Volume · USD'],deriv.map(x=>[esc(x.sym),esc(x.market),compact(x.oi),percentCell(x.rate),compact(x.vol)]));
    ranking(area,deriv,[['Open interest',r=>r.oi,usd],['Volume',r=>r.vol,usd],['Funding',r=>r.rate,pc]],r=>r.sym+' · '+r.market);
   }else if(label==='Stablecoins'){
-   table(['USD token','Price · USD','Circulating','7-day supply'],stable.map(x=>[esc(x.name),num(x.price,5),compact(x.amount),diff(delta([x.week,x.amount]))]));
+   table(['USD token','Price · USD','Circulating','7-day supply'],stable.map(x=>[esc(x.name),num(x.price,5),compact(x.amount),percentCell(delta([x.week,x.amount]))]));
    ranking(area,stable,[['Circulating',r=>r.amount,v=>compact(v)],['7-day supply',r=>delta([r.week,r.amount]),pc],['Price',r=>r.price,v=>'$'+num(v,5)]],r=>r.name);
   }else if(label==='Bitcoin network')network(area,chain);
   else{
@@ -916,21 +984,68 @@ function currencies(root,{rows}){
  root.querySelector('[data-flip]').onclick=()=>{[base,quote]=[quote,base];paint();};
  list.onclick=e=>{const k=e.target.closest('button')?.dataset.pair;if(k){quote=k;paint();}};paint();
 }
+const factLabel=key=>({
+ revenue:'Revenue',netIncome:'Net income',eps:'Diluted EPS',dilutedShares:'Diluted shares',
+ operatingCashflow:'Operating cash flow',capex:'Capital expenditure',assets:'Assets',equity:'Equity'
+}[key]||key.replace(/([A-Z])/g,' $1'));
+
+// Only like-for-like USD disclosures share a scale. A missing SEC fact is
+// never replaced by zero, or inferred from an unrelated tag.
+function filingCompare(host,row,others,sign){
+ if(!others.length)return;
+ const left=row.annual.facts.filter(f=>f.unit==='USD'&&Number.isFinite(f.value));
+ host.innerHTML=`<div class="obs-caption">Compare filings<select aria-label="Comparison filing">
+ ${others.map(o=>'<option>'+esc(o.ticker)+'</option>').join('')}</select></div>
+ <div class="filing-periods"></div><div class="filing-bars"></div><output></output>
+ <small>Fiscal years may end on different dates. Bar lengths compare absolute USD values within each row. Only shared facts are shown.</small>`;
+ const selector=host.querySelector('select'),head=host.querySelector('.filing-periods'),bars=host.querySelector('.filing-bars'),read=host.querySelector('output');
+ let metric='netIncome';
+ function draw(){
+  const other=others[selector.selectedIndex];
+  const right=new Map(other.annual.facts.filter(f=>f.unit==='USD'&&Number.isFinite(f.value)).map(f=>[f.key,f.value]));
+  const shared=left.filter(f=>right.has(f.key));
+  head.innerHTML=[row,other].map(r=>`<div><b>${esc(r.ticker)}</b><small>FY end · ${r.annual.end}</small></div>`).join('');
+  bars.onpointerleave=null;bars.replaceChildren();
+  if(!shared.length){read.textContent='No shared dollar figures.';return}
+  if(!shared.some(f=>f.key===metric))metric=shared[0].key;
+  function display(key){
+   const f=shared.find(f=>f.key===key),value=right.get(key),gap=f.value-value;
+   read.textContent=factLabel(key)+' · '+row.ticker+' minus '+other.ticker+'   '+(gap>0?'+':'')+sign(gap);
+   for(const b of bars.children)b.setAttribute('aria-pressed',String(b.dataset.fact===key));
+  }
+  for(const {key,value} of shared){
+   const peer=right.get(key),peak=Math.max(1,Math.abs(value),Math.abs(peer));
+   const button=document.createElement('button');button.type='button';button.dataset.fact=key;
+   button.innerHTML='<span>'+esc(sign(value))+'</span><b>'+esc(factLabel(key))+'</b><span>'+esc(sign(peer))+'</span><i></i><i></i>';
+   button.setAttribute('aria-label',factLabel(key)+' · '+row.ticker+' '+sign(value)+' · '+other.ticker+' '+sign(peer));
+   button.style.setProperty('--first',100*Math.abs(value)/peak+'%');
+   button.style.setProperty('--second',100*Math.abs(peer)/peak+'%');
+   button.onclick=()=>{metric=key;display(key)};
+   button.onfocus=()=>{metric=key;display(key)};
+   button.onpointerenter=e=>{if(e.pointerType==='mouse')display(key)};
+   bars.append(button);
+  }
+  bars.onpointerleave=()=>display(metric);
+  display(metric);
+ }
+ selector.onchange=draw;draw();
+}
 function filings(root,{rows}){
  tabsShell(root,rows.map(r=>r.ticker),(area,ticker)=>{
   const row=rows.find(r=>r.ticker===ticker),a=row.annual;
   const facts=a.facts.filter(f=>Number.isFinite(f.value)),byKey=Object.fromEntries(facts.map(f=>[f.key,f.value]));
   const n=byKey.netIncome,rev=byKey.revenue,free=byKey.operatingCashflow-byKey.capex;
   const url='https://www.sec.gov/Archives/edgar/data/'+Number(row.cik)+'/'+a.accession.replaceAll('-','')+'/'+a.accession+'-index.html';
-  area.innerHTML=`<div class="obs-two"><div>
+  area.innerHTML=`<div class="obs-two filing-view"><div>
   <h2>${ticker} · ${esc(a.form)}</h2><p>${a.start} — ${a.end} · Filed ${a.filed}</p>
   ${stats([['Revenue',rev?'$'+compact(rev):'—'],['Net income',Number.isFinite(n)?signDollar(n):'—'],['Net margin',rev&&Number.isFinite(n)?num(n*100/rev,2)+'%':'—'],['Free cash flow',Number.isFinite(free)?signDollar(free):'—']])}
   <p>Net margin divides net income by revenue. Free cash flow subtracts capital expenditure from operating cash flow.</p>
   <div class="filing-figure"></div>
   ${ext(url,'Open filing on EDGAR')} &nbsp; ${link('insiders','Insider transactions')}
-  </div><div><div class="obs-caption">Reported facts <span>Value</span></div>${facts.map(f=>`<div class="obs-simple"><span>${esc(f.key.replace(/([A-Z])/g,' $1'))}<small>${esc(f.tag)}</small></span><b>${num(f.value,3)}<small>${esc(f.unit)}</small></b></div>`).join('')}</div></div>`;
+  </div><section class="filing-compare"></section></div><div class="filing-facts"><div class="obs-caption">Reported facts <span>Value</span></div>${facts.map(f=>`<div class="obs-simple"><span>${esc(factLabel(f.key))}<small>${esc(f.tag)}</small></span><b>${num(f.value,3)}<small>${esc(f.unit)}</small></b></div>`).join('')}</div>`;
   const usd=facts.filter(f=>f.unit==='USD');
-  ranking(area.querySelector('.filing-figure'),usd,[['Reported value',f=>f.value,sign],['Absolute value',f=>Math.abs(f.value),sign]],f=>f.key.replace(/([A-Z])/g,' $1'));
+  ranking(area.querySelector('.filing-figure'),usd,[['Reported value',f=>f.value,sign],['Absolute value',f=>Math.abs(f.value),sign]],f=>factLabel(f.key));
+  filingCompare(area.querySelector('.filing-compare'),row,rows.filter(r=>r!==row),sign);
   function sign(v){return (v<0?'−':'')+'$'+compact(Math.abs(v))}
  });
 }

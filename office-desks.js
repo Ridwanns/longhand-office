@@ -540,40 +540,81 @@ export function cycleTimeline(area,rows,tabs){
  const metrics=['UNRATE','ICSA','BAA10Y','T10Y3M','SAHMREALTIME','SP500','USREC'].map(id=>rows.find(m=>m.id===id));
  const grid=monthlyGrid(metrics);
  area.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><small>Shaded months · US recessions (USREC)</small></div>
- <div class="cycle-timeline"></div><p>The cursor starts at the latest shared month. Each chart shows its last observation per month on its own scale. The latest month can be incomplete. Recession dates are retrospective.</p>`;
+ <div class="cycle-timeline"></div><p>Each series uses its last observation per month and its own scale. Changes use the selected reference month. The latest month can be incomplete. Recession dates are retrospective.</p>`;
  const host=area.querySelector('.cycle-timeline');
+ let reference=null;
  tabs(area.firstChild.firstChild,['3Y','5Y','Full sample'],range=>{
   const window=grid.slice(-(parseInt(range)||100)*12);
-  const count=window.length,scale=1000/(count-1);
+  const count=window.length,scale=1000/(count-1),lastIndex=count-1;
   const shade=window.map((r,i)=>r.values.at(-1)?.[1]===1?`<rect x="${(i-.5)*scale}" width="${scale}" height="100" fill="var(--n)" opacity=".21"/>`:'').join('');
+  const offsets=[];
   const panel=(m,k)=>{
    const vals=window.map(r=>r.values[k]?.[1]),finite=vals.filter(Number.isFinite);
    const min=Math.min(...finite),max=Math.max(...finite);
-   const path=vals.map((v,i)=>Number.isFinite(v)?(Number.isFinite(vals[i-1])?'L':'M')+(i*scale).toFixed(2)+' '+(max===min?50:94-88*(v-min)/(max-min)).toFixed(2):'').join('');
-   return `<div class="cycle-slice"><div>${esc(m.name)}<b></b><small></small></div><svg class="obs-line" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${shade}
-    <path d="${path}" fill="none" stroke-width="1.6" stroke="currentColor" vector-effect="non-scaling-stroke"/></svg></div>`;
+   const y=vals.map(v=>!Number.isFinite(v)?null:max===min?50:94-88*(v-min)/(max-min));
+   offsets.push(y);
+   const path=y.map((v,i)=>v==null?'':(y[i-1]==null?'M':'L')+(i*scale).toFixed(2)+' '+v.toFixed(2)).join('');
+   return `<div class="cycle-slice"><div>${esc(m.name)}<b></b><small></small><span hidden></span></div>
+   <figure><svg class="obs-line" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${shade}
+   <path d="${path}" fill="none" stroke-linejoin="round" stroke-width="1.6" stroke="currentColor" vector-effect="non-scaling-stroke"/></svg>
+   <i class="cycle-point" aria-hidden="true"></i><i class="cycle-base" aria-hidden="true" hidden></i></figure></div>`;
   };
-  host.innerHTML=`<div class="obs-caption">${window[0].month}<output></output>${last(window).month}</div><div class="cycle-block">
-   ${metrics.slice(0,-1).map(panel).join('')}<div class="cycle-track"><i></i><input type="range" min="0" max="${count-1}" value="${count-1}" aria-label="Comparison month"></div></div>`;
-  const slider=host.querySelector('input'),panels=host.querySelectorAll('.cycle-slice');
+  host.innerHTML=`<div class="cycle-read"><button type="button" data-cycle-pin></button>
+   <output></output><button type="button" data-cycle-latest>Latest shared</button></div>
+   <div class="obs-caption"><span>${window[0].month}</span><span>${last(window).month}</span></div>
+   <div class="cycle-block">${metrics.slice(0,-1).map(panel).join('')}<div class="cycle-track"><i></i><i class="cycle-ref" hidden></i><input type="range" min="0" max="${lastIndex}" value="${lastIndex}" aria-label="Comparison month"></div></div>`;
+  const $=s=>host.querySelector(s),slider=$('input'),date=$('output'),pin=$('[data-cycle-pin]'),reset=$('[data-cycle-latest]');
+  const block=$('.cycle-block'),base=$('.cycle-ref');
+  const panels=[...host.querySelectorAll('.cycle-slice')].map(node=>({
+   value:node.querySelector('b'),day:node.querySelector('small'),change:node.querySelector('span'),
+   point:node.querySelector('.cycle-point'),origin:node.querySelector('.cycle-base')
+  }));
   const common=window.findLastIndex(r=>r.values.slice(0,-1).every(v=>Number.isFinite(v?.[1])));
-  if(common>=0)slider.value=common;
-  slider.oninput=()=>{
-   const {month,values}=window[+slider.value];
-   host.querySelector('output').textContent=month+(values.at(-1)?.[1]===1?' · Recession':'');
-   slider.setAttribute('aria-valuetext',month);
-   host.querySelector('i').style.left=100*slider.value/(count-1)+'%';
-   panels.forEach((node,i)=>{
-    const v=values[i];
-    node.querySelector('b').textContent=v?num(v[1],2)+' '+metrics[i].unit:'—';
-    node.querySelector('small').textContent=v?v[0]:'No observation this month';
+  let fixed=common<0?lastIndex:common,active=-1;
+  function inspect(at){
+   if(active===at)return;
+   active=at;slider.value=String(at);
+   const {month,values}=window[at];
+   const text=month+(values.at(-1)?.[1]===1?' · Recession':'');
+   setReading(date,text);slider.setAttribute('aria-valuetext',text);
+   block.style.setProperty('--month',100*at/lastIndex+'%');
+   panels.forEach(({value,day,change,point},i)=>{
+    const v=values[i],m=metrics[i],y=offsets[i][at];
+    setReading(value,v?num(v[1],2)+' '+m.unit:'—');
+    setReading(day,v?v[0]:'No observation this month');
+    point.hidden=y==null;
+    if(y!=null)point.style.top=y+'%';
+    change.hidden=!reference;
+    if(!reference)return;
+    const before=reference.values[i];
+    if(!v||!before){setReading(change,'No comparison');return}
+    const difference=v[1]-before[1],unit=m.unit==='%'?'pp':m.unit;
+    setReading(change,(difference>0?'+':'')+num(difference,2)+' '+unit);
    });
-  };
+  }
+  function mark(){
+   const at=window.indexOf(reference);
+   pin.setAttribute('aria-pressed',String(!!reference));
+   pin.textContent=reference?'Clear '+reference.month:'Set reference';
+   base.hidden=at<0;
+   if(at>=0)block.style.setProperty('--baseline',100*at/lastIndex+'%');
+   panels.forEach(({origin},i)=>{
+    const y=offsets[i][at];origin.hidden=y==null;
+    if(y!=null)origin.style.top=y+'%';
+   });
+   active=-1;inspect(fixed);
+  }
+  pin.onclick=()=>{reference=reference?null:window[fixed];mark()};
+  reset.onclick=()=>{fixed=common<0?lastIndex:common;inspect(fixed)};
+  slider.oninput=()=>{fixed=+slider.value;inspect(fixed)};
   slider.onpointermove=e=>{
-   if(e.pointerType!=='mouse')return;
-   slider.value=Math.round((count-1)*(e.clientX-slider.getBoundingClientRect().left)/slider.clientWidth);
-   slider.oninput();
+   if(e.pointerType!=='mouse'||e.buttons)return;
+   const rect=slider.getBoundingClientRect();
+   const at=Math.round(lastIndex*(e.clientX-rect.left)/rect.width);
+   inspect(Math.max(0,Math.min(lastIndex,at)));
   };
-  slider.oninput();
+  slider.onpointerup=()=>{fixed=+slider.value};
+  slider.onpointerleave=slider.onblur=()=>inspect(fixed);
+  mark();
  },'Full sample');
 }
