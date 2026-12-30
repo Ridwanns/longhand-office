@@ -190,7 +190,7 @@ function limb(canvas,topic){
   const p=(j&255)*256,q=((j+1)&255)*256,u=i&255,v=(i+1)&255;
   return ((1-a)*grain[p+u]+a*grain[p+v])*(1-b)+((1-a)*grain[q+u]+a*grain[q+v])*b-.5;
  }
- const hue=top?[204,202,201]:left?[249,132,99]:[222,201,175];
+ const hue=topic==='Practice'?[102,221,208]:topic==='Workspace'?[157,149,241]:top?[204,202,201]:left?[249,132,99]:[222,201,175];
  const frame=ctx.createImageData(w,h),pixels=frame.data;
  for(let j=0;j<h;j++){
   const y=(top?1390-j:830-j)/(top?1320:810);
@@ -219,13 +219,44 @@ function trace(canvas,topic,rows){
  const prices=rows.map(r=>r.rawClose),min=Math.min(...prices),span=Math.max(...prices)-min;
  const curve=t=>{
   if(topic==='Research')return [20+600*t,338-268*Math.exp(-((t-.5)**2)*31)];
-  if(topic==='Tools'||topic==='Practice')return [96+423*(2*t-1)**2,20+400*t];
-  if(topic==='Workspace')return [25+590*t,325-260*t*t];
+  if(topic==='Tools')return [96+423*(2*t-1)**2,20+400*t];
+  if(topic==='Practice')return [320+205*Math.sin((t-.5)*Math.PI*2),24+392*t];
+  if(topic==='Workspace'){
+   const a=2*t*Math.PI;
+   return [320+247*Math.cos(a)+28*Math.sin(a),220-78*Math.cos(a)+92*Math.sin(a)];
+  }
   const y=span?(prices[Math.round(t*(prices.length-1))]-min)/span:.5;
   return [38+558*t,367-295*y];
  };
  const length=rows.length||541,points=Array.from({length},(_,i)=>curve(i/(length-1)));
  const path=new Path2D();points.forEach(([x,y],i)=>i?path.lineTo(x,y):path.moveTo(x,y));
+ // A mirrored wave in Practice and a tilted orbit in Workspace. The
+ // secondary trails are fixed, so only the moving point needs compositing.
+ if(topic==='Practice'||topic==='Workspace'){
+  const waves=topic==='Practice';
+  const tint=waves?'97,233,212':'179,150,255';
+  ctx.save();
+  ctx.translate(320,220);
+  for(let j=0;j<9;j++){
+   const mirror=new Path2D();
+   points.forEach(([x,y],i)=>{
+    const u=x-320,v=y-220;
+    const a=waves?u*(-1+j*.07):u*(.78+.028*j);
+    const b=waves?v:v*(.95-.041*j)+u*(.55+j*.042);
+    if(i)mirror.lineTo(a,b);else mirror.moveTo(a,b);
+   });
+   ctx.strokeStyle='rgba('+tint+','+(j===0?.88:.22-j*.019)+')';
+   ctx.lineWidth=j===0?1.45:.85;ctx.stroke(mirror);
+  }
+  haze(ctx,0,0,waves?92:172,tint,.48);
+  for(let i=0;i<1800;i++){
+   const t=rand()*2*Math.PI,r=rand()**2.3*154;
+   ctx.fillStyle='rgba('+tint+','+(rand()*.73)+')';
+   ctx.fillRect(Math.cos(t)*r,Math.sin(t)*r*.52,1,1);
+  }
+  haze(ctx,0,0,35,tint,.9);haze(ctx,0,0,15,'255,255,255',1);
+  ctx.restore();
+ }
  const glow=ctx.createLinearGradient(0,0,640,0);
  glow.addColorStop(0,'#899dd800');glow.addColorStop(.45,'#cad6ffb5');
  glow.addColorStop(.87,topic==='Markets'?'#f3f4ff':'#dce8ff50');glow.addColorStop(1,topic==='Markets'?'#ffffff':'#909aff00');
@@ -256,7 +287,7 @@ async function pathCursor(host,path,topic,signal){
  let position=market?last:last/2,goal=position,raf=0;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  function draw(){
-  const i=Math.round(position),[x,y]=points[i],r=path.getBoundingClientRect(),h=host.getBoundingClientRect();
+  const i=topic==='Workspace'?(Math.round(position)%last+last)%last:Math.round(position),[x,y]=points[i],r=path.getBoundingClientRect(),h=host.getBoundingClientRect();
   const scale=Math.min(r.width/640,r.height/440);
   cursor.style.left=(r.left-h.left+r.width/2+(x-320)*scale)+'px';
   cursor.style.top=(r.top-h.top+r.height/2+(y-220)*scale)+'px';
@@ -267,15 +298,19 @@ async function pathCursor(host,path,topic,signal){
    path.setAttribute('aria-valuenow',i);path.setAttribute('aria-valuetext',text);
   }
  }
- function step(){
+ let previous=0;
+ function step(now){
   raf=0;
+  const elapsed=previous?Math.min(80,now-previous):16.7;
+  previous=now;
   if(Math.abs(goal-position)<.6||reduce.matches||market||document.body.classList.contains('lh-still'))position=goal;
-  else position+=(goal-position)*.18;
+  else position+=(goal-position)*-Math.expm1(-elapsed/84);
   draw();
-  if(position!==goal)raf=requestAnimationFrame(step);
+  if(position!==goal)raf=requestAnimationFrame(step);else previous=0;
  }
  function seek(index){
   cursor.classList.add('active');goal=Math.max(0,Math.min(last,Math.round(index)));
+  if(topic==='Workspace')position+=last*Math.round((goal-position)/last);
   if(!raf)raf=requestAnimationFrame(step);
  }
  function hide(){cursor.classList.remove('active');}
@@ -284,6 +319,13 @@ async function pathCursor(host,path,topic,signal){
   if(!scale)return;
   const x=(e.clientX-r.left-r.width/2)/scale+320,y=(e.clientY-r.top-r.height/2)/scale+220;
   if(market&&(x<0||x>640||y<0||y>440)){hide();return;}
+  if(topic==='Workspace'){
+   // Invert the projected ellipse to recover the angle under the pointer.
+   const u=x-320,v=y-220;
+   const angle=Math.atan2(78*u+247*v,92*u-28*v);
+   const fraction=(angle/(Math.PI*2)+1)%1;
+   seek(fraction*last);return;
+  }
   seek(last*(vertical?(y-20)/400:(x-points[0][0])/(points[last][0]-points[0][0])));
  }
  scene.addEventListener('pointermove',inspect,{signal,passive:true});
@@ -321,7 +363,7 @@ export function chapterArt(host,topic,signal){
  body.className='planet-cap';path.className='light-trace';
  body.setAttribute('aria-hidden','true');
  host.append(path,body);pathCursor(host,path,topic,signal);
- const key=topic==='Practice'?'Tools':topic==='Workspace'?'Markets':topic;
+ const key=topic;
  if(!caps.has(key)){limb(body,key);caps.set(key,body);}
  else host.replaceChild(caps.get(key),body);
 }

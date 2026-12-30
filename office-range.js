@@ -23,6 +23,7 @@ export function rangeFinder(chart,rows,render){
   el.setAttribute('aria-valuetext',text);
  }
  function commit(first,end,sync=false){
+  if(!sync&&first===a&&end===b)return;
   a=first;b=end;
   const full=a===0&&b===last;
   reset.disabled=full;
@@ -78,5 +79,5 @@ export function rangeFinder(chart,rows,render){
   e.preventDefault();shift(el,keys[e.key]);
  };
  reset.onclick=()=>{commit(0,last,true);left.focus({preventScroll:true})};
- return count=>commit(rows.length-count,last,true);
+ return (count,[first,end]=[rows.length-count,last])=>commit(first,end,true);
 }

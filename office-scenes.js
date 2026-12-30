@@ -1,5 +1,5 @@
 import {daily} from './global-markets.js';
-import {trace} from './office-trace.js';
+import {trace,setReading} from './office-trace.js';
 import {loadSheetData} from './sheet-host.js';
 
 // Original space illustrations. Only the labelled destinations are interactive.
@@ -248,6 +248,7 @@ export function roomScene(main,route){
  const head=main.querySelector('.page-heading');
  if(route.startsWith('quant')){
   marketContext(main);
+  valuationRanges(main);reviewWindows(main);
   jumpLinks(main,'thesis','ideas',[['Brief','overview'],['Library','#library'],['Theses','#theses']]);
   jumpLinks(main,'saved','records',[['New study','overview'],['Models','models'],['Valuation','valuation']]);
   const desk=main.querySelector('#lab-overview .ticker-desk');
@@ -327,7 +328,7 @@ function marketContext(main){
   chart.querySelector('.sample-note').textContent=up+' positive · '+down+' negative · '+(data.length-up-down)+' flat · Yahoo Finance';
   trace(chart.querySelector('.office-trace'),data,{format,name:symbol+' daily changes',read:point=>{
    const [date,value]=point?[point.date,point.value]:data.at(-1);
-   chart.querySelector('output').textContent=date+'   '+format(value);
+   setReading(chart.querySelector('output'),date+'   '+format(value));
   }});
  }
  picker.onchange=update;
@@ -340,4 +341,66 @@ function jumpLinks(main,view,kind,items){
  const section=main.querySelector('#lab-'+view);
  if(!section||section.querySelector('.scene-sky'))return;
  section.append(sky(kind,items.map(([label,id])=>[label,id.startsWith('#')?id:()=>main.querySelector('a[data-lab-view="'+id+'"]')?.click()])));
+}
+
+// A reference quote never triggers a valuation or enters the saved archive.
+// Read the same 52-week endpoints and dates as the US market screen.
+async function valuationRanges(main){
+ const form=main.querySelector('#auto-value-form'),ticker=form?.elements.ticker;
+ if(!ticker||form.parentElement.querySelector('.valuation-ranges'))return;
+ const panel=document.createElement('section');
+ panel.className='valuation-ranges';panel.hidden=true;
+ form.after(panel);
+ try{
+  const [sheet]=await loadSheetData(['markets-sheet']);
+  if(!panel.isConnected)return;
+  const rows=sheet.us.filter(r=>[r.hi52,r.lo52,r.last].every(Number.isFinite)&&r.hi52>r.lo52&&r.last>=r.lo52&&r.last<=r.hi52);
+  if(!rows.length)return;
+  panel.innerHTML='<strong>52-week range</strong><small>US sample · Select a symbol to fill the ticker</small><div></div><output></output><small>Low to high · USD per share · Yahoo Finance</small>';
+  const bars=panel.querySelector('div'),readout=panel.querySelector('output');
+  const money=n=>'$'+n.toFixed(2);
+  const read=r=>setReading(readout,r.name+' · '+r.date+' · '+money(r.last));
+  for(const r of rows){
+   const b=document.createElement('button');b.type='button';
+   b.innerHTML='<b></b><span></span><i></i><span></span>';
+   b.firstChild.textContent=r.sym;
+   b.children[1].textContent=money(r.lo52);b.lastChild.textContent=money(r.hi52);
+   b.style.setProperty('--location',100*(r.last-r.lo52)/(r.hi52-r.lo52)+'%');
+   b.setAttribute('aria-label',r.sym+' · '+money(r.last)+' · 52-week low '+money(r.lo52)+' · high '+money(r.hi52)+' · Fill ticker');
+   b.onpointerenter=b.onfocus=()=>read(r);
+   b.onclick=()=>{
+    ticker.value='US:'+r.sym;
+    ticker.dispatchEvent(new Event('input',{bubbles:true}));
+    ticker.focus();read(r);
+   };
+   bars.append(b);
+  }
+  read(rows[0]);panel.hidden=false;
+ }catch{panel.remove()}
+}
+
+// Show completed, overlapping price windows only. These are independent of
+// any registered predictions and never contribute to a forecast score.
+async function reviewWindows(main){
+ const desk=main.querySelector('#prediction-desk');
+ if(!desk||desk.querySelector('.review-history'))return;
+ const box=document.createElement('section');box.className='review-history';box.hidden=true;
+ desk.querySelector('#prediction-archive').before(box);
+ const prices=await daily('ACWI');
+ if(!box.isConnected||prices.length<22)return;
+ box.innerHTML='<div><strong>ACWI price returns</strong><select aria-label="Window length"><option value="1">1 session</option><option value="5">5 sessions</option><option value="20">20 sessions</option></select></div>'+
+  '<output></output><div class="office-trace"></div><small>Historical closes · Before dividends · Yahoo Finance</small>';
+ const picker=box.querySelector('select'),out=box.querySelector('output');
+ function draw(){
+  const n=+picker.value,sample=prices.slice(-126-n);
+  const observations=sample.slice(n).map((row,i)=>[row.date,100*(row.rawClose/sample[i].rawClose-1)]);
+  const format=v=>(v>0?'+':'')+v.toFixed(2)+'%';
+  trace(box.querySelector('.office-trace'),observations,{name:'ACWI · '+picker.value+' session price return',format,baseline:true,
+   read:point=>{
+    const i=point?.i??observations.length-1;
+    setReading(out,sample[i].date+' – '+observations[i][0]+'   '+format(observations[i][1]));
+   }
+  });
+ }
+ box.hidden=false;picker.onchange=draw;draw();
 }

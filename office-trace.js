@@ -1,5 +1,14 @@
 // A compact plot for the atlas, market map and dashboard. Keyboard movement
 // steps through reported observations only, even when the time axis has gaps.
+// A pointer can cross dozens of samples a second. Retain the text node to
+// avoid waking every sheet's subtree observers and invalidating its styles.
+export function setReading(element,value){
+ const text=String(value),node=element.firstChild;
+ if(node?.nodeType===3&&node===element.lastChild){
+  if(node.data!==text)node.data=text;
+ }else element.textContent=text;
+}
+
 let serial=0;
 export function trace(host,points,{name,format,read,axis=true,step=false,stamps,link,baseline=false,initial=points.length-1}){
  host.replaceChildren();
@@ -120,7 +129,7 @@ export function probe(host){
   label.style.setProperty('--px',Math.min(100,Math.max(0,x))+'%');
   label.style.setProperty('--py',Math.min(100,Math.max(0,y))+'%');
   label.dataset.side=x>50?'left':'right';
-  label.firstChild.textContent=date;
-  label.lastChild.textContent=value;
+  setReading(label.firstChild,date);
+  setReading(label.lastChild,value);
  };
 }

@@ -1,6 +1,6 @@
 // Sheet 02 Macro: world map, schedule and country dossier. Ported from design/preview/macro.html.
 // Every value comes from the published sheet data (window.COUNTRIES), built from the Office snapshot.
-import {trace} from './office-trace.js';
+import {trace,setReading} from './office-trace.js';
 import {MAP_COUNTRIES} from './macro-map-data.js';
 
 // Natural Earth rings use absolute M/L/Z in a 1000 by 500 viewBox.
@@ -156,8 +156,8 @@ const reading=$('.atlas-reading');
    name:name+' · '+IND[K].t+' · '+caption,format:fmt,step:K==='policy',
    stamps:points.map(([d])=>Date.parse(d)),
    read:p=>{
-    label.textContent=p?p.date:caption;
-    stat.textContent=p?p.text:fmt(points.at(-1)[1]);
+    setReading(label,p?p.date:caption);
+    setReading(stat,p?p.text:fmt(points.at(-1)[1]));
    }
   });
  }

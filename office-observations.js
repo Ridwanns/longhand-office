@@ -1,4 +1,4 @@
-import {probe,trace} from './office-trace.js';
+import {probe,trace,setReading} from './office-trace.js';
 import {rangeFinder} from './office-range.js';
 import {desks,title,change,episodes,attentionOn,matches,esc,num,compact,utc,tone,diff,stat,ext,spark,delta,policySeries} from './observation-model.js';
 
@@ -387,7 +387,7 @@ function cursor(plot,values,onRead,pair){
  input.oninput();
 }
 
-function plot(root,series,label,unit='',digits=2){
+function plot(root,series,label,unit='',digits=2,options={}){
  const clean=series.filter(([,n])=>Number.isFinite(n));
  if(clean.length<2){root.textContent='Insufficient history';return;}
  const vals=clean.map(x=>x[1]);
@@ -406,7 +406,7 @@ function plot(root,series,label,unit='',digits=2){
   selected=n;
   const [d,v]=clean[n];
   const change=anchor===null?'':' · '+(v>=clean[anchor][1]?'+':'')+fmt(v-clean[anchor][1])+' vs '+clean[anchor][0];
-  out.textContent=d+' · '+fmt(v)+change;
+  setReading(out,d+' · '+fmt(v)+(options.extra?' · '+options.extra(n):'')+change);
   area.querySelector('input').setAttribute('aria-valuetext',out.textContent);
   return [d,fmt(v)];
  }
@@ -416,6 +416,7 @@ function plot(root,series,label,unit='',digits=2){
   area.innerHTML=`<div class="obs-canvas">${spark(subset,'accent',true)}<i></i><em>${num(Math.max(...subset),digits)}</em><em>${num(Math.min(...subset),digits)}</em>
    <input type="range" aria-label="Inspect observations" min="0" max="${count-1}" value="${count-1}"><span class="obs-anchor" hidden></span></div>
    <div class="obs-caption">${esc(clean[offset][0])}<span>${esc(clean[end][0])}</span></div>`;
+  options.decorate?.(area.firstChild,offset,end,subset);
   const pin=area.querySelector('.obs-anchor');
   function sync(){
    pin.hidden=anchor===null||anchor<offset||anchor>end;
@@ -435,7 +436,7 @@ function plot(root,series,label,unit='',digits=2){
   if(on)chart.scrollIntoView({block:'center',behavior:'instant'});
  };
  chart.onkeydown=e=>{if(e.key==='Escape'&&chart.classList.contains('plot-large')){wide.click();wide.focus()}};
- zoom(clean.length);
+ zoom(clean.length,options.range);
 }
 function attention(root,{rows}){
  root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><input placeholder="Find a topic…" aria-label="Find a topic" type="search"></div>
@@ -448,18 +449,35 @@ function attention(root,{rows}){
  const tracks=root.querySelector('.obs-traces'),leaders=root.querySelector('.obs-leaders');
  const readout=root.querySelector('output');
  let visible=[],numbers=[],drag=null,moved=false;
+ const message=document.createElement('p'),ranks=[];
+ leaders.append(message);
  function paint(){
   const index=+slider.value,day=dates[index];
   const items=visible.map((m,i)=>{
    const reading=attentionOn(m.series,day);
-   numbers[i].textContent=compact(reading.views);
+   setReading(numbers[i],compact(reading.views));
    return {name:m.name,ratio:reading.ratio};
   });
-  readout.textContent=day;
-  root.querySelector('.attention-date').textContent=day;
+  setReading(readout,day);
+  setReading(root.querySelector('.attention-date'),day);
   slider.setAttribute('aria-valuetext',day);
   tracks.style.setProperty('--cursor',(100*index/(dates.length-1))+'%');
-  leaders.innerHTML=index<28?'<p>28 prior days are needed to compare with the average.</p>':items.filter(x=>x.ratio>1).sort((a,b)=>b.ratio-a.ratio).map(x=>`<div class="obs-simple"><span>${esc(x.name)}</span><b class="pos">${num(x.ratio,2)}×</b></div>`).join('')||'<p>No observations above the 28-day average.</p>';
+  const above=items.filter(x=>x.ratio>1).sort((a,b)=>b.ratio-a.ratio);
+  message.hidden=above.length>0;
+  if(!above.length)setReading(message,index<28?'28 prior days are needed to compare with the average.':'No observations above the 28-day average.');
+  while(ranks.length<above.length){
+   const row=document.createElement('div');
+   row.className='obs-simple';
+   row.innerHTML='<span></span><i aria-hidden="true"></i><b class="pos"></b>';
+   leaders.append(row);ranks.push(row);
+  }
+  ranks.forEach((row,i)=>{
+   const item=above[i];row.hidden=!item;
+   if(!item)return;
+   setReading(row.firstChild,item.name);
+   setReading(row.lastChild,num(item.ratio,2)+'×');
+   row.children[1].style.setProperty('--share',item.ratio/above[0].ratio);
+  });
  }
  function filter(){
   visible=matches(rows,search.value,category==='All'?'':category);
@@ -586,8 +604,8 @@ function banks(root,{rows}){
   trace($('.bank-focus .office-trace'),series,{
    name:name+' policy rate',format,axis:false,step:true,stamps:series.map(([d])=>Date.parse(d)),
    read:point=>{
-    amount.textContent=point?.text??format(rate);
-    stamp.textContent=point?.date??date;
+    setReading(amount,point?.text??format(rate));
+    setReading(stamp,point?.date??date);
     if(point&&point.i!==series.length-1)change.textContent='Historical rate';
     else change.innerHTML=currentChange;
    }
@@ -640,20 +658,94 @@ function cycle(root,{rows}){
   area.querySelector('.obs-series').onclick=e=>{const b=e.target.closest('button');if(b)select(+b.dataset.index);};select(0);
  });
 }
+// Bands use the same session index as the line. Clip both ends when a range
+// crosses a recovery, without moving the trough to the edge of the window.
+function drawEpisodes(chart,from,to,values,intervals){
+ const high=Math.max(...values),low=Math.min(...values);
+ const map=document.createElement('div');
+ map.className='history-bands';map.setAttribute('aria-hidden','true');
+ for(const [i,p] of intervals.entries()){
+  if(p.start>=to||p.finish<=from)continue;
+  const band=document.createElement('div');
+  band.dataset.band=i;
+  band.style.left=100*(Math.max(p.start,from)-from)/(to-from)+'%';
+  band.style.right=100*(to-Math.min(p.finish,to))/(to-from)+'%';
+  band.style.setProperty('--strength',Math.min(.32,.09-p.depth*.007));
+  map.append(band);
+  if(p.trough<from||p.trough>to)continue;
+  const dot=document.createElement('div');
+  dot.className='history-low';dot.dataset.band=i;
+  dot.style.left=100*(p.trough-from)/(to-from)+'%';
+  dot.style.top=(high===low?50:96-92*(values[p.trough-from]-low)/(high-low))+'%';
+  map.append(dot);
+ }
+ chart.prepend(map);
+}
+
 function historyDesk(root,{rows}){
  const series=rows.find(x=>x.id==='SP500').series;
  const {line,periods}=episodes(series);
- const visible=periods.filter(x=>x.depth<=-2);
- root.innerHTML=`<div class="obs-two"><section><div class="obs-plot"></div><div class="obs-episode"></div><button data-all>Show full sample</button></section>
- <section><div class="obs-caption">Drawdowns of 2% or more <span>Peak to trough</span></div>
- <div class="obs-periods">${visible.map((x,i)=>`<button class="obs-simple" data-period="${i}"><span>${x.peak[0]} → ${x.low[0]}<small>${x.end?'Recovered '+x.end[0]:'Open at sample end'}</small></span>${diff(x.depth)}</button>`).join('')}</div></section></div>`;
- function show(i){
-  const p=visible[i],end=p?.end?.[0]||line.at(-1)[0];
-  root.querySelectorAll('[data-period]').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
-  plot(root.querySelector('.obs-plot'),p?line.filter(([d])=>d>=p.peak[0]&&d<=end):line,'S&P 500 · Below running peak','%');
-  root.querySelector('.obs-episode').innerHTML=p?stats([['Peak',num(p.peak[1],2)],['Low',num(p.low[1],2)],['Drawdown',diff(p.depth)]]):'<p>Daily closes. Each episode starts at the previous high and ends at recovery or the last observation.</p>';
+ const index=new Map(series.map(([day],i)=>[day,i]));
+ const dips=periods.filter(p=>p.depth<=-2).map(p=>({...p,start:index.get(p.peak[0]),trough:index.get(p.low[0]),finish:p.end?index.get(p.end[0]):series.length-1}));
+ let level=true,limit=2,visible=[],chosen=null,windowRange;
+ root.innerHTML=`<div class="history-view obs-two"><section>
+  <div class="obs-pills" role="group" aria-label="Chart measure"><button data-measure="level">Index level</button><button data-measure="loss">Drawdown</button>
+  <button data-all>Show full sample</button></div>
+  <div class="obs-plot"></div><div class="obs-episode"></div>
+ </section><section>
+  <div class="obs-pills" role="group" aria-label="Minimum drawdown"><span>Declines</span>
+  ${[2,5,10,20].map(n=>'<button data-depth="'+n+'">'+n+'%+</button>').join('')}</div>
+  <div class="obs-caption"><span>Peak to trough</span><span class="history-count"></span></div>
+  <div class="obs-periods"></div></section></div>`;
+ const $=s=>root.querySelector(s),list=$('.obs-periods'),area=$('.obs-plot');
+ let highlighted=[];
+ function highlight(i){
+  for(const el of highlighted)el.classList.remove('preview');
+  highlighted=i==null?[]:root.querySelectorAll(`[data-band="${i}"],[data-period="${i}"]`);
+  for(const el of highlighted)el.classList.add('preview');
  }
- root.querySelector('[data-all]').onclick=()=>show(-1);root.querySelector('.obs-periods').onclick=e=>show(+e.target.closest('button')?.dataset.period);show(-1);
+ function show(){
+  const start=chosen?.start??0,end=chosen?.finish??series.length-1;
+  const intervals=chosen?[{...chosen,start:0,trough:chosen.trough-start,finish:end-start}]:visible;
+  for(const b of root.querySelectorAll('[data-period]'))b.setAttribute('aria-pressed',String(visible[b.dataset.period]===chosen));
+  for(const b of root.querySelectorAll('[data-measure]'))b.setAttribute('aria-pressed',String((b.dataset.measure==='level')===level));
+  $('[data-all]').hidden=!chosen;
+  area.dataset.view=level?'index':'loss';
+  plot(area,(level?series:line).slice(start,end+1),'S&P 500 · '+(level?'Daily close':'Below running peak'),level?'':'%',2,{
+   range:windowRange,
+   decorate:(canvas,a,b,values)=>{
+    windowRange=[a,b];
+    drawEpisodes(canvas,a,b,values,intervals);
+    if(chosen)canvas.querySelectorAll('[data-band]').forEach(el=>el.dataset.band=visible.indexOf(chosen));
+   },
+   extra:i=>level?num(line[start+i][1],2)+'% from peak':num(series[start+i][1],2)+' pts'
+  });
+  $('.obs-episode').innerHTML=chosen?stats([['Peak',num(chosen.peak[1],2)],['Low',num(chosen.low[1],2)],['Drawdown',diff(chosen.depth)],['Recovery',chosen.end?.[0]||'Open']]):
+   '<p>Shaded from the previous high to recovery or the last close. Dots mark the lowest close in each decline.</p>';
+ }
+ function filter(){
+  visible=dips.filter(x=>x.depth<=-limit);
+  if(chosen&&!visible.includes(chosen)){chosen=null;windowRange=undefined}
+  for(const b of root.querySelectorAll('[data-depth]'))b.setAttribute('aria-pressed',String(+b.dataset.depth===limit));
+  $('.history-count').textContent=visible.length+(visible.length===1?' decline':' declines');
+  list.innerHTML=visible.map((x,i)=>`<button class="obs-simple" data-period="${i}"><span>${x.peak[0]} – ${x.low[0]}<small>${x.end?'Recovered '+x.end[0]:'Open at sample end'}</small></span>${diff(x.depth)}</button>`).join('')||'<p>No declines of this size.</p>';
+  list.scrollTop=0;show();
+ }
+ root.querySelectorAll('[data-depth]').forEach(b=>b.onclick=()=>{limit=+b.dataset.depth;filter()});
+ root.querySelectorAll('[data-measure]').forEach(b=>b.onclick=()=>{level=b.dataset.measure==='level';show()});
+ $('[data-all]').onclick=()=>{chosen=null;windowRange=undefined;show();$('[data-measure][aria-pressed=true]').focus({preventScroll:true})};
+ list.onclick=e=>{
+  const b=e.target.closest('[data-period]');if(!b)return;
+  const item=visible[b.dataset.period];
+  chosen=item===chosen?null:item;windowRange=undefined;show();
+  if(matchMedia('(max-width:850px)').matches)area.scrollIntoView({block:'center'});
+ };
+ const preview=e=>highlight(e.target.closest('[data-period]')?.dataset.period);
+ list.onpointerover=preview;
+ list.onpointerleave=()=>highlight();
+ list.addEventListener('focusin',preview);
+ list.addEventListener('focusout',()=>highlight());
+ filter();
 }
 function brief(root,{rows}){
  const sp=rows.find(x=>x.id==='SP500').series;

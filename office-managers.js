@@ -30,6 +30,44 @@ const icon=name=>`<svg class="mf-icon" aria-hidden="true" width="18" height="18"
 const external=(href,label)=>`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ${icon('arrow')}</a>`;
 const facts=entries=>`<dl class="mf-facts">${entries.map(([label,v])=>`<div><dt>${label}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 
+// Rank by disclosed dollar value. Disc area follows weight, while every
+// holding retains the same keyboard and touch target, even at small weights.
+function concentration(host,results){
+ const top=results.slice(0,5);
+ if(!top.length||!(top[0].weight>0)){host.hidden=true;return ()=>{}}
+ const share=top.reduce((sum,r)=>sum+r.weight,0);
+ host.innerHTML=`<div class="mf-read"><small></small><strong></strong><span></span></div>
+ <div class="mf-system">
+  <svg aria-hidden="true" viewBox="0 0 1000 160" preserveAspectRatio="none"></svg>
+  <div class="mf-stars">${top.map((r,i)=>`<button type="button" data-security="${r.id}" aria-label="${esc(company(r.issuer))} · ${esc(pct(r.weight))}">
+   <span class="mf-world"><i></i></span><b>${esc(r.symbol||'№ '+(i+1))}</b><small>${esc(pct(r.weight))}</small>
+  </button>`).join('')}</div>
+ </div>`;
+ const [caption,number,detail]=host.firstChild.children;
+ const sky=host.querySelector('svg'),buttons=[...host.querySelectorAll('button')];
+ sky.innerHTML=top.map((r,i)=>{
+  const x=(i+.5)*1000/top.length,y=50+Math.sin(i*2.5)*21;
+  const button=buttons[i];
+  button.style.setProperty('--lift',(y-50)+'px');
+  button.style.setProperty('--diameter',Math.sqrt(r.weight/top[0].weight));
+  const curve=`M0 64 C${x*.5} ${82-15*i} ${x*.7} ${y-32} ${x} ${y}`;
+  return `<g><path d="${curve}"/><path d="${curve}" pathLength="100" class="mf-ray"/></g>`;
+ }).join('');
+ let active;
+ function read(id){
+  const i=top.findIndex(r=>String(r.id)===id);
+  if(active===i)return;
+  active=i;
+  const r=top[i];
+  caption.textContent=r?company(r.issuer):'Top '+top.length+' holdings';
+  number.textContent=pct(r?.weight??share);
+  detail.textContent=r?short(r.usd)+' · '+r.kind:'of reported share value';
+  for(const [j,g] of [...sky.children].entries())g.classList.toggle('active',j===i);
+ }
+ read();
+ return read;
+}
+
 function graphic(rows,narrow){
  const w=narrow?440:690,h=narrow?340:419;
  const nodes=pack(rows.slice(0,narrow?8:12),w,h);
@@ -191,6 +229,7 @@ export function mountManagers(root,route,signal){
    </div>
   </div>
  </div>
+ <section class="mf-allocation" aria-label="Largest reported holdings"></section>
  <div class="mf-grid">
   <section class="mf-visual" id="mf-visual" hidden aria-label="Portfolio concentration">
    <div class="mf-art"></div>
@@ -217,6 +256,7 @@ export function mountManagers(root,route,signal){
   <button data-filings>${icon('file')} Filing details</button>
  </div>`;
  const el=s=>root.querySelector(s);
+ const read=concentration(el('.mf-allocation'),results);
  const list=el('.mf-results'),search=el('.mf-search input');
  const renderChart=()=>{
   el('.mf-art').innerHTML=graphic(results,mobile.matches);
@@ -271,14 +311,17 @@ export function mountManagers(root,route,signal){
   descending=sort===b.dataset.sort?!descending:b.dataset.sort!=='Security';
   sort=b.dataset.sort;renderTable();
  };
+ let lastId;
  function highlight(target){
   const id=target?.closest('[data-security]')?.dataset.security;
+  if(id===lastId)return;
+  lastId=id;read(id);
   for(const node of root.querySelectorAll('.mf-lit'))node.classList.remove('mf-lit');
   if(id)root.querySelectorAll(`[data-security="${id}"]`).forEach(node=>node.classList.add('mf-lit'));
  }
  root.onpointerover=e=>highlight(e.target);
  root.onpointerleave=()=>highlight(null);
- root.onfocusin=e=>highlight(e.target);
+ root.addEventListener('focusin',e=>highlight(e.target),{signal});
  root.onkeydown=e=>{
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('.mf-node')){
    e.preventDefault();security(root,m,q,lookup.get(+e.target.dataset.security));

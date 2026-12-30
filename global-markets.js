@@ -1,4 +1,4 @@
-import {probe} from './office-trace.js';
+import {probe,setReading} from './office-trace.js';
 import {completeBars,mountDirectory,historyFor,chartSeries,priceBars} from './market-directory.js';
 // Daily bars from the public Longhand snapshot. ETF prices are in USD. They
 // are not local index levels, exchange returns or streaming quotes.
@@ -69,9 +69,9 @@ function inspectTile(tile,bars,id){
  function show(i,active){
   const row=rows[i],prior=bars.at(i-last-2);
   const move=prior?100*(row.rawClose/prior.rawClose-1):null;
-  date.textContent=id+' · '+label(row.date);
-  value.textContent=money(row.rawClose);
-  delta.textContent=move===null?'':pct(move);
+  setReading(date,id+' · '+label(row.date));
+  setReading(value,money(row.rawClose));
+  setReading(delta,move===null?'':pct(move));
   delta.className=move===null?'':color(move);
   cursor.setAttribute('transform','translate('+(200*i/last)+',0)');
   cursor.lastElementChild.setAttribute('cy',54-(row.rawClose-low)/range*48);
@@ -120,15 +120,18 @@ function compareChart(svg,plot,slider,output,rows,primary,other){
  const dots=svg.querySelectorAll('circle'),tip=probe(plot);
  slider.max=n-1;slider.hidden=false;
  output.innerHTML='<time></time><b></b><b></b>';
+ let lastIndex=-1;
  const inspect=i=>{
+  if(i===lastIndex)return;
+  lastIndex=i;
   const r=rows[i];slider.value=i;
   svg.lastElementChild.setAttribute('d','M'+x(i)+' 4V'+base);
   dots.forEach((el,k)=>{el.setAttribute('cx',x(i));el.setAttribute('cy',y(k?r.right:r.left))});
   const gap=r.left-r.right;
   tip(100*x(i)/w,100*y(r.left)/h,r.date,'Gap '+(gap>0?'+':'')+gap.toFixed(2)+' pp');
-  output.children[0].textContent=r.date;
-  output.children[1].textContent=primary+' '+pct(r.left);
-  output.children[2].textContent=other+' '+pct(r.right);
+  setReading(output.children[0],r.date);
+  setReading(output.children[1],primary+' '+pct(r.left));
+  setReading(output.children[2],other+' '+pct(r.right));
   slider.setAttribute('aria-valuetext',Array.from(output.children,el=>el.textContent).join(' · '));
  };
  slider.oninput=()=>inspect(+slider.value);
@@ -299,14 +302,17 @@ export function mountGlobalMarket(host,onStop){
   }
   for(const {n,values} of studies)markup+=`<path fill="none" stroke="${n===20?'#b28ff3':'#849fed'}" stroke-width="1.25" d="${path(values)}"/>`;
   svg.innerHTML=markup+'<path class="cursor"/><circle fill="currentColor" r="3.5"/>';
-  const tip=probe(plot);
+  const tip=probe(plot),cross=svg.querySelector('.cursor'),dot=svg.lastElementChild;
   slider.hidden=false;slider.max=String(rows.length-1);
+  let lastIndex=-1;
   const inspect=i=>{
+   if(i===lastIndex)return;
+   lastIndex=i;
    const r=rows[i];slider.value=String(i);
    tip(100*x(i)/w,100*y(r.rawClose)/h,intraday?dateLabel(r.date)+' ET':r.date,chartPrice(r.rawClose));
-   svg.querySelector('.cursor').setAttribute('d',sessions?'':`M${x(i)} 0V${bottom}M0 ${y(r.rawClose)}H${end}`);
-   const dot=svg.querySelector('circle:last-child');dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(r.rawClose));
-   out.textContent=(intraday?new Date(r.date).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})+' '+dateLabel(r.date)+' ET':r.date)+(candles?'　 O '+chartPrice(r.open)+'　H '+chartPrice(r.high)+'　L '+chartPrice(r.low)+'　C ':sessions?' · '+sessionLabels[i]+' ':sparse?' · Quote ':' · Close ')+chartPrice(r.rawClose)+(vol&&Number.isFinite(r.volume)?'　 Vol '+pretty(r.volume):'');
+   cross.setAttribute('d',sessions?'':`M${x(i)} 0V${bottom}M0 ${y(r.rawClose)}H${end}`);
+   dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(r.rawClose));
+   setReading(out,(intraday?new Date(r.date).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})+' '+dateLabel(r.date)+' ET':r.date)+(candles?'　 O '+chartPrice(r.open)+'　H '+chartPrice(r.high)+'　L '+chartPrice(r.low)+'　C ':sessions?' · '+sessionLabels[i]+' ':sparse?' · Quote ':' · Close ')+chartPrice(r.rawClose)+(vol&&Number.isFinite(r.volume)?'　 Vol '+pretty(r.volume):''));
    slider.setAttribute('aria-valuetext',out.textContent);
   };
   slider.oninput=()=>inspect(+slider.value);

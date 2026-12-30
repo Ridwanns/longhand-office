@@ -193,8 +193,12 @@ function contractPicker(card,universe,selected,choose){
   const down=below>=Math.min(310,above);
   const limit=Math.max(80,Math.min(310,height-top-10,Math.max(128,down?below:above)));
   panel.style.maxHeight=limit+'px';
-  Object.assign(panel.style,{left:Math.max(10,Math.min(innerWidth-panel.offsetWidth-10,r.left))+'px',
-   top:Math.max(top,Math.min(height-panel.offsetHeight-10,down?r.bottom+6:r.top-panel.offsetHeight-6))+'px'});
+  // A closed popover has no layout box. Use its CSS width and height cap
+  // provisionally so it cannot flash at the origin before autofocus.
+  const width=panel.offsetWidth||Math.min(340,innerWidth-20);
+  const size=panel.offsetHeight||limit;
+  Object.assign(panel.style,{left:Math.max(10,Math.min(innerWidth-width-10,r.left))+'px',
+   top:Math.max(top,Math.min(height-size-10,down?r.bottom+6:r.top-size-6))+'px'});
  }
  let events;
  panel.onbeforetoggle=e=>{
@@ -204,7 +208,7 @@ function contractPicker(card,universe,selected,choose){
   if(!open)return;
   // Populate synchronously, before the first keystroke. A deferred toggle
   // event can otherwise overwrite the query after Escape and rapid reopening.
-  input.value='';filter();
+  input.value='';filter();position();
   requestAnimationFrame(()=>{if(panel.matches(':popover-open'))position()});
   events=new AbortController();
   const opts={signal:events.signal,passive:true};
@@ -223,6 +227,7 @@ function contractPicker(card,universe,selected,choose){
   watcher.observe(document.querySelector('main'),{childList:true,subtree:true});
   events.signal.addEventListener('abort',()=>watcher.disconnect(),{once:true});
  };
+ input.onfocus=position;
  input.oninput=()=>{filter();position()};
  list.onclick=e=>{
   const b=e.target.closest('[data-choice]');

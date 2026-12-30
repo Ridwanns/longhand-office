@@ -1,4 +1,4 @@
-import {trace} from './office-trace.js';
+import {trace,setReading} from './office-trace.js';
 import {daily as fundHistory} from './global-markets.js';
 import {esc,utc,num,spark,diff,stat,tone,ext,compact} from './observation-model.js';
 import {monthlyGrid,calendarRows,dayKey,dayDistance,fxRank,equityRank,meetings,fomcSource,blsSource} from './desk-math.js';
@@ -87,8 +87,8 @@ function boardCharts(region,cards){
   trace(host,item.points,{name:item.label,format,link,stamps:item.years,initial:item.years?.indexOf(10),axis:!link.classList.contains('board-item'),
    read:point=>{
     if(!point){price.innerHTML=latest;time.textContent=item.stamp;return}
-    price.textContent=point.text;
-    time.textContent=point.date;
+    setReading(price,point.text);
+    setReading(time,point.date);
    }
   });
   if(item.years){
@@ -181,13 +181,68 @@ function calendar(root,{rows,last:cutoff},api){
  let agency='All',query='',selected;
  const today=todayUS(),next=rows.find(r=>r.date>=today);
  let month=(next||last(rows)).date.slice(0,7);
- root.innerHTML=`<div class="time-feature"><small></small><h2></h2><p></p></div><div class="obs-filter"><div class="obs-pills"></div><input type="search" aria-label="Search releases" placeholder="Search releases…">
+ root.innerHTML=`<div class="time-feature"><small></small><h2></h2><p></p></div>
+ <div class="release-rail" role="group" aria-label="Scheduled dates">
+  <button data-earlier aria-label="Previous release date">‹</button>
+  <div class="release-path">
+   <svg viewBox="0 0 1000 32" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30Q500 -22 1000 30" fill="none" stroke="currentColor"/></svg>
+   <div class="release-light" aria-hidden="true"></div><div class="release-dates"></div>
+  </div>
+  <button data-later aria-label="Next release date">›</button>
+ </div>
+ <div class="obs-filter"><div class="obs-pills"></div><input type="search" aria-label="Search releases" placeholder="Search releases…">
  <button data-now>Next release</button></div>
  <div class="cal-columns"><section><div class="obs-caption"><button data-back aria-label="Previous month">←</button><select aria-label="Calendar month"></select><button data-next aria-label="Next month">→</button></div>
  <div class="calendar-days"></div><small>US dates · BLS entries through ${esc(cutoff)}</small></section>
  <section class="cal-agenda"></section></div>`;
  const $=s=>root.querySelector(s),months=$('select');
  const filtered=()=>rows.filter(r=>(agency==='All'||r.agency===agency)&&r.title.toLowerCase().includes(query));
+ // The rail follows release dates, so days without a scheduled event never
+ // imply a release. Keep a stable window while moving between its buttons.
+ const rail=$('.release-rail'),dates=$('.release-dates'),narrow=matchMedia('(max-width:640px)');
+ let start=0,grouped=[],signature='';
+ function updateRail(){
+  rail.hidden=!selected;
+  if(!selected)return;
+  const at=grouped.findIndex(([date])=>date===selected.date),size=Math.min(grouped.length,narrow.matches?5:7);
+  if(start<0||at<start||at>=start+size||start>grouped.length-size)start=Math.max(0,Math.min(grouped.length-size,at-Math.floor(size/2)));
+  const visible=grouped.slice(start,start+size);
+  const key=visible.map(([d,events])=>d+':'+events.length).join('|');
+  if(signature!==key){
+   signature=key;
+   dates.innerHTML=visible.map(([day,events])=>{
+    const label=new Date(day+'T00:00Z').toLocaleString('en-GB',{timeZone:'UTC',month:'short'});
+    const count=events.length+(events.length===1?' event':' events');
+    return `<button data-release="${day}" aria-label="${dateLabel(day)} · ${count}"><small>${label}</small><b>${day.slice(-2)}</b><span>${count}</span></button>`;
+   }).join('');
+   [...dates.children].forEach((b,i)=>{
+    const t=(i+.5)/size;
+    b.style.setProperty('--rise',Math.pow(2*t-1,2)*26+'px');
+   });
+  }
+  const t=(at-start+.5)/size;
+  rail.style.setProperty('--stop',100*t+'%');
+  rail.style.setProperty('--rise',Math.pow(2*t-1,2)*26+'px');
+  for(const b of dates.children)b.setAttribute('aria-pressed',String(b.dataset.release===selected.date));
+  $('[data-earlier]').disabled=at===0;
+  $('[data-later]').disabled=at===grouped.length-1;
+ }
+ function navigate(to,focus){
+  const entry=grouped[to];if(!entry)return;
+  choose(entry[1][0]);month=entry[0].slice(0,7);monthView();
+  if(focus)dates.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+ }
+ rail.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.release)navigate(grouped.findIndex(([d])=>d===b.dataset.release),false);
+  else navigate(grouped.findIndex(([d])=>d===selected.date)+(b.hasAttribute('data-earlier')?-1:1),false);
+ };
+ dates.onkeydown=e=>{
+  const at=grouped.findIndex(([d])=>d===selected.date);
+  const to={ArrowLeft:at-1,ArrowRight:at+1,Home:0,End:grouped.length-1};
+  if(Object.hasOwn(to,e.key)){e.preventDefault();navigate(to[e.key],true)}
+ };
+ narrow.addEventListener('change',updateRail,{signal:api.signal});
  function choose(r){
   selected=r;
   $('.time-feature small').textContent=r?r.agency+'  /  '+deltaLabel(dayDistance(today,r.date)):'No announcements';
@@ -197,6 +252,7 @@ function calendar(root,{rows,last:cutoff},api){
  function monthView(){
   const list=filtered().filter(r=>r.date.startsWith(month));
   if(!list.includes(selected))choose(list[0]);
+  updateRail();
   const date=new Date(month+'-01T00:00:00Z');
   const count=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
   const blank=(date.getUTCDay()+6)%7;
@@ -208,10 +264,17 @@ function calendar(root,{rows,last:cutoff},api){
   $('[data-back]').disabled=months.selectedIndex<=0;
   $('[data-next]').disabled=months.selectedIndex>=months.length-1;
   $('.cal-agenda').innerHTML=list.map((r,i)=>`<button data-event="${i}" aria-pressed="${r===selected}"><time>${r.date.slice(-2)}</time><span>${esc(r.title)}<small>${r.agency} · ${dateLabel(r.date)}</small></span></button>`).join('')||'<p>No matching events.</p>';
+  const agenda=$('.cal-agenda'),row=agenda.querySelector('[aria-pressed=true]');
+  if(row)agenda.scrollTop=row.offsetTop-agenda.offsetTop-(agenda.clientHeight-row.offsetHeight)/2;
   $('.cal-agenda').onclick=e=>{const b=e.target.closest('[data-event]');if(b){choose(list[+b.dataset.event]);monthView();$('.cal-agenda [aria-pressed=true]').focus({preventScroll:true});}};
  }
  function findNext(){
-  const result=filtered();
+  const result=filtered(),days=new Map();
+  for(const r of result){
+   if(!days.has(r.date))days.set(r.date,[]);
+   days.get(r.date).push(r);
+  }
+  grouped=[...days];start=-1;
   choose(result.find(r=>r.date>=today)||last(result));
   months.innerHTML=[...new Set(result.map(e=>e.date.slice(0,7)))].map(day=>'<option value="'+day+'">'+new Date(day+'-01').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})+'</option>').join('');
   if(selected)month=selected.date.slice(0,7);
@@ -389,7 +452,7 @@ function map(root,{rows,policy},api){
    for(const b of readout.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.index===(bank?'bank':String(m.quotes.indexOf(q)))));
    function display(point){
     head.querySelector('strong').innerHTML=point?point.text:format(current)+' '+(Number.isFinite(delta)?diff(delta,bank?' bp':'%'):'');
-    head.querySelector('small').textContent=point?point.date+(bank?'':' · '+q.currency):note+' · '+series.length+' observations';
+    setReading(head.querySelector('small'),point?point.date+(bank?'':' · '+q.currency):note+' · '+series.length+' observations');
    }
    display(null);
    trace(graph,series,{name:m.name+' · '+caption,format,read:display,step:bank,baseline:true,stamps:series.map(p=>Date.parse(p[0]))});

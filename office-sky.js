@@ -136,7 +136,14 @@ export function mountSky(){
    }
    ctx.globalAlpha=twinkle*(dark?Math.min(.92,s.size*.72):.39);
    ctx.fillStyle=dark?(i%5?'#f7f7f7':'#e2e3e6'):'#586988';
-   ctx.beginPath();ctx.arc(a,b,s.size*.58,0,Math.PI*2);ctx.fill();
+   // A subpixel speck needs only antialiased coverage. Match the area of
+   // its circular footprint and keep the full flare for larger stars.
+   if(s.size<1.36){
+    const edge=s.size*1.028;
+    ctx.fillRect(a-edge/2,b-edge/2,edge,edge);
+   }else{
+    ctx.beginPath();ctx.arc(a,b,s.size*.58,0,Math.PI*2);ctx.fill();
+   }
   }
  }
  function frame(now){
