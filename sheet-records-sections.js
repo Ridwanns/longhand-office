@@ -157,6 +157,27 @@ function publications(){
      <span class="pt">${valid?`<b data-css="left:${pos}%"></b>`:''}</span>
      <span class="pd num">${valid?`<time datetime="${esc(stamp)}">${iso.slice(0,10)}<br>${iso.slice(11,19)} UTC</time>`:'Unavailable'}</span></div>`;
    }).join('')}</div><p class="src">Publication times do not establish the accuracy of individual observations.</p>`);
+  const timeline=panel.querySelector('.ruler2'),items=[...timeline.querySelectorAll('.pubrow')];
+  const controls=document.createElement('div');controls.className='publication-inspector';
+  controls.innerHTML='<div><output></output><time></time></div><input type="range" aria-label="Inspect publication time" min="0">';
+  timeline.before(controls);
+  const input=controls.querySelector('input');
+  input.max=items.length-1;
+  function choose(i){
+   input.value=i;
+   const date=items[i].querySelector('time')?.dateTime;
+   const stamp=date?new Date(date).toISOString().replace('T',' ').slice(0,19)+' UTC':'Unavailable';
+   controls.querySelector('output').textContent=rows[i].label;
+   controls.querySelector('time').textContent=stamp;input.setAttribute('aria-valuetext',rows[i].label+' · '+stamp);
+   items.forEach((row,j)=>row.setAttribute('aria-pressed',String(i===j)));
+  }
+  input.oninput=()=>choose(+input.value);
+  items.forEach((row,i)=>{
+   row.tabIndex=0;row.setAttribute('role','button');
+   row.onclick=()=>choose(i);
+   row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(i)}};
+  });
+  choose(items.length-1);
 }
 
 /* 3. dataset ledger */

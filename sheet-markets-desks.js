@@ -1,3 +1,4 @@
+import {chartKeys} from './office-inspect.js';
 import {mountSourceSearch} from './sheet-host.js';
 import {mountTape} from './market-stream.js';
 import {watchSourcePrice} from './native-prices.js';
@@ -98,13 +99,20 @@ function chart(svg,pts,o={}){
    inspect(pts.length-1);
    return;
   }
-  svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),i=Math.round(Math.min(1,Math.max(0,((e.clientX-r.left)/r.width*W-L)/(R-L)))*(pts.length-1)),p=pts[i];
+  const choose=chartKeys(svg,pts.length,i=>{
+    const p=pts[i];
     xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.style.opacity=.5;xd.setAttribute('cx',X(i));xd.setAttribute('cy',Y(p[1]));xd.style.opacity=1;
     if(ro&&o.yield){
       const bp=Math.round((p[1]-pts[0][1])*100);
       ro.textContent=`${dl(p[0])} · Yield ${nf(p[1],2)}% · ${bp>0?'+':''}${bp} bp vs first in range`;
-    }else if(ro)ro.innerHTML=`<b>${dl(p[0])}</b> · close <b>${nf(p[1],dec(p[1]))}</b>${p[2]!=null&&o.raw?` · raw <b>${nf(p[2],dec(p[2]))}</b>`:''}${p[3]?` · volume <b>${nf(p[3],0)}</b>`:''} · vs first in range <b>${pc((p[1]/pts[0][1]-1)*100)}</b>`};
-  svg.onpointerleave=()=>{xh.style.opacity=0;xd.style.opacity=0;if(ro)ro.textContent=''};
+    }else if(ro)ro.innerHTML=`<b>${dl(p[0])}</b> · close <b>${nf(p[1],dec(p[1]))}</b>${p[2]!=null&&o.raw?` · raw <b>${nf(p[2],dec(p[2]))}</b>`:''}${p[3]?` · volume <b>${nf(p[3],0)}</b>`:''} · vs first in range <b>${pc((p[1]/pts[0][1]-1)*100)}</b>`;
+    return ro?.textContent||dl(p[0])+' · '+p[1];
+  },o.yield?'Inspect yield history':'Inspect market history');
+  svg.onpointerdown=svg.onpointermove=e=>{
+   const r=svg.getBoundingClientRect();
+   choose(Math.round(Math.min(1,Math.max(0,((e.clientX-r.left)/r.width*W-L)/(R-L)))*(pts.length-1)));
+  };
+  svg.onblur=svg.onpointerleave=()=>{if(document.activeElement!==svg){xh.style.opacity=0;xd.style.opacity=0;if(ro)ro.textContent=''}};
 }
 const RANGES=[['1M',31],['3M',92],['6M',183],['1Y',366],['3Y',1096],['5Y',1827],['10Y',3653],['20Y',7305],['All',1e6]];
 function pick(data,range,freq){

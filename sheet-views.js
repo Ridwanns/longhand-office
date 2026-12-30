@@ -1,3 +1,4 @@
+import {sheetScene} from './office-scenes.js';
 // Shared sheet views (overview + deep-analysis chooser + one view per section). Ported from design/preview/sheet-views.js;
 // views switch inside the page and the URL hash stays the Office route.
 // Shared sheet views: each sheet opens on an overview (its lead section plus a "Deep analysis" chooser),
@@ -93,6 +94,7 @@ function init(){
     if((origin&&!on.has(origin))||(v==='overview'&&document.activeElement===nav.querySelector('.back')))active?.focus({preventScroll:true});
     for(const s of $$('.lh-sheet-body > section')){const vis=on.has(s);s.inert=!vis;s.classList.toggle('view-off',!vis);s.setAttribute('aria-hidden',String(!vis));if(prev!==v)s.classList.toggle('lh-enter',vis&&prev!==null)}
     ensureDesk?.(v);
+    sheetScene(page,v,main);
     $$('#mtabs button[data-view]').forEach(b=>{const o=b.dataset.view===v;b.classList.toggle('on',o);if(b.getAttribute('role')==='tab'){b.setAttribute('aria-selected',o);b.tabIndex=o?0:-1}});
     const back=nav.querySelector('.back');if(back)back.hidden=v==='overview';
     if(scroll&&prev!==null)window.scrollTo({top:0,behavior:'auto'});

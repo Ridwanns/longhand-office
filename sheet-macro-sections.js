@@ -1,3 +1,4 @@
+import {detailsChart,chartKeys} from './office-inspect.js';
 import {mountSourceSearch} from './sheet-host.js';
 import {MAP_COUNTRIES} from './macro-map-data.js';
 // Sheet 02 Macro: the detail sections. Ported from design/preview/macro-sections.js.
@@ -13,7 +14,18 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sept','Oct','Nov','D
 const dLabel=d=>{d=String(d);if(/^\d{4}$/.test(d))return d;const y=d.slice(0,4),m=+d.slice(5,7);if(d.length<=7)return `${MON[m-1]} ${y}`;return `${+d.slice(8,10)} ${MON[m-1]} ${y}`};
 const qLabel=d=>`Q${Math.floor((+d.slice(5,7)-1)/3)+1} ${d.slice(0,4)}`;
 const chClass=t=>/^Up/.test(t)?'up':/^Down/.test(t)?'dn':'flat';
-const glyph=t=>/^Up/.test(t)?'▲ ':/^Down/.test(t)?'▼ ':'';
+const chartHistories=new Map();
+function inspectable(chart,key,label,rows,unit){
+ if(!rows||rows.length<2)return chart;
+ chartHistories.set(key,{label,rows,unit});
+ return '<button class="read-series" type="button" aria-label="Explore '+esc(label)+'" data-history-key="'+esc(key)+'">'+chart+'</button>';
+}
+listen(document,'click',event=>{
+ const b=event.target.closest('[data-history-key]');
+ if(!b)return;
+ const series=chartHistories.get(b.dataset.historyKey);
+ if(series)detailsChart(b,series.label,series.rows,series.unit);
+});
 
 /* ---------- generic line / bar chart with crosshair readout ---------- */
 function lineChart(svg,pts,o={}){
@@ -30,23 +42,31 @@ function lineChart(svg,pts,o={}){
     s+=`<circle cx="${X(pts.length-1)}" cy="${Y(v.at(-1))}" r="3.5" fill="var(--focus)"/>`}
   s+=`<line class="xh" y1="${T}" y2="${B}"/>`;svg.innerHTML=s;
   const xh=svg.querySelector('.xh'),ro=o.ro&&document.getElementById(o.ro);
-  svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),i=Math.round(Math.min(1,Math.max(0,((e.clientX-r.left)/r.width*W-L)/(R-L)))*(pts.length-1));
-    xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.style.opacity=.45;if(ro)ro.innerHTML=`${esc((o.pl||dLabel)(pts[i][0]))} · <b>${(o.fmt||f2)(pts[i][1])}${o.unit?' '+esc(o.unit):''}</b>${o.srcName?' · '+esc(o.srcName):''}`};
-  svg.onpointerleave=()=>{xh.style.opacity=0;if(ro)ro.textContent=''};
+  const choose=chartKeys(svg,pts.length,i=>{
+    xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.style.opacity=.45;if(ro)ro.innerHTML=`${esc((o.pl||dLabel)(pts[i][0]))} · <b>${(o.fmt||f2)(pts[i][1])}${o.unit?' '+esc(o.unit):''}</b>${o.srcName?' · '+esc(o.srcName):''}`;
+    return ro?.textContent||pts[i][0]+' · '+pts[i][1];
+  },'Inspect '+(svg.closest('div')?.querySelector('b')?.textContent||'historical values'));
+  svg.onpointerdown=svg.onpointermove=e=>{
+    const r=svg.getBoundingClientRect();
+    choose(Math.round(Math.min(1,Math.max(0,((e.clientX-r.left)/r.width*W-L)/(R-L)))*(pts.length-1)));
+  };
+  svg.onblur=svg.onpointerleave=()=>{if(document.activeElement!==svg){xh.style.opacity=0;if(ro)ro.textContent=''}};
 }
 function spark(r){
   const h=r.hist||[];if(h.length<1)return '';
   const W=240,H=44,v=h.map(p=>p[1]),mn=Math.min(...v),mx=Math.max(...v),sp=mx-mn||1,X=i=>h.length===1?W/2:6+(W-12)*i/(h.length-1),Y=x=>H-6-(H-14)*(x-mn)/sp;
   const d=h.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
   const dots=h.length<=12?h.map((p,i)=>`<circle class="${i===h.length-1?'last':''}" cx="${X(i)}" cy="${Y(p[1])}" r="${i===h.length-1?3.2:2.4}"/>`).join(''):`<circle class="last" cx="${X(h.length-1)}" cy="${Y(v.at(-1))}" r="3.2"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${h.length>1?`<path class="l" d="${d}"/>`:''}${dots}</svg>`;
+  const graph=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${h.length>1?`<path class="l" d="${d}"/>`:''}${dots}</svg>`;
+  return inspectable(graph,r.id||r.t,r.t,h,r.u);
+
 }
 function card(r,small){
   const na=!/\d/.test(r.v);
   return `<article class="ic ${small?'small':''} ${na?'na':''}" data-q="${esc((r.t+' '+r.u+' '+(r.g||'')).toLowerCase())}">
     <div class="t">${esc(r.t)}</div><div class="per">${esc(r.per)}</div>
     <div class="v"><b class="num">${esc(r.v)}</b><span>${esc(r.u)}</span></div>
-    <div class="ch ${chClass(r.ch)}">${glyph(r.ch)}${esc(r.ch)}</div>
+    <div class="ch ${chClass(r.ch)}">${esc(r.ch)}</div>
     ${spark(r)}${r.range?`<div class="rng"><span>${esc(r.range[0])}</span><span>${esc(r.range[1])}</span></div>`:''}
     ${r.note?`<div class="note">${esc(r.note)}</div>`:''}
     <div>${(r.flags||[]).map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</div>
@@ -59,7 +79,7 @@ function rec(r,priority=false){
   return `<div class="rec ${priority?'ic ':''}${na?'na':''}" role="row" data-q="${esc((r.t+' '+r.u+' '+(r.g||'')).toLowerCase())}">
     <span role="cell" class="rt"><b class="t">${esc(r.t.split(', ')[0])}</b><small>${esc(r.per)}</small>${(r.flags||[]).map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</span>
     <span role="cell" class="rv v"><b class="num">${esc(r.v)}</b><small>${esc(r.u)}</small></span>
-    <span role="cell" class="rc ch">${glyph(r.ch)}${esc(r.ch)}${r.note?`<small>${esc(r.note)}</small>`:''}</span>
+    <span role="cell" class="rc ch">${esc(r.ch)}${r.note?`<small>${esc(r.note)}</small>`:''}</span>
     <span role="cell" class="rs">${spark(r)||'Unavailable'}${r.range?`<small><span>${esc(r.range[0])}</span><span>${esc(r.range[1])}</span></small>`:''}</span>
   </div>`;
 }
@@ -318,7 +338,7 @@ function winds(){
   const tape=t=>{if(!t?.length)return '';const w=300,h=46,mx=Math.max(2,...t.map(p=>Math.abs(p[1]))),bw=w/t.length,Y=v=>h/2-v/mx*(h/2-2);
     return `<svg class="tape" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><rect class="band" x="0" y="${Y(.5)}" width="${w}" height="${Y(-.5)-Y(.5)}"/>${t.map((p,i)=>`<rect class="b ${i===t.length-1?'last':''}" x="${i*bw+bw*.15}" y="${Math.min(Y(p[1]),h/2)}" width="${bw*.7}" height="${Math.max(1,Math.abs(Y(p[1])-h/2))}"><title>${p[0]}: ${p[1]}× usual swing</title></rect>`).join('')}</svg>`};
   el.innerHTML=`<div class="sec-head"><div><div class="kicker">External winds · Indonesia</div><h2>Cross-market context</h2><p>${esc(W.summary)}</p></div><div class="score"><em>${esc(W.score.split(' tail')[0])}</em> tailwind</div></div>
-    <div class="winds">${W.cells.map(c=>`<article class="ic wind"><div class="t">${esc(c.t)}</div><div class="per">${esc(c.d||'Policy rates')}</div><div class="v"><b class="num">${esc(c.v)}</b></div><div class="state ${cls(c.state)}">${esc(c.state)}</div><div class="note">${esc(c.note)}</div>${tape(c.tape)}</article>`).join('')}</div>
+    <div class="winds">${W.cells.map(c=>`<article class="ic wind"><div class="t">${esc(c.t)}</div><div class="per">${esc(c.d||'Policy rates')}</div><div class="v"><b class="num">${esc(c.v)}</b></div><div class="state ${cls(c.state)}">${esc(c.state)}</div><div class="note">${esc(c.note)}</div>${inspectable(tape(c.tape),'wind-'+c.t,c.t+' · 30-day move',c.tape,'×')}</article>`).join('')}</div>
     <div class="src" data-css="margin-top:10px">Tape: about a year of 30-day moves, one per week, in units of usual swing. The shaded band is calm (under 0.5×); the highlighted bar is the latest.</div>
     <details class="more"><summary>How this is read</summary><p class="src" data-css="font-size:13px;line-height:1.5;padding-bottom:12px">${esc(W.method)}</p></details>`;
 }
@@ -399,7 +419,7 @@ function region(){
   const el=$('#region .panel');if(!el)return;
   el.innerHTML=`<div class="sec-head"><div><div class="kicker">Regional context</div><h2>Southeast Asia, in perspective</h2><p>Annual real GDP growth · six countries · World Bank annual data. 6 of 6 countries reported · no ASEAN aggregate.</p></div></div>
     <div class="rbars">${M.region.slice().sort((a,b)=>b[3]-a[3]).map(([iso,n,y,v])=>{const mx=Math.max(...M.region.map(r=>r[3])),h=(M.regionHist[iso]||[]).map(p=>[String(p[0]),p[1]]);
-      return `<div class="rbar"><span class="rn">${esc(n)}<small>${y}</small></span><span class="rtrack"><i data-css="width:${(v/mx*100).toFixed(1)}%"></i></span><b class="num">${f2(v)}%</b><span class="rs">${spark({hist:h})}<small><span>${h[0]?.[0]||''}</span><span>${h.at(-1)?.[0]||''}</span></small></span></div>`}).join('')}</div>
+      return `<div class="rbar"><span class="rn">${esc(n)}<small>${y}</small></span><span class="rtrack"><i data-css="width:${(v/mx*100).toFixed(1)}%"></i></span><b class="num">${f2(v)}%</b><span class="rs">${spark({hist:h,id:'region-'+iso,t:n+' · real GDP growth',u:'%'})}<small><span>${h[0]?.[0]||''}</span><span>${h.at(-1)?.[0]||''}</span></small></span></div>`}).join('')}</div>
     <div class="src" data-css="margin-top:10px">World Development Indicators. Reported annual history is separate from the quarterly GDP and monthly inflation above.</div>`;
 }
 
@@ -407,7 +427,7 @@ function region(){
 function tools(){
   const el=$('#tools .panel');if(!el)return;const L=M.liquidity;
   const map={'Monitor':'pulse','Economic data':'sources','Research briefing':'overview','Annual history':'cycle','Growth and inflation':'cycle','US liquidity':'tools','Release calendar':'overview'};
-  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Independent public sources</div><h2>Research desk</h2><p>Research tools from the original Office macro desk.</p></div></div>
+  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Independent public sources</div><h2>Research desk</h2><p>Explore releases, research notes and liquidity series.</p></div></div>
     <div class="tools">${M.researchTools.map(t=>`<a href="#${map[t]||'overview'}" data-view="${map[t]||'overview'}">${esc(t)}</a>`).join('')}</div>
     <div class="sub" id="liquidity">US liquidity · weekly since 2019</div>
     <div class="liq"><div><b data-css="font-weight:500">Federal Reserve total assets</b><div class="src">USD bn · ${esc(L.sources.fed?.id)}</div><svg class="lc" id="liqFed" data-css="height:160px"></svg><div class="ro" id="liqFedRo"></div></div>

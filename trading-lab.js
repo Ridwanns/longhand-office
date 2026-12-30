@@ -89,7 +89,7 @@ const template=`<div class="tl-instrument">
     <div role="group" aria-label="Performance measure"><button data-curve="return" aria-pressed="true">Return</button><button data-curve="dd" aria-pressed="false">Drawdown</button></div>
     <span data-comparison></span>
    </div>
-   <div class="tl-performance"><svg viewBox="0 0 900 108" preserveAspectRatio="none" role="img" aria-label="Strategy in gold and buy and hold in blue, starting at one"></svg></div>
+   <div class="tl-performance"><svg viewBox="0 0 900 108" preserveAspectRatio="none" role="img" aria-label="Strategy in violet and buy and hold in blue, starting at one"></svg></div>
    <div class="tl-footer"><span data-window></span><span data-risk></span></div>
    <p data-volume-warning role="status"></p>
    <details class="tl-risk"><summary>Risk comparison</summary>
@@ -276,7 +276,7 @@ export function mountTradingLab(host,instrument){
   const all=series.flat(),lo=Math.min(0,...all),hi=Math.max(0,...all);
   const svg=$('.tl-performance svg'),y=v=>102-96*(v-lo)/(hi-lo||1);
   const metric=dd?'drawdown':'return';
-  svg.setAttribute('aria-label','Strategy '+metric+' in gold and buy and hold in blue');
+  svg.setAttribute('aria-label','Strategy '+metric+' in violet and buy and hold in blue');
   const lines=[[0,0],...series.map(a=>[0,...a])];
   svg.replaceChildren(...lines.map((values,j)=>{
    const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');

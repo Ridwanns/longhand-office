@@ -2,6 +2,7 @@
 // These pages hold the visitor's own records, kept in this browser, so their tools stay exactly as they are; this layer
 // only adds the sheet's presentation: the sheet label above the page heading, the heading first on the page, and the
 // "Deep analysis" chooser that lists the sheet's other views. Labels and routes come from the Office's own navigation.
+import {marketLeaders,roomScene} from './office-scenes.js';
 import {mountPortal} from './office-portal.js';
 import {mountSky} from './office-sky.js';
 import {mountHorizon} from './office-horizon.js';
@@ -100,6 +101,7 @@ export function applySheetSkin(route){
  if(main?.querySelector('.lh-sheet'))key=undefined;
  if(main){
   mountOverview(main);
+  if(main.querySelector(".market-console"))marketLeaders(main);
   const tabs=main.querySelector('.lh-sheet #mtabs');
   if(tabs)mountSheetNavigation(tabs);
  }
@@ -121,6 +123,7 @@ export function applySheetSkin(route){
   if(first&&first!==head&&head.parentElement===main)main.insertBefore(head,first);
  }
  if(key==='research')researchSheet(main);
+ roomScene(main,route);
  if(key!=='research'&&sheet.overview(route)&&!main.querySelector('.lh-deep')){
   const list=views(key,main).filter(v=>!v.current&&v.route!=='#'+route);
   if(list.length){

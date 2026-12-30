@@ -351,22 +351,79 @@ function predictions(root,data){
  },venue);
 }
 
+// Preserve the reported values. The focus point is clamped to the nearest
+// observation even for a sparse series or a chart resized during inspection.
+function cursor(plot,values,onRead){
+ const input=plot.querySelector('input[type=range]'),min=Math.min(...values),max=Math.max(...values);
+ const dot=document.createElement('span');dot.className='obs-dot';plot.append(dot);
+ const i=plot.querySelector('i');
+ function inspect(n){
+  input.value=String(n);
+  const x=100*n/(values.length-1),y=max===min?50:96-92*(values[n]-min)/(max-min);
+  i.style.left=dot.style.left=x+'%';dot.style.top=y+'%';
+  onRead(n);
+ }
+ let restore=+input.value;
+ input.oninput=()=>{restore=+input.value;inspect(restore)};
+ input.onpointermove=e=>{
+  if(e.pointerType!=='mouse'||e.buttons)return;
+  const b=plot.getBoundingClientRect();
+  const at=Math.max(0,Math.min(values.length-1,Math.round((e.clientX-b.left)*(values.length-1)/b.width)));
+  if(at!==+input.value)inspect(at);
+ };
+ input.onpointerup=()=>{restore=+input.value};
+ input.onpointerleave=()=>inspect(restore);
+ input.onblur=()=>inspect(restore);
+ input.oninput();
+}
+
 function plot(root,series,label,unit='',digits=2){
  const clean=series.filter(([,n])=>Number.isFinite(n));
  if(clean.length<2){root.textContent='Insufficient history';return;}
- const vals=clean.map(x=>x[1]),lo=Math.min(...vals),hi=Math.max(...vals);
- root.innerHTML=`<div class="obs-chart"><div class="obs-caption">${esc(label)} <output></output></div>
- <div class="obs-canvas">${spark(vals,'accent',true)}<i></i><em>${num(hi,digits)}</em><em>${num(lo,digits)}</em>
- <input type="range" aria-label="Inspect observations" min="0" max="${clean.length-1}" value="${clean.length-1}"></div>
- <div class="obs-caption">${esc(clean[0][0])}<span>${esc(clean.at(-1)[0])}</span></div></div>`;
- const input=root.querySelector('input');
- input.oninput=()=>{
-  const [d,v]=clean[input.value],value=d+' · '+num(v,digits)+' '+unit;
-  root.querySelector('output').textContent=value;
-  input.setAttribute('aria-valuetext',value);
-  root.querySelector('i').style.left=100*input.value/(clean.length-1)+'%';
+ const vals=clean.map(x=>x[1]);
+ const chart=document.createElement('div');chart.className='obs-chart';
+ const allowRange=clean.length>35&&!root.closest('.quiz,.study-curve');
+ const range=allowRange?[Math.ceil(clean.length/4),Math.ceil(clean.length/2),clean.length]:[];
+ chart.innerHTML=`<div class="obs-caption"><span>${esc(label)}</span><output></output></div>
+ <div class="chart-actions">${range.map((n,i)=>'<button type="button" data-range="'+n+'">'+(i===2?'All':'Last '+n)+'</button>').join('')}
+ <button type="button" data-anchor aria-pressed="false">Set reference</button>
+ <button type="button" data-enlarge aria-pressed="false">Expand</button></div><div class="plot-window"></div>`;
+ root.replaceChildren(chart);
+ const area=chart.lastChild,out=chart.querySelector('output'),mark=chart.querySelector('[data-anchor]'),wide=chart.querySelector('[data-enlarge]');
+ let anchor=null,selected;
+ const fmt=value=>num(value,digits)+(unit?' '+unit:'');
+ function read(n){
+  selected=n;
+  const [d,v]=clean[n];
+  const change=anchor===null?'':' · '+(v>=clean[anchor][1]?'+':'')+fmt(v-clean[anchor][1])+' vs '+clean[anchor][0];
+  out.textContent=d+' · '+fmt(v)+change;
+  area.querySelector('input').setAttribute('aria-valuetext',out.textContent);
+ }
+ function zoom(count){
+  const offset=clean.length-count,subset=vals.slice(offset);
+  for(const b of chart.querySelectorAll('[data-range]'))b.setAttribute('aria-pressed',String(+b.dataset.range===count));
+  area.innerHTML=`<div class="obs-canvas">${spark(subset,'accent',true)}<i></i><em>${num(Math.max(...subset),digits)}</em><em>${num(Math.min(...subset),digits)}</em>
+   <input type="range" aria-label="Inspect observations" min="0" max="${count-1}" value="${count-1}"><span class="obs-anchor" hidden></span></div>
+   <div class="obs-caption">${esc(clean[offset][0])}<span>${esc(clean.at(-1)[0])}</span></div>`;
+  const pin=area.querySelector('.obs-anchor');
+  function sync(){
+   pin.hidden=anchor===null||anchor<offset;
+   if(!pin.hidden)pin.style.left=(anchor-offset)*100/(count-1)+'%';
+   mark.textContent=anchor===null?'Set reference':'Clear reference';
+   mark.setAttribute('aria-pressed',String(anchor!==null));read(selected);
+  }
+  cursor(area.firstChild,subset,i=>read(i+offset));
+  mark.onclick=()=>{anchor=anchor===null?selected:null;sync()};
+  sync();
+ }
+ for(const b of chart.querySelectorAll('[data-range]'))b.onclick=()=>zoom(+b.dataset.range);
+ wide.onclick=()=>{
+  const on=chart.classList.toggle('plot-large');
+  wide.textContent=on?'Compact':'Expand';wide.setAttribute('aria-pressed',String(on));
+  if(on)chart.scrollIntoView({block:'center',behavior:'instant'});
  };
- input.oninput();
+ chart.onkeydown=e=>{if(e.key==='Escape'&&chart.classList.contains('plot-large')){wide.click();wide.focus()}};
+ zoom(clean.length);
 }
 function attention(root,{rows}){
  root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><input placeholder="Find a topic…" aria-label="Find a topic" type="search"></div>
@@ -550,10 +607,71 @@ function brief(root,{rows}){
  }
  root.querySelector('select').onchange=render;render();
 }
+// Length encodes a single published metric. Clicking the column or using
+// the picker changes the metric without disturbing the source table.
+function ranking(host,rows,metrics,title){
+ if(!rows.length)return;
+ const panel=document.createElement('section');panel.className='rank-figure';
+ panel.innerHTML=`<div class="rank-legend"><select aria-label="Rank by">${metrics.map(([name],i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')}</select>
+ <input type="search" aria-label="Filter ranked names" placeholder="Filter names"></div>
+ <div class="rank-track"></div><output></output>`;
+ host.prepend(panel);
+ const picker=panel.querySelector('select'),search=panel.querySelector('input'),track=panel.querySelector('.rank-track'),read=panel.lastChild;
+ function render(){
+  const [label,get,fmt]=metrics[picker.value],query=search.value.trim().toLowerCase();
+  const ranked=rows.map((r,i)=>({i,name:title(r),v:get(r)})).filter(r=>Number.isFinite(r.v)&&r.name.toLowerCase().includes(query)).sort((a,b)=>b.v-a.v);
+  const list=ranked.slice(0,8),peak=Math.max(1e-12,...list.map(r=>Math.abs(r.v)));
+  track.replaceChildren();
+  read.textContent=list.length?'':'No matching names';
+  for(const r of list){
+   const b=document.createElement('button');b.type='button';
+   b.innerHTML='<span></span><i></i><strong></strong>';
+   b.firstChild.textContent=r.name;b.lastChild.textContent=fmt(r.v);
+   b.style.setProperty('--amount',Math.abs(r.v)/peak*100+'%');
+   b.classList.toggle('below-zero',r.v<0);b.title=r.name+' · '+fmt(r.v);
+   b.onclick=()=>{
+    for(const el of track.children)el.setAttribute('aria-pressed',String(b===el));
+    read.replaceChildren();const name=document.createElement('strong');name.textContent=r.name;read.append(name);
+    for(const [key,value,format] of metrics){
+     const span=document.createElement('span'),v=value(rows[r.i]);
+     span.textContent=key+'  '+(Number.isFinite(v)?format(v):'Unavailable');read.append(span);
+    }
+   };
+   track.append(b);
+  }
+  track.firstChild?.click();
+  for(const [i,row] of [...host.querySelectorAll('tbody tr')].entries())row.hidden=!title(rows[i]).toLowerCase().includes(query);
+  track.setAttribute('aria-label',label+' · Top '+list.length);
+ }
+ picker.onchange=search.oninput=render;render();
+}
+
+function network(area,chain){
+ area.innerHTML=stats([['Block height',num(chain.height)],['Pending transactions',num(chain.pending)],['Medium fee',num(chain.fee)+' sat/kB']])+
+ `<div class="chain-study"><div><small>Fee estimate · snapshot</small><output></output>
+  <label>Transaction size <b></b><input type="range" min="100" max="2000" step="10" value="250" aria-label="Transaction size in bytes"></label>
+  <small>Uses the published medium fee per 1,000 bytes. Actual fees may vary.</small></div>
+  <svg viewBox="0 0 540 240" aria-hidden="true"></svg></div><p>BlockCypher · ${utc(chain.t)}</p>`;
+ const input=area.querySelector('input'),size=input.previousElementSibling,out=area.querySelector('output'),svg=area.querySelector('svg');
+ input.oninput=()=>{
+  const bytes=+input.value;
+  size.textContent=bytes+' bytes';out.textContent=num(Math.ceil(bytes*chain.fee/1000))+' sat';
+  input.setAttribute('aria-valuetext',bytes+' bytes');
+  svg.innerHTML=Array.from({length:20},(_,i)=>{
+   const col=i%5,row=Math.floor(i/5),x=67+63*col+52*row,y=94-17*col+34*row;
+   return `<g transform="translate(${x} ${y})" opacity="${.1+.9*Math.min(1,Math.max(0,bytes/100-i))}" stroke="currentColor" stroke-width="1.4">
+   <path d="M-50 0 6 -16 50 0 -6 16Z" fill="currentColor" fill-opacity=".3"/>
+   <path d="M-50 0v22l44 16 56-16V0M-6 16V38" fill="none"/></g>`;
+  }).join('');
+ };
+ input.oninput();
+}
 function crypto(root,data,signal){
  const {rows,sentiment,chain,stable,exchanges,deriv}=data;
  const score=sentiment.at(-1);
  tabsShell(root,['Prices','Compare','Where it trades','Derivatives','Stablecoins','DeFi','Bitcoin network','Fear & Greed'],(area,label)=>{
+  root.dataset.cryptoView=label;
+  const usd=v=>'$'+compact(v),pc=v=>num(v,3)+'%';
   const table=(head,items)=>{
    area.innerHTML=`<div class="obs-table"><table><thead><tr>${head.map(h=>'<th>'+esc(h)+'</th>').join('')}</tr></thead><tbody>${items.map(xs=>'<tr>'+xs.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
   };
@@ -570,10 +688,24 @@ function crypto(root,data,signal){
    area.innerHTML='<div class="obs-filter"><select aria-label="First asset">'+options+'</select><select aria-label="Second asset">'+options+'</select></div><div class="obs-pair"></div>';
    const [a,b]=area.querySelectorAll('select');b.value=1;
    function pair(){
+    if(a.value===b.value)b.selectedIndex=(a.selectedIndex+1)%rows.length;
     const x=rows[a.value],y=rows[b.value];
     const vals=[x,y].map(m=>m.series.map(n=>100*(n/m.series[0]-1)));
     const min=Math.min(...vals.flat()),max=Math.max(...vals.flat());
     area.lastChild.innerHTML=stats([[x.name,diff(vals[0].at(-1))],[y.name,diff(vals[1].at(-1))],['Difference',diff(vals[0].at(-1)-vals[1].at(-1),' pp')]])+'<div class="obs-canvas">'+vals.map((v,i)=>spark(v,i?'second':'accent',false,[min,max])).join('')+'</div><small>Sampled 7-day change from each starting price. The blue line tracks the second asset.</small>';
+    const box=area.querySelector('.obs-canvas'),out=document.createElement('output');
+    const n=Math.min(...vals.map(v=>v.length));
+    if(n<2)return;
+    box.before(out);out.className='pair-read';
+    box.insertAdjacentHTML('beforeend','<i></i><input type="range" min="0" max="'+(n-1)+'" value="'+(n-1)+'" aria-label="Compare samples">');
+    const slider=box.querySelector('input');
+    cursor(box,Array.from({length:n},(_,i)=>vals[0][Math.round(i*(vals[0].length-1)/(n-1))]),i=>{
+     const value=k=>vals[k][Math.round(i*(vals[k].length-1)/(n-1))];
+     const l=value(0),r=value(1);
+     out.textContent='Sample '+(i+1)+' · '+x.sym+' '+num(l,2)+'% · '+y.sym+' '+num(r,2)+'% · '+num(l-r,2)+' pp';
+     slider.setAttribute('aria-valuetext',out.textContent);
+    });
+    box.querySelector('.obs-dot').hidden=true;
    }
    a.onchange=b.onchange=pair;pair();
   }else if(label==='Where it trades')exchangeEarth(area,exchanges,signal);
@@ -583,12 +715,17 @@ function crypto(root,data,signal){
    get('protocols',signal).then(feed=>{
     if(!active.isConnected)return;
     table(['Protocol','Sector','Chains','TVL · USD','24h'],feed.rows.map(x=>[esc(x.name),esc(x.type),num(x.chains),compact(x.tvl),diff(x.change)]));
+    ranking(area,feed.rows,[['TVL',r=>r.tvl,usd],['24h change',r=>r.change,pc],['Chains',r=>r.chains,v=>num(v)]],r=>r.name);
     area.insertAdjacentHTML('afterbegin','<small>DefiLlama · '+utc(feed.at)+'</small>');
    }).catch(()=>{if(active.isConnected)active.textContent='Protocol data unavailable.';});
   }
-  else if(label==='Derivatives')table(['Perpetual','Market','Open interest · USD','Funding','Volume · USD'],deriv.map(x=>[esc(x.sym),esc(x.market),compact(x.oi),diff(x.rate),compact(x.vol)]));
-  else if(label==='Stablecoins')table(['USD token','Price · USD','Circulating','7-day supply'],stable.map(x=>[esc(x.name),num(x.price,5),compact(x.amount),diff(delta([x.week,x.amount]))]));
-  else if(label==='Bitcoin network')area.innerHTML=stats([['Block height',num(chain.height)],['Pending transactions',num(chain.pending)],['Medium fee',num(chain.fee)+' sat/kB']])+'<p>BlockCypher · '+utc(chain.t)+'</p>';
+  else if(label==='Derivatives'){
+   table(['Perpetual','Market','Open interest · USD','Funding','Volume · USD'],deriv.map(x=>[esc(x.sym),esc(x.market),compact(x.oi),diff(x.rate),compact(x.vol)]));
+   ranking(area,deriv,[['Open interest',r=>r.oi,usd],['Volume',r=>r.vol,usd],['Funding',r=>r.rate,pc]],r=>r.sym+' · '+r.market);
+  }else if(label==='Stablecoins'){
+   table(['USD token','Price · USD','Circulating','7-day supply'],stable.map(x=>[esc(x.name),num(x.price,5),compact(x.amount),diff(delta([x.week,x.amount]))]));
+   ranking(area,stable,[['Circulating',r=>r.amount,v=>compact(v)],['7-day supply',r=>delta([r.week,r.amount]),pc],['Price',r=>r.price,v=>'$'+num(v,5)]],r=>r.name);
+  }else if(label==='Bitcoin network')network(area,chain);
   else{
    area.innerHTML='<h2>'+num(score[1])+' / 100 · '+esc(score[2])+'</h2><div class="obs-plot"></div>';plot(area.lastChild,sentiment,'Alternative.me · Bitcoin sentiment','/ 100');
   }
@@ -630,8 +767,12 @@ function filings(root,{rows}){
   <h2>${ticker} · ${esc(a.form)}</h2><p>${a.start} — ${a.end} · Filed ${a.filed}</p>
   ${stats([['Revenue',rev?'$'+compact(rev):'—'],['Net income',Number.isFinite(n)?signDollar(n):'—'],['Net margin',rev&&Number.isFinite(n)?num(n*100/rev,2)+'%':'—'],['Free cash flow',Number.isFinite(free)?signDollar(free):'—']])}
   <p>Net margin divides net income by revenue. Free cash flow subtracts capital expenditure from operating cash flow.</p>
+  <div class="filing-figure"></div>
   ${ext(url,'Open filing on EDGAR')} &nbsp; ${link('insiders','Insider transactions')}
   </div><div><div class="obs-caption">Reported facts <span>Value</span></div>${facts.map(f=>`<div class="obs-simple"><span>${esc(f.key.replace(/([A-Z])/g,' $1'))}<small>${esc(f.tag)}</small></span><b>${num(f.value,3)}<small>${esc(f.unit)}</small></b></div>`).join('')}</div></div>`;
+  const usd=facts.filter(f=>f.unit==='USD');
+  ranking(area.querySelector('.filing-figure'),usd,[['Reported value',f=>f.value,sign],['Absolute value',f=>Math.abs(f.value),sign]],f=>f.key.replace(/([A-Z])/g,' $1'));
+  function sign(v){return (v<0?'−':'')+'$'+compact(Math.abs(v))}
  });
 }
 function companies(root,{rows}){
