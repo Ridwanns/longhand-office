@@ -155,7 +155,7 @@ export function startStories(flow,signal){
    if(target.matches('.orb-earth'))mountPlanet(target,{longitude:108,latitude:7,phase:-.45,interactive:true},signal);
    if(target.matches('.study-figure'))growthStudy(target);
   }
- },{rootMargin:'75% 0px'});
+ },{rootMargin:'8% 0px'});
  flow.querySelectorAll('.mini-galaxy,.candle-view,.cycle-feature,.orb-earth,.study-figure').forEach(el=>observer.observe(el));
  signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
 }

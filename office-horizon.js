@@ -14,7 +14,7 @@ export function mountHorizon(grid){
  const cover=document.createElement('section');
  cover.className='lh-horizon';
  cover.setAttribute('aria-labelledby','lh-intro');
- cover.innerHTML=`<h1 id="lh-intro">The shape of markets.</h1>
+ cover.innerHTML=`<h1 id="lh-intro" class="lh-headline">The shape of markets.</h1>
   <div class="lh-sunrise" aria-hidden="true">
    <svg viewBox="0 0 1400 300" preserveAspectRatio="none">
     <defs>
@@ -35,6 +35,7 @@ export function mountHorizon(grid){
    <a href="#markets">Markets <svg width="36" height="10" viewBox="0 0 36 10" aria-hidden="true"><path d="M0 5H34m-5-4 5 4-5 4" stroke="currentColor" fill="none"/></svg></a>
    <div class="lh-quotes"></div>
   </nav>`;
+ if(document.documentElement.dataset.arrival==='home')cover.dataset.initial='';
  grid.before(cover,directory);
  startStories(directory,life.signal);
  cover.querySelector('.lh-discover').onclick=()=>advance(directory.firstElementChild);

@@ -1,3 +1,4 @@
+import {texture} from './office-textures.js';
 import {PerspectiveCamera,Matrix4,Vector3} from './three-camera.js';
 
 // Independent of the financial charts. Camera space is ten units high at z=0.
@@ -43,48 +44,7 @@ export function mountSky(){
  const stars=Array.from({length:5300},(_,i)=>({
   u:random(),v:random(),z:random()*5-3,size:i%125===0?1.55+random()*.93:.47+random()**3*1.21
  }));
- const dust=document.createElement('canvas');
- dust.width=840;dust.height=540;
- const cloud=dust.getContext('2d');
- const texture=cloud.createImageData(dust.width,dust.height);
- const grain=Float32Array.from({length:256*256},()=>random()-.5);
- const smooth=t=>t*t*(3-2*t);
- function noise(x,y){
-  const i=Math.floor(x),j=Math.floor(y),u=smooth(x-i),v=smooth(y-j);
-  const a=(j&255)*256,b=((j+1)&255)*256,left=i&255,right=(i+1)&255;
-  return (grain[a+left]*(1-u)+grain[a+right]*u)*(1-v)+(grain[b+left]*(1-u)+grain[b+right]*u)*v;
- }
- for(let row=0;row<dust.height;row++){
-  for(let col=0;col<dust.width;col++){
-   const u=col/dust.width,v=row/dust.height;
-   // Curl the dust lanes at large scales, then erode the bright band with finer channels.
-   const a=u+noise(u*4,v*3)*.105,b=v+noise(3*u+57,v*4)*.15;
-   const off=b-.94+a*.79+noise(a*6,b*4)*.24;
-   let f=0,lanes=0;
-   for(let k=1,amount=1;k<=128;k*=2,amount*=.64){
-    const sample=noise(k*(a*7+b*2),k*(b*5-a));
-    f+=amount*sample;lanes+=amount*Math.abs(sample);
-   }
-   // Thin, torn curtains of dust. Leave dark windows between the filaments.
-   const band=Math.exp(-off*off*5);
-   const holes=Math.max(0,.34+noise(4*u,4*v)*.84+noise(9*a,9*b)*.6);
-   const density=holes*(.45+.55*band)*Math.max(0,.34+.89*f+.2*lanes)**2;
-   const offset=(row*dust.width+col)*4;
-   texture.data[offset]=180;
-   texture.data[offset+1]=182;
-   texture.data[offset+2]=189;
-   texture.data[offset+3]=Math.min(68,density*(86+random()*18));
-  }
- }
- cloud.putImageData(texture,0,0);
- for(let i=0;i<12000;i++){
-  const u=random(),v=.91-u*.79+(random()+random()+random()-1.5)*.23;
-  const sample=(Math.floor(v*dust.height)*dust.width+Math.floor(u*dust.width))*4;
-  const light=texture.data[sample+3];
-  if(!light||random()*72>light)continue;
-  cloud.fillStyle='rgba(255,255,255,'+(.06+random()**4*.53)+')';
-  cloud.fillRect(u*dust.width,v*dust.height,.55,.55);
- }
+ let dust=null,density=0,requested=false;
  const flare=document.createElement('canvas');
  flare.width=flare.height=80;
  const glow=flare.getContext('2d');
@@ -112,12 +72,12 @@ export function mountSky(){
   camera.updateMatrixWorld();
   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   ctx.clearRect(0,0,w,h);
-  if(dark){
+  if(dark&&dust){
    const width=Math.max(w*1.24,h*1.46);
    ctx.save();ctx.translate(w/2,h/2);ctx.rotate(bearing*.85);
-   ctx.globalAlpha=.83;
+   ctx.globalAlpha=.83*density;
    ctx.drawImage(dust,-width/2+x*11+Math.sin(time*.052)*13,-h*.66+y*10-scroll*18,width,h*1.31);
-   ctx.scale(-1,1);ctx.globalAlpha=.44;
+   ctx.scale(-1,1);ctx.globalAlpha=.44*density;
    ctx.drawImage(dust,-width*.49-x*5,-h*.63-y*7+Math.cos(time*.037)*11,width,h*1.27);
    ctx.restore();
   }
@@ -158,14 +118,24 @@ export function mountSky(){
    x=trackSky(x,aimX,dt);y=trackSky(y,aimY,dt);
    scroll=trackSky(scroll,Math.log1p(Math.max(0,offset)/h),dt);
    bearing=trackSky(bearing,destination,dt*.57);
+   if(dust)density=Math.min(1,density+dt*2.6);
    time+=dt;last=now;paint();
   }
   raf=requestAnimationFrame(frame);
  }
  function sync(){
   cancelAnimationFrame(raf);raf=0;last=0;
-  if(document.hidden||opaque.matches)return;
+  if(document.hidden||opaque.matches||!w||!h)return;
   dark=document.documentElement.dataset.theme==='dark';
+  if(dark&&!dust&&!requested){
+   requested=true;
+   texture('dust').then(image=>{
+    dust=image;
+    if(reduce.matches||paused()){density=1;paint()}
+    else wake();
+   });
+  }
+  if(dust&&(reduce.matches||paused()))density=1;
   if(reduce.matches){
    bearing=destination;
    x=y=aimX=aimY=scroll=time=0;
@@ -200,6 +170,6 @@ export function mountSky(){
  const changes=new MutationObserver(sync);
  changes.observe(document.body,{attributes:true,attributeFilter:['class']});
  changes.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ // Let the first resize notification supply the settled viewport after layout.
  new ResizeObserver(resize).observe(canvas);
- resize();
 }

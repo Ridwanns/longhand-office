@@ -382,9 +382,14 @@ function cursor(plot,values,onRead,pair){
   if(at!==+input.value)inspect(at);
  };
  input.onpointerup=()=>{restore=+input.value};
- input.onpointerleave=()=>inspect(restore);
- input.onblur=()=>inspect(restore);
+ const reset=()=>{if(+input.value!==restore)inspect(restore)};
+ input.onpointerleave=reset;
+ input.onblur=reset;
  input.oninput();
+ return {reset,move(n,preview){
+  if(!preview)restore=n;
+  if(+input.value!==n)inspect(n);
+ }};
 }
 
 function plot(root,series,label,unit='',digits=2,options={}){
@@ -400,7 +405,7 @@ function plot(root,series,label,unit='',digits=2,options={}){
  <button type="button" data-enlarge aria-pressed="false">Expand</button></div><div class="plot-window"></div>`;
  root.replaceChildren(chart);
  const area=chart.lastChild,out=chart.querySelector('output'),mark=chart.querySelector('[data-anchor]'),wide=chart.querySelector('[data-enlarge]');
- let anchor=null,selected;
+ let anchor=null,selected,start,finish,control;
  const fmt=value=>num(value,digits)+(unit?' '+unit:'');
  function read(n){
   selected=n;
@@ -425,7 +430,7 @@ function plot(root,series,label,unit='',digits=2,options={}){
    mark.textContent=anchor===null?'Set reference':'Clear reference';
    mark.setAttribute('aria-pressed',String(anchor!==null));read(selected);
   }
-  cursor(area.firstChild,subset,i=>read(i+offset));
+  start=offset;finish=end;control=cursor(area.firstChild,subset,i=>read(i+offset));
   mark.onclick=()=>{anchor=anchor===null?selected:null;sync()};
   sync();
  }
@@ -438,6 +443,16 @@ function plot(root,series,label,unit='',digits=2,options={}){
  };
  chart.onkeydown=e=>{if(e.key==='Escape'&&chart.classList.contains('plot-large')){wide.click();wide.focus()}};
  zoom(clean.length,options.range);
+ return {
+  select(index,preview=false){
+   if(index<start||index>finish){
+    if(preview){control.reset();return}
+    zoom(clean.length);
+   }
+   control.move(index-start,preview);
+  },
+  restore:()=>control.reset()
+ };
 }
 function attention(root,{rows}){
  root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><input placeholder="Find a topic…" aria-label="Find a topic" type="search"></div>
@@ -565,10 +580,99 @@ function insiders(root,{rows,missing}){
  $('.obs-flows').onclick=e=>inspect(e.target.closest('button')?.dataset.sym);
  $('input').oninput=paint;tabs($('.obs-pills'),['All','Buys','Sales','Exclude automatic'],v=>{view=v;paint();});
 }
+// Keep the actual calendar offsets, including empty days, and compare the
+// same weekday across weeks. A missing observation never becomes zero.
 function power(root,{rows}){
- const last=rows.at(-1),mean=rows.slice(-7).reduce((a,b)=>a+b[1],0)/7;
- root.innerHTML=stats([['Latest · '+last[0],num(last[1],0)+' MWh'],['7-day mean',num(mean,0)],['Daily change',diff(delta(rows.slice(-2).map(x=>x[1])))],['7 days',diff(delta(rows.slice(-8).map(x=>x[1]))) ]])+'<div class="obs-plot"></div>';
- plot(root.lastChild,rows,'Lower 48 · US electricity demand','MWh',0);
+ const last=rows.at(-1),week=rows.slice(-7),mean=week.reduce((a,b)=>a+b[1],0)/week.length;
+ const dates=new Map(rows.map(([date],i)=>[date,i])),day=86400000;
+ const first=Date.parse(rows[0][0]),monday=first-(new Date(first).getUTCDay()+6)%7*day;
+ const weeks=1+Math.floor((Date.parse(last[0])-monday)/(7*day));
+ const values=rows.map(r=>r[1]),low=Math.min(...values),high=Math.max(...values);
+ const back=(d,n)=>rows[dates.get(dateOnly(Date.parse(d)-n*day))]?.[1];
+ const changeOn=([d,v],n)=>delta([back(d,n),v]);
+ root.innerHTML=stats([['Latest · '+last[0],num(last[1],0)+' MWh'],['7-day mean',num(mean,0)],['Daily change',diff(changeOn(last,1))],['7 days',diff(changeOn(last,7))]])+
+  `<div class="obs-two data-lens"><div class="obs-plot"></div><section class="power-days">
+   <div class="obs-caption">Demand by weekday<span>US Lower 48</span></div>
+   <div class="energy-scale"><span>${num(low/1e6,2)} TWh</span><i></i><span>${num(high/1e6,2)} TWh</span></div>
+   <div class="energy-grid" role="group" aria-label="Daily demand. Arrow keys move by day or week."></div>
+   <div class="energy-detail"><time></time><b></b><span></span></div>
+   <div class="energy-extremes"><button data-jump="${values.indexOf(low)}">Lowest day</button><button data-jump="${values.indexOf(high)}">Peak day</button><button data-jump="${rows.length-1}">Latest day</button></div>
+  </section></div>`;
+ const grid=root.querySelector('.energy-grid'),detail=root.querySelector('.energy-detail');
+ grid.style.setProperty('--weeks',weeks);
+ const dayLabel=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});
+ const month=new Intl.DateTimeFormat('en-US',{month:'short',timeZone:'UTC'});
+ const label=(text,x,y)=>{
+  const s=document.createElement('span');s.textContent=text;
+  s.style.gridArea=y+' / '+x;grid.append(s);
+ };
+ ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach((name,i)=>label(name,1,i+2));
+ let prev=-3;
+ const cells=rows.map(([d,v],i)=>{
+  const stamp=Date.parse(d),index=(stamp-monday)/day,x=2+Math.floor(index/7);
+  if((i===0||d.slice(0,7)!==rows[i-1][0].slice(0,7))&&x-prev>=2&&x<=weeks){
+   label(month.format(stamp),x,1);prev=x;
+  }
+  const b=document.createElement('button');
+  b.type='button';b.dataset.day=d;b.tabIndex=-1;
+  b.setAttribute('aria-label',d+' · '+num(v,0)+' MWh');
+  b.style.gridArea=(index%7+2)+' / '+x;
+  b.style.setProperty('--weight',Math.round(100*(v-low)/(high-low||1))+'%');
+  grid.append(b);return b;
+ });
+ let active,pinned=rows.length-1;
+ function highlight(d){
+  const n=dates.get(d);
+  if(active===n)return;
+  cells[active]?.removeAttribute('aria-current');
+  active=n;cells[n].setAttribute('aria-current','date');
+  const change=changeOn(rows[n],7),[time,value,move]=detail.children;
+  time.dateTime=d;setReading(time,dayLabel.format(Date.parse(d)));
+  setReading(value,num(values[n],0)+' MWh');
+  move.className=tone(change);
+  setReading(move,change===null?'No prior week':(change>0?'+':'')+num(change,2)+'% vs prior week');
+ }
+ const chart=plot(root.querySelector('.obs-plot'),rows,'Daily electricity demand','MWh',0,{onRead:highlight});
+ function jump(n,focus=false){
+  if(!cells[n])return;
+  cells[pinned].tabIndex=-1;
+  pinned=n;cells[n].tabIndex=0;
+  chart.select(n);
+  if(focus)cells[n].focus({preventScroll:true});
+ }
+ cells[pinned].tabIndex=0;
+ grid.onpointerover=e=>{
+  if(e.pointerType==='mouse'&&e.target.dataset.day)chart.select(dates.get(e.target.dataset.day),true);
+ };
+ // Scrub horizontally through the same weekday without trapping page scroll.
+ let touchDay;
+ grid.onpointerdown=e=>{
+  if(e.pointerType!=='mouse'&&e.isPrimary&&e.target.dataset.day){
+   touchDay=e.target;grid.setPointerCapture(e.pointerId);
+  }
+ };
+ grid.onpointermove=e=>{
+  if(!touchDay||!grid.hasPointerCapture(e.pointerId))return;
+  const target=document.elementFromPoint(e.clientX,e.clientY);
+  if(target?.dataset.day&&grid.contains(target)&&touchDay!==target){
+   touchDay=target;chart.select(dates.get(target.dataset.day),true);
+  }
+ };
+ grid.onpointerup=e=>{
+  if(touchDay&&grid.hasPointerCapture(e.pointerId))jump(dates.get(touchDay.dataset.day));
+ };
+ grid.onlostpointercapture=()=>{touchDay=null;chart.restore()};
+ grid.onpointerleave=()=>{if(!touchDay)chart.restore()};
+ grid.onclick=e=>jump(dates.get(e.target.dataset.day));
+ grid.onkeydown=e=>{
+  const d=e.target.dataset.day;
+  if(!d)return;
+  const step={ArrowUp:-1,ArrowDown:1,ArrowLeft:-7,ArrowRight:7}[e.key];
+  if(!step&&!['Home','End'].includes(e.key))return;
+  e.preventDefault();
+  jump(step?dates.get(dateOnly(Date.parse(d)+step*day)):e.key==='Home'?0:rows.length-1,true);
+ };
+ root.querySelector('.energy-extremes').onclick=e=>jump(Number(e.target.dataset.jump));
 }
 function banks(root,{rows}){
  const previous=root.querySelector('[data-bank][aria-pressed=true]')?.dataset.bank;
@@ -960,29 +1064,117 @@ function crypto(root,data,signal){
 }
 
 function currencies(root,{rows}){
- const keys=Object.keys(rows.at(-1)[1]).sort();
- let base='USD',quote=keys.includes('JPY')?'JPY':keys.find(key=>key!==base);
+ const keys=Object.keys(rows.at(-1)[1]).filter(k=>/^[A-Z]{3}$/.test(k)).sort();
+ const majors=['USD','EUR','JPY','GBP','CHF','CAD','AUD'].filter(k=>keys.includes(k));
+ let base='USD',quote=keys.includes('JPY')?'JPY':keys.find(key=>key!==base),period=1;
  const opts=keys.map(v=>'<option>'+v+'</option>').join('');
- root.innerHTML=`<div class="obs-filter"><div>Base <select aria-label="Base currency">${opts}</select> <button data-flip aria-label="Swap currencies">⇄</button> Quote <select aria-label="Quote currency">${opts}</select></div><small>ECB · ${rows.at(-1)[0]}</small></div>
- <div class="obs-two"><section><div class="obs-totals"></div><div class="obs-plot"></div></section><section><div class="obs-caption">Day change by pair <span>Reference rates</span></div><div class="obs-series"></div></section></div>`;
- const [a,b]=root.querySelectorAll('select'),list=root.querySelector('.obs-series');
+ root.innerHTML=`<div class="obs-filter"><div>Base <select aria-label="Base currency">${opts}</select> <button data-flip aria-label="Swap currencies">Swap</button> Quote <select aria-label="Quote currency">${opts}</select></div><small>ECB · ${esc(rows.at(-1)[0])}</small></div>
+ <div class="obs-two data-lens">
+ <section><div class="obs-totals"></div><div class="obs-plot"></div></section>
+ <section class="fx-heat"><div class="obs-caption">Cross rates · %<div class="fx-spans" role="group" aria-label="Change in trading sessions">
+ ${[1,5,20].map(n=>'<button data-period="'+n+'" aria-label="'+n+' sessions">'+n+'D</button>').join('')}</div></div>
+ <div class="fx-preview"><b></b><output></output><span></span></div>
+ <div class="fx-grid" role="group" aria-label="Currency returns. Base in rows, quote in columns. Use the arrow keys to inspect a pair."></div>
+ <small>Base in rows · Quote in columns · <span></span></small></section></div>
+ <div class="obs-caption">All pairs <span>Daily change</span></div><div class="obs-series fx-all"></div>`;
+ const $=s=>root.querySelector(s),[a,b]=root.querySelectorAll('select'),list=$('.fx-all'),matrix=$('.fx-grid');
+ const [symbol,fixing,move]=$('.fx-preview').children;
+ const memo=new Map();
+ function rate(from,to){
+  const id=from+'/'+to;
+  if(memo.has(id))return memo.get(id);
+  const series=rows.filter(([,r])=>r[from]>0&&r[to]>0).map(([d,r])=>[d,r[to]/r[from]]);
+  const price=series.at(-1)[1],digits=price<.01?8:5;
+  const changes={};
+  for(const n of [1,5,20])changes[n]=series.length>n?delta([series.at(-1-n)[1],price]):null;
+  const data={id,from,to,series,price,digits,changes};
+  memo.set(id,data);return data;
+ }
+ const signed=n=>n==null?'—':(n>0?'+':'')+n.toFixed(2);
+ let active,columns=[],highlight;
+ function preview(pair){
+  const value=pair.changes[period];
+  setReading(symbol,pair.id);setReading(fixing,num(pair.price,pair.digits));
+  setReading(move,value===null?'No baseline':signed(value)+'%');move.className=tone(value);
+  if(highlight===pair.id)return;
+  highlight=pair.id;
+  for(const node of matrix.querySelectorAll('[data-axis]'))node.classList.toggle('lit',node.dataset.axis===(node.dataset.row?pair.from:pair.to));
+ }
+ function matrixView(){
+  const focus=matrix.contains(document.activeElement)?document.activeElement.dataset.cross:null;
+  columns=majors.slice();
+  for(const k of [base,quote])if(!columns.includes(k)){
+   const index=columns.findLastIndex(x=>x!==base&&x!==quote);
+   if(index<0)columns.push(k);else columns[index]=k;
+  }
+  const pairs=columns.flatMap(x=>columns.filter(y=>x!==y).map(y=>rate(x,y)));
+  const peak=Math.max(.01,...pairs.map(p=>Math.abs(p.changes[period])));
+  const header=(k,row=false)=>'<span data-axis="'+k+'"'+(row?' data-row="1"':'')+'>'+k+'</span>';
+  matrix.style.setProperty('--cols',columns.length);
+  // Keep the same buttons when only the period or the selected pair
+  // changes. CSS transitions can now interpolate each cell in place.
+  if(matrix.dataset.axes!==columns.join()){
+   matrix.dataset.axes=columns.join();
+   matrix.innerHTML='<span></span>'+columns.map(k=>header(k)).join('')+columns.map(x=>header(x,true)+columns.map(y=>{
+    if(x===y)return '<i aria-hidden="true"></i>';
+    return '<button data-cross="'+x+'/'+y+'"></button>';
+   }).join('')).join('');
+  }
+  for(const button of matrix.querySelectorAll('[data-cross]')){
+   const {id,changes}=memo.get(button.dataset.cross),n=changes[period],selected=id===active.id;
+   const label=n===null?'no baseline':signed(n)+' percent';
+   button.setAttribute('aria-label',id+' '+label+', '+period+(period===1?' session':' sessions'));
+   button.tabIndex=selected?0:-1;
+   button.setAttribute('aria-pressed',String(selected));
+   button.className=tone(n);
+   button.style.setProperty('--weight',Math.round(10+45*Math.sqrt(Math.abs(n)/peak))+'%');
+   setReading(button,signed(n));
+  }
+  for(const t of root.querySelectorAll('[data-period]'))t.setAttribute('aria-pressed',String(+t.dataset.period===period));
+  setReading($('.fx-heat small span'),period+(period===1?' session':' sessions'));
+  highlight=null;preview(active);
+  if(focus)matrix.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+ }
  function paint(){
   a.value=base;b.value=quote;
-  const rates=keys.filter(x=>x!==base).map(x=>{
-   const series=rows.filter(([,r])=>r[base]&&r[x]).map(([d,r])=>[d,r[x]/r[base]]);
-   return {x,series,day:delta(series.slice(-2).map(v=>v[1]))};
-  }).sort((x,y)=>y.day-x.day);
-  const selected=rates.find(m=>m.x===quote);
-  if(!selected)return;
-  list.innerHTML=rates.map(m=>`<button data-pair="${m.x}" aria-pressed="${m.x===quote}">${base}/${m.x}${spark(m.series.map(v=>v[1]),tone(m.day))}${diff(m.day)}</button>`).join('');
-  const values=selected.series.map(v=>v[1]),digits=values.at(-1)<.01?8:5;
-  root.querySelector('.obs-totals').innerHTML=stats([[base+'/'+quote,num(values.at(-1),digits)],['1 session',diff(selected.day)],['5 sessions',diff(delta(values.slice(-6)))],['20 sessions',diff(delta(values.slice(-21)))]]);
-  plot(root.querySelector('.obs-plot'),selected.series,quote+' per '+base,quote,digits);
+  const rates=keys.filter(x=>x!==base).map(x=>rate(base,x)).sort((x,y)=>y.changes[1]-x.changes[1]);
+  active=rate(base,quote);
+  if(list.dataset.base!==base){
+   list.dataset.base=base;
+   list.innerHTML=rates.map(m=>`<button data-pair="${m.to}"><b>${m.id}</b>${spark(m.series.map(v=>v[1]),tone(m.changes[1]))}<span>${num(m.price,m.digits)}</span>${diff(m.changes[1])}</button>`).join('');
+  }
+  for(const item of list.children)item.setAttribute('aria-pressed',String(item.dataset.pair===quote));
+  $('.obs-totals').innerHTML=stats([[active.id,num(active.price,active.digits)],['1 session',diff(active.changes[1])],['5 sessions',diff(active.changes[5])],['20 sessions',diff(active.changes[20])]]);
+  plot($('.obs-plot'),active.series,quote+' per '+base,quote,active.digits);
+  matrixView();
  }
- a.onchange=()=>{if(a.value===quote)quote=base;base=a.value;paint();};
- b.onchange=()=>{if(b.value===base)base=quote;quote=b.value;paint();};
- root.querySelector('[data-flip]').onclick=()=>{[base,quote]=[quote,base];paint();};
- list.onclick=e=>{const k=e.target.closest('button')?.dataset.pair;if(k){quote=k;paint();}};paint();
+ a.onchange=()=>{if(a.value===quote)quote=base;base=a.value;paint()};
+ b.onchange=()=>{if(b.value===base)base=quote;quote=b.value;paint()};
+ $('[data-flip]').onclick=()=>{[base,quote]=[quote,base];paint()};
+ $('.fx-spans').onclick=e=>{if(e.target.dataset.period){period=+e.target.dataset.period;matrixView()}};
+ const inspectCross=e=>{
+  const id=e.target.dataset.cross;
+  if(id)preview(memo.get(id));
+ };
+ matrix.addEventListener('focusin',inspectCross);
+ matrix.addEventListener('pointerover',inspectCross);
+ matrix.addEventListener('focusout',e=>{if(!matrix.contains(e.relatedTarget))preview(active)});
+ matrix.onpointerleave=()=>preview(active);
+ matrix.onkeydown=e=>{
+  const id=e.target.dataset.cross;
+  const dir={ArrowRight:[0,1],ArrowLeft:[0,-1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];
+  if(!id||!dir)return;
+  e.preventDefault();
+  let [i,j]=id.split('/').map(k=>columns.indexOf(k));
+  do{i+=dir[0];j+=dir[1]}while(i===j);
+  const target=matrix.querySelector('[data-cross="'+columns[i]+'/'+columns[j]+'"]');
+  if(target){matrix.querySelector('[tabindex="0"]').tabIndex=-1;target.tabIndex=0;target.focus()}
+ };
+ matrix.onclick=e=>{
+  if(e.target.dataset.cross){[base,quote]=e.target.dataset.cross.split('/');paint()}
+ };
+ list.onclick=e=>{const k=e.target.closest('button')?.dataset.pair;if(k){quote=k;paint()}};
+ paint();
 }
 const factLabel=key=>({
  revenue:'Revenue',netIncome:'Net income',eps:'Diluted EPS',dilutedShares:'Diluted shares',

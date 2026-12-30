@@ -162,14 +162,14 @@ html:root[data-theme=light] body #office-portal .light-trace{filter:invert(1)}
 }
 @keyframes trace-light{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 /* First view and scrolling chapters */
-html:root body main#main:has(.stories){
+html:root body :is(main#main:has(.stories),#office-dawn){
  width:100%;max-width:none!important;margin-inline:0;padding:0!important;
  & .command-center.cc{max-width:none;width:100%;gap:0;margin:0;display:block}
  & .command-center>:is(.cc-grid,.command-footer,.cc-bar-links){width:min(91%,1620px);margin-inline:auto;padding-block:clamp(25px,4vw,73px)}
  & .cc-grid{position:relative;isolation:isolate}
  & .cc-grid>*,& .feature{scroll-margin-top:var(--lh-masthead-height,66px);outline:none}
  & .lh-horizon{position:relative;isolation:isolate;overflow:clip;min-height:425px;height:calc(100svh - var(--lh-masthead-height,68px))}
- & #lh-intro{position:absolute;top:31%;left:50%;translate:-50% -50%;width:93%;max-width:none;
+ & .lh-headline{position:absolute;top:31%;left:50%;translate:-50% -50%;width:93%;max-width:none;
   font:755 clamp(50px,6.22vw,144px)/1 var(--lh-title)!important;text-align:center;text-wrap:balance;
   letter-spacing:-.054em!important;word-spacing:.035em;margin:0;padding:0;color:color-mix(in srgb,var(--cc-ink) 86%,var(--cc-ground))}
  & .lh-sunrise{
@@ -203,6 +203,7 @@ html:root body main#main:has(.stories){
  & .lh-quotes .up{color:var(--gain)}
  & .lh-quotes .dn{color:var(--loss)}
  & .stories{overflow:clip}
+ & .command-center>.cc-grid{content-visibility:auto;contain-intrinsic-block-size:auto 2400px}
  & .feature{min-height:calc(100svh - var(--lh-masthead-height,66px));width:100%;padding:5vh var(--gutter);display:grid;align-items:center;grid-template-columns:39% 54%;gap:7%;position:relative;isolation:isolate}
  & .feature>*{min-width:0}
  & .feature h2{font:715 clamp(47px,5.2vw,99px)/1.02 var(--lh-title)!important;letter-spacing:-.06em!important;margin:0 0 24px;padding:0;color:var(--cc-ink)}
@@ -251,7 +252,7 @@ html:root body main#main:has(.stories){
  & .quad-focus output b{font:560 24px var(--lh-title);letter-spacing:-.03em}
  & .quad-focus small{display:block;color:var(--cc-ink2);font-size:14px;max-width:46ch;margin-bottom:20px}
  @media(max-width:1250px){
-  & .lh-quotes button{display:grid;grid-template-columns:auto auto;align-content:center;gap:2px 10px;text-align:left}
+  & .lh-quotes button{display:grid;grid-template-columns:auto auto;min-width:6.8em;align-content:center;gap:2px 10px;text-align:left}
   & .lh-quotes time{grid-area:1/2;text-align:right}
   & .lh-quotes b{text-align:right}
   & .lh-tape{min-height:64px;gap:3vw}
@@ -262,7 +263,7 @@ html:root body main#main:has(.stories){
   & .lh-quotes{padding-right:23px;mask-image:linear-gradient(to right,#000 calc(100% - 18px),transparent)}
  }
  @media(max-width:700px){
-  & #lh-intro{font-size:clamp(44px,13.2vw,77px)!important;line-height:1.02!important;max-width:10ch}
+  & .lh-headline{font-size:clamp(44px,13.2vw,77px)!important;line-height:1.02!important;max-width:10ch}
   & .lh-sunrise{left:-40%;right:-40%}
   & .lh-sunrise i{width:160vw;height:96%}
   & .lh-tape{min-height:69px;gap:24px}
@@ -277,11 +278,11 @@ html:root body main#main:has(.stories){
   & .feature-links{margin-top:15px}
  }
 }
-html:root[data-theme=light] body main#main .lh-horizon .lh-sunrise{filter:invert(1);opacity:.66}
+html:root[data-theme=light] body :is(main#main .lh-horizon,#office-dawn) .lh-sunrise{filter:invert(1);opacity:.66}
 @media(prefers-reduced-motion:no-preference){
  html:root body:not(.lh-still) main#main:has(.stories){
   & .lh-sections button::after{transition:width .22s,opacity .22s}
-  & #lh-intro{animation:portal-rise .65s ease-out}
+  & .lh-horizon:not([data-initial]) #lh-intro{animation:portal-rise .5s ease-out}
   @supports (animation-timeline:view()){
    & .feature>*{animation:section-reveal linear both;animation-timeline:view();animation-range:entry 0% entry 77%}
    & .lh-sunrise{animation:sun-set linear both;animation-timeline:view();animation-range:exit 0% exit 100%}
@@ -1690,4 +1691,105 @@ html:root[data-theme] body[data-sheet=research] main#main.cc .research-lab #lab-
 @media(prefers-reduced-motion:no-preference){
  html:root body:not(.lh-still) main#main.cc .tl-forward td[data-label=Target]:after{animation:rank-unfold-x .4s cubic-bezier(.15,.7,.24,1) backwards}
  html:root body:not(.lh-still) main#main .outlook-sensitivity button{transition:background-color .14s ease,box-shadow .14s ease}
+}
+
+/* The only content visible during a public cold start is the inert horizon.
+   Vault and private workspace elements keep their own visibility rules. */
+html:root{
+ --entry-top:clamp(65px,5.5vw,93px);
+ @media(max-width:1000px){--entry-top:66px}
+ @media(max-width:760px){--entry-top:60px}
+}
+html:root body:has(.lh-horizon[data-initial]):not([data-office-scrolled]) header.office-topbar{
+ height:var(--entry-top);min-height:var(--entry-top)
+}
+/* Do not wait for the first ResizeObserver callback to size the headline. */
+html:root body:not([data-office-scrolled]) main#main .lh-horizon[data-initial]{--lh-masthead-height:var(--entry-top)}
+html:root #office-dawn{display:none}
+html:root[data-arrival],html:root[data-arrival] body:not(:has(#secure-gate)){background:var(--app-paper)!important}
+html:root body main#main :is(.dx-body:has(>p[role=status]:only-child),.obs-surface:empty){min-height:72svh}
+html:root[data-arrival] body:not(:has(#secure-gate))>:is(header.office-topbar,main,footer,.skip){visibility:hidden!important}
+html:root:is([data-arrival=home],[data-secure-gated=true]:has(.lh-horizon[data-initial])):not(:has(#secure-gate)) body>#office-dawn{
+ --cc-ink:var(--app-ink);--cc-ground:var(--app-paper);
+ position:fixed;display:block;visibility:visible!important;pointer-events:none;inset:var(--entry-top) 0 auto;
+ height:calc(100svh - var(--entry-top));min-height:425px;overflow:clip;z-index:1;
+}
+@media(prefers-reduced-motion:no-preference){
+ html:root body:not(.lh-still) #office-dawn .lh-headline{animation:arrival-type .28s ease-out backwards}
+ html:root body:not(.lh-still):has(.lh-horizon[data-initial])>#office-sky{animation:arrival-disc .46s ease-out backwards}
+ html:root body:not(.lh-still) .lh-horizon[data-initial] :is(.lh-corona,.lh-bloom,.lh-tape){animation:arrival-disc .3s ease-out backwards}
+ html:root body:not(.lh-still) .star-disc.disc-ready{animation:arrival-disc .3s ease-out backwards}
+}
+@keyframes arrival-type{from{opacity:.6}}
+@keyframes arrival-disc{from{opacity:0}}
+
+/* The two instruments share a scale with the chart and use the local
+   section width for dense numeric type, including in an expanded view. */
+html:root[data-theme] body main#main .obs {
+ & .data-lens{grid-template-columns:minmax(0,1.28fr) minmax(410px,1fr);gap:clamp(25px,4vw,80px);margin-bottom:20px}
+ & .data-lens:has(.plot-large){grid-template-columns:minmax(0,1fr)}
+ & .data-lens:has(.plot-large) :is(.power-days,.fx-heat){max-width:720px;width:100%;margin:auto}
+ & .fx-heat,& .power-days{container-type:inline-size}
+ & :is(.energy-scale,.energy-detail,.energy-extremes,.fx-preview,.fx-spans){display:flex;align-items:center;justify-content:space-between;gap:12px}
+ & .fx-spans button,& .energy-extremes button,& [data-flip]{min-height:34px;padding:4px 6px;font-size:13px;justify-content:center}
+ & .fx-spans [aria-pressed=true],& :is(.energy-extremes button,[data-flip]):hover{box-shadow:inset 0 -1px currentColor;color:var(--cc-ink)}
+ & .energy-scale{padding:19px 0;font-size:12px;color:var(--sub)}
+ & .power-days{--dim:color-mix(in srgb,var(--geo-blue) 18%,var(--cc-ground));--bright:var(--geo-mint)}
+ & .energy-scale i{height:6px;flex:1;background:linear-gradient(90deg,var(--dim),var(--bright))}
+ & .energy-grid,& .fx-grid{display:grid;align-items:stretch;gap:clamp(2px,.7cqi,5px);font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+ & .energy-grid{grid-template-columns:31px repeat(var(--weeks),minmax(0,1fr));grid-template-rows:22px repeat(7,clamp(26px,6.3cqi,52px))}
+ & .energy-grid span{align-self:center;white-space:nowrap}
+ & .energy-grid button{touch-action:pan-y pinch-zoom}
+ & .energy-grid button,& .fx-grid button{
+  display:grid;place-items:center;justify-content:center;min-height:0;width:100%;padding:0;border-radius:2px;
+  background:color-mix(in srgb,var(--bright) var(--weight),var(--dim));color:var(--cc-ink);line-height:1
+ }
+ & :is(.energy-grid,.fx-grid) button:is([aria-current],[aria-pressed=true],:hover,:focus-visible){
+  outline:1.5px solid var(--cc-ink);outline-offset:1px;z-index:1
+ }
+ & :is(.energy-grid,.fx-grid) button:is(:hover,:focus-visible){filter:brightness(1.16);transform:scale(1.045);z-index:2}
+ & .energy-detail,& .fx-preview{gap:6px;min-height:68px;font-size:clamp(12px,3.2cqi,16px);font-variant-numeric:tabular-nums}
+ & .energy-detail{border-bottom:1px solid var(--rule)}
+ & .energy-detail b,& .fx-preview b,& .fx-preview output{font-size:clamp(16px,4.4cqi,25px);letter-spacing:-.04em;font-weight:520}
+ & .fx-preview output{color:var(--cc-ink)}
+ & .fx-preview span{min-width:5em;text-align:right}
+ & .energy-extremes{padding:8px 0;gap:3px}
+ & .fx-grid{grid-template-columns:8% repeat(var(--cols),minmax(0,1fr));grid-template-rows:23px;grid-auto-rows:clamp(36px,9.1cqi,65px);font-size:clamp(10px,2.73cqi,15px);--dim:var(--cc-ground)}
+ & .fx-grid [data-axis]{place-self:center;font-size:clamp(10px,2.6cqi,14px);font-weight:520}
+ & .fx-grid [data-row]{justify-self:start}
+ & .fx-grid .lit{color:var(--cc-ink)}
+ & .fx-grid i{background:var(--wash)}
+ & .fx-grid button{--bright:var(--cc-ink3);font-weight:525}
+ & .fx-grid button.pos{--bright:var(--p)}
+ & .fx-grid button.neg{--bright:var(--n)}
+ & .fx-heat small{margin-top:16px}
+ & .fx-all{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,346px),1fr));max-height:none;column-gap:3vw}
+ & .fx-all button{grid-template-columns:1fr .92fr 1.15fr .84fr;gap:8px;padding:12px 8px;font-size:14px}
+ & .fx-all button span{white-space:nowrap}
+ & .fx-all button .obs-line{height:28px}
+ & .fx-all button:hover .obs-line{filter:drop-shadow(0 2px 5px color-mix(in srgb,currentColor 28%,transparent))}
+ @container(max-width:390px){
+  & .energy-detail{display:grid;grid-template-columns:1fr auto;gap:3px;padding-block:12px}
+  & .energy-detail b{grid-row:1/3;grid-column:2}
+  & .energy-extremes button{font-size:12px;padding:4px 2px}
+ }
+ @media(max-width:980px){
+  & .data-lens{display:flex;flex-direction:column;gap:18px}
+ }
+ @media(max-width:570px){
+  &[data-desk=power] .obs-surface>.obs-stats,&[data-desk=currencies] .data-lens .obs-stats{
+   display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px 12px
+  }
+  &[data-desk=power] .obs-stats b,&[data-desk=currencies] .obs-stats b{font-size:clamp(16px,5vw,22px)}
+  & .fx-spans button{min-width:36px;min-height:40px}
+ }
+ @media(max-width:500px){
+  & .fx-all button{gap:4px;font-size:12px;padding:12px 3px;grid-template-columns:1.04fr .75fr 1.28fr .86fr}
+  & .fx-spans{gap:4px}
+  & .fx-grid button{min-height:37px;font-size:clamp(9px,2.91cqi,12px)}
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ html:root body:not(.lh-still) main#main .obs :is(.energy-grid,.fx-grid) button{transition:background-color .18s ease,filter .14s ease,transform .16s ease-out}
+ html:root body:not(.lh-still) main#main .obs .data-lens .obs-plot .plot-window{animation:chart-settle .2s ease-out}
 }

@@ -1,3 +1,10 @@
+// Keep the first paint on the same horizon while the module graph loads.
+// Only the public heading and its decorative light are present at this stage.
+const opening=document.documentElement;
+const routeAtEntry=location.hash;
+const landingAtEntry=!routeAtEntry||routeAtEntry==='#overview'||
+ (/^#(?:markets?|macro)\/?$/.test(routeAtEntry)&&document.querySelector('meta[http-equiv="Content-Security-Policy"]'));
+opening.dataset.arrival=landingAtEntry?'home':'room';
 const restoredThemeScope=new URLSearchParams(location.search).get('restored-workspace')||'';
 const themeKey='longhand-office.theme'+(restoredThemeScope?'.'+restoredThemeScope:'');
 let preference;try{preference=localStorage.getItem(themeKey);}catch{}

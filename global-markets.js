@@ -32,12 +32,15 @@ const quote=bars=>{
  const last=bars.at(-1);
  return {date:last.date,value:last.rawClose,move:bars.length>1?100*(last.rawClose/bars.at(-2).rawClose-1):null};
 };
+// Pages injects the last two verified closes of each strip instrument.
+// The source preview and any missing entry keep the full-history path.
+const publishedTape={};
 let preferred;
 export function globalTape(tape){
  tape.innerHTML=funds.slice(0,6).map(([id])=>`<button type="button" data-fund="${id}" disabled><span>${id}</span><strong>—</strong><b></b><time></time></button>`).join('');
  [...tape.children].forEach(async (b,i)=>{
-  const [id,name]=funds[i],bars=await daily(id);
-  if(!b.isConnected)return;
+  const [id,name]=funds[i],bars=publishedTape[id]||await daily(id);
+  if(!tape.contains(b))return;
   if(!bars.length){b.title=name+' ETF unavailable';return;}
   const {date,value,move}=quote(bars);
   b.disabled=false;

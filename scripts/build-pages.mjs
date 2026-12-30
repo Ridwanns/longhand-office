@@ -17,7 +17,7 @@ const generated=['market-view.js','index.html','app.js','office-storage.js','off
 files.push('macro-atlas.js','macro-atlas-data.js','macro-atlas-labels.js','macro-atlas.css','office-visual-system.css','motion-system.js');
 ['market-data-contract.js','market-data-adapters.js','market-data-research.js','market-data-worker.js','market-data-storage.js','market-data-service.js','market-data-ui.js','market-data.css'].forEach(f=>files.push(f));
 files.push('secure-workspace.js','secure-workspace-crypto.js','secure-bootstrap.js','secure-workspace.css');
-files.push('overview-data.js','overview-contract.js','overview-ui.js','overview-chart.js','overview.css','overview-desk.js','overview-model.js','overview-desk.css','overview-console.js','office-orbit.js','lunar-relief.webp','office-managers.js','office-managers.css','office-vistas.css','office-rooms.css','office-controls.css','trading-lab.css','office-horizon.css','office-horizon.js','office-globe.js','trading-lab.js','trading-chart.js','trading-drawings.js','trading-study.js','trading-forward.js','screener-model.js','quant-setups.js','trading-insights.js','trading-screener.js','linked-prices.js','trading-math.js','office-13f.js','manager-model.js','office-discovery.js','discovery-math.js','office-positioning.js','office-signals.js','office-transport.js','office-discovery.css','office-sky.js','three-camera.js','office-swarm.js','quill-points.js','simulator-ui.js','simulator-math.js','simulator-evidence.js','simulator.css','lab-workbench.js','lab-scenarios.js','lab-workbench.css','overview-console.css','office-console.css','sheet-host.js','sheet-macro-page.js','sheet-macro-map.js','office-trace.js','sheet-macro-sections.js','sheet-macro-calendar.js','sheet-macro.css','sheet-markets-page.js','sheet-markets-desks.js','sheet-markets-lead.js','sheet-views.js','sheet-markets.css','sheet-skin.js','sheet-skin.css','sheet-records-page.js','sheet-records-sections.js','sheet-records.css','sheet-portfolio-page.js','sheet-portfolio.css');
+files.push('overview-data.js','overview-contract.js','overview-ui.js','overview-chart.js','overview.css','overview-desk.js','overview-model.js','overview-desk.css','overview-console.js','office-orbit.js','lunar-relief.webp','office-managers.js','office-managers.css','office-vistas.css','office-rooms.css','office-controls.css','trading-lab.css','office-horizon.css','office-horizon.js','office-globe.js','trading-lab.js','trading-chart.js','trading-drawings.js','trading-study.js','trading-forward.js','screener-model.js','quant-setups.js','trading-insights.js','trading-screener.js','linked-prices.js','trading-math.js','office-13f.js','manager-model.js','office-discovery.js','discovery-math.js','office-positioning.js','office-signals.js','office-transport.js','office-discovery.css','office-sky.js','office-textures.js','three-camera.js','office-swarm.js','quill-points.js','simulator-ui.js','simulator-math.js','simulator-evidence.js','simulator.css','lab-workbench.js','lab-scenarios.js','lab-workbench.css','overview-console.css','office-console.css','sheet-host.js','sheet-macro-page.js','sheet-macro-map.js','office-trace.js','sheet-macro-sections.js','sheet-macro-calendar.js','sheet-macro.css','sheet-markets-page.js','sheet-markets-desks.js','sheet-markets-lead.js','sheet-views.js','sheet-markets.css','sheet-skin.js','sheet-skin.css','sheet-records-page.js','sheet-records-sections.js','sheet-records.css','sheet-portfolio-page.js','sheet-portfolio.css');
 files.push('office-identity.css','office-shell.css');
 files.push('source-integrity.js','source-integrity-ui.js','idx-primary-ui.js');
 files.push('valuation-analysis.js','valuation-analysis-ui.js');
@@ -114,6 +114,17 @@ await copyFile(path.join(root,'sources','world-indices.json'),path.join(dest,'da
 await writeOverviewSnapshot(input,path.join(dest,'data','overview.json'));
 try{const feed=JSON.parse(await readFile(path.join(input,'native-prices.json'),'utf8'));const {writeNativePriceFiles}=await import('./native-prices-data.mjs');await writeNativePriceFiles(feed,dest+'/data');}catch(e){if(e.code!=='ENOENT')throw e;}
 const uiFiles=[...new Set([...files,...generated])].filter(f=>f==='index.html'||f==='office-sky.svg'||/\.(?:js|css)$/.test(f));
+// Reuse the public price validation. Only the strip needs to render before
+// the full histories are requested by the detailed charts.
+const {funds,fundBars}=await import('../global-markets.js');
+const publishedTape={};
+for(const [id] of funds.slice(0,6)){
+ const file='history/US-'+id+'.json';
+ if(!manifest.histories.some(entry=>entry.file===file))continue;
+ const bars=fundBars(JSON.parse(await readFile(path.join(dest,'data',file),'utf8')),id);
+ if(bars.length>=2)publishedTape[id]=bars.slice(-2).map(({date,rawClose})=>({date,rawClose}));
+}
+await save('global-markets.js',replace(await load('global-markets.js'),'const publishedTape={};','const publishedTape='+JSON.stringify(publishedTape)+';'));
 const versioned=versionMacroAssets(Object.fromEntries(await Promise.all(uiFiles.map(async file=>[file,await readFile(path.join(dest,file),'utf8')]))));
 for(const [file,source]of Object.entries(versioned.assets))await writeFile(path.join(dest,file),source);
 // Only initialized local workspaces have a forward ledger.

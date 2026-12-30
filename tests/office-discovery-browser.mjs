@@ -101,7 +101,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await q('.dx-current').waitFor();
    check('CFTC follows market',await q('.dx-current').getAttribute('value')==='GC=F');
    await page.goto(base+'#library');
-   await q('.research-galaxy').waitFor();
+   await q('.research-galaxy .star-disc.disc-ready').waitFor();
    check('Spiral galaxy',await q('.star-disc').evaluate(el=>el.width>640&&el.getContext('2d').getImageData(el.width/2,el.height/2,1,1).data[3]>0));
    await q('.publication-points a[aria-current]').focus();
    await page.keyboard.press('ArrowRight');

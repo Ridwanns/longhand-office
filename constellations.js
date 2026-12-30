@@ -1,3 +1,4 @@
+import {texture} from './office-textures.js';
 // Only the Markets path uses quotes. The other chapters use illustrations.
 import {daily} from './global-markets.js';
 import {mountPlanet} from './office-planet.js';
@@ -41,37 +42,22 @@ export function galaxy(field,links){
  const bitmap=document.createElement('canvas');
  bitmap.className='star-disc';bitmap.setAttribute('aria-hidden','true');
  field.prepend(bitmap);
- const ctx=plate(bitmap,900,900,1.5),rand=sequence(1027);
- function orbit(r,a){
-  return [450+405*r*Math.cos(a),450+405*r*Math.sin(a)];
- }
- const colors=['255,214,246','255,137,225','194,113,255','124,166,255','91,166,255'];
- haze(ctx,450,450,414,'56,33,103',.74);
- haze(ctx,450,450,209,'234,72,164',.75);
- for(let i=0;i<44000;i++){
-  const r=rand()**.78,theta=arm(r,i%4)+(rand()+rand()+rand()-1.5)*(.39+.22*r);
-  const [x,y]=orbit(r+(rand()+rand()-1)*.08,theta);
-  const rgb=colors[Math.min(4,Math.floor(r*4.6+rand()*.6))];
-  if(i%14===0)haze(ctx,x,y,8+rand()*41,rgb,.028);
-  const size=.45+rand()**4*1.8,lum=(.19+rand()*.73)*(1-.84*r**4);
-  ctx.fillStyle=`rgba(${rgb},${lum})`;ctx.fillRect(x,y,size,size);
-  if(i%69===0)haze(ctx,x,y,3+rand()*13,rgb,lum);
-  if(i%220===0)haze(ctx,x,y,5,'242,249,255',.94);
- }
- haze(ctx,450,450,60,'255,159,219');
- haze(ctx,450,450,27,'254,255,255');
- // Draw faint, local connections in the same coordinates as the report links.
- // These trace the disc geometry, without implying a relationship between reports.
+ const ctx=plate(bitmap,900,900,1.5);
  const coords=reportPositions(links.length);
- ctx.lineWidth=.65;ctx.strokeStyle='rgba(176,205,255,.28)';
- for(const [i,[x,y]] of coords.entries()){
-  const near=coords.map(([a,b],j)=>({j,a,b,d:Math.hypot(x-a,y-b)}))
-   .filter(p=>p.j!==i&&p.d<22).sort((p,q)=>p.d-q.d).slice(0,2);
-  for(const p of near){
-   ctx.beginPath();ctx.moveTo(450+9*x,450+9*y);ctx.lineTo(450+9*p.a,450+9*p.b);ctx.stroke();
+ texture('disc').then(image=>{
+  if(!bitmap.isConnected)return;
+  ctx.drawImage(image,0,0,900,900);
+  ctx.lineWidth=.65;ctx.strokeStyle='rgba(176,205,255,.28)';
+  for(const [i,[x,y]] of coords.entries()){
+   const near=coords.map(([a,b],j)=>({j,a,b,d:Math.hypot(x-a,y-b)}))
+    .filter(p=>p.j!==i&&p.d<22).sort((p,q)=>p.d-q.d).slice(0,2);
+   for(const p of near){
+    ctx.beginPath();ctx.moveTo(450+9*x,450+9*y);ctx.lineTo(450+9*p.a,450+9*p.b);ctx.stroke();
+   }
+   haze(ctx,450+9*x,450+9*y,19,'140,186,255',.78);
   }
-  haze(ctx,450+9*x,450+9*y,19,'140,186,255',.78);
- }
+  bitmap.classList.add('disc-ready');
+ });
  const points=coords.map(([x,y],i)=>({a:links[i],x,y}));
  const bar=document.createElement('div');
  bar.className='disc-controls';

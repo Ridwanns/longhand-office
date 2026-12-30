@@ -212,8 +212,8 @@ async function mountSessionControls(){
 async function openWorkspace(){
  if(booted)return;booted=true;
  try{
-  await import('./app.js');
-  await import('./browser-controls.js');
+  // Resolve both public entry modules together after the session decision.
+  await Promise.all([import('./app.js'),import('./browser-controls.js')]);
   await mountSessionControls();
   delete root.dataset.secureGated;gate?.remove();gate=null;lastActivity=Date.now();hiddenAt=document.hidden?Date.now():null;
  }catch{
@@ -239,6 +239,7 @@ async function startOffice(){
  const returning=navigation?.type==='reload'||navigation?.type==='back_forward'||document.wasDiscarded||history.state?.officeDesk;
  const landing=!location.hash||location.hash==='#overview'||/^#(?:markets?|macro)\/?$/.test(location.hash)
   ||(returning&&location.hash.startsWith('#market/'));
+ if(landing&&!openPrivate)root.dataset.arrival='home';
  if(landing||openPrivate){
   history.scrollRestoration='manual';
   history.replaceState({...history.state,officeDesk:false},'','#overview');
