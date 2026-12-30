@@ -52,7 +52,11 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    check(symbol+' price chart',await q('.candle-price svg').evaluate(s=>!s.innerHTML.includes('NaN')&&s.querySelector('circle')!==null));
    const asOf=series.frequency==='session'?'2026-12-29 20:32 ET':series.points.at(-1)[0].slice(0,10);
    check(symbol+' as of',(await q('.ticker-chart output').innerText()).includes(asOf));
-   if(series.frequency==='session')check('CBIF has three distinct timestamps',await q('.candle-price .observed').count()===3);
+   if(series.frequency==='session'){
+    check('CBIF has three distinct timestamps',await q('.candle-price .observed').count()===3);
+    const labels=await q('.candle-price .session-label text:last-child').allTextContents();
+    check('Labels reflect each reported price',series.points.every((point,i)=>labels[i]==='$'+point[1].toFixed(4)));
+   }
   }
   assert.deepEqual(errors,[]);return {checks};
  }finally{await p.close();}

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {fundBars,funds} from '../global-markets.js';
+import {fundBars,funds,commonReturns} from '../global-markets.js';
 import {quadGroups} from '../office-stories.js';
 import {chapters} from '../office-portal.js';
 
@@ -84,4 +84,14 @@ test('Office labels and generated link decorations omit the diagonal arrow',asyn
  for(const path of [...await readdir(root),'pages/index.html','pages/preview.js','design/preview/records.js','design/preview/research.js']){
   if(/\.(?:css|html|js)$/.test(path))assert.doesNotMatch(await readFile(new URL(path,root),'utf8'),/↗|&#8599;|&#x2197;|\\(?:u)?2197|&nearr;/i,path);
  }
+});
+
+test('Return comparisons start at the first common close within the chosen window',()=>{
+ const rows=prices=>prices.map((rawClose,i)=>({rawClose,date:String(i)}));
+ const stock=rows([8,11,20,30,10]),benchmark=rows([5,0,10,null,25]);
+ assert.deepEqual(commonReturns(stock,benchmark,4),[
+  {date:'2',left:0,right:0},{date:'4',left:-50,right:150}
+ ]);
+ assert.deepEqual(commonReturns(stock,[],2),[]);
+ assert.deepEqual(commonReturns(stock,benchmark,2),[{date:'4',left:0,right:0}]);
 });

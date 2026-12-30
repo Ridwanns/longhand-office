@@ -41,7 +41,7 @@ export function mountResearchGalaxy(){
  for(const group of groups){
   group.className='galaxy-arm';sky.append(group);
  }
- galaxy(sky,points);
+ const reveal=galaxy(sky,points);
  root.prepend(sky);
  const preview=document.createElement('div');
  preview.className='dx-preview';
@@ -63,7 +63,7 @@ export function mountResearchGalaxy(){
   if(current)articles.get(current.href)?.removeAttribute('data-highlight');
   articles.get(a.href)?.setAttribute('data-highlight','');
   current?.removeAttribute('aria-current');
-  current=a;a.setAttribute('aria-current','true');
+  current=a;a.setAttribute('aria-current','true');reveal?.(a);
   const article=articles.get(a.href);
   output.textContent=a.title;
   if(!article)return;

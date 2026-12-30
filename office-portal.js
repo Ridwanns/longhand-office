@@ -121,7 +121,7 @@ export function mountPortal(){
   }
  };
  dialog.onkeydown=e=>{
-  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  if(e.defaultPrevented||!['ArrowLeft','ArrowRight'].includes(e.key))return;
   e.preventDefault();
   const n=headings.length,index=headings.indexOf(dialog.dataset.section);
   select(headings[(index+(e.key==='ArrowLeft'?-1:1)+n)%n]);

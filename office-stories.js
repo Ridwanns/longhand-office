@@ -5,8 +5,7 @@ import {galaxy} from './constellations.js';
 
 const esc=value=>String(value??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pp=v=>(v>0?'+':'')+v.toFixed(2)+' pp';
-const arrow='<svg width="46" height="12" viewBox="0 0 46 12" fill="none" aria-hidden="true"><path d="M0 6h44m-5-5 5 5-5 5" stroke="currentColor"/></svg>';
-const jump=(url,text,topic='')=>`<a href="#${url}" ${topic?'data-chapter="'+topic+'"':''}>${text} ${arrow}</a>`;
+const jump=(url,text,topic='')=>`<a href="#${url}" ${topic?'data-chapter="'+topic+'"':''}>${text}</a>`;
 
 // The annual and latest groups match Cycle & quad, including its reviewed
 // Indonesian series. An unavailable reading is never assigned to a quadrant.
@@ -77,11 +76,58 @@ async function marketArt(host,signal){
    const x=12+22*i,from=y(bar.open),to=y(bar.rawClose);
    const window=data.slice(Math.max(0,data.length-closes.length+i-4),data.length-closes.length+i+1);
    if(window.length===5)line.push(x+','+y(window.reduce((a,b)=>a+b.rawClose,0)/5));
-   marks.push(`<g><path d="M${x} ${y(bar.high)} V${y(bar.low)}"/><rect x="${x-6}" y="${Math.min(from,to)}" width="12" height="${Math.max(1,Math.abs(from-to))}" fill="${from<to?'currentColor':'none'}"/></g>`);
+   marks.push(`<g class="${bar.rawClose>=bar.open?'rise':'fall'}"><path d="M${x} ${y(bar.high)} V${y(bar.low)}"/><rect x="${x-6}" y="${Math.min(from,to)}" width="12" height="${Math.max(1,Math.abs(from-to))}" fill="${from<to?'currentColor':'none'}"/></g>`);
   }
-  host.innerHTML=`<svg viewBox="0 0 660 410" stroke="currentColor" stroke-width="1.2" aria-hidden="true">${marks.join('')}<polyline fill="none" points="${line.join(' ')}"/></svg>
-   <figcaption>ACWI · Global equity ETF · Daily bars and 5-day average · ${esc(closes.at(-1).date)}</figcaption>`;
+  host.innerHTML=`<svg viewBox="0 0 660 410" stroke="currentColor" stroke-width="1.2" aria-hidden="true">${marks.join('')}<polyline fill="none" points="${line.join(' ')}"/><path class="guide" d="M0 12V385" stroke-dasharray="4 6"/><circle r="5" fill="currentColor"/></svg>
+   <input aria-label="Inspect ACWI daily candle" type="range" min="0" max="${closes.length-1}" value="${closes.length-1}">
+   <figcaption>ACWI · Daily bars in USD · 5-day average<output></output></figcaption>`;
+  const slider=host.querySelector('input'),cursor=host.querySelector('.guide'),dot=host.querySelector('circle');
+  const output=host.querySelector('output'),candles=host.querySelectorAll('g');
+  function inspect(i){
+   const bar=closes[i],x=12+22*i;
+   slider.value=i;
+   cursor.setAttribute('transform','translate('+x+',0)');
+   dot.setAttribute('cx',x);dot.setAttribute('cy',y(bar.rawClose));
+   candles.forEach((el,j)=>el.classList.toggle('inspected',j===i));
+   output.textContent=bar.date+'   O '+bar.open.toFixed(2)+'   H '+bar.high.toFixed(2)+'   L '+bar.low.toFixed(2)+'   C '+bar.rawClose.toFixed(2);
+   slider.setAttribute('aria-valuetext',output.textContent);
+  }
+  slider.oninput=()=>inspect(+slider.value);
+  slider.onpointermove=e=>{
+   if(e.pointerType!=='mouse')return;
+   const b=slider.getBoundingClientRect();
+   inspect(Math.max(0,Math.min(closes.length-1,Math.floor((e.clientX-b.left)*closes.length/b.width))));
+  };
+  slider.onpointerleave=()=>{if(document.activeElement!==slider)inspect(closes.length-1)};
+  slider.oninput();
  }catch{if(!signal.aborted)host.textContent='Global ETF history unavailable.';}
+}
+
+// Constant annual compounding for an illustrative deposit, without cash flows.
+function growthStudy(host){
+ host.innerHTML=`<div><span>Compound growth · $1,000</span><output></output></div>
+  <svg viewBox="0 0 660 306" fill="none" aria-hidden="true"></svg>
+  <label>Annual rate <input type="range" aria-label="Annual rate" min="-5" max="15" value="6" step=".5"><b></b></label>
+  <label>Years <input type="range" aria-label="Years" min="1" max="30" value="15"><b></b></label>
+  <small>Illustration with a fixed annual rate, before taxes and fees.</small>`;
+ const [rate,years]=host.querySelectorAll('input'),labels=host.querySelectorAll('b');
+ const svg=host.querySelector('svg'),result=host.querySelector('output');
+ function render(){
+  const r=Number(rate.value),n=Number(years.value);
+  const future=(p,t)=>1000*(1+p/100)**t,end=future(r,n);
+  const high=future(Math.max(8,r+2),n),low=future(Math.min(-2,r),n);
+  const y=v=>287-264*(v-low)/(high-low);
+  const path=p=>Array.from({length:61},(_,i)=>(i?'L':'M')+(12+i*10.6)+' '+y(future(p,i*n/60)).toFixed(2)).join('');
+  const curves=Array.from({length:21},(_,i)=>`<path d="${path(-2+(Math.max(8,r+2)+2)*i/20)}"/>`).join('');
+  svg.innerHTML=`<g stroke="currentColor" opacity=".21">${curves}</g>
+   <path d="M12 ${y(1000)}H648" stroke="currentColor" stroke-dasharray="5 8" opacity=".55"/>
+   <path class="growth-example" d="${path(r)}" stroke-width="3" stroke="var(--geo-blue)"/>
+   <circle cx="648" cy="${y(end)}" r="6" fill="var(--geo-blue)"/>`;
+  result.textContent=end.toLocaleString('en-US',{style:'currency',currency:'USD'});
+  labels[0].textContent=r+'%';labels[1].textContent=n;
+  rate.setAttribute('aria-valuetext',r+' percent');
+ }
+ rate.oninput=years.oninput=render;render();
 }
 
 export function stories(){
@@ -92,10 +138,10 @@ export function stories(){
  <section class="feature"><div><h2>Markets</h2><p>Compare equity markets across the Americas, Europe and Asia.</p>
  <div class="feature-links">${jump('markets','Market prices')}${jump('market/dashboards','Dashboards')}</div></div><figure class="candle-view"></figure></section>
  <section class="feature cycle-feature" data-page-section="Growth and inflation" aria-label="Growth and inflation quadrants"></section>
- <section class="feature world-feature"><div><h2>World markets</h2><div class="feature-links"><button type="button" data-open-globe disabled>Explore globe ${arrow}</button>${jump('market/map','Market map')}</div></div>
- <div class="orb-earth" aria-hidden="true"><canvas></canvas></div></section>
+ <section class="feature world-feature"><div><h2>World markets</h2><div class="feature-links"><button type="button" data-open-globe disabled>Explore globe</button>${jump('market/map','Market map')}</div></div>
+ <div class="orb-earth"><canvas></canvas></div></section>
  <section class="feature"><div><h2>Tools</h2><p>Price an option, stress a portfolio or replay a trading session.</p><div class="feature-links">${jump('quant','Tools','Tools')}${jump('market/challenge','Practice','Practice')}</div></div>
- <div class="study-figure" aria-hidden="true"></div></section>`;
+ <div class="study-figure"></div></section>`;
  return flow;
 }
 export function startStories(flow,signal){
@@ -106,11 +152,8 @@ export function startStories(flow,signal){
    if(target.matches('.mini-galaxy')){galaxy(target,[]);target.querySelector('.disc-controls').remove();}
    if(target.matches('.candle-view'))marketArt(target,signal);
    if(target.matches('.cycle-feature'))quadrants(target);
-   if(target.matches('.orb-earth'))mountPlanet(target,{longitude:108,latitude:7,phase:-.45},signal);
-   if(target.matches('.study-figure')){
-    const path=Array.from({length:32},(_,i)=>`<path d="M10 ${336-i*4} Q250 ${334-i*5} 300 ${258-i*3} T645 ${33+i*6}"/>`).join('');
-    target.innerHTML='<svg viewBox="0 0 660 360" fill="none" stroke="currentColor" stroke-width=".75">'+path+'</svg>';
-   }
+   if(target.matches('.orb-earth'))mountPlanet(target,{longitude:108,latitude:7,phase:-.45,interactive:true},signal);
+   if(target.matches('.study-figure'))growthStudy(target);
   }
  },{rootMargin:'75% 0px'});
  flow.querySelectorAll('.mini-galaxy,.candle-view,.cycle-feature,.orb-earth,.study-figure').forEach(el=>observer.observe(el));

@@ -39,6 +39,7 @@ export function mountPlanet(root,options,signal){
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const portal=document.getElementById('office-portal');
  const quiet=()=>portal?.open&&!portal.contains(root)||reduce.matches||document.body.classList.contains('lh-still');
+ let nightView=Boolean(options.nightView);
  let maps,projection,frame,size=0,spin=longitude,offset=0,target=0,last=0,raf=0,visible=false,drag,prev=-1;
  function paint(){
   if(!maps||!size||!visible||signal.aborted||document.hidden)return;
@@ -49,7 +50,7 @@ export function mountPlanet(root,options,signal){
   for(let k=0;k<edge.length;k++){
    if(!edge[k])continue;
    const p=4*k,q=4*(row[k]+((col[k]+angle)&(W-1))),a=day[k]/255,d=1-a,b=rim[k];
-   if(options.nightView){
+   if(nightView){
     const city=Math.max(0,(night[q]+night[q+1]*.86-42)*1.12);
     data[p]=3+city+b*.34;data[p+1]=6+city+b*.64;data[p+2]=night[q+2]*.21+city*1.1+b*1.37;
     data[p+3]=edge[k];continue;
@@ -125,4 +126,5 @@ export function mountPlanet(root,options,signal){
   observer.disconnect();view.disconnect();motion.disconnect();cancelAnimationFrame(raf);
   canvas.onpointermove=canvas.onpointerdown=canvas.onkeydown=canvas.onlostpointercapture=null;
  },{once:true});
+ return {setNight(on){nightView=on;prev=-1;paint();}};
 }

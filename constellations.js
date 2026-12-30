@@ -1,4 +1,5 @@
-// These illustrations are separate from price charts. No samples are used as quotes.
+// Only the Markets path uses quotes. The other chapters use illustrations.
+import {daily} from './global-markets.js';
 import {mountPlanet} from './office-planet.js';
 
 function sequence(seed){
@@ -59,37 +60,122 @@ export function galaxy(field,links){
  }
  haze(ctx,450,450,60,'255,159,219');
  haze(ctx,450,450,27,'254,255,255');
- const points=reportPositions(links.length).map(([x,y],i)=>({a:links[i],x,y}));
- let zoom=1,angle=0,drag;
+ // Draw faint, local connections in the same coordinates as the report links.
+ // These trace the disc geometry, without implying a relationship between reports.
+ const coords=reportPositions(links.length);
+ ctx.lineWidth=.65;ctx.strokeStyle='rgba(176,205,255,.28)';
+ for(const [i,[x,y]] of coords.entries()){
+  const near=coords.map(([a,b],j)=>({j,a,b,d:Math.hypot(x-a,y-b)}))
+   .filter(p=>p.j!==i&&p.d<22).sort((p,q)=>p.d-q.d).slice(0,2);
+  for(const p of near){
+   ctx.beginPath();ctx.moveTo(450+9*x,450+9*y);ctx.lineTo(450+9*p.a,450+9*p.b);ctx.stroke();
+  }
+  haze(ctx,450+9*x,450+9*y,19,'140,186,255',.78);
+ }
+ const points=coords.map(([x,y],i)=>({a:links[i],x,y}));
+ const bar=document.createElement('div');
+ bar.className='disc-controls';
+ field.append(bar);
+ let zoom=1,angle=0,dx=0,dy=0,drag;
+ const clamp=(v,max)=>Math.min(max,Math.max(-max,v));
  const project=()=>{
   const c=Math.cos(angle)*zoom,s=Math.sin(angle)*zoom;
-  bitmap.style.transform=`scaleY(.69) rotate(${angle}rad) scale(${zoom})`;
-  for(const {a,x,y} of points){
-   a.style.setProperty('--left',(50+x*c-y*s)+'%');
-   a.style.setProperty('--top',(50+.69*(x*s+y*c))+'%');
+  bitmap.style.transform=`translate(${dx}%,${dy}%) scaleY(.71) rotate(${angle}rad) scale(${zoom})`;
+  for(const p of points){
+   p.left=50+dx+p.x*c-p.y*s;
+   p.top=50+dy+.71*(p.x*s+p.y*c);
+   p.a.style.setProperty('--left',p.left+'%');
+   p.a.style.setProperty('--top',p.top+'%');
   }
  };
  project();
+ if(!points.length)return;
+ const caption=document.createElement('div');
+ caption.className='disc-caption';caption.hidden=true;
+ caption.setAttribute('aria-hidden','true');
+ field.append(caption);
+ bar.innerHTML=`<button type="button" data-action="expand" aria-pressed="false">Expand</button>
+  <button type="button" data-action="out" aria-label="Zoom out">−</button>
+  <button type="button" data-action="reset" aria-label="Reset galaxy view">100%</button>
+  <button type="button" data-action="in" aria-label="Zoom in">+</button>
+  <button type="button" data-action="rotate" aria-label="Rotate galaxy">Rotate</button>`;
+ const button=id=>bar.querySelector('[data-action="'+id+'"]');
+ const update=()=>{
+  dx=clamp(dx,46*zoom);dy=clamp(dy,32*zoom);
+  button('reset').textContent=Math.round(zoom*100)+'%';
+  button('out').disabled=zoom<=.8;
+  button('in').disabled=zoom>=3;
+  caption.hidden=true;
+  project();
+ };
+ const scale=(factor,x=0,y=0)=>{
+  const next=Math.max(.8,Math.min(3,zoom*factor));
+  dx=x-(x-dx)*next/zoom;dy=y-(y-dy)*next/zoom;
+  zoom=next;update();
+ };
+ const reset=()=>{dx=dy=angle=0;zoom=1;update()};
+ const expand=()=>{
+  const expanded=field.closest('.research-galaxy').classList.toggle('disc-wide');
+  button('expand').setAttribute('aria-pressed',String(expanded));
+  button('expand').textContent=expanded?'Compact':'Expand';
+  reset();
+ };
+ bar.onclick=e=>{
+  const id=e.target.dataset.action;
+  if(id==='expand')expand();
+  if(id==='in'||id==='out')scale(id==='in'?1.25:.8);
+  if(id==='reset')reset();
+  if(id==='rotate'){angle+=Math.PI/6;update()}
+ };
+ field.title='Drag to rotate · Zoom and drag to pan · Right-drag to rotate';
+ field.addEventListener('wheel',e=>{
+  if(e.ctrlKey||e.metaKey||e.target.closest('button'))return;
+  const {left,top,width,height}=field.getBoundingClientRect();
+  if(!field.closest('.disc-wide')&&!e.shiftKey)return;
+  e.preventDefault();
+  scale(Math.exp(-.0016*(e.deltaY||e.deltaX)),100*(e.clientX-left)/width-50,100*(e.clientY-top)/height-50);
+ },{passive:false});
+ field.oncontextmenu=e=>{if(!e.target.closest('a,button'))e.preventDefault()};
  field.onpointerdown=e=>{
-  if(e.target.closest('a,button')||e.button!==0)return;
-  drag={x:e.clientX,angle};field.setPointerCapture(e.pointerId);
+  if(!e.isPrimary||e.target.closest('a,button')||![0,2].includes(e.button))return;
+  drag={x:e.clientX,y:e.clientY,angle,dx,dy,rotate:e.button===2||e.shiftKey||zoom<=1};
+  field.setPointerCapture(e.pointerId);
  };
  field.onpointermove=e=>{
   if(!drag||!field.hasPointerCapture(e.pointerId))return;
-  angle=drag.angle+(e.clientX-drag.x)*.007;project();
+  if(drag.rotate)angle=drag.angle+(e.clientX-drag.x)*.007;
+  else{
+   dx=drag.dx+100*(e.clientX-drag.x)/field.clientWidth;
+   dy=drag.dy+100*(e.clientY-drag.y)/field.clientHeight;
+  }
+  update();
  };
- field.onlostpointercapture=()=>{drag=null;};
- const bar=document.createElement('div');
- bar.className='disc-controls';
- bar.innerHTML='<button type="button" aria-label="Rotate left">↶</button><button type="button" aria-label="Rotate right">↷</button><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Zoom in">+</button>';
- field.append(bar);
- const controls=[...bar.children];
- controls.forEach((b,i)=>b.onclick=()=>{
-  if(i<2)angle+=i?.32:-.32;
-  else zoom=Math.max(.72,Math.min(1.1,zoom+(i===2?-.1:.1)));
-  controls[2].disabled=zoom<=.72;controls[3].disabled=zoom>=1.1;
-  project();
- });
+ field.onlostpointercapture=()=>{drag=null};
+ field.onkeydown=e=>{
+  if(e.key==='Escape'&&field.closest('.disc-wide')){expand();button('expand').focus()}
+  if(e.key==='Home')reset();
+  if(['+','=','-'].includes(e.key)){e.preventDefault();scale(e.key==='-'?.8:1.25)}
+ };
+ for(const p of points){
+  const label=()=>{
+   caption.textContent=p.a.title;
+   caption.hidden=false;
+   caption.style.left=Math.max(6,Math.min(field.clientWidth-caption.offsetWidth-6,field.clientWidth*p.left/100+18))+'px';
+   caption.style.top=Math.max(5,Math.min(field.clientHeight-caption.offsetHeight-58,field.clientHeight*p.top/100-caption.offsetHeight-8))+'px';
+  };
+  p.a.addEventListener('pointerenter',label);
+  p.a.addEventListener('pointerleave',()=>{caption.hidden=true});
+  p.a.addEventListener('blur',()=>{caption.hidden=true});
+  p.a.addEventListener('focus',()=>{reveal(p.a);label()});
+ }
+ function reveal(link){
+  const p=points.find(p=>p.a===link);
+  if(!p)return;
+  if(p.left<5||p.left>95||p.top<6||p.top>85){
+   dx+=50-p.left;dy+=47-p.top;update();
+  }
+ }
+ return reveal;
 }
 
 // A textured, illuminated limb. The terminator follows the angle of the local
@@ -128,18 +214,17 @@ function limb(canvas,topic){
  ctx.putImageData(frame,0,0);
 }
 const caps=new Map();
-function trace(canvas,topic){
+function trace(canvas,topic,rows){
  const ctx=plate(canvas,640,440),rand=sequence(5757);
- const anchors=[.02,.12,.14,.27,.25,.5,.43,.58,.52,.31,.39,.36,.48,.59,.52,.72,.68,.76,.7,.81,.83,.97];
+ const prices=rows.map(r=>r.rawClose),min=Math.min(...prices),span=Math.max(...prices)-min;
  const curve=t=>{
   if(topic==='Research')return [20+600*t,338-268*Math.exp(-((t-.5)**2)*31)];
   if(topic==='Tools'||topic==='Practice')return [96+423*(2*t-1)**2,20+400*t];
   if(topic==='Workspace')return [25+590*t,325-260*t*t];
-  const u=t*(anchors.length-1),n=Math.floor(u);
-  const y=anchors[n]+(u-n)*((anchors[n+1]??1)-anchors[n]);
-  return [38+558*t,376-316*y+5*Math.sin(t*170)+2.2*Math.sin(t*367)+rand()*4.7];
+  const y=span?(prices[Math.round(t*(prices.length-1))]-min)/span:.5;
+  return [38+558*t,367-295*y];
  };
- const points=Array.from({length:541},(_,i)=>curve(i/540));
+ const length=rows.length||541,points=Array.from({length},(_,i)=>curve(i/(length-1)));
  const path=new Path2D();points.forEach(([x,y],i)=>i?path.lineTo(x,y):path.moveTo(x,y));
  const glow=ctx.createLinearGradient(0,0,640,0);
  glow.addColorStop(0,'#899dd800');glow.addColorStop(.45,'#cad6ffb5');
@@ -155,19 +240,87 @@ function trace(canvas,topic){
   ctx.fillRect(x+r*(rand()-.5),y+r*(rand()-.38),s,s);
  }
  ctx.globalAlpha=1;
- const [x,y]=points[topic==='Markets'?540:270];
+ const [x,y]=points[rows.length?length-1:270];
  haze(ctx,x,y,Math.min(87,638-x,y-1),'101,134,237',.53);haze(ctx,x,y,27,'182,201,255',.79);haze(ctx,x,y,8,'255,255,255');
+ return points;
+}
+
+async function pathCursor(host,path,topic,signal){
+ const market=topic==='Markets',vertical=topic==='Tools'||topic==='Practice';
+ const rows=market?(await daily('ACWI')).slice(-120):[];
+ if(signal.aborted||market&&rows.length<2)return;
+ const points=trace(path,topic,rows),last=points.length-1;
+ const scene=host.closest('.portal-body'),links=[...scene.querySelectorAll('a')];
+ const cursor=document.createElement('div');
+ cursor.className='trace-dot';host.append(cursor);
+ let position=market?last:last/2,goal=position,raf=0;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ function draw(){
+  const i=Math.round(position),[x,y]=points[i],r=path.getBoundingClientRect(),h=host.getBoundingClientRect();
+  const scale=Math.min(r.width/640,r.height/440);
+  cursor.style.left=(r.left-h.left+r.width/2+(x-320)*scale)+'px';
+  cursor.style.top=(r.top-h.top+r.height/2+(y-220)*scale)+'px';
+  cursor.classList.toggle('align-right',x>435);
+  if(market){
+   const text='ACWI · '+rows[i].date+' · $'+rows[i].rawClose.toFixed(2);
+   cursor.textContent=text;
+   path.setAttribute('aria-valuenow',i);path.setAttribute('aria-valuetext',text);
+  }
+ }
+ function step(){
+  raf=0;
+  if(Math.abs(goal-position)<.6||reduce.matches||market||document.body.classList.contains('lh-still'))position=goal;
+  else position+=(goal-position)*.18;
+  draw();
+  if(position!==goal)raf=requestAnimationFrame(step);
+ }
+ function seek(index){
+  cursor.classList.add('active');goal=Math.max(0,Math.min(last,Math.round(index)));
+  if(!raf)raf=requestAnimationFrame(step);
+ }
+ function hide(){cursor.classList.remove('active');}
+ function inspect(e){
+  const r=path.getBoundingClientRect(),scale=Math.min(r.width/640,r.height/440);
+  if(!scale)return;
+  const x=(e.clientX-r.left-r.width/2)/scale+320,y=(e.clientY-r.top-r.height/2)/scale+220;
+  if(market&&(x<0||x>640||y<0||y>440)){hide();return;}
+  seek(last*(vertical?(y-20)/400:(x-points[0][0])/(points[last][0]-points[0][0])));
+ }
+ scene.addEventListener('pointermove',inspect,{signal,passive:true});
+ scene.addEventListener('pointerdown',inspect,{signal,passive:true});
+ scene.addEventListener('pointerleave',hide,{signal});
+ if(market){
+  host.removeAttribute('aria-hidden');path.tabIndex=0;
+  path.setAttribute('role','slider');path.setAttribute('aria-label','ACWI daily close in US dollars');
+  path.setAttribute('aria-valuemin',0);path.setAttribute('aria-valuemax',last);draw();
+  path.addEventListener('keydown',e=>{
+   const k={ArrowLeft:goal-1,ArrowRight:goal+1,Home:0,End:last}[e.key];
+   if(typeof k==='number'){e.preventDefault();seek(k);}
+  },{signal});
+  path.addEventListener('focus',()=>seek(goal),{signal});path.addEventListener('blur',hide,{signal});
+ }else{
+  scene.addEventListener('focusin',e=>{const i=links.indexOf(e.target);if(i>=0)seek(last*(i+.5)/links.length);},{signal});
+ }
+ const resize=new ResizeObserver(draw);resize.observe(path);
+ signal.addEventListener('abort',()=>{cancelAnimationFrame(raf);resize.disconnect();},{once:true});
 }
 
 export function chapterArt(host,topic,signal){
  if(topic==='Crypto'||topic==='Signals'){
-  host.innerHTML='<div class="orb-earth"><canvas></canvas></div>';
-  mountPlanet(host.firstChild,{longitude:topic==='Crypto'?70:-32,latitude:14,phase:-1.07},signal);
+  host.removeAttribute('aria-hidden');
+  host.innerHTML='<div class="orb-earth"><canvas></canvas><button type="button" aria-pressed="false">City lights</button></div>';
+  const globe=mountPlanet(host.firstChild,{longitude:topic==='Crypto'?70:-32,latitude:14,phase:-1.07,interactive:true},signal);
+  const toggle=host.querySelector('button');
+  toggle.addEventListener('click',()=>{
+   const on=toggle.getAttribute('aria-pressed')!=='true';
+   toggle.setAttribute('aria-pressed',String(on));globe?.setNight(on);
+  },{signal});
   return;
  }
  const path=document.createElement('canvas'),body=document.createElement('canvas');
  body.className='planet-cap';path.className='light-trace';
- host.append(path,body);trace(path,topic);
+ body.setAttribute('aria-hidden','true');
+ host.append(path,body);pathCursor(host,path,topic,signal);
  const key=topic==='Practice'?'Tools':topic==='Workspace'?'Markets':topic;
  if(!caps.has(key)){limb(body,key);caps.set(key,body);}
  else host.replaceChild(caps.get(key),body);

@@ -60,13 +60,14 @@ export function mountDirectory(aside,choose){
  const search=aside.querySelector('input'),list=aside.querySelector('.fund-list'),status=aside.querySelector('[role=status]');
  const tabs=aside.querySelector('.market-scope'),results=aside.querySelector('.stock-list');
  const more=aside.querySelector('[data-more-stocks]');
- let scope='funds',rows=null,limit=40,active=null;
+ let scope='funds',rows=null,indices=null,limit=40,active=null;
  function show(){
   const term=search.value.trim().toLowerCase();
   const funds=scope==='funds';
   list.hidden=!funds;results.hidden=funds;more.hidden=true;
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.scope===scope));
-  search.placeholder=funds?'Search region or ETF':'Search ticker or company';
+  search.placeholder=funds?'Search region or ETF':scope==='Index'?'Search index or market':'Search ticker or company';
+  aside.querySelector('.fund-key span:last-child').textContent=scope==='Index'?'Move':'1D';
   search.setAttribute('aria-label',search.placeholder);
   if(funds){
    let matches=0;
@@ -78,24 +79,34 @@ export function mountDirectory(aside,choose){
    return;
   }
   results.replaceChildren();
-  if(!rows){
+  if(scope==='Index'&&!indices){
+   status.textContent='Loading indices…';
+   once('world-indices',items=>items.filter(i=>Array.isArray(i.history)&&i.history.length>=2).map(q=>{
+    const prior=q.history.at(-2)[1];
+    return {...q,market:'Index',marketDate:q.date,change:{percent:100*(q.price/prior-1)}};
+   })).then(data=>{indices=data;if(scope==='Index')show()}).catch(()=>{
+    if(scope==='Index')status.textContent='Select Indices to retry.';
+   });
+   return;
+  }
+  if(scope!=='Index'&&!rows){
    status.textContent='Loading published prices…';
    snapshot().then(data=>{rows=directory(data);show();}).catch(()=>{
     if(scope!=='funds')status.textContent='Prices unavailable. Select the market to retry.';
    });
    return;
   }
-  const matches=rows.filter(q=>q.market===scope&&(q.symbol+' '+(q.name||'')).toLowerCase().includes(term));
+  const matches=(scope==='Index'?indices:rows).filter(q=>q.market===scope&&(q.symbol+' '+(q.name||'')+' '+(q.country||'')).toLowerCase().includes(term));
   if(term)matches.sort((a,b)=>Number(b.symbol===term.toUpperCase())-Number(a.symbol===term.toUpperCase()));
-  status.textContent=matches.length?number.format(matches.length)+' matches · '+currency[scope]:'No matching tickers';
+  status.textContent=matches.length?number.format(matches.length)+(matches.length===1?' match · ':' matches · ')+(scope==='Index'?'local index levels':currency[scope]):'No matching tickers';
   more.hidden=matches.length<=limit;
   for(const q of matches.slice(0,limit)){
    const b=document.createElement('button'),move=q.change?.percent;
    b.type='button';b.dataset.ticker=q.symbol;
    b.innerHTML='<span><b></b><small></small></span><span></span><span></span>';
-   b.querySelector('b').textContent=q.symbol;
+   b.querySelector('b').textContent=scope==='Index'?q.country+' · '+q.symbol:q.symbol;
    b.querySelector('small').textContent=(q.archived?'Archive · ':'')+(q.name||q.exchange||q.symbol);
-   b.title=(q.name||q.symbol)+' · '+q.marketDate+' · '+q.currency;
+   b.title=(q.name||q.symbol)+' · '+q.marketDate+' · '+(scope==='Index'?'Index points':q.currency);
    b.children[1].textContent=number.format(q.price);
    b.children[2].textContent=Number.isFinite(move)?(move>0?'+':'')+move.toFixed(2)+'%':'—';
    b.children[2].className=move>0?'positive':move<0?'negative':'';

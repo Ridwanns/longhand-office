@@ -55,34 +55,115 @@ function spark(bars,id,tone){
  const line=v.map((n,i)=>`${i?'L':'M'}${(200*i/(v.length-1)).toFixed(2)} ${(54-(n-lo)/(hi-lo||1)*48).toFixed(2)}`).join('');
  return `<svg class="${tone}" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true">
   <defs><linearGradient id="fund-${id}" x2="0%" y2="100%"><stop stop-color="currentColor" stop-opacity=".38"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
-  <path d="${line}V60H0Z" fill="url(#fund-${id})"/><path d="${line}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+  <path d="${line}V60H0Z" fill="url(#fund-${id})"/><path d="${line}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+  <g visibility="hidden"><path d="M0 0V60" fill="none" stroke="currentColor" stroke-width=".7"/><circle r="3.5" fill="currentColor"/></g></svg>`;
 }
+// Scrub a tile without changing the main chart or its comparison.
+function inspectTile(tile,bars,id){
+ const rows=bars.slice(-30),last=rows.length-1,values=rows.map(b=>b.rawClose);
+ const low=Math.min(...values),range=Math.max(...values)-low||1;
+ const svg=tile.querySelector('svg'),cursor=svg.querySelector('g'),value=tile.querySelector('b');
+ const date=tile.querySelector('small'),delta=tile.children[2];
+ let selected=last;
+ function show(i,active){
+  const row=rows[i],prior=bars.at(i-last-2);
+  const move=prior?100*(row.rawClose/prior.rawClose-1):null;
+  date.textContent=id+' · '+label(row.date);
+  value.textContent=money(row.rawClose);
+  delta.textContent=move===null?'':pct(move);
+  delta.className=move===null?'':color(move);
+  cursor.setAttribute('transform','translate('+(200*i/last)+',0)');
+  cursor.lastElementChild.setAttribute('cy',54-(row.rawClose-low)/range*48);
+  cursor.setAttribute('visibility',active?'visible':'hidden');
+  selected=i;
+ }
+ tile.onpointermove=e=>{
+  if(e.pointerType!=='mouse')return;
+  const box=svg.getBoundingClientRect();
+  if(e.clientY<box.top){show(last,false);return}
+  show(Math.max(0,Math.min(last,Math.round((e.clientX-box.left)*last/box.width))),true);
+ };
+ tile.onkeydown=e=>{
+  const index={ArrowLeft:selected-1,ArrowRight:selected+1,Home:0,End:last}[e.key];
+  if(typeof index==='number'){e.preventDefault();show(Math.max(0,Math.min(last,index)),true)}
+ };
+ tile.onblur=tile.onpointerleave=()=>show(last,false);
+}
+// Compare price returns only where both exchanges published a close.
+export function commonReturns(bars,benchmark,count){
+ const other=new Map(benchmark.map(b=>[b.date,b.rawClose]));
+ const rows=bars.slice(-count).filter(b=>b.rawClose>0&&other.get(b.date)>0);
+ return rows.map(b=>({date:b.date,left:100*(b.rawClose/rows[0].rawClose-1),right:100*(other.get(b.date)/other.get(rows[0].date)-1)}));
+}
+
+function compareChart(svg,plot,slider,output,rows,primary,other){
+ const w=plot.clientWidth,h=plot.clientHeight,end=w-62,base=h-28,n=rows.length;
+ const values=rows.flatMap(r=>[r.left,r.right]),hi=Math.max(...values),lo=Math.min(...values);
+ const x=i=>6+(end-14)*i/(n-1),y=v=>16+(hi===lo?.5:(hi-v)/(hi-lo))*(base-33);
+ const line=key=>rows.map((r,i)=>(i?'L':'M')+x(i).toFixed(2)+' '+y(r[key]).toFixed(2)).join('');
+ const ticks=Math.min(n,Math.max(2,Math.floor(end/100)));
+ let marks='';
+ for(let t=0;t<5;t++){
+  if(!t||hi!==lo){
+   const v=lo+t*(hi-lo)/4;
+   marks+=`<path class="grid-line" d="M4 ${y(v)}H${end}"/><text x="${end+5}" y="${y(v)+4}">${v.toFixed(1)}%</text>`;
+  }
+ }
+ for(let t=0;t<ticks;t++){
+  const i=Math.round((n-1)*t/(ticks-1));
+  marks+=`<text x="${x(i)}" y="${h-6}" text-anchor="${t===0?'start':t===ticks-1?'end':'middle'}">${label(rows[i].date)}</text>`;
+ }
+ svg.setAttribute('viewBox','0 0 '+w+' '+h);
+ svg.innerHTML=marks+`<path class="cursor" d="M4 ${y(0)}H${end}"/>`+
+  ['left','right'].map(key=>`<path stroke="var(--compare-${key})" stroke-width="2" fill="none" stroke-linejoin="round" d="${line(key)}"/><circle fill="var(--compare-${key})" r="4"/>`).join('')+'<path class="cursor"/>';
+ const dots=svg.querySelectorAll('circle');
+ slider.max=n-1;slider.hidden=false;
+ output.innerHTML='<time></time><b></b><b></b>';
+ const inspect=i=>{
+  const r=rows[i];slider.value=i;
+  svg.lastElementChild.setAttribute('d','M'+x(i)+' 4V'+base);
+  dots.forEach((el,k)=>{el.setAttribute('cx',x(i));el.setAttribute('cy',y(k?r.right:r.left))});
+  output.children[0].textContent=r.date;
+  output.children[1].textContent=primary+' '+pct(r.left);
+  output.children[2].textContent=other+' '+pct(r.right);
+  slider.setAttribute('aria-valuetext',Array.from(output.children,el=>el.textContent).join(' · '));
+ };
+ slider.oninput=()=>inspect(+slider.value);
+ slider.onpointermove=e=>{
+  if(e.pointerType==='mouse')inspect(Math.max(0,Math.min(n-1,Math.round((e.clientX-plot.getBoundingClientRect().left-6)*(n-1)/(end-14)))));
+ };
+ slider.onpointerleave=()=>{if(document.activeElement!==slider)inspect(n-1)};
+ inspect(n-1);
+}
+
 export function mountGlobalMarket(host,onStop){
  const initial=preferred||'ACWI';preferred=null;
  let symbol=initial,count=63,mode='Candles',stock=null,stockBars,series=null,request=0;
  const overlays=new Set(['SMA 20','Volume']),data=new Map();
  host.innerHTML=`<nav class="fund-strip" aria-label="Global ETFs, 30 sessions"></nav>
  <div class="market-window"><div class="ticker-chart">
- <h2 aria-live="polite"></h2>
+ <div class="market-heading"><h2 aria-live="polite"></h2>
+ <select aria-label="Compare price returns with an ETF" data-benchmark><option value="">Compare with…</option>${funds.map(([id,name])=>`<option value="${id}">${id} · ${name}</option>`).join('')}</select></div>
  <div class="bar-tools"><div>${buttons('window',[21,63,126,252],[63])}</div>
  <div>${buttons('mode',['Candles','Line','Area'],['Candles'])}</div>
  <div>${buttons('study',['SMA 20','SMA 50','Volume'],[...overlays])}</div></div>
  <output></output><div class="candle-price"><svg aria-hidden="true"></svg><input type="range" min="0" aria-label="Inspect trading day"></div>
  <p class="price-summary" hidden></p><small data-chart-source>US-listed ETFs · Daily bars in USD · Unadjusted prices · Yahoo Finance</small></div>
- <aside><div class="market-scope" role="group" aria-label="Market"><button data-scope="funds" aria-pressed="true">Global ETFs</button><button data-scope="US" aria-pressed="false">US</button><button data-scope="IDX" aria-pressed="false">Indonesia</button></div>
+ <aside><div class="market-scope" role="group" aria-label="Market"><button data-scope="funds" aria-pressed="true">ETFs</button><button data-scope="Index" aria-pressed="false">Indices</button><button data-scope="US" aria-pressed="false">US</button><button data-scope="IDX" aria-pressed="false">Indonesia</button></div>
  <input type="search" placeholder="Search region or ETF" aria-label="Search region or ETF"><div class="fund-key"><span>Symbol</span><span>Last</span><span>1D</span></div><small role="status"></small>
  <div class="fund-list"></div><div class="stock-list" hidden></div><button type="button" data-more-stocks hidden>Show more</button></aside></div>`;
  const $=s=>host.querySelector(s);
  host.querySelectorAll('[data-window]').forEach((b,i)=>b.textContent=['1M','3M','6M','1Y'][i]);
  const svg=$('svg'),plot=$('.candle-price'),slider=$('input[type=range]');
+ const benchmark=$('[data-benchmark]');benchmark.onchange=()=>update();
  const chartPrice=n=>stock&&(n<1||['5m','session'].includes(series?.frequency))?Number(n.toPrecision(7)).toString():n.toFixed(stock?.currency==='IDR'&&Number.isInteger(n)?0:2);
  const market=mountDirectory($('aside'),async q=>{
   const ticket=++request;
-  stock=q;stockBars=null;series=null;symbol=null;update();
+  stock=q;benchmark.value='';stockBars=null;series=null;symbol=null;update();
   if(matchMedia('(max-width:860px)').matches)$('.ticker-chart').scrollIntoView({block:'start',behavior:'instant'});
   try{
    const extra=q.series?await chartSeries('quote:us:'+q.symbol,q.publication):null;
-   const result=extra?priceBars(extra):await historyFor(q);
+   const result=q.market==='Index'?q.history.map(([date,rawClose])=>({date,rawClose})):extra?priceBars(extra):await historyFor(q);
    if(ticket!==request||!host.isConnected)return;
    stockBars=result;series=extra;
   }catch{
@@ -97,7 +178,9 @@ export function mountGlobalMarket(host,onStop){
   const intraday=sessions||series?.frequency==='5m',sparse=sessions||series?.frequency==='S';
   const brief=!!stock&&!(bars?.length>=2||series&&bars?.length===1);
   const candles=!!bars?.length&&bars.every(r=>Number.isFinite(r.open)),one=bars?.length===1;
-  const selected=one&&candles?'Candles':!candles&&mode==='Candles'?'Line':mode;
+  const selected=one&&candles?'Candles':!candles&&mode==='Candles'?(stock?.market==='Index'?'Area':'Line'):mode;
+  const sameFund=symbol||(stock?.market==='US'?stock.symbol:null);
+  const sessionLabels=['Intraday','Regular close','Global session'];
   const dateLabel=d=>intraday?new Date(d).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'America/New_York'}):label(d);
   for(const btn of host.querySelectorAll('[data-mode]')){
    btn.disabled=!!(btn.dataset.mode==='Candles'&&!candles||one);
@@ -105,7 +188,7 @@ export function mountGlobalMarket(host,onStop){
   }
   for(const btn of host.querySelectorAll('[data-study]')){
    const name=btn.dataset.study;
-   btn.disabled=name==='Volume'?!bars?.some(r=>Number.isFinite(r.volume)&&r.volume>0):!(bars?.length>=+name.slice(4))||sparse;
+   btn.disabled=name==='Volume'?!bars?.some(r=>Number.isFinite(r.volume)&&r.volume>0):!(bars?.length>+name.slice(4))||sparse;
    btn.setAttribute('aria-pressed',String(!btn.disabled&&overlays.has(name)));
   }
   $('.bar-tools').firstElementChild.hidden=!!(intraday||sparse);
@@ -118,7 +201,24 @@ export function mountGlobalMarket(host,onStop){
    const stamp=stock.marketDate>bars.at(-1).date.slice(0,10)?' · Later quote '+stock.marketDate+' · '+chartPrice(stock.price):'';
    $('[data-chart-source]').textContent=(stock.archived?'Archive · ':'')+(stock.name||stock.symbol)+' · '+stock.currency+' · '+series.source+' · '+series.note+stamp;
   }
-  const title=$('h2'),out=$('output');
+  const title=$('h2'),out=$('output'),index=stock?.market==='Index';
+  if(index&&bars){
+   const source=stock.historySource;
+   $('[data-chart-source]').textContent=stock.name+' · '+stock.exchange+' · Index points · '+(source?source.name+' through '+source.through+' · ':'')+'Yahoo Finance · '+bars.length+' observations';
+  }
+  for(const opt of benchmark.options)if(opt.value)opt.disabled=opt.value===sameFund||!data.get(opt.value)?.length;
+  benchmark.disabled=brief||intraday||sparse;
+  const windowSize=index?bars?.length:count;
+  const reference=benchmark.value,comparison=reference&&!benchmark.disabled?commonReturns(bars||[],data.get(reference)||[],windowSize):[];
+  const paired=comparison.length>=2;
+  host.classList.toggle('market-paired',paired);
+  for(const btn of host.querySelectorAll('[data-window]')){
+   btn.hidden=index&&+btn.dataset.window>21;
+   btn.setAttribute('aria-pressed',String(+btn.dataset.window===(index?21:count)));
+  }
+  for(const btn of host.querySelectorAll('[data-mode],[data-study]'))btn.hidden=index&&btn.disabled;
+  $('.bar-tools').children[1].hidden=paired;
+  $('.bar-tools').children[2].hidden=paired||index&&!host.querySelector('[data-study]:enabled');
   if(brief){
    title.textContent=stock.symbol+'   '+stock.currency+' '+chartPrice(stock.price);
    out.textContent=stock.marketDate+(Number.isFinite(stock.change?.percent)?' · '+pct(stock.change.percent):'');
@@ -132,18 +232,29 @@ export function mountGlobalMarket(host,onStop){
    svg.replaceChildren();slider.hidden=true;out.textContent='';
    title.textContent=symbol+(bars?' · History unavailable':' · Loading…');return;
   }
-  const {value,move}=quote(bars),rows=intraday||sparse?bars:bars.slice(-count),offset=bars.length-rows.length;
-  const name=stock?stock.market+' · '+stock.symbol:badge(symbol)+funds.find(x=>x[0]===symbol)[1]+' · '+symbol;
-  title.innerHTML=`<b>${name}</b> ${chartPrice(value)}${sessions?' · Global session':''} <span class="${color(move)}">${move==null||sparse?'':pct(move)}</span>`;
+  const {value,move}=quote(bars),rows=intraday||sparse?bars:bars.slice(-windowSize),offset=bars.length-rows.length;
+  const name=index?stock.name:stock?stock.market+' · '+stock.symbol:badge(symbol)+funds.find(x=>x[0]===symbol)[1]+' · '+symbol;
+  title.innerHTML=`<b>${index?'':name}</b> ${chartPrice(value)}${sessions?' · Global session':''} <span class="${color(move)}">${move==null||sparse?'':pct(move)}</span>`;
+  if(index){
+   title.querySelector('b').textContent=name;
+  }
+  if(paired){
+   const main=stock?.symbol||symbol;
+   title.innerHTML='<b></b><span>Price return</span>';title.querySelector('b').textContent=main+' vs '+reference;
+   $('[data-chart-source]').textContent='From '+comparison[0].date+' · '+comparison.length+' shared trading dates · Local prices, excluding distributions and FX conversion. '+$('[data-chart-source]').textContent;
+   compareChart(svg,plot,slider,out,comparison,main,reference);
+   return;
+  }
+  if(reference&&!benchmark.disabled)$('[data-chart-source]').textContent='Insufficient common dates for comparison. '+$('[data-chart-source]').textContent;
   svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
-  const studies=(sparse?[]:[20,50]).filter(n=>overlays.has('SMA '+n)).map(n=>({
+  const studies=(sparse?[]:[20,50]).filter(n=>bars.length>n&&overlays.has('SMA '+n)).map(n=>({
    n,values:rows.map((r,i)=>i+offset+1<n?null:bars.slice(i+offset+1-n,i+offset+1).reduce((t,b)=>t+b.rawClose,0)/n)
   }));
   const extra=studies.flatMap(s=>s.values).filter(Number.isFinite);
   let high=Math.max(...rows.map(b=>b.high??b.rawClose),...extra),low=Math.min(...rows.map(b=>b.low??b.rawClose),...extra);
   if(high===low){const pad=Math.max(high*.02,.000001);high+=pad;low-=pad;}
   const vol=overlays.has('Volume')&&rows.some(r=>r.volume>0),maxVol=Math.max(1,...rows.map(r=>Number.isFinite(r.volume)?r.volume:0));
-  const end=w-56,bottom=h-26,step=(end-4)/rows.length,range=high-low||1;
+  const end=w-Math.max(56,16+chartPrice(high).length*6.7),bottom=h-26,step=(end-4)/rows.length,range=high-low||1;
   const x=i=>4+(i+.5)*step,y=v=>14+(high-v)/range*(bottom*(vol?.81:1)-26);
   const path=series=>series.map((n,i)=>n==null?'':(i&&series[i-1]!=null?'L':'M')+x(i).toFixed(2)+' '+y(n).toFixed(2)).join('');
   let markup='';
@@ -151,10 +262,10 @@ export function mountGlobalMarket(host,onStop){
    const v=low+range*t/4;
    markup+=`<path d="M4 ${y(v)}H${end}" class="grid-line"/><text x="${end+6}" y="${y(v)+4}">${chartPrice(v)}</text>`;
   }
-  const ticks=Math.min(rows.length,Math.max(2,Math.floor(end/98)));
+  const ticks=sessions?rows.length:Math.min(rows.length,Math.max(2,Math.floor(end/98)));
   for(let i=0;i<ticks;i++){
    const j=one?0:Math.round((rows.length-1)*i/(ticks-1));
-   markup+=`<text x="${x(j)}" y="${h-6}" text-anchor="${i===0?'start':i===ticks-1?'end':'middle'}">${dateLabel(rows[j].date)}</text>`;
+   markup+=`<text x="${x(j)}" y="${h-6}" text-anchor="${sessions?'middle':i===0?'start':i===ticks-1?'end':'middle'}">${dateLabel(rows[j].date)}</text>`;
   }
   const bw=Math.min(46,Math.max(.8,step*.67));
   rows.forEach((r,i)=>{
@@ -164,21 +275,33 @@ export function mountGlobalMarket(host,onStop){
    if(vol&&Number.isFinite(barHeight)&&barHeight>0)markup+=`<rect opacity=".52" x="${px-bw/2}" y="${bottom-barHeight}" height="${barHeight}" width="${bw}"/>`;
    markup+='</g>';
   });
-  if(sparse){
+  if(sessions){
+   // These three quotes are discrete events. Do not draw an implied price path.
+   for(const [i,r] of rows.entries()){
+    const px=x(i),py=y(r.rawClose),top=py<64?py+30:py-38;
+    const label=step>=90?sessionLabels[i]:['Intraday','Close','Global'][i];
+    markup+=`<g class="session-label" text-anchor="middle">
+     <path d="M${px} ${py<64?py+10:py-10}V${py<64?top-15:top+22}" stroke="var(--geo-blue)" opacity=".65"/>
+     <circle class="observed" cx="${px}" cy="${py}" r="5" fill="var(--geo-blue)"/>
+     <text x="${px}" y="${top}">${label}</text>
+     <text x="${px}" y="${top+16}">$${r.rawClose.toFixed(4)}</text></g>`;
+   }
+  }else if(sparse){
    for(const [i,r] of rows.entries())markup+='<circle class="observed" fill="currentColor" r="4" cx="'+x(i)+'" cy="'+y(r.rawClose)+'"/>';
   }else if(selected!=='Candles'){
    const line=path(rows.map(r=>r.rawClose)),base=y(low)+6;
-   markup+=`<path d="${line}" fill="none" stroke="currentColor" stroke-width="1.6"/>`;
-   if(selected==='Area')markup+=`<path d="${line}V${base}H${x(0)}Z" fill="currentColor" opacity=".1"/>`;
+   if(selected==='Area')markup+=`<defs><linearGradient id="market-fill" x2="0%" y2="100%"><stop stop-color="var(--geo-blue)" stop-opacity=".29"/><stop offset="1" stop-color="var(--geo-blue)" stop-opacity="0"/></linearGradient></defs>
+    <path d="${line}V${base}H${x(0)}Z" fill="url(#market-fill)"/>`;
+   markup+=`<path d="${line}" fill="none" stroke="${selected==='Area'?'var(--geo-blue)':'currentColor'}" stroke-width="1.8" stroke-linejoin="round"/>`;
   }
-  for(const {n,values} of studies)markup+=`<path fill="none" stroke="${n===20?'#b49e5f':'#849fed'}" stroke-width="1.25" d="${path(values)}"/>`;
+  for(const {n,values} of studies)markup+=`<path fill="none" stroke="${n===20?'#b28ff3':'#849fed'}" stroke-width="1.25" d="${path(values)}"/>`;
   svg.innerHTML=markup+'<path class="cursor"/><circle fill="currentColor" r="3.5"/>';
   slider.hidden=false;slider.max=String(rows.length-1);
   const inspect=i=>{
    const r=rows[i];slider.value=String(i);
-   svg.querySelector('.cursor').setAttribute('d',`M${x(i)} 0V${bottom}M0 ${y(r.rawClose)}H${end}`);
+   svg.querySelector('.cursor').setAttribute('d',sessions?'':`M${x(i)} 0V${bottom}M0 ${y(r.rawClose)}H${end}`);
    const dot=svg.querySelector('circle:last-child');dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(r.rawClose));
-   out.textContent=(intraday?new Date(r.date).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})+' '+dateLabel(r.date)+' ET':r.date)+(candles?'　 O '+chartPrice(r.open)+'　H '+chartPrice(r.high)+'　L '+chartPrice(r.low)+'　C ':sessions?' · '+['Intraday','Regular close','Global session'][i]+' ':sparse?' · Quote ':' · Close ')+chartPrice(r.rawClose)+(vol&&Number.isFinite(r.volume)?'　 Vol '+pretty(r.volume):'');
+   out.textContent=(intraday?new Date(r.date).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})+' '+dateLabel(r.date)+' ET':r.date)+(candles?'　 O '+chartPrice(r.open)+'　H '+chartPrice(r.high)+'　L '+chartPrice(r.low)+'　C ':sessions?' · '+sessionLabels[i]+' ':sparse?' · Quote ':' · Close ')+chartPrice(r.rawClose)+(vol&&Number.isFinite(r.volume)?'　 Vol '+pretty(r.volume):'');
    slider.setAttribute('aria-valuetext',out.textContent);
   };
   slider.oninput=()=>inspect(+slider.value);
@@ -196,7 +319,7 @@ export function mountGlobalMarket(host,onStop){
  host.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   const d=b.dataset;
-  if(d.fund){request++;stock=null;series=null;market.clear();symbol=d.fund;}
+  if(d.fund){benchmark.value='';request++;stock=null;series=null;market.clear();symbol=d.fund;}
   if(!d.fund&&!d.study&&!d.mode&&!d.window)return;
   if(d.mode)mode=d.mode;
   if(d.window)count=+d.window;
@@ -221,6 +344,7 @@ export function mountGlobalMarket(host,onStop){
    if(tile){
     tile.disabled=false;
     tile.innerHTML=`<span>${badge(id)}${name} <small>${id} · ${label(date)}</small></span><b>${money(value)}</b> ${change}${spark(bars,id,tone)}`;
+    inspectTile(tile,bars,id);
    }
   }else if(symbol===id&&initial==='ACWI'){
    const fallback=funds.find(([key])=>data.get(key)?.length);
@@ -228,6 +352,7 @@ export function mountGlobalMarket(host,onStop){
   }
   if(symbol==='ACWI'&&data.get('ACWI')?.length===0&&bars.length)symbol=id;
   if(!stock&&(symbol===id||!data.get(symbol)?.length))update();
+  else if(id!==symbol&&!(stock?.market==='US'&&id===stock.symbol)&&bars.length)benchmark.querySelector('[value="'+id+'"]').disabled=false;
  });
  const observer=new ResizeObserver(draw);observer.observe(plot);
  onStop(()=>{request++;observer.disconnect();});update();
