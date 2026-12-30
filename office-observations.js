@@ -1,3 +1,5 @@
+import {probe,trace} from './office-trace.js';
+import {rangeFinder} from './office-range.js';
 import {desks,title,change,episodes,attentionOn,matches,esc,num,compact,utc,tone,diff,stat,ext,spark,delta,policySeries} from './observation-model.js';
 
 const link=(key,label=title(key))=>`<a href="#market/${key}">${label}</a>`;
@@ -353,15 +355,23 @@ function predictions(root,data){
 
 // Preserve the reported values. The focus point is clamped to the nearest
 // observation even for a sparse series or a chart resized during inspection.
-function cursor(plot,values,onRead){
- const input=plot.querySelector('input[type=range]'),min=Math.min(...values),max=Math.max(...values);
+function cursor(plot,values,onRead,pair){
+ const input=plot.querySelector('input[type=range]'),min=pair?.min??Math.min(...values),max=pair?.max??Math.max(...values);
  const dot=document.createElement('span');dot.className='obs-dot';plot.append(dot);
- const i=plot.querySelector('i');
+ const i=plot.querySelector('i'),tip=probe(plot);
+ const second=pair?dot.cloneNode():null;
+ if(second){second.classList.add('second-point');plot.append(second)}
  function inspect(n){
   input.value=String(n);
   const x=100*n/(values.length-1),y=max===min?50:96-92*(values[n]-min)/(max-min);
   i.style.left=dot.style.left=x+'%';dot.style.top=y+'%';
-  onRead(n);
+  plot.style.setProperty('--point-y',y+'%');
+  const [date,display]=onRead(n);
+  tip(x,y,date,display);
+  if(second){
+   second.style.left=x+'%';
+   second.style.top=(max===min?50:96-92*(pair.value(n)-min)/(max-min))+'%';
+  }
  }
  let restore=+input.value;
  input.oninput=()=>{restore=+input.value;inspect(restore)};
@@ -398,16 +408,17 @@ function plot(root,series,label,unit='',digits=2){
   const change=anchor===null?'':' · '+(v>=clean[anchor][1]?'+':'')+fmt(v-clean[anchor][1])+' vs '+clean[anchor][0];
   out.textContent=d+' · '+fmt(v)+change;
   area.querySelector('input').setAttribute('aria-valuetext',out.textContent);
+  return [d,fmt(v)];
  }
- function zoom(count){
-  const offset=clean.length-count,subset=vals.slice(offset);
-  for(const b of chart.querySelectorAll('[data-range]'))b.setAttribute('aria-pressed',String(+b.dataset.range===count));
+ function draw(offset,end){
+  const count=end-offset+1,subset=vals.slice(offset,end+1);
+  for(const b of chart.querySelectorAll('[data-range]'))b.setAttribute('aria-pressed',String(end===clean.length-1&&+b.dataset.range===count));
   area.innerHTML=`<div class="obs-canvas">${spark(subset,'accent',true)}<i></i><em>${num(Math.max(...subset),digits)}</em><em>${num(Math.min(...subset),digits)}</em>
    <input type="range" aria-label="Inspect observations" min="0" max="${count-1}" value="${count-1}"><span class="obs-anchor" hidden></span></div>
-   <div class="obs-caption">${esc(clean[offset][0])}<span>${esc(clean.at(-1)[0])}</span></div>`;
+   <div class="obs-caption">${esc(clean[offset][0])}<span>${esc(clean[end][0])}</span></div>`;
   const pin=area.querySelector('.obs-anchor');
   function sync(){
-   pin.hidden=anchor===null||anchor<offset;
+   pin.hidden=anchor===null||anchor<offset||anchor>end;
    if(!pin.hidden)pin.style.left=(anchor-offset)*100/(count-1)+'%';
    mark.textContent=anchor===null?'Set reference':'Clear reference';
    mark.setAttribute('aria-pressed',String(anchor!==null));read(selected);
@@ -416,6 +427,7 @@ function plot(root,series,label,unit='',digits=2){
   mark.onclick=()=>{anchor=anchor===null?selected:null;sync()};
   sync();
  }
+ const zoom=allowRange?rangeFinder(chart,clean,draw):()=>draw(0,clean.length-1);
  for(const b of chart.querySelectorAll('[data-range]'))b.onclick=()=>zoom(+b.dataset.range);
  wide.onclick=()=>{
   const on=chart.classList.toggle('plot-large');
@@ -427,22 +439,56 @@ function plot(root,series,label,unit='',digits=2){
 }
 function attention(root,{rows}){
  root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><input placeholder="Find a topic…" aria-label="Find a topic" type="search"></div>
- <div class="obs-two"><div><div class="obs-caption">Daily article views <span>120 days</span></div><div class="obs-traces"></div></div>
- <div><div class="obs-caption">Reading date <output></output></div><input type="range" aria-label="Reading date" min="28">
+ <div class="obs-two"><div><div class="obs-caption">Daily article views <time class="attention-date"></time></div><div class="obs-traces"></div></div>
+ <div><div class="obs-caption">Reading date <output></output></div><input type="range" aria-label="Reading date" min="0">
  <h2>Above average</h2><div class="obs-leaders"></div></div></div>`;
  const dates=rows[0].series.map(x=>x[0]),slider=root.querySelector('input[type=range]'),search=root.querySelector('[type=search]');
  let category='All';
  slider.max=dates.length-1;slider.value=dates.length-1;
+ const tracks=root.querySelector('.obs-traces'),leaders=root.querySelector('.obs-leaders');
+ const readout=root.querySelector('output');
+ let visible=[],numbers=[],drag=null,moved=false;
  function paint(){
   const index=+slider.value,day=dates[index];
-  const items=matches(rows,search.value,category==='All'?'':category).map(m=>({...m,...attentionOn(m.series,day)}));
-  root.querySelector('output').textContent=day;
-  root.querySelector('.obs-traces').innerHTML=items.map(m=>`<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(m.name.replaceAll(' ','_'))}" target="_blank" rel="noopener noreferrer"><span>${esc(m.name)}</span>${spark(m.series.map(x=>x[1]),'accent')}<b>${compact(m.views)}</b></a>`).join('')||'<p>No matching articles.</p>';
-  root.querySelector('.obs-traces').style.setProperty('--cursor',(100*index/(dates.length-1))+'%');
-  root.querySelector('.obs-leaders').innerHTML=items.filter(x=>x.ratio>1).sort((a,b)=>b.ratio-a.ratio).map(x=>`<div class="obs-simple"><span>${esc(x.name)}</span><b class="pos">${num(x.ratio,2)}×</b></div>`).join('')||'<p>No observations above the 28-day average.</p>';
+  const items=visible.map((m,i)=>{
+   const reading=attentionOn(m.series,day);
+   numbers[i].textContent=compact(reading.views);
+   return {name:m.name,ratio:reading.ratio};
+  });
+  readout.textContent=day;
+  root.querySelector('.attention-date').textContent=day;
+  slider.setAttribute('aria-valuetext',day);
+  tracks.style.setProperty('--cursor',(100*index/(dates.length-1))+'%');
+  leaders.innerHTML=index<28?'<p>28 prior days are needed to compare with the average.</p>':items.filter(x=>x.ratio>1).sort((a,b)=>b.ratio-a.ratio).map(x=>`<div class="obs-simple"><span>${esc(x.name)}</span><b class="pos">${num(x.ratio,2)}×</b></div>`).join('')||'<p>No observations above the 28-day average.</p>';
  }
- slider.oninput=search.oninput=paint;
- tabs(root.querySelector('.obs-pills'),['All',...new Set(rows.map(a=>a.type))],v=>{category=v;paint();});
+ function filter(){
+  visible=matches(rows,search.value,category==='All'?'':category);
+  tracks.innerHTML=visible.map(m=>`<a draggable="false" href="https://en.wikipedia.org/wiki/${encodeURIComponent(m.name.replaceAll(' ','_'))}" target="_blank" rel="noopener noreferrer"><span>${esc(m.name)}</span>${spark(m.series.map(x=>x[1]),'accent')}<b></b></a>`).join('')||'<p>No matching articles.</p>';
+  numbers=tracks.querySelectorAll('b');
+  paint();
+ }
+ function move(e){
+  const line=drag?.line||e.target.closest('.obs-line');
+  if(!line)return;
+  const rect=line.getBoundingClientRect();
+  const i=Math.round((e.clientX-rect.left)*(dates.length-1)/rect.width);
+  const next=Math.max(+slider.min,Math.min(+slider.max,i));
+  if(+slider.value!==next){slider.value=next;paint()}
+ }
+ tracks.onpointerdown=e=>{
+  moved=false;
+  const line=e.target.closest('.obs-line');
+  if(!e.isPrimary||e.button!==0||!line)return;
+  drag={line,x:e.clientX};line.setPointerCapture(e.pointerId);move(e);
+ };
+ tracks.onpointermove=e=>{
+  if(drag&&Math.abs(e.clientX-drag.x)>6)moved=true;
+  if(drag||e.pointerType==='mouse')move(e);
+ };
+ tracks.onlostpointercapture=()=>{drag=null};
+ tracks.onclick=e=>{if(moved&&e.detail){e.preventDefault();moved=false}};
+ slider.oninput=paint;search.oninput=filter;
+ tabs(root.querySelector('.obs-pills'),['All',...new Set(rows.map(a=>a.type))],v=>{category=v;filter()});
 }
 function roleFlow(trades){
  const roles=['Officer','Director','Other'];
@@ -524,7 +570,7 @@ function banks(root,{rows}){
    const box=b.getBoundingClientRect(),left=box.x<bounds.x+w/2;
    const x=(left?box.right:box.left)-bounds.x,y=box.y-bounds.y+box.height/2;
    const dest=w*(left?.365:.635),mid=h*.5;
-   return `<g class="${b.getAttribute('aria-pressed')==='true'?'chosen':''}"><path d="M${x} ${y} C${x+(dest-x)*.54} ${y} ${x+(dest-x)*.7} ${mid} ${dest} ${mid}"/><circle cx="${x}" cy="${y}" r="2"/></g>`;
+   return `<g data-arc="${b.dataset.bank}" class="${b.getAttribute('aria-pressed')==='true'?'chosen':''}"><path d="M${x} ${y} C${x+(dest-x)*.54} ${y} ${x+(dest-x)*.7} ${mid} ${dest} ${mid}"/><circle cx="${x}" cy="${y}" r="2"/></g>`;
   }).join('');
  }
  function select(bank){
@@ -532,8 +578,20 @@ function banks(root,{rows}){
   for(const b of root.querySelectorAll('[data-bank]'))b.setAttribute('aria-pressed',String(b.dataset.bank===bank.id));
   const {name,series,date,rate,url,move,events}=bank;
   $('.bank-focus').innerHTML=`<small>${list.length} economies · BIS</small><h2>${esc(name)}</h2><strong>${num(rate,3)}%</strong>
-   <p>${diff(move,' bp')} · 1Y</p>${spark(series.map(r=>r[1]),'accent',true)}<small>${date}</small>
+   <p>${diff(move,' bp')} · 1Y</p><div class="office-trace"></div><small class="bank-date">${date}</small>
    ${/^https:\/\/data\.bis\.org\/topics\/CBPOL\//.test(url)?ext(url,'BIS series'):''}`;
+  const amount=$('.bank-focus strong'),stamp=$('.bank-date'),change=$('.bank-focus p');
+  const currentChange=change.innerHTML;
+  const format=v=>num(v,3)+'%';
+  trace($('.bank-focus .office-trace'),series,{
+   name:name+' policy rate',format,axis:false,step:true,stamps:series.map(([d])=>Date.parse(d)),
+   read:point=>{
+    amount.textContent=point?.text??format(rate);
+    stamp.textContent=point?.date??date;
+    if(point&&point.i!==series.length-1)change.textContent='Historical rate';
+    else change.innerHTML=currentChange;
+   }
+  });
   plot($('.obs-plot'),series,name+' · policy rate','%',3);
   $('.bank-events').innerHTML='<div class="obs-caption">Changes in reported rate<span>Latest first</span></div>'+
    (events.length?events.slice(-12).reverse().map(e=>`<div class="obs-simple"><time>${e.date}</time><b>${num(e.rate,3)}%</b>${diff(e.bp,' bp')}</div>`).join(''):'<p>No changes during this period.</p>');
@@ -548,6 +606,15 @@ function banks(root,{rows}){
   if(list.length)select(list.includes(chosen)?chosen:list[0]);
   else{svg.replaceChildren();$('.bank-focus').textContent='No matching economies.';$('.obs-plot').replaceChildren();$('.bank-events').replaceChildren();}
  }
+ function highlight(e){
+  const id=e.target.closest('[data-bank]')?.dataset.bank;
+  const old=svg.querySelector('.preview');
+  if(old?.dataset.arc===id)return;
+  old?.classList.remove('preview');
+  if(id)svg.querySelector('[data-arc="'+id+'"]')?.classList.add('preview');
+ }
+ field.onpointerover=field.onfocusin=highlight;
+ field.onpointerleave=field.onfocusout=()=>svg.querySelector('.preview')?.classList.remove('preview');
  field.onclick=e=>{const id=e.target.closest('[data-bank]')?.dataset.bank;if(id)select(rows.find(m=>m.id===id));};
  $('select').onchange=e=>{order=e.target.value;paint();};
  tabs($('.obs-pills'),['All','Higher','Lower','Unchanged'],v=>{focus=v;paint();});
@@ -692,7 +759,7 @@ function crypto(root,data,signal){
     const x=rows[a.value],y=rows[b.value];
     const vals=[x,y].map(m=>m.series.map(n=>100*(n/m.series[0]-1)));
     const min=Math.min(...vals.flat()),max=Math.max(...vals.flat());
-    area.lastChild.innerHTML=stats([[x.name,diff(vals[0].at(-1))],[y.name,diff(vals[1].at(-1))],['Difference',diff(vals[0].at(-1)-vals[1].at(-1),' pp')]])+'<div class="obs-canvas">'+vals.map((v,i)=>spark(v,i?'second':'accent',false,[min,max])).join('')+'</div><small>Sampled 7-day change from each starting price. The blue line tracks the second asset.</small>';
+    area.lastChild.innerHTML=stats([[x.name,diff(vals[0].at(-1))],[y.name,diff(vals[1].at(-1))],['Difference',diff(vals[0].at(-1)-vals[1].at(-1),' pp')]])+'<div class="obs-canvas">'+vals.map((v,i)=>spark(v,i?'second':'accent',false,[min,max])).join('')+'</div><small>Sampled 7-day change from each starting price. The second asset is shown in mint.</small>';
     const box=area.querySelector('.obs-canvas'),out=document.createElement('output');
     const n=Math.min(...vals.map(v=>v.length));
     if(n<2)return;
@@ -704,8 +771,8 @@ function crypto(root,data,signal){
      const l=value(0),r=value(1);
      out.textContent='Sample '+(i+1)+' · '+x.sym+' '+num(l,2)+'% · '+y.sym+' '+num(r,2)+'% · '+num(l-r,2)+' pp';
      slider.setAttribute('aria-valuetext',out.textContent);
-    });
-    box.querySelector('.obs-dot').hidden=true;
+     return ['Sample '+(i+1),'Gap '+num(l-r,2)+' pp'];
+    },{min,max,value:i=>vals[1][Math.round(i*(vals[1].length-1)/(n-1))]});
    }
    a.onchange=b.onchange=pair;pair();
   }else if(label==='Where it trades')exchangeEarth(area,exchanges,signal);

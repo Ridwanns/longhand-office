@@ -29,6 +29,7 @@ export function trace(host,points,{name,format,read,axis=true,step=false,stamps,
  const area=document.createElement('span'),cursor=document.createElement('span');
  area.className='trace-area';cursor.className='trace-cursor';
  area.append(svg,cursor);host.append(area);
+ const tip=link?null:probe(area);
  if(axis){
   const dates=document.createElement('span');
   dates.className='trace-dates';
@@ -55,7 +56,9 @@ export function trace(host,points,{name,format,read,axis=true,step=false,stamps,
   host.classList.toggle('inspecting',active);
   cursor.style.left=(100*x(i)/W)+'%';
   cursor.style.top=(100*y(value)/H)+'%';
+  area.style.setProperty('--point-y',cursor.style.top);
   if(!link){
+   tip(100*x(i)/W,100*y(value)/H,date,format(value));
    host.setAttribute('aria-valuenow',i+1);
    host.setAttribute('aria-valuetext',date+' · '+format(value));
   }
@@ -76,6 +79,7 @@ export function trace(host,points,{name,format,read,axis=true,step=false,stamps,
  // A horizontal drag inspects the plot. A tap still opens the full dashboard.
  let start=null,scrubbed=false;
  area.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
   start=e.clientX;
   scrubbed=false;
   if(e.isPrimary)area.setPointerCapture(e.pointerId);
@@ -85,7 +89,10 @@ export function trace(host,points,{name,format,read,axis=true,step=false,stamps,
   if(start!==null&&Math.abs(e.clientX-start)>6)scrubbed=true;
   inspect(e);
  };
- area.onpointerup=()=>{start=null};
+ area.onpointerup=e=>{
+  if(start!==null)inspect(e);
+  start=null;
+ };
  if(link)area.onclick=e=>{if(scrubbed){e.preventDefault();scrubbed=false}};
  area.onpointerleave=e=>{if(e.pointerType==='mouse'&&start===null)end()};
  area.onpointercancel=()=>{start=null;end()};
@@ -93,9 +100,27 @@ export function trace(host,points,{name,format,read,axis=true,step=false,stamps,
  target.onkeydown=e=>{
   if(e.altKey||e.metaKey||e.ctrlKey)return;
   const next={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:points.length-1};
-  if(!link){next.ArrowDown=index-1;next.ArrowUp=index+1}
+  if(!link){next.ArrowDown=index-1;next.ArrowUp=index+1;next.PageUp=index+10;next.PageDown=index-10}
   if(e.key==='Escape')end();
   if(Object.hasOwn(next,e.key)){e.preventDefault();show(next[e.key],true)}
  };
  end();
+}
+
+
+// A visual companion to the chart's existing accessible readout. Use relative
+// coordinates so the label stays inside its own plot even in a modal.
+export function probe(host){
+ host.querySelector(':scope > .plot-probe')?.remove();
+ const label=document.createElement('span');
+ label.className='plot-probe';label.setAttribute('aria-hidden','true');
+ label.innerHTML='<span></span><b></b>';
+ host.append(label);
+ return (x,y,date,value)=>{
+  label.style.setProperty('--px',Math.min(100,Math.max(0,x))+'%');
+  label.style.setProperty('--py',Math.min(100,Math.max(0,y))+'%');
+  label.dataset.side=x>50?'left':'right';
+  label.firstChild.textContent=date;
+  label.lastChild.textContent=value;
+ };
 }

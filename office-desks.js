@@ -107,13 +107,63 @@ function dashboards(root,data,api){
  const cards=boardData(data);
  const card=(item,index,wall)=>`<a href="#${item.path}" data-board="${index}" class="${wall?'board-preview':'board-item'}"><span>${esc(item.label)}</span>
  <strong>${esc(item.value)} <small>${item.move}</small></strong><span class="office-trace"></span><time>${item.stamp}</time></a>`;
- root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><button type="button" data-boards aria-pressed="true">Show list</button><small>9 dashboards</small></div>
+ root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><button type="button" data-focus-board aria-pressed="false">Focus</button><button type="button" data-boards aria-pressed="true">Show list</button><small>9 dashboards</small></div>
  <div class="gallery-stage"><div class="board-wall">${cards.map((m,i)=>card(m,i,true)).join('')}</div></div><div class="board-grid"></div>`;
  const wall=root.querySelector('.board-wall'),stage=wall.parentNode;
  boardCharts(wall,cards);
  const toggle=root.querySelector('[data-boards]'),table=root.querySelector('.board-grid');
+ const focus=root.querySelector('[data-focus-board]');
+ const navigation=document.createElement('div');
+ navigation.className='board-controls';navigation.hidden=true;
+ navigation.innerHTML='<button type="button" aria-label="Previous dashboard">Previous</button><output></output><button type="button" aria-label="Next dashboard">Next</button>';
+ stage.prepend(navigation);
+ const [back,forward]=navigation.querySelectorAll('button');
+ let active=0;
+ function renderFocus(){
+  const focused=focus.getAttribute('aria-pressed')==='true';
+  navigation.hidden=!focused;
+  focus.textContent=focused?'All charts':'Focus';
+  stage.classList.toggle('board-focus',focused);
+  const visible=[...wall.querySelectorAll('a:not([hidden])')];
+  const count=visible.length;
+  if(!visible.some(b=>+b.dataset.board===active))active=+visible[0].dataset.board;
+  const index=visible.findIndex(b=>+b.dataset.board===active);
+  back.disabled=forward.disabled=count===1;
+  navigation.querySelector('output').textContent=(index+1)+' / '+count+'   ·   '+cards[active].label;
+  for(const a of wall.children){
+   const i=visible.indexOf(a);
+   let side='';
+   if(focused&&i>=0){
+    if(index===i)side='current';
+    else if(i===(index+1)%count)side='next';
+    else if(i===(index+count-1)%count)side='previous';
+    else side='off';
+   }
+   a.dataset.side=side;
+   a.inert=focused&&i!==index;
+  }
+  const step=n=>{active=+visible[(index+n+count)%count].dataset.board;renderFocus()};
+  back.onclick=()=>step(-1);forward.onclick=()=>step(1);
+ }
+ const setFocus=on=>{
+  focus.setAttribute('aria-pressed',String(on));
+  if(on&&stage.hidden)toggle.click();
+  renderFocus();
+ };
+ focus.onclick=()=>setFocus(focus.getAttribute('aria-pressed')!=='true');
+ wall.onfocusin=e=>{const tile=e.target.closest('a');if(tile)active=+tile.dataset.board};
+ root.addEventListener('keydown',e=>{
+  if(navigation.hidden)return;
+  if(e.key==='Escape'){setFocus(false);focus.focus({preventScroll:true})}
+  if(e.target.closest('.board-controls')){
+   if(e.key==='ArrowLeft')back.click();
+   if(e.key==='ArrowRight')forward.click();
+  }
+ });
+
  table.hidden=true;
  toggle.onclick=()=>{
+  if(!stage.hidden)setFocus(false);
   stage.hidden=!stage.hidden;table.hidden=!stage.hidden;
   toggle.setAttribute('aria-pressed',String(!stage.hidden));
   toggle.textContent=stage.hidden?'Show charts':'Show list';
@@ -123,6 +173,7 @@ function dashboards(root,data,api){
   wall.querySelectorAll('a').forEach((a,i)=>{a.hidden=!show(cards[i]);});
   root.querySelector('.board-grid').innerHTML=cards.map((m,i)=>show(m)?card(m,i,false):'').join('');
   boardCharts(table,cards);
+  renderFocus();
   root.querySelector('.obs-filter small').textContent=cards.filter(show).length+' of '+cards.length+' dashboards';
  });
 }

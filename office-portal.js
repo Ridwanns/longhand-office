@@ -42,13 +42,15 @@ export function openPanel(path,tab){
   const page=simulation?document.querySelector('#main'):document.querySelector('.obs[data-desk="'+path.slice(8)+'"]');
   if(location.hash!==path||!page)return;
   const button=[...page.querySelectorAll(simulation?'[data-sim]':'[data-option]')].find(b=>(b.dataset.option||b.dataset.sim)===tab);
-  if(button){
+  // Simulator tabs appear before the public catalogue has loaded. Configure
+  // marks each tab with aria-pressed once its event handlers can take clicks.
+  if(button&&(!simulation||button.hasAttribute('aria-pressed'))){
    done();if(button.getAttribute('aria-pressed')!=='true')button.click();
    button.focus({preventScroll:true});button.scrollIntoView({behavior:'instant',block:'nearest',inline:'nearest'});
   }
  };
  const observer=new MutationObserver(find);
- observer.observe(document.querySelector('#main'),{childList:true,subtree:true});
+ observer.observe(document.querySelector('#main'),{childList:true,subtree:true,attributeFilter:['aria-pressed']});
  timer=setTimeout(done,14000);setTimeout(find,0);
 }
 function currentTopic(){

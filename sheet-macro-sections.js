@@ -40,9 +40,10 @@ function lineChart(svg,pts,o={}){
   if(o.bars){const bw=Math.max(2,(R-L)/pts.length*.62);pts.forEach((p,i)=>{const y0=Y(Math.max(0,Math.min(p[1],0))),y1=Y(Math.max(p[1],0));s+=`<rect class="bar ${p[1]<0?'neg':'pos'} ${o.sel===i?'sel':''}" x="${X(i)-bw/2}" y="${Math.min(Y(p[1]),Y(0))}" width="${bw}" height="${Math.max(1,Math.abs(Y(p[1])-Y(0)))}"/>`})}
   else{const d=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');s+=`<path class="a" d="${d} L${X(pts.length-1)} ${B} L${X(0)} ${B}Z"/><path class="l" d="${d}"/>`;
     s+=`<circle cx="${X(pts.length-1)}" cy="${Y(v.at(-1))}" r="3.5" fill="var(--focus)"/>`}
-  s+=`<line class="xh" y1="${T}" y2="${B}"/>`;svg.innerHTML=s;
-  const xh=svg.querySelector('.xh'),ro=o.ro&&document.getElementById(o.ro);
+  s+=`<line class="xh" y1="${T}" y2="${B}"/><circle class="focus-point" r="4" opacity="0" fill="var(--geo-blue)"/>`;svg.innerHTML=s;
+  const dot=svg.querySelector('.focus-point'),xh=svg.querySelector('.xh'),ro=o.ro&&document.getElementById(o.ro);
   const choose=chartKeys(svg,pts.length,i=>{
+    dot.setAttribute('cx',X(i));dot.setAttribute('cy',Y(v[i]));dot.style.opacity=1;
     xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.style.opacity=.45;if(ro)ro.innerHTML=`${esc((o.pl||dLabel)(pts[i][0]))} · <b>${(o.fmt||f2)(pts[i][1])}${o.unit?' '+esc(o.unit):''}</b>${o.srcName?' · '+esc(o.srcName):''}`;
     return ro?.textContent||pts[i][0]+' · '+pts[i][1];
   },'Inspect '+(svg.closest('div')?.querySelector('b')?.textContent||'historical values'));
@@ -50,7 +51,7 @@ function lineChart(svg,pts,o={}){
     const r=svg.getBoundingClientRect();
     choose(Math.round(Math.min(1,Math.max(0,((e.clientX-r.left)/r.width*W-L)/(R-L)))*(pts.length-1)));
   };
-  svg.onblur=svg.onpointerleave=()=>{if(document.activeElement!==svg){xh.style.opacity=0;if(ro)ro.textContent=''}};
+  svg.onblur=svg.onpointerleave=()=>{if(document.activeElement!==svg){dot.style.opacity=0;xh.style.opacity=0;if(ro)ro.textContent=''}};
 }
 function spark(r){
   const h=r.hist||[];if(h.length<1)return '';
@@ -361,6 +362,73 @@ function rates(){
 }
 
 /* ---------- 5. Compare economies ---------- */
+// One bar per country with a reported value. Regional aggregates remain in
+// the ledger, separate from the country ranking.
+function comparisonChart(panel,rows,columns){
+ const chart=document.createElement('section');chart.className='economy-rank';
+ chart.innerHTML='<div class="rank-controls"><label>Compare with<select aria-label="Reference economy"></select></label><div><strong></strong><small></small></div></div>'+
+  '<div class="rank-plot"><div class="rank-strips"></div><div class="rank-ends"><span></span><span></span></div></div>'+
+  '<div class="rank-meta"><span></span><span></span></div>';
+ const select=chart.querySelector('select'),bars=chart.querySelector('.rank-strips'),ends=chart.querySelector('.rank-ends');
+ const readout=chart.querySelector('strong'),spread=chart.querySelector('small'),meta=chart.lastChild;
+ panel.querySelector('.cmpwrap').before(chart);
+ let chosen='USA',reference='USA';
+ return key=>{
+  const ranked=rows.filter(row=>Number.isFinite(row[key]?.v)).sort((a,b)=>a[key].v-b[key].v);
+  chart.hidden=ranked.length<2;
+  if(chart.hidden)return;
+  const [,metric,units]=columns.find(c=>c[0]===key);
+  const options=[...ranked].sort((a,b)=>a.name.localeCompare(b.name));
+  select.replaceChildren(...options.map(row=>new Option(row.name,row.iso)));
+  select.value=ranked.some(r=>r.iso===reference)?reference:options[0].iso;
+  const lo=Math.min(0,ranked[0][key].v),hi=Math.max(0,ranked.at(-1)[key].v);
+  const y=v=>6+88*(hi-v)/(hi-lo||1),zero=y(0);
+  const name=r=>r.iso+'  '+f2(r[key].v)+'%';
+  const period=r=>r[key].per+(r[key].stale?' · Outdated':'');
+  bars.style.setProperty('--zero',zero+'%');
+  ends.firstChild.textContent=name(ranked[0]);ends.lastChild.textContent=name(ranked.at(-1));
+  const sticks=ranked.map((r,i)=>{
+   const bar=document.createElement('i'),top=y(r[key].v);
+   bar.style.setProperty('--height',Math.abs(top-zero)+'%');
+   bar.style.setProperty('--top',Math.min(top,zero)+'%');
+   bar.style.setProperty('--value-at',top+'%');
+   bar.classList.toggle('below',r[key].v<0);
+   bar.style.setProperty('--delay',Math.min(260,i*8)+'ms');
+   return bar;
+  });
+  bars.replaceChildren(...sticks);
+  let current=-1;
+  const choose=chartKeys(bars,ranked.length,i=>{
+   if(current!==i){
+    sticks[current]?.classList.remove('picked');sticks[i].classList.add('picked');current=i;
+   }
+   const country=ranked[i],ref=ranked.find(r=>r.iso===select.value);
+   chosen=country.iso;
+   const diff=country[key].v-ref[key].v;
+   readout.textContent=country.name+'   '+f2(country[key].v)+'%';
+   spread.textContent=country===ref?'Reference economy':(diff>0?'+':'')+f2(diff)+' pp vs '+name(ref);
+   meta.firstChild.textContent=metric+' · '+units+' · '+ranked.length+' economies';
+   meta.lastChild.textContent=country.iso+' '+period(country)+(country===ref?'':'   /   '+ref.iso+' '+period(ref));
+   return [readout.textContent,spread.textContent,meta.lastChild.textContent].join(' · ');
+  },metric+' by economy, low to high');
+  const position=ranked.findIndex(r=>r.iso===chosen);
+  const refresh=()=>{
+   const i=ranked.findIndex(r=>r.iso===select.value);
+   bars.style.setProperty('--ref',y(ranked[i][key].v)+'%');
+   sticks.forEach((b,j)=>b.classList.toggle('base-economy',i===j));
+   choose(current>=0?current:position>=0?position:i);
+  };
+  select.onchange=()=>{reference=select.value;refresh()};
+  const point=e=>{
+   const rect=bars.getBoundingClientRect();
+   choose(Math.floor((e.clientX-rect.left)*ranked.length/rect.width));
+  };
+  bars.onpointerdown=e=>{if(e.isPrimary){bars.setPointerCapture(e.pointerId);point(e)}};
+  bars.onpointermove=e=>{if(e.pointerType==='mouse'||bars.hasPointerCapture(e.pointerId))point(e)};
+  refresh();
+ };
+}
+
 let cmpSort='name',cmpDir=1;
 function compare(){
   const el=$('#compare .panel');if(!el)return;
@@ -377,6 +445,7 @@ function compare(){
     <tbody></tbody></table></div>
     <details class="more"><summary>Coverage gaps &amp; unavailable indicators</summary><p class="src">${esc(M.coverageNote)}</p></details>`;
   const table=el.querySelector('.cmp'),picker=el.querySelector('.cmp-picker select');
+  const distribution=comparisonChart(el,rows,cols);
   const update=()=>{
     // Keep missing observations last in both directions. Regions are benchmarks.
     rows.sort((a,b)=>{
@@ -396,6 +465,7 @@ function compare(){
     const index=headers.findIndex(([key])=>key===picker.value);
     for(const tr of table.rows)for(const cell of tr.cells)cell.classList.toggle('cmp-other',cell.cellIndex>0&&cell.cellIndex!==index);
     el.querySelector('.cmpwrap').scrollTop=0;
+    distribution(picker.value);
   };
   picker.onchange=()=>{cmpSort=picker.value;cmpDir=1;update()};
   table.onclick=event=>{

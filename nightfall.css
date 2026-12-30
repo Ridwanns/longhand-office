@@ -1092,3 +1092,205 @@ html:root[data-theme] body main#main .macro-research-desk{
   &>.macro-section-nav{gap:0 18px!important}
  }
 }
+
+/* The lower strip always shows the entire observation window. */
+html:root[data-theme] body main#main .obs{
+ & .range-finder{margin:14px 0 20px;color:var(--series-color);min-width:0}
+ & .range-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;font:500 13px/1.45 var(--lh-body);color:var(--cc-ink2);font-variant-numeric:tabular-nums}
+ & .range-summary button{white-space:nowrap;font-size:13px;min-height:38px;color:var(--series-color)}
+ & .range-summary button:disabled{opacity:.52;cursor:default}
+ & .range-track{position:relative;margin:4px 14px 0;height:54px;isolation:isolate;cursor:crosshair;touch-action:pan-y;user-select:none}
+ & .range-track .range-mini{width:100%;height:100%;pointer-events:none;opacity:.66}
+ & .range-track [role=slider]{position:absolute;top:0;height:100%}
+ & .range-band{left:var(--start);right:calc(100% - var(--finish));background:color-mix(in srgb,currentColor 11%,transparent);border-block:1px solid color-mix(in srgb,currentColor 50%,transparent);cursor:grab}
+ & .range-band[aria-disabled=true]{cursor:crosshair}
+ & .range-band:active{cursor:grabbing}
+ & .range-grip{display:grid;place-items:center;width:29px;cursor:ew-resize}
+ & .range-grip:before{content:"";width:7px;height:30px;border:2px solid currentColor;border-radius:9px;background:var(--cc-ground);box-shadow:0 0 10px color-mix(in srgb,currentColor 32%,transparent)}
+ & .range-band+.range-grip{right:calc(100% - var(--start) - 6px)}
+ & .range-grip:last-child{left:calc(var(--finish) - 6px)}
+ & .range-track [role=slider]:is(:hover,:focus-visible){color:var(--cc-ink);outline:none}
+ & .range-track .range-band:focus-visible{outline:1px solid currentColor}
+ & .range-track:has(:focus-visible) .range-mini{opacity:1}
+ & .obs-canvas{isolation:isolate}
+ & .obs-dot{transition:none!important}
+ & .obs-canvas:focus-within{outline-offset:4px}
+ @media(max-width:560px){& .range-summary{font-size:12px}& .range-track{height:45px;margin-inline:18px}}
+}
+
+html:root[data-theme] body main#main{
+ & .plot-probe{
+  --tip-width:min(154px,49%);pointer-events:none;position:absolute;display:grid!important;z-index:5;visibility:hidden;
+  width:max-content;max-width:var(--tip-width);top:clamp(4px,calc(var(--py) - 28px),calc(100% - 64px));
+  left:min(calc(var(--px) + 14px),calc(100% - var(--tip-width) - 4px));text-align:left;
+  padding:7px 10px;gap:3px;line-height:1.25;letter-spacing:0;border:1px solid var(--cc-edge-hi);border-radius:8px;
+  background:color-mix(in srgb,var(--cc-ground) 94%,transparent);box-shadow:0 4px 20px #0002;
+  color:var(--cc-ink);font:500 12px/1.25 var(--lh-body);font-variant-numeric:tabular-nums;
+  & span,& b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%;min-width:0}
+  & span{color:var(--cc-ink2)}
+  & b{font-size:14px;color:var(--cc-ink);font-weight:600}
+  &[data-side=left]{left:auto;right:min(calc(100% - var(--px) + 14px),calc(100% - var(--tip-width) - 4px))}
+ }
+ & :is(.candle-price,.obs-canvas):is(:hover,:focus-within) .plot-probe,
+ & .office-trace.inspecting .plot-probe{visibility:visible}
+ & .trace-area,& .obs-canvas{container-type:inline-size}
+ & .office-trace.inspecting .trace-area:after,& .obs-canvas:is(:hover,:focus-within):after{
+  content:"";position:absolute;top:var(--point-y);inset-inline:0;opacity:.38;border-top:1px dashed currentColor;pointer-events:none
+ }
+ & .obs-pair .obs-canvas .second-point{background:var(--geo-mint);box-shadow:0 0 13px var(--geo-mint)}
+ & .obs-canvas:is(:hover,:focus-within) .obs-dot,& .office-trace.inspecting .trace-cursor{
+  outline:5px solid color-mix(in srgb,currentColor 17%,transparent);outline-offset:1px
+ }
+ & .candle-price svg circle,& .lh-sheet .xd{filter:drop-shadow(0 0 5px currentColor)}
+ & .lh-sheet svg[role=slider]{touch-action:pan-y;cursor:crosshair}
+ @container (width < 224px){& .plot-probe{display:none!important}}
+}
+
+/* Country comparisons use a zero line and a separate, selectable reference. */
+html:root[data-theme] body main#main .lh-sheet-macro #compare{
+ & .cmp-picker,& .rank-controls label{display:grid;align-items:center;gap:10px;grid-template-columns:auto minmax(0,1fr);min-width:0;font:500 14px/1.25 var(--lh-body);color:var(--cc-ink2)}
+ & .cmp-picker{width:min(100%,340px);margin:0 0 0 auto}
+ & :is(.cmp-picker,.rank-controls) select{min-height:44px;font-size:16px!important;max-width:100%!important;min-width:0!important;padding-block:4px!important}
+ & .rank-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:12px;align-items:center}
+ & .rank-controls label{grid-area:1/2}
+ & .rank-controls>div{grid-area:1/1;display:grid;gap:4px;min-width:0}
+ & .rank-controls strong{font:560 clamp(23px,2.3vw,44px)/1.18 var(--lh-title);letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--cc-ink)}
+ & .rank-controls small{color:var(--geo-iris);font:520 15px/1.36 var(--lh-body)}
+ & .rank-plot{margin:18px 0 8px}
+ & .rank-strips{isolation:isolate;display:flex;touch-action:pan-y;position:relative;height:clamp(128px,20vh,260px);cursor:crosshair;outline-offset:6px;background:repeating-linear-gradient(0deg,var(--cc-edge),transparent 1px,transparent 25%)}
+ & .rank-strips:before,& .rank-strips:after{content:"";position:absolute;inset-inline:0;top:var(--zero);height:0;border-top:1px solid var(--cc-edge-hi)}
+ & .rank-strips:after{top:var(--ref);border-top:1px dashed var(--geo-iris);opacity:.9;pointer-events:none}
+ & .rank-strips i{display:block;flex:1;position:relative;pointer-events:none;color:var(--geo-blue)}
+ & .rank-strips .below{color:var(--geo-coral)}
+ & .rank-strips i:before{
+  content:"";position:absolute;top:var(--top);height:max(2px,var(--height));inset-inline:10%;border-radius:2px;
+  background:linear-gradient(currentColor,color-mix(in srgb,currentColor 42%,transparent));transform-origin:bottom;opacity:.79
+ }
+ & .rank-strips .below:before{transform-origin:top;background:linear-gradient(color-mix(in srgb,currentColor 45%,transparent),currentColor)}
+ & .rank-strips .base-economy{color:var(--geo-iris)}
+ & .rank-strips .picked{color:var(--cc-ink);background:var(--wash)}
+ & .rank-strips .picked:before{opacity:1}
+ & .rank-strips .picked:after{content:"";position:absolute;width:8px;aspect-ratio:1;top:var(--value-at);left:50%;translate:-50% -50%;background:currentColor;box-shadow:0 0 10px currentColor;border-radius:50%;z-index:1}
+ & .rank-meta,& .rank-ends{display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:space-between;font:500 13px/1.45 var(--lh-body);font-variant-numeric:tabular-nums;color:var(--cc-ink2)}
+ & .rank-ends{color:var(--cc-ink);margin-top:7px}
+ & .rank-meta{margin-bottom:25px}
+ @media(min-width:841px){
+  & .rank-controls{margin-top:-42px}
+  & .rank-controls>div{min-height:92px;justify-content:start;align-content:center}
+  & .rank-controls label{align-self:end}
+ }
+ @media(max-width:840px){
+  & .cmp-picker{width:100%}
+  & .rank-controls{display:flex;flex-direction:column;align-items:stretch}
+  & .rank-controls label,& .cmp-picker{grid-template-columns:115px minmax(0,1fr)}
+  & .rank-controls>div{min-height:59px}
+ }
+}
+html:root body main#main .lh-sheet-macro .focus-point{filter:drop-shadow(0 0 4px var(--geo-blue));pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ html:root body:not(.lh-still) #compare:not(.view-off) .rank-strips i:before{animation:rank-unfold .43s cubic-bezier(.17,.73,.23,1) var(--delay) both}
+}
+@keyframes rank-unfold{from{transform:scaleY(.03);opacity:0}}
+
+/* The active chart stays flat so pointer coordinates still match the data. */
+html:root[data-theme] body main#main .obs[data-desk=dashboards]{
+ & [data-focus-board]{color:var(--cc-ink);min-height:42px;font-size:14px}
+ & [data-focus-board][aria-pressed=true]{color:var(--geo-blue)}
+ & .board-controls:not([hidden]){width:100%;
+  display:flex;align-items:center;gap:10px;justify-content:space-between;margin:4px auto 22px;max-width:760px
+ }
+ & .board-controls button{font:530 14px var(--lh-body);min-height:44px;color:var(--geo-blue)}
+ & .board-controls output{flex:1;font:500 clamp(14px,1.2vw,19px) var(--lh-body);text-align:center;letter-spacing:-.01em}
+ & .board-controls button:disabled{opacity:.4}
+ & .gallery-stage.board-focus{overflow:clip;padding:0 0 44px;perspective:1450px}
+ & .board-focus .board-wall{
+  position:relative;display:grid;grid-template-columns:100%;grid-template-rows:auto;max-width:min(68%,960px);
+  margin:auto;transform-style:preserve-3d
+ }
+ & .board-focus .board-wall .board-preview{
+  position:relative;grid-area:1/1;grid-template-columns:minmax(0,1fr) auto;gap:10px;
+  padding:21px 18px 28px;background:linear-gradient(150deg,color-mix(in srgb,var(--cc-ink) 5%,transparent),transparent 66%);
+  border-color:var(--cc-edge-hi);outline-offset:-2px
+ }
+ & .board-focus .board-preview[data-side=current]{background-color:var(--cc-ground);z-index:2}
+ & .board-focus .board-preview strong{font-size:clamp(27px,2.9vw,46px);grid-column:1/-1}
+ & .board-focus .board-preview .office-trace{--trace-height:clamp(150px,29vh,430px);margin-top:10px}
+ & .board-focus .board-preview[data-side=off]{display:none}
+ & .board-focus .board-preview:is([data-side=next],[data-side=previous]){opacity:.46;pointer-events:none;filter:saturate(.76)}
+ & .board-focus .board-preview[data-side=next]{transform:translate3d(109%,0,-280px) rotateY(-35deg)!important}
+ & .board-focus .board-preview[data-side=previous]{transform:translate3d(-109%,0,-280px) rotateY(35deg)!important}
+ @media(max-width:840px){
+  & .board-focus .board-wall{max-width:100%}
+  & .board-focus .board-wall .board-preview{padding-inline:3px}
+  & .board-focus .board-preview:not([data-side=current]){display:none}
+  & .board-focus .board-preview .office-trace{grid-row:4}
+  & .board-controls{font-size:13px}
+  & .board-controls output{max-width:47%}
+ }
+}
+html:root[data-theme] body main#main .obs{
+ & .obs-traces .obs-line{cursor:crosshair;touch-action:pan-y;pointer-events:all;user-select:none}
+ & .obs-traces a{user-select:none}
+ & .attention-date{color:var(--geo-blue);font-variant-numeric:tabular-nums}
+ & .obs-pair .obs-canvas .obs-line.accent{color:var(--geo-blue)!important}
+ & .obs-pair .obs-canvas .obs-line.second{color:var(--geo-mint)!important}
+ & .obs-pair .obs-canvas .obs-dot:not(.second-point){background:var(--geo-blue);box-shadow:0 0 13px var(--geo-blue)}
+}
+html:root[data-theme] body main#main .lh-sheet-macro #compare .rank-controls select{
+ border:none!important;border-bottom:1px solid var(--cc-edge-hi)!important;border-radius:0!important;background-color:transparent!important;box-shadow:none!important
+}
+
+html:root body main#main .scene-sky{
+ & .scene-streams{
+  position:absolute;inset:0;width:100%!important;height:100%!important;pointer-events:none;z-index:-1;fill:none;color:var(--light);
+  stroke:currentColor;stroke-width:1.35;stroke-linecap:round;opacity:.78;stroke-dasharray:.4 1.1 2.7 95.8;
+  translate:var(--dx,0px) var(--dy,0px);filter:drop-shadow(0 0 4px currentColor)
+ }
+ &[data-art=ideas]{--light:var(--geo-mint)}
+ & .scene-streams path:nth-child(2){stroke-dashoffset:-35}
+ & .scene-streams path:nth-child(3){stroke-dashoffset:-71}
+ &:has(:is(a,button):nth-child(2):is(:hover,:focus-visible)) path:first-child,
+ &:has(:is(a,button):nth-child(3):is(:hover,:focus-visible)) path:nth-child(2),
+ &:has(:is(a,button):nth-child(4):is(:hover,:focus-visible)) path:nth-child(3){stroke-width:2.8;stroke-dasharray:.6 1 7 91.4}
+}
+@keyframes flow-stream{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes plot-reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes board-show{from{opacity:.3;translate:0 10px}to{opacity:1;translate:0 0}}
+@keyframes chart-settle{from{opacity:.2;scale:.99}to{opacity:1;scale:1}}
+@media(prefers-reduced-motion:no-preference){
+ html:root[data-theme] body:not(.lh-still) main#main{
+  & .scene-sky .scene-streams{transition:translate .32s ease-out}
+  & .scene-sky .scene-streams path{animation:flow-stream 14s linear infinite;transition:stroke-width .3s ease-out}
+  & .scene-sky .scene-streams path:nth-child(2){animation-duration:19s;animation-delay:-7s}
+  & .scene-sky .scene-streams path:nth-child(3){animation-duration:25s;animation-delay:-18s}
+  & .obs .board-preview:not([data-side=previous],[data-side=next]){animation:board-show .35s cubic-bezier(.2,.74,.22,1) backwards}
+  & .board-wall .board-preview:nth-child(3n+2){animation-delay:45ms}
+  & .board-wall .board-preview:nth-child(3n){animation-delay:90ms}
+  /* The SVG is replaced on every range update. Animate only its persistent
+     parent so dragging never hides the right side of the series. */
+  & .obs-chart .plot-window .obs-line,& .study-curve .obs-chart .plot-window{animation:none!important}
+  & .office-trace .trace-area svg{animation:plot-reveal .52s cubic-bezier(.25,.66,.28,1) backwards}
+  & .office-trace.inspecting .trace-area svg{clip-path:none!important}
+  & .obs-chart>.plot-window,
+  & .obs-pair .obs-canvas,& .lh-sheet .read-series svg,& .detail-history[open] .history-sample{animation:chart-settle .24s ease-out}
+  & .obs [data-option],& .chart-actions button,& .lh-sheet #mtabs [role=tab],& .desk-leaders button,& .rank-track button{
+   transition:color .15s,background-color .16s,box-shadow .16s
+  }
+  & .rank-track button i:before,& .leader-group i:before,& .rtrack i{animation:rank-unfold-x .42s cubic-bezier(.15,.7,.24,1) backwards;transform-origin:left}
+  & .obs .board-wall:not(:has([data-side=current])):has(.board-preview:is(:hover,:focus-visible)) .board-preview:not(:hover,:focus-visible){opacity:.68}
+ }
+}
+@keyframes rank-unfold-x{from{transform:scaleX(.1);opacity:.2}}
+@media(prefers-reduced-motion:reduce){html:root body main#main .scene-sky canvas{transition:none}}
+
+html:root[data-theme] body main#main .obs{
+ & .bank-focus .office-trace{--trace-ink:var(--geo-blue);--trace-height:72px;margin:16px auto;width:min(90%,320px)}
+ & .bank-focus .plot-probe{display:none!important}
+ & .bank-focus strong,& .bank-focus .bank-date{font-variant-numeric:tabular-nums}
+ & .bank-arcs .preview path{stroke:var(--geo-blue);stroke-width:2;opacity:1;filter:drop-shadow(0 0 4px var(--geo-blue))}
+ & .bank-arcs .preview circle{fill:var(--geo-blue);r:4px}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:root body:not(.lh-still) main#main .obs .bank-arcs .preview path{stroke-dasharray:5 5;animation:bank-stream 1s linear infinite}
+}
+@keyframes bank-stream{to{stroke-dashoffset:-40}}

@@ -105,6 +105,43 @@ function texture(kind){
  atlas.set(kind,bitmap);return bitmap;
 }
 
+// Draw the paths in the same projection as the cached artwork. Only the
+// luminous segments move, leaving the navigation targets stationary.
+function streams(host,kind){
+ const lab=kind==='lab',mesh=kind==='records'||kind==='sources';
+ const rings=['detail','paper','real'].includes(kind);
+ const tilt=kind==='real'?.28:rings?-.29:mesh?-.31:lab?-.18:.25;
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('aria-hidden','true');svg.setAttribute('viewBox','0 0 640 360');
+ svg.classList.add('scene-streams');
+ for(let n=0;n<3;n++){
+  const path=document.createElementNS(ns,'path');
+  path.setAttribute('pathLength','100');
+  const points=[];
+  for(let j=0;j<=210;j++){
+   const t=j*Math.PI/105,u=n*2*Math.PI/3;
+   let x,y;
+   if(rings||mesh){
+    const r=(rings?[141,184,254]:[184,210,251])[n];
+    x=r*Math.cos(t);y=r*(rings?.24:.31)*Math.sin(t);
+    // Do not shine through the unlit face of the globe.
+    if(y<0&&Math.hypot(x,y)<(rings?103:135)){points.push('');continue}
+   }else if(lab){
+    const m=(t-Math.PI)/Math.PI;
+    x=m*277;y=Math.sin(t*1.65+u)*(.25+.75*Math.cos(m*1.6)**2)*74+55*Math.sin(2*t)-m*25;
+   }else{
+    const r=131+48*Math.sin(3*t+u)+13*Math.sin(5*t+u*2);
+    x=r*Math.cos(t)*1.32;y=r*Math.sin(t)*.71;
+   }
+   points.push((!points.at(-1)?'M':'L')+x.toFixed(2)+' '+y.toFixed(2));
+  }
+  path.setAttribute('d',points.join(' '));
+  path.setAttribute('transform','translate(320 180) rotate('+(tilt*180/Math.PI)+')');
+  svg.append(path);
+ }
+ host.append(svg);
+}
+
 function sky(kind,items){
  const host=document.createElement('nav');host.className='scene-sky';host.dataset.art=kind;
  if(kind==='records')host.dataset.artwork='Workspace';
@@ -119,6 +156,7 @@ function sky(kind,items){
   button.textContent=title;
   host.append(button);
  }
+ streams(host,kind);
  host.onpointermove=e=>{
   if(e.pointerType==='touch'||document.body.classList.contains('lh-still')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const box=host.getBoundingClientRect();

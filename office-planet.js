@@ -39,7 +39,7 @@ export function mountPlanet(root,options,signal){
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const portal=document.getElementById('office-portal');
  const quiet=()=>portal?.open&&!portal.contains(root)||reduce.matches||document.body.classList.contains('lh-still');
- let nightView=Boolean(options.nightView);
+ let nightView=Boolean(options.nightView),velocity=0;
  let maps,projection,frame,size=0,spin=longitude,offset=0,target=0,last=0,raf=0,visible=false,drag,prev=-1;
  function paint(){
   if(!maps||!size||!visible||signal.aborted||document.hidden)return;
@@ -68,7 +68,11 @@ export function mountPlanet(root,options,signal){
   if(!visible||!maps||signal.aborted||quiet()||document.hidden)return;
   if(now-last>48){
    const dt=Math.min(.09,(now-last)/1000);
-   if(!drag)spin+=speed*dt;
+   if(!drag){
+    spin+=(speed+velocity)*dt;
+    velocity*=Math.exp(-dt*4.8);
+    if(Math.abs(velocity)<.03)velocity=0;
+   }
    offset+=(target-offset)*(1-Math.exp(-dt*8));
    last=now;paint();
   }
@@ -77,7 +81,7 @@ export function mountPlanet(root,options,signal){
  function sync(){
   cancelAnimationFrame(raf);raf=0;
   if(!visible||!maps||document.hidden||signal.aborted)return;
-  paint();last=performance.now();
+  velocity=0;paint();last=performance.now();
   if(!quiet())raf=requestAnimationFrame(animate);
  }
  function resize(){
@@ -105,17 +109,26 @@ export function mountPlanet(root,options,signal){
  if(options.interactive){
   canvas.tabIndex=0;canvas.setAttribute('aria-label','Rotate Earth using the left and right arrow keys or drag horizontally.');
   canvas.onpointerdown=e=>{
-   if(!e.isPrimary)return;
-   canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,start:spin+offset};
+   if(!e.isPrimary||e.button!==0)return;
+   velocity=0;
+   canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,start:spin+offset,time:e.timeStamp};
   };
   canvas.onpointermove=e=>{
    if(!drag||!e.isPrimary)return;
-   spin=drag.start-(e.clientX-drag.x)*115/canvas.clientWidth;target=offset=0;paint();
+   const angle=drag.start-(e.clientX-drag.x)*115/canvas.clientWidth;
+   const dt=Math.max(8,e.timeStamp-drag.time);
+   const instant=Math.max(-150,Math.min(150,1000*(angle-spin-offset)/dt));
+   velocity=quiet()?0:velocity*.45+instant*.55;
+   drag.time=e.timeStamp;spin=angle;target=offset=0;paint();
   };
-  canvas.onlostpointercapture=()=>{drag=null;};
+  canvas.onlostpointercapture=e=>{
+   if(!drag||e.timeStamp-drag.time>85||quiet())velocity=0;
+   drag=null;
+  };
+  canvas.onpointercancel=()=>{velocity=0;drag=null};
   canvas.onkeydown=e=>{
    if(!['ArrowLeft','ArrowRight','Home'].includes(e.key))return;
-   e.preventDefault();spin=e.key==='Home'?longitude:spin+(e.key==='ArrowLeft'?-12:12);paint();
+   e.preventDefault();velocity=0;spin=e.key==='Home'?longitude:spin+(e.key==='ArrowLeft'?-12:12);paint();
   };
  }else{
   root.parentElement.addEventListener('pointermove',e=>{
@@ -124,7 +137,7 @@ export function mountPlanet(root,options,signal){
  }
  signal.addEventListener('abort',()=>{
   observer.disconnect();view.disconnect();motion.disconnect();cancelAnimationFrame(raf);
-  canvas.onpointermove=canvas.onpointerdown=canvas.onkeydown=canvas.onlostpointercapture=null;
+  canvas.onpointermove=canvas.onpointerdown=canvas.onkeydown=canvas.onpointercancel=canvas.onlostpointercapture=null;
  },{once:true});
  return {setNight(on){nightView=on;prev=-1;paint();}};
 }
