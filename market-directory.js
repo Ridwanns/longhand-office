@@ -1,5 +1,5 @@
 // The public archive is read independently of the user's local watchlists.
-const ticker=/^[A-Z]{1,6}(?:-(?:[A-Z]|P[A-Z]|WT|WTA|UN|RI))?$/;
+const ticker=/^[A-Z]{1,6}(?:-(?:[A-Z]|P[A-Z]|WT|WTA|UN|RI|WI))?$/;
 const currency={US:'USD',IDX:'IDR'};
 const number=new Intl.NumberFormat('en-US',{maximumFractionDigits:7});
 const files=new Map();
@@ -16,11 +16,12 @@ export function snapshot(){return once('market',data=>data);}
 
 export function directory(data){
  const rows=[];
- for(const [key,item] of Object.entries(data?.quotes||{})){
+ for(const [key,item] of Object.entries({...data?.quotes,...data?.supplement?.prices})){
   const [region,symbol]=key.split(':'),market=region.toUpperCase(),q=item?.quote;
   if(!['US','IDX'].includes(market)||!ticker.test(symbol)||key!==region+':'+symbol)continue;
   if(!q||q.symbol!==symbol||q.market!==market||q.currency!==currency[market]||!Number.isFinite(q.price)||q.price<=0||!q.marketDate)continue;
-  rows.push(q);
+  const series=data?.supplement?.charts?.[key];
+  rows.push(series?{...q,series,archived:!!item.archived,publication:data.supplement.publishedAt}:q);
  }
  return rows.sort((a,b)=>a.symbol.localeCompare(b.symbol,'en'));
 }
@@ -32,6 +33,19 @@ export function completeBars(series,symbol,market){
   [r.open,r.high,r.low,r.rawClose].every(n=>Number.isFinite(n)&&n>0)&&
   r.low<=Math.min(r.rawClose,r.open)&&r.high>=Math.max(r.rawClose,r.open));
  return rows.some((r,i)=>i&&r.date<=rows[i-1].date)?[]:rows;
+}
+
+export async function chartSeries(id,publication){
+ const feed=await once('series-recovery',data=>data);
+ if(feed.version!==1||publication&&publication!==feed.generatedAt){
+  files.delete('series-recovery');files.delete('market');
+  throw Error('Chart publication changed');
+ }
+ return feed.series[id];
+}
+
+export function priceBars(series){
+ return series.points.map(([date,rawClose,open,high,low,volume])=>({date,rawClose,open,high,low,volume}));
 }
 
 export async function historyFor(q){
@@ -80,7 +94,7 @@ export function mountDirectory(aside,choose){
    b.type='button';b.dataset.ticker=q.symbol;
    b.innerHTML='<span><b></b><small></small></span><span></span><span></span>';
    b.querySelector('b').textContent=q.symbol;
-   b.querySelector('small').textContent=q.name||q.exchange;
+   b.querySelector('small').textContent=(q.archived?'Archive · ':'')+(q.name||q.exchange||q.symbol);
    b.title=(q.name||q.symbol)+' · '+q.marketDate+' · '+q.currency;
    b.children[1].textContent=number.format(q.price);
    b.children[2].textContent=Number.isFinite(move)?(move>0?'+':'')+move.toFixed(2)+'%':'—';

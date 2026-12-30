@@ -83,12 +83,21 @@ const server=http.createServer(async(req,res)=>{
     }catch(error){if(url.pathname==='/api/market/history'){res.writeHead(502);return res.end(JSON.stringify({error:'Historical collection unavailable. No substitute observations were used.'}));}
       if(url.pathname==='/api/market/macro/snapshot'){res.writeHead(502);return res.end(JSON.stringify({error:'Macro collection unavailable. No substitute observations were used.'}));}if(url.pathname.startsWith('/api/market/idx-msn/')){res.writeHead(error.status||502);return res.end(JSON.stringify({error:error.message}));}res.writeHead(502);return res.end(JSON.stringify({error:error.name==='TimeoutError'?'Flowless read timed out. Keep its local server running on port 8000.':error.name==='TypeError'?'Flowless is unavailable. Start its existing local server on port 8000; no ingestion is triggered by Longhand Office.':error.message}));}
   }
+  if(url.pathname==='/data/market.json'){
+    try{
+      const dir=path.join(root,'.pages-data'),market=JSON.parse(await readFile(path.join(dir,'market.json'),'utf8'));
+      const {attachSeries}=await import('./data-coverage.mjs');
+      await attachSeries(dir,market);
+      res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+      return res.end(JSON.stringify(market));
+    }catch{res.writeHead(503);return res.end('Public snapshot unavailable.');}
+  }
   if(url.pathname==='/data/fx-history.json'){
     if(req.headers['sec-fetch-site']==='cross-site'||req.headers.origin&&![`http://127.0.0.1:${port}`,`http://localhost:${port}`].includes(req.headers.origin)){res.writeHead(403);return res.end('Use the local office page for market reads.');}
     try{const value=await readFxHistory();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify(value));}catch{res.writeHead(503);return res.end('Currency history unavailable.');}
   }
   // Only generated public data is readable here; workspace/vault files remain outside this allowlist.
-  if(/^\/data\/(leaderboard\.json|screener\.json|forward\.json|data-coverage\.json|manifest\.json|market\.json|fundamentals\.json|sec-fundamentals\.json|idx-primary\.json|source-integrity\.json|official-rates\.json|macro\.json|macro-context\.json|macro-releases\.json|macro-extended\.json|macro-indicators\.json|fx-history\.json|market-history\.json|history\/(US|IDX)-[A-Z]{1,6}(?:-(?:[A-Z]|P[A-Z]|WT|WTA|UN|RI))?\.json)$/.test(url.pathname)){
+  if(/^\/data\/(leaderboard\.json|screener\.json|forward\.json|data-coverage\.json|series-recovery\.json|manifest\.json|fundamentals\.json|sec-fundamentals\.json|idx-primary\.json|source-integrity\.json|official-rates\.json|macro\.json|macro-context\.json|macro-releases\.json|macro-extended\.json|macro-indicators\.json|fx-history\.json|market-history\.json|history\/(US|IDX)-[A-Z]{1,6}(?:-(?:[A-Z]|P[A-Z]|WT|WTA|UN|RI))?\.json)$/.test(url.pathname)){
     try{const body=await readFile(url.pathname==='/data/screener.json'?path.join(root,'dist','office','data','screener.json'):path.join(root,'.pages-data',url.pathname.slice(6)));res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(body);}catch{res.writeHead(404);return res.end('Public snapshot unavailable.');}
   }
   const name = url.pathname.slice(1) || 'index.html';

@@ -5,6 +5,7 @@ const [repo, S] = process.argv.slice(2);
 const D = f => JSON.parse(fs.readFileSync(path.join(repo, '.pages-data', f + '.json'), 'utf8'));
 const files = ['macro', 'macro-context', 'macro-releases', 'macro-extended'];
 const series = {}; for (const f of files) for (const s of D(f).series) series[s.id] = { ...s, file: f };
+const supplement = fs.existsSync(path.join(repo,'.pages-data','series-recovery.json')) ? D('series-recovery').series : {};
 const OUT = process.env.LH_SHEET_OUT; // optional: a folder for every generated sheet file (the Pages build uses it)
 const outFile = n => OUT ? path.join(OUT, n) : path.join(S, 'preview', n);
 const ctx = { window: {} }; vm.runInNewContext(fs.readFileSync(outFile('atlas.js'), 'utf8'), ctx);
@@ -49,6 +50,17 @@ for (const iso of isos) {
   const c = { name: names[iso] || iso };
   for (const [ind, fn] of [['gdp', gdpHist], ['cpi', cpiHist], ['policy', policyHist], ['yield', yieldHist]]) {
     const L = latest[ind][iso]; const h = fn(iso, L?.src);
+    // Use the labelled alternate history only if the original series has no usable values.
+    const key='gem-'+iso+'-'+(ind==='cpi'?'inflation':ind);
+    const alt=supplement['macro-releases:'+key];
+    if(!h && alt && ['gdp','cpi'].includes(ind) && !series[key]?.observations.some(o=>Number.isFinite(o.value))){
+      const [date,v]=alt.points.at(-1),f=alt.frequency;
+      const per=f==='Q'?date.slice(0,4)+'-Q'+Math.ceil(+date.slice(5,7)/3):date.slice(0,f==='M'?7:4);
+      const record=L&&L.f===f?L:{v,per,f,src:alt.source,stale:false};
+      c[ind]={...record,hist:alt.points.filter(([d])=>d>=SINCE).map(([d,x])=>[d.slice(0,7),Math.round(x*100)/100]),
+       histSrc:alt.source+(ind==='gdp'&&f==='Q'?' · unadjusted':''),histId:'alternate-'+iso+'-'+ind};
+      continue;
+    }
     if (!L && !h) continue;
     c[ind] = { ...(L || {}), hist: h ? h.pts : [], histSrc: h ? label(h.id) : '', histId: h?.id || '' };
     if (L && h) {

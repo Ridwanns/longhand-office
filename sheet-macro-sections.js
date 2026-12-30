@@ -413,6 +413,23 @@ function sources(){
     <tbody>${M.ledger.map(s=>`<tr><td><code>${esc(s.id)}</code></td><td>${esc(s.unit||'—')}</td><td>${esc(s.freq||'—')}</td><td class="num">${s.n}</td><td class="num">${esc(s.first)} → ${esc(s.last)}</td><td class="num">${esc((s.retrieved||'').slice(0,10))}</td><td>${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">open</a>`:'—'}</td></tr>`).join('')}</tbody></table></div>
     <div class="src" data-css="margin-top:8px">${esc(M.builtFrom)}.</div>`;
   mountSourceSearch(el,'Find a series or unit');
+  if(M.alternatives?.length){
+    const group=document.createElement('div');group.className='macro-alternatives';
+    group.innerHTML='<h3>Alternate sources</h3>';
+    const names={WLD:'World',EMU:'Euro area',IDN:'Indonesia',BRN:'Brunei',NZL:'New Zealand',AUS:'Australia',ARG:'Argentina',KHM:'Cambodia',MMR:'Myanmar',TLS:'Timor-Leste',LAO:'Laos'};
+    const stamp=r=>r.f==='A'?r.date.slice(0,4):r.f==='Q'?'Q'+Math.ceil(+r.date.slice(5,7)/3)+' '+r.date.slice(0,4):
+     new Date(r.date).toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});
+    for(const r of M.alternatives){
+      const b=document.createElement('button');b.type='button';
+      const trace=r.trace?.length>1?`<svg aria-hidden="true" viewBox="0 0 110 33"><polyline points="${esc(r.trace.join(' '))}" vector-effect="non-scaling-stroke" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`:'';
+      b.innerHTML=`<span><b>${esc(names[r.s]||r.s)}</b><time>${r.date?stamp(r):''}</time></span>
+       <span>${esc(r.l)}</span><span><strong>${r.v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} ${esc(r.u)}</strong>${trace}</span>
+       <small>${esc(r.src)} · ${({M:'Monthly',A:'Annual',Q:'Quarterly'})[r.f]}</small>`;
+      b.onclick=async()=>{const {openSeriesChart}=await import('./sheet-records-sections.js');openSeriesChart({...r,s:names[r.s]||r.s},b,M.supplementDate);};
+      group.append(b);
+    }
+    el.prepend(group);
+  }
 }
 
 /* ---------- in-page tabs (original Macro tabs) ---------- */

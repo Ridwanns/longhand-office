@@ -7,7 +7,7 @@ import {autoValuation} from './auto-valuation-math.js';
 const periodDate=p=>/^\d{4}-Q[1-4]$/.test(p)?p.slice(0,4)+'-'+String((Number(p.at(-1))-1)*3+1).padStart(2,'0')+'-01':/^\d{4}-\d{2}$/.test(p)?p+'-01':/^\d{4}$/.test(p)?p+'-01-01':p;
 const finite=Number.isFinite,iso=s=>typeof s==='string'&&finite(Date.parse(s));
 export function coverageFreshness(r,now=Date.now()){
- const days={D:10,W:21,M:75,Q:210,A:550,E:120};let end=r.observedAt;
+ const days={D:10,S:10,'5m':10,W:21,M:75,Q:210,A:550,E:120};let end=r.observedAt;
  if(end&&['Q','M'].includes(r.frequency)){const d=new Date(end+'T00:00:00Z');end=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+({A:12,Q:3,M:1}[r.frequency]),0)).toISOString().slice(0,10);}
  if(end&&r.frequency==='A'&&end.endsWith('-01-01'))end=end.slice(0,4)+'-12-31';
  return {acquisitionOld:iso(r.retrievedAt)&&now-Date.parse(r.retrievedAt)>10*86400000,observationOld:iso(end)&&now-Date.parse(end)>(days[r.frequency]||30)*86400000};
@@ -28,14 +28,38 @@ export function buildCoverageReport(s,{now=Date.now()}={}){
  const treasury=s['official-rates'],last=treasury.observations.at(-1);for(const maturity of Object.keys(last?.rates||{})){const rows=treasury.observations.filter(o=>finite(o.rates[maturity])),latest=rows.at(-1);records.push({id:'treasury:'+maturity,group:'Bonds',label:'US Treasury '+maturity,scope:'United States',scopeId:'USA',metric:'par-yield',frequency:'D',unit:'%',count:rows.length,available:!!latest,observedAt:latest?.date||null,retrievedAt:treasury.retrievedAt,source:treasury.provider,sourceUrl:treasury.sourceUrl,reason:null,route:'#market/bonds',latestValue:latest?.rates[maturity]??null});}
  for(const e of s['fx-history'].entries){const rows=e.observations||[],latest=rows.findLast(o=>finite(o.value));records.push({id:'fx:'+e.id,group:'Currencies',label:e.symbol||e.id,scope:e.unit||e.id,scopeId:'FX',metric:e.id,frequency:'D',unit:e.unit||'',count:rows.filter(o=>finite(o.value)).length,available:!e.error&&!!latest,observedAt:latest?.date||null,retrievedAt:e.retrievedAt||s['fx-history'].generatedAt,source:e.provider||'Yahoo Finance',sourceUrl:e.sourceUrl||'https://finance.yahoo.com/',reason:e.error||e.refreshError||null,route:'#market/macro/us/rates',latestValue:latest?.value??null});}
  for(const r of records)r.alternatives=records.filter(a=>a.id!==r.id&&a.group==='Macro'&&r.group==='Macro'&&a.scopeId===r.scopeId&&a.metric===r.metric&&a.frequency===r.frequency&&a.available).map(a=>a.id);
- const m=s.manifest,quotes=Object.values(s.market.quotes),funds=s.fundamentals.records;let eligibleEarnings=0,eligibleFcfe=0;
+ const supplemental=s.market.supplement;
+ const allQuotes={...s.market.quotes,...supplemental?.prices};
+ const m=s.manifest,quotes=Object.values(allQuotes),funds=s.fundamentals.records;let eligibleEarnings=0,eligibleFcfe=0;
  for(const f of funds){const q=s.market.quotes[(f.market==='IDX'?'idx:':'us:')+f.ticker]?.quote;if(q){const v=autoValuation(f,q);eligibleEarnings+=v.currentPe!==null?1:0;eligibleFcfe+=v.baseFcfePerShare!==null?1:0;}}
  add('manifest','Stock & ETF directory',m);add('fundamentals','Provider fundamentals',s.fundamentals);
  const historyIndex=new Map(m.histories.map(h=>[h.market+':'+h.ticker,h])),fundIndex=new Map(funds.map(f=>[f.market+':'+f.ticker,f]));
- const quoteRecords=Object.entries(s.market.quotes).map(([id,item])=>{const q=item.quote,[category,symbol]=id.split(':'),market=category==='idx'?'IDX':category==='us'?'US':null;if(!market)return null;const h=historyIndex.get(market+':'+symbol),f=fundIndex.get(market+':'+symbol),v=q&&f?autoValuation(f,q):null;return {id:'quote:'+id,group:'Stock & ETF quotes',label:symbol+(q?.name?' · '+q.name:''),scope:market==='IDX'?'Indonesia':'United States',scopeId:market==='IDX'?'IDN':'USA',metric:'quote',frequency:'D',unit:q?.currency||'',count:q?1:0,available:!!q,observedAt:q?.marketDate||null,retrievedAt:q?.retrievedAt||s.market.publishedAt,source:'Yahoo Finance',sourceUrl:q?.sourceUrl||'https://finance.yahoo.com/quote/'+encodeURIComponent(symbol+(market==='IDX'?'.JK':''))+'/',reason:item.error||(q?null:'No compatible published quote.'),route:market==='IDX'?'#market/idx':'#market/us',latestValue:q?.price??null,alternatives:[],coverage:{history:!!h,modelReady:!!h?.modelCutoff,earnings:!!v&&v.currentPe!==null,fcfe:!!v&&v.baseFcfePerShare!==null},observationStatus:q?'Regular-session snapshot; real-time unverified.':null};}).filter(Boolean);
+ const quoteRecords=Object.entries(allQuotes).map(([id,item])=>{const q=item.quote,[category,symbol]=id.split(':'),market=category==='idx'?'IDX':category==='us'?'US':null;if(!market)return null;const h=historyIndex.get(market+':'+symbol),f=fundIndex.get(market+':'+symbol),v=q&&f&&!supplemental?.prices[id]?autoValuation(f,q):null;return {id:'quote:'+id,group:'Stock & ETF quotes',label:symbol+(q?.name?' · '+q.name:''),scope:market==='IDX'?'Indonesia':'United States',scopeId:market==='IDX'?'IDN':'USA',metric:'quote',frequency:'D',unit:q?.currency||'',count:q?1:0,available:!!q,observedAt:q?.marketDate||null,retrievedAt:q?.retrievedAt||s.market.publishedAt,source:'Yahoo Finance',sourceUrl:q?.sourceUrl||'https://finance.yahoo.com/quote/'+encodeURIComponent(symbol+(market==='IDX'?'.JK':''))+'/',reason:item.error||(q?null:'No compatible published quote.'),route:market==='IDX'?'#market/idx':'#market/us',latestValue:q?.price??null,alternatives:[],coverage:{history:!!h,modelReady:!!h?.modelCutoff,earnings:!!v&&v.currentPe!==null,fcfe:!!v&&v.baseFcfePerShare!==null},observationStatus:q?'Regular-session snapshot; real-time unverified.':null};}).filter(Boolean);
  records.push(...quoteRecords);
+ if(supplemental&&s.recovered){
+  publications.push({file:'series-recovery',label:'Additional prices and economic series',publishedAt:supplemental.publishedAt});
+  for(const r of records){
+   const item=s.recovered[r.id];
+   if(!item)continue;
+   const stock=r.id.startsWith('quote:'),key=r.id.slice(6);
+   if(stock&&!supplemental.charts[key]||!stock&&r.available)continue;
+   const replacement=stock?supplemental.prices[key]:null;
+   const last=item.points.at(-1);
+   r.chart={source:item.source,note:item.note,frequency:item.frequency,count:item.points.length,archived:!!replacement?.archived,recovered:!stock||!!replacement&&(!replacement.archived||item.quote?.provider!=='yahoo')};
+   if(stock&&!replacement)continue;
+   const prior=stock?s.market.quotes[key]:null;
+   r.original=stock?{source:'Yahoo Finance',reason:prior?.error||'Outside the latest directory.',frequency:'D'}:
+    {source:r.source,reason:r.reason,frequency:r.frequency,label:r.label};
+   r.label=stock?r.label:item.label;
+   r.available=true;r.reason=null;r.unit=item.unit;r.frequency=item.frequency;
+   r.count=item.points.length;r.source=stock&&item.quote?.provider==='yahoo'?'Yahoo Finance':item.source;
+   r.sourceUrl=item.quote?.sourceUrl||item.sourceUrl;r.retrievedAt=item.quote?.retrievedAt||item.retrievedAt;
+   r.observedAt=item.quote?.marketDate||last[0];r.latestValue=item.quote?.price??last[1];
+   r.observationStatus=(r.chart.archived?'Archive · ':'Alternate source · ')+item.note;
+  }
+ }
 
- return validateCoverageReport({format:'longhand-public-data-coverage',version:1,generatedAt:new Date(now).toISOString(),publications,summary:{listed:m.instruments.length,quoteEntries:quotes.length,quoted:quotes.filter(q=>q.quote).length,histories:m.histories.length,modelEligible:m.histories.filter(h=>h.modelCutoff).length,fundamentals:funds.length,earningsEligible:eligibleEarnings,fcfeEligible:eligibleFcfe,series:records.length,available:records.filter(r=>r.available).length,unavailable:records.filter(r=>!r.available).length},records,policy:'Availability and descriptive freshness of supplied public inputs, not independent certification. Metrics retain their source frequency and units; alternate providers are never spliced. Quote totals cover the published snapshot; quote rows describe one snapshot each, while history and valuation eligibility remain separate.'},now);
+ return validateCoverageReport({format:'longhand-public-data-coverage',version:1,generatedAt:new Date(now).toISOString(),publications,summary:{listed:m.instruments.length,quoteEntries:quotes.length,quoted:quotes.filter(q=>q.quote).length,histories:m.histories.length,modelEligible:m.histories.filter(h=>h.modelCutoff).length,fundamentals:funds.length,earningsEligible:eligibleEarnings,fcfeEligible:eligibleFcfe,series:records.length,available:records.filter(r=>r.available).length,unavailable:records.filter(r=>!r.available).length},records,policy:'Availability and descriptive freshness of supplied public inputs, not independent certification. Metrics retain their source frequency and units; alternate providers are never spliced. Quote totals include dated alternate and archive prices where marked. Chart history and model eligibility are separate.'},now);
 }
 export function validateCoverageReport(r,now=Date.now()){
  if(r?.format!=='longhand-public-data-coverage'||r.version!==1||!iso(r.generatedAt)||Date.parse(r.generatedAt)>now+300000||!Array.isArray(r.publications)||r.publications.length>20||!Array.isArray(r.records)||r.records.length>20000||new Set(r.records.map(x=>x.id)).size!==r.records.length||!r.summary||Object.values(r.summary).some(n=>!Number.isSafeInteger(n)||n<0))throw Error('Invalid public data coverage report.');

@@ -1,3 +1,4 @@
+import {chartSeries} from './market-directory.js';
 // Sheet 06 Records & Data Sources: every section, rendered from the published sheet data (window.RECORDS).
 // Ported from design/preview/records.js. Backup, sync and vault hold the Office's own working components.
 // Sheet 06 Records & Data Sources — every section of the Office Data Sources and Records pages.
@@ -16,6 +17,68 @@ export function handoffText({owner,next,task,done,checks,action,reference}){
  return lines.join('\n\n');
 }
 
+export async function openSeriesChart(r,button,publication){
+ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const nf=v=>Number(v).toLocaleString('en-US');
+ const dialog=document.createElement('dialog');
+ dialog.className='series-dialog';
+ dialog.setAttribute('aria-labelledby','series-title');
+ dialog.innerHTML=`<div class="series-heading"><div><small>${esc(r.s)} · ${r.chart.archived?'Archive':esc(r.g)}</small><h2 id="series-title">${esc(r.l)}</h2></div><button autofocus type="button">Close</button></div>
+ <div class="series-body" role="status">Loading observations…</div>`;
+ document.body.append(dialog);
+ dialog.querySelector('button').onclick=()=>dialog.close();
+ dialog.onclick=e=>{
+  if(e.target!==dialog)return;
+  const rect=dialog.getBoundingClientRect();
+  if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dialog.close();
+ };
+ dialog.onclose=()=>{dialog.remove();button.focus({preventScroll:true});};
+ dialog.showModal();
+ const body=dialog.querySelector('.series-body');
+ try{
+  const series=await chartSeries(r.id,publication);
+  if(!dialog.open)return;
+  const {points,frequency:f,unit}=series;
+  const date=d=>f==='Q'?'Q'+Math.ceil(Number(d.slice(5,7))/3)+' '+d.slice(0,4):f==='A'?d.slice(0,4):f==='M'?d.slice(0,7):
+   f==='5m'?d.slice(0,10)+' · '+new Date(d).toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit'})+' ET':d;
+  const cadence=({M:'Monthly',Q:'Quarterly',A:'Annual',D:'Daily',S:'Dated snapshots','5m':'5 minutes'})[f];
+  const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:unit==='USD'&&n<1?6:unit==='USD'?4:2});
+  const n=points.length,values=points.map(p=>p[1]),lo=Math.min(...values),hi=Math.max(...values);
+  const end=580,H=188,start=Date.parse(points[0][0]),span=Date.parse(points.at(-1)[0])-start;
+  const x=i=>span?12+(end-24)*(Date.parse(points[i][0])-start)/span:end/2;
+  const y=v=>hi===lo?H/2:12+(H-24)*(hi-v)/(hi-lo);
+  const grid=[0,1,2,3,4].map(t=>'<path d="M0 '+(12+(H-24)*t/4)+'H'+end+'" stroke="currentColor" opacity=".14"/>').join('');
+  const trace=f==='S'||n===1?points.map(([,v],i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4" fill="currentColor"/>').join(''):
+   '<polyline points="'+points.map(([,v],i)=>x(i)+','+y(v)).join(' ')+'" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>';
+  body.removeAttribute('role');
+  body.innerHTML=`<div class="series-value"><output></output><span>${cadence} · ${nf(n)} observations</span></div>
+   <div class="observations-chart"><svg viewBox="0 0 580 188" aria-hidden="true">${grid}${trace}
+    <line y1="0" y2="188" stroke="currentColor" stroke-dasharray="4 4"/><circle data-active r="5" fill="currentColor"/></svg>
+    <input aria-label="Inspect observation" type="range" min="0" max="${n-1}" value="${n-1}"></div>
+   <div class="series-period"><span>${date(points[0][0])}</span><span>${date(points[n-1][0])}</span></div>
+   <p>${esc(series.note)}</p><p><a href="${esc(series.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(series.source)}</a> · Retrieved ${esc(series.retrievedAt.slice(0,10))}</p>
+   ${r.original&&!r.chart.archived?`<p>Original feed · ${esc(r.original.source)} · ${esc(({Q:'Quarterly',D:'Daily',A:'Annual',M:'Monthly'})[r.original.frequency]||r.original.frequency)} · No compatible reading</p>`:''}
+   <details><summary>Observation table</summary><table><tbody>${points.slice().reverse().map(([d,v])=>`<tr><th>${date(d)}</th><td>${fmt(v)} ${esc(unit)}</td></tr>`).join('')}</tbody></table></details>`;
+  const slider=body.querySelector('input'),out=body.querySelector('output'),dot=body.querySelector('[data-active]'),rule=body.querySelector('line');
+  function inspect(i){
+   slider.value=String(i);
+   out.textContent=fmt(points[i][1])+' '+unit+' · '+date(points[i][0]);
+   slider.setAttribute('aria-valuetext',out.textContent);
+   rule.setAttribute('x1',x(i));rule.setAttribute('x2',x(i));dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(points[i][1]));
+  }
+  slider.oninput=()=>inspect(+slider.value);
+  slider.onpointermove=e=>{
+   if(e.pointerType!=='mouse')return;
+   const rect=slider.getBoundingClientRect(),target=end*(e.clientX-rect.left)/rect.width;
+   let best=0;
+   for(let j=1;j<n;j++)if(Math.abs(x(j)-target)<Math.abs(x(best)-target))best=j;
+   inspect(best);
+  };
+  slider.onpointerleave=()=>{if(document.activeElement!==slider)inspect(n-1);};
+  inspect(n-1);
+ }catch{body.textContent='The chart could not be loaded. Reopen the record to retry.';}
+}
+
 export function mountRecordsSections(){
 const D=window.RECORDS;if(!D)return;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -31,6 +94,17 @@ function coverage(){
   lead.querySelector('.kicker').textContent='Coverage · '+D.checkedAt.slice(0,10);
   lead.querySelector('.dek').innerHTML=`<strong>${nf(S.available)}</strong> of ${nf(S.series)} series available`;
   lead.insertAdjacentHTML('beforeend',`<div class="lh-record-links"><button type="button" data-view="ledger">Review ledger</button><button type="button" data-view="backup">Back up records</button></div>`);
+  const count=[...D.attention,...Object.values(D.healthy).flat()].filter(r=>r.chart?.recovered).length;
+  if(count){
+   const button=document.createElement('button');
+   button.type='button';button.textContent='Alternate sources · '+count;
+   button.onclick=()=>{
+    Object.assign(state,{show:'recovered',area:'All areas',q:'',page:0});
+    ledger();
+    $('#mtabs [data-view=ledger]').click();
+   };
+   lead.querySelector('.lh-record-links').append(button);
+  }
   $('#coverage .panel').innerHTML=`<div class="tally">${[
     ['Published quotes',nf(S.quoted),'of '+nf(S.quoteEntries)+' entries'],
     ['Stock & ETF histories',nf(S.histories),nf(S.modelEligible)+' model eligible'],
@@ -87,7 +161,7 @@ function publications(){
 
 /* 3. dataset ledger */
 const state={show:'all',area:'All areas',q:'',page:0};
-const SHOW=[['attention','Needs attention'],['all','All series'],['Unavailable','Unavailable'],['Older acquisition','Older acquisition'],['Older observation','Older observation'],['Stock/ETF model inputs not ready','Stock/ETF model inputs not ready'],['Gap with another connected series','Gap with another connected series']];
+const SHOW=[['attention','Needs attention'],['all','All series'],['recovered','Alternate sources'],['history','Additional charts'],['archive','Prior listings'],['Unavailable','Unavailable'],['Older acquisition','Older acquisition'],['Older observation','Older observation'],['Stock/ETF model inputs not ready','Stock/ETF model inputs not ready'],['Gap with another connected series','Gap with another connected series']];
 let searchTimer;
 function ledger(prepareOnly=false){
   clearTimeout(searchTimer);
@@ -97,8 +171,8 @@ function ledger(prepareOnly=false){
    return;
   }
   const value=n=>n.toLocaleString('en-US',{maximumSignificantDigits:7});
-  const pool=state.show==='all'?[...D.attention,...Object.values(D.healthy).flat()]:D.attention;
-  let rows=pool.filter(r=>(state.show==='attention'||state.show==='all'||r.fl.includes(state.show))&&(state.area==='All areas'||r.g===state.area)&&(!state.q||(r.l+' '+r.s+' '+r.src+' '+r.m+' '+r.id).toLowerCase().includes(state.q)));
+  const pool=['all','recovered','history','archive'].includes(state.show)?[...D.attention,...Object.values(D.healthy).flat()]:D.attention;
+  let rows=pool.filter(r=>(state.show==='attention'||state.show==='all'||state.show==='recovered'&&r.chart?.recovered||state.show==='history'&&r.chart||state.show==='archive'&&r.chart?.archived||r.fl.includes(state.show))&&(state.area==='All areas'||r.g===state.area)&&(!state.q||(r.l+' '+r.s+' '+r.src+' '+r.m+' '+r.id).toLowerCase().includes(state.q)));
   rows.sort((a,b)=>Number(a.av)-Number(b.av)||a.s.localeCompare(b.s)||a.l.localeCompare(b.l));
   const per=30,pages=Math.max(1,Math.ceil(rows.length/per));state.page=Math.min(state.page,pages-1);const view=rows.slice(state.page*per,state.page*per+per);
   if(!el.querySelector('.lfilters'))el.insertAdjacentHTML('beforeend',
@@ -114,10 +188,12 @@ function ledger(prepareOnly=false){
   <caption class="sr-only">Dataset availability and observation dates</caption>
   <thead><tr><th scope="col">Dataset</th><th scope="col">Availability</th><th scope="col">Dates</th><th scope="col">Provider</th></tr></thead>
   <tbody>${view.map(r=>`<tr>
-   <th scope="row">${esc(r.l)}<small>${esc(r.s)} · ${esc(r.g)}</small></th>
-   <td><strong class="${r.av?'':'dn'}">${r.av?'Available':'Unavailable'}</strong>
+   <th scope="row">${esc(r.l)}<small>${esc(r.s)} · ${esc(r.g)}</small>
+    ${r.chart?`<button type="button" class="btn-line series-open" data-chart-index="${view.indexOf(r)}">View chart</button>`:''}</th>
+   <td><strong class="${r.av?'':'dn'}">${r.chart?.archived?'Archive':r.chart?.recovered?'Alternate source':r.av?'Available':'Unavailable'}</strong>
     ${r.av&&Number.isFinite(r.v)?`<div class="ledger-value">${value(r.v)} ${esc(r.u||'')}</div>`:''}
     <small>${nf(r.n)} observations${r.f?' · '+esc(r.f):''}${r.u?' · '+esc(r.u):''}</small>
+    ${r.original?`<small>${esc(r.chart.note)}</small>`:''}
     ${r.why?`<small>${esc(r.why)}</small>`:''}
     ${r.related?.length?`<details class="ledger-related"><summary>Related readings (${r.related.length})</summary>
       ${r.related.map(q=>`<small><b>${value(q.latestValue)} ${esc(q.unit)}</b> · ${esc(q.label)}<br>${esc(q.source)} · ${esc(q.observedAt)} · ${esc(q.frequency)}</small>`).join('')}</details>`:''}
@@ -131,6 +207,7 @@ function ledger(prepareOnly=false){
   </tr>`).join('')}</tbody></table>`:'<p class="ledger-empty">No matching datasets. Try a different name or area.</p>'}
   <div class="pager"><button class="btn-line" id="lprev" ${state.page?'':'disabled'}>Previous datasets</button><span class="src">Page ${state.page+1} of ${pages}</span><button class="btn-line" id="lnext" ${state.page<pages-1?'':'disabled'}>Next datasets</button></div>
   <p class="src">Age flags use descriptive thresholds (10 days for acquisition; observation thresholds by cadence, measured from the end of the reported period). They do not establish that a scheduled release is late.</p>`;
+  for(const button of el.querySelectorAll('[data-chart-index]'))button.onclick=()=>openSeriesChart(view[+button.dataset.chartIndex],button,D.publications.find(p=>p.file==='series-recovery')?.publishedAt);
   // Keep the controls mounted so a search never steals focus or moves the caret.
   const refresh=()=>{
     if(!el.isConnected||!query.isConnected)return;

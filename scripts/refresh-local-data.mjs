@@ -67,8 +67,10 @@ if(run('verify-macro-outlook',node,['scripts/verify-macro-outlook.mjs'],{check:t
 run('sec-fundamentals',node,['scripts/sec-fundamentals.mjs']);
 js('source-integrity (revisions, reviewed IDX filings)',`import('./scripts/source-integrity-data.mjs').then(m=>m.collectSourceIntegrity({baseline:'${PREVIOUS}'}))`);
 // 5. coverage, native price buckets, sheets
-run('data-coverage',node,['scripts/data-coverage.mjs']);
 run('native-prices',node,['scripts/native-prices-data.mjs','.pages-data']);
+// The parent already holds the snapshot lock. Keep chart-only observations separate from model inputs.
+if(pricesOK)js('alternate sources and charts',"import('./scripts/refresh-series.mjs').then(m=>m.refreshSeries())");
+run('data-coverage',node,['scripts/data-coverage.mjs']);
 js('sheet-data',"import('./scripts/sheet-data.mjs').then(async m=>console.log(await m.buildSheetData(process.cwd(),'.pages-data','.pages-data/sheet-data')))");
 const minutes=((Date.now()-started)/60000).toFixed(1);
 console.log('\n'+(failed.length?'Done in '+minutes+' min with '+failed.length+' failed source step(s): '+failed.join(', ')+'. Their previous data was kept.':'Done in '+minutes+' min. Every source step succeeded.')+(checks.length?' Checks that failed: '+checks.join(', ')+'.':' Every check passed.')+' Reload the Office page; the running server reads the new files.');

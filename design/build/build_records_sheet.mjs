@@ -31,7 +31,7 @@ const areas = {};
 // frequency and observation date and never change the missing series' status.
 const attention = [], healthy = {};
 const references = r => {
-  if (r.available || r.group !== 'Macro') return [];
+  if ((r.available && !r.original) || r.group !== 'Macro') return [];
   const metric = r.metric === 'id-retail-gem' ? 'id-retail' : r.metric;
   return C.records.filter(other => other.group === r.group && other.scopeId === r.scopeId &&
     other.metric === metric && other.available && Number.isFinite(other.latestValue))
@@ -47,7 +47,7 @@ for (const r of C.records) {
   target.push({ id: r.id, g: r.group, l: r.label, s: r.scope, m: r.metric, f: r.frequency, u: r.unit,
     n: r.count, av: r.available, ob: r.observedAt, rt: r.retrievedAt, src: r.source, url: r.sourceUrl,
     why: r.reason, alt: (r.alternatives || []).length, cov: r.coverage || null, fl: flagged ? flags(r) : [],
-    v: r.latestValue, related: r.available ? undefined : references(r) });
+    v: r.latestValue, chart: r.chart, original: r.original, related: r.available && !r.original ? undefined : references(r) });
 }
 const flagCount = {}; for (const a of attention) for (const f of a.fl) flagCount[f] = (flagCount[f] || 0) + 1;
 const out = { checkedAt: new Date(NOW).toISOString(), generatedAt: C.generatedAt, summary: C.summary, publications: C.publications, policy: C.policy, areas, flagCount, attention, healthy,
