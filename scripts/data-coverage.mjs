@@ -49,6 +49,9 @@ export async function attachSeries(input,market){
 export async function installSeries(input,dest){
  const market=JSON.parse(await readFile(dest+'/market.json','utf8'));
  const feed=await attachSeries(input,market);
+ // An interface-only build can have zero supplements. Preserve the public
+ // source vintage so the same validation also works when rereading the file.
+ if(!feed.generatedAt&&!Object.keys(feed.series).length)feed.generatedAt=market.publishedAt;
  await writeFile(dest+'/series-recovery.json',JSON.stringify(feed));
  if(market.supplement)await writeFile(dest+'/market.json',JSON.stringify(market));
 }

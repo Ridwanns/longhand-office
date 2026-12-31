@@ -35,7 +35,11 @@ export function mountSky(){
  document.body.prepend(canvas);
  // Native canvas creation can block behind the first GPU command buffer.
  // Present the public cover first. Background tabs paint when visible again.
- const begin=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>startSky(canvas)));
+ // Let Chrome commit its first text and raster layers before starting
+ // the canvas worker. Its setup runs between frames, outside the paint callback.
+ const begin=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  setTimeout(()=>startSky(canvas),0);
+ })));
  if(!('PerformanceObserver' in window)||!PerformanceObserver.supportedEntryTypes?.includes('paint')||
     performance.getEntriesByType('paint').length){begin();return}
  const observer=new PerformanceObserver(()=>{observer.disconnect();begin()});

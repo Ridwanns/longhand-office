@@ -321,8 +321,19 @@ export function mountGlobalMarket(host,onStop){
   ruler.reset();stock=q;benchmark.value='';stockBars=null;series=null;symbol=null;update();
   if(matchMedia('(max-width:860px)').matches)$('.ticker-chart').scrollIntoView({block:'start',behavior:'instant'});
   try{
-   const extra=q.series?await chartSeries('quote:us:'+q.symbol,q.publication):null;
-   const result=q.market==='Index'?q.history.map(([date,rawClose])=>({date,rawClose})):extra?priceBars(extra):await historyFor(q);
+   let extra=q.series?await chartSeries('quote:us:'+q.symbol,q.publication):null;
+   let result=q.market==='Index'?q.history.map(([date,rawClose])=>({date,rawClose})):extra?priceBars(extra):await historyFor(q);
+   // The hosted edition keeps long OHLC histories for a subset of stocks.
+   // For other listings use the exact symbol's validated daily source series.
+   if(!result.length&&q.market==='US'&&!q.archived){
+    const {readNativePrices}=await import('./native-prices.js');
+    const feed=await readNativePrices('us',q.symbol);
+    const source=feed?.quotes?.['us:'+q.symbol]?.quote;
+    if(source?.symbol===q.symbol&&source.currency==='USD'&&source.provider==='yahoo'&&source.history?.length>=2){
+     extra={frequency:'D',source:'Yahoo Finance',note:'Reported daily prices',points:source.history.map(r=>[r.date,r.close])};
+     result=priceBars(extra);
+    }
+   }
    if(ticket!==request||!host.isConnected)return;
    stockBars=result;series=extra;
   }catch{
@@ -491,7 +502,7 @@ export function mountGlobalMarket(host,onStop){
   if(life.signal.aborted)return;
   const stream=liveStrip($('.fund-feed'),life.signal);
   refreshPrice=()=>stream(stock
-   ?stock.archived?null:instrument(stock.market.toLowerCase(),stock.symbol)
+   ?stock.archived?null:instrument(stock.market.toLowerCase(),stock.symbol,stock)
    :instrument('us',symbol));
   refreshPrice();
  }).catch(()=>{});

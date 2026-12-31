@@ -1,3 +1,4 @@
+import {coinIds,latestSales} from './office-sources.js';
 import {readQuote} from './market-stream.js';
 import {setReading} from './office-trace.js';
 
@@ -11,7 +12,10 @@ export function instrument(market,code,unit){
   const symbol=(code==='USD'&&['JPY','CAD','CHF','IDR','CNY','INR','HKD','SGD'].includes(unit)?unit:code+unit)+'=X';
   return {symbol,market,currency:unit,label:code+'/'+unit};
  }
- if(market==='crypto'&&coins.has(code))return {symbol:code+'-USD',market,currency:'USD',label:code+'/USD'};
+ if(market==='crypto'&&coinIds.has(code))return {symbol:code+'-USD',code,market,currency:'USD',label:code+'/USD',pollOnly:!coins.has(code)};
+ if((market==='index'||market==='future')&&/^[A-Z0-9^.=-]{1,18}$/.test(code)&&/^[A-Z]{3}$/.test(unit?.currency)&&/^[A-Z0-9]{2,6}$/.test(unit?.exchange)){
+  return {symbol:code,market,currency:unit.currency,exchange:unit.exchange,label:code+' · '+(market==='index'?'points':unit.currency)};
+ }
  if((market==='us'||market==='idx')&&/^[A-Z][A-Z0-9-]{0,11}$/.test(code)){
   const idx=market==='idx';
   return {symbol:code+(idx?'.JK':''),market,currency:idx?'IDR':'USD',label:code+(idx?' · IDR':' · USD')};
@@ -28,7 +32,7 @@ export function quoteState(tick,now){
 // One socket per visible surface, irrespective of the number of symbols.
 // Do not reuse callbacks or last prices across instruments.
 function listen(specs,paint){
- const wanted=new Map(specs.map(spec=>[spec.symbol,spec]));
+ const wanted=new Map(specs.filter(spec=>!spec.pollOnly).map(spec=>[spec.symbol,spec]));
  const buffers=new Map();
  const life=new AbortController(),options={signal:life.signal};
  let socket,timeout,frame=0,attempts=0,lastMessage=0,status='waiting',started=0;
@@ -55,6 +59,7 @@ function listen(specs,paint){
    status=document.hidden?'paused':'offline';invalidate();return;
   }
   status='waiting';started=Date.now();invalidate();
+  if(!wanted.size)return;
   let ws;
   try{ws=socket=new WebSocket('wss://streamer.finance.yahoo.com/?version=2')}catch{retry();return}
   const subscription=JSON.stringify({subscribe:[...wanted.keys()]});
@@ -105,6 +110,7 @@ function listen(specs,paint){
 }
 
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const dateStamp=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',year:'numeric'});
 const formatters=new Map();
 function price(spec,tick){
  const n=tick.price;
@@ -112,7 +118,7 @@ function price(spec,tick){
  if(!formatters.has(digits))formatters.set(digits,new Intl.NumberFormat('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits}));
  return formatters.get(digits).format(n);
 }
-const words={quiet:'No recent quotes',waiting:'Waiting for quotes',offline:'Offline',retrying:'Reconnecting',paused:'Paused',streaming:'Streaming',delayed:'Delayed'};
+const words={snapshot:'Last reported',quiet:'No recent quotes',waiting:'Waiting for quotes',offline:'Offline',retrying:'Reconnecting',paused:'Paused',streaming:'Streaming',delayed:'Delayed'};
 function stateOf(tick,status,now){
  return status==='connected'?quoteState(tick,now):status;
 }
@@ -174,24 +180,33 @@ export function liveStrip(host,signal){
  const [name,value,stamp]=box.firstChild.children;
  const trail=box.querySelector('.quote-trail'),path=trail.querySelector('path[stroke]'),fill=trail.querySelector('[data-fill]'),dot=trail.querySelector('i');
  const range=trail.querySelector('input'),button=box.querySelector('button'),status=box.querySelector('small');
+ const provider=status.nextElementSibling;
+ let fallback=[],primary=[],connection='waiting',revision=0;
  let spec,stop,rows=[],last,selected,paused=false,positions=[];
  function display(){
   const i=selected==null?rows.length-1:rows.findIndex(r=>r.time===selected);
   if(i<0){selected=null;if(rows.length)display();return}
   trail.toggleAttribute('data-reading',selected!=null);
-  const tick=rows[i],when=clock.format(tick.time)+' WIB';
+  const tick=rows[i],when=(tick.source?dateStamp.format(tick.time)+' · ':'')+clock.format(tick.time)+' WIB';
   setReading(value,price(spec,tick));setReading(stamp,when);
   stamp.dateTime=new Date(tick.time).toISOString();
   range.value=String(i);range.setAttribute('aria-valuetext',price(spec,tick)+' · '+when);
   const [x,y]=positions[i];
   dot.style.left=x/2+'%';dot.style.top=y*2.5+'%';
  }
- function update(buffers,connection,now){
-  rows=buffers.get(spec.symbol)||[];
-  const tick=rows.at(-1),state=stateOf(tick,connection,now);
-  const stale=quoteState(tick,now)==='waiting';
-  box.dataset.state=state;
-  setReading(status,words[state]+(!stale&&state!=='streaming'?' · Last quote':''));
+ // Keep the venue, timestamp, scale and samples together. Never splice a
+ // delayed or aggregated quote into a trade-by-trade line from another venue.
+ function update(now){
+  const recent=primary.at(-1),backup=fallback.at(-1);
+  const useBackup=backup&&(!recent||backup.time>recent.time||quoteState(recent,now)==='waiting');
+  rows=useBackup?fallback:primary;
+  const tick=rows.at(-1);
+  const state=useBackup?(connection==='offline'?'offline':'snapshot'):stateOf(tick,connection,now);
+  const stale=!useBackup&&quoteState(tick,now)==='waiting';
+  const source=tick?.source||(spec.pollOnly?'CoinGecko':'Yahoo Finance');
+  setReading(provider,source+' · May be delayed');
+  if(box.dataset.state!==state)box.dataset.state=state;
+  setReading(status,words[state]+(!stale&&state!=='streaming'&&state!=='snapshot'?' · Last quote':''));
   if(stale){if(last)reset();return}
   if(tick===last)return;
   last=tick;
@@ -236,16 +251,58 @@ export function liveStrip(host,signal){
   name.textContent=spec.label;
   box.dataset.state=paused?'paused':'waiting';
   setReading(status,words[box.dataset.state]);
-  if(!paused)stop=listen([spec],update);
+  setReading(provider,(spec.pollOnly?'CoinGecko':'Yahoo Finance')+' · May be delayed');
+  if(paused)return;
+  const current=++revision;
+  primary=[];fallback=[];connection='waiting';
+  let loading=false;
+  async function refresh(){
+   if(loading||document.hidden||!navigator.onLine||current!==revision||spec.market==='fx')return;
+   loading=true;
+   try{
+    const samples=await latestSales(spec);
+    if(current!==revision||!samples.length)return;
+    const next=samples.at(-1),previous=fallback.at(-1);
+    if(previous&&(next.time<previous.time||next.time===previous.time&&next.price===previous.price&&next.source===previous.source))return;
+    fallback=samples.length===1&&previous?.source===next.source&&next.time>previous.time&&next.time-previous.time<maxAge?
+     [...fallback.slice(-119),next]:samples;
+    update(Date.now());
+   }catch{/* The stream and published bars remain independent. */}
+   finally{loading=false}
+  }
+  const close=listen([spec],(buffers,network,now)=>{
+   if(current!==revision)return;
+   connection=network;primary=buffers.get(spec.symbol)||[];
+   update(now);
+  });
+  const poll=setInterval(refresh,60000);
+  document.addEventListener('visibilitychange',refresh);
+  window.addEventListener('online',refresh);
+  refresh();
+  stop=()=>{
+   revision++;close();clearInterval(poll);
+   document.removeEventListener('visibilitychange',refresh);
+   window.removeEventListener('online',refresh);
+  };
  }
  button.onclick=()=>{
   paused=!paused;button.textContent=paused?'Resume':'Pause';
   if(paused){stop?.();box.dataset.state='paused';setReading(status,'Paused')}
   else open();
  };
- signal.addEventListener('abort',()=>stop?.(),{once:true});
+ // Sheets keep inactive panels mounted. Release their socket and timers.
+ let hidden=false;
+ function visibility(){
+  const off=!!host.closest('[hidden],.view-off,[inert]');
+  if(hidden===off)return;
+  hidden=off;
+  if(hidden)stop?.();else open();
+ }
+ const view=new MutationObserver(visibility);
+ for(let p=host;p&&p.tagName!=='BODY';p=p.parentElement)view.observe(p,{attributes:true,attributeFilter:['class','hidden','inert']});
+ signal.addEventListener('abort',()=>{stop?.();view.disconnect()},{once:true});
  return next=>{
   if(next?.symbol===spec?.symbol||signal.aborted)return;
-  stop?.();spec=next;box.hidden=!next;open();
+  stop?.();spec=next;box.hidden=!next;hidden=!!host.closest('[hidden],.view-off,[inert]');if(!hidden)open();
  };
 }

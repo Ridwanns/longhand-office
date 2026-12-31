@@ -1,3 +1,4 @@
+import {liveStrip,instrument} from './office-live.js';
 import {chartKeys} from './office-inspect.js';
 import {mountSourceSearch} from './sheet-host.js';
 import {mountTape} from './market-stream.js';
@@ -150,7 +151,10 @@ function desk(id,cfg){
     rows.querySelectorAll('.wr').forEach(r=>{r.onclick=e=>{if(e.target.closest('.x'))return;sel=r.dataset.s;drawList();drawInst()};r.onkeydown=e=>{if(e.key==='Enter')r.click()}});
     rows.querySelectorAll('.x').forEach(b=>b.onclick=()=>{list=list.filter(x=>x.sym!==b.dataset.x);if(sel===b.dataset.x)sel=list[0]?.sym;save();drawList();drawInst()});
   }
+  let feed;
+  onStop(()=>feed?.abort());
   async function drawInst(){
+    feed?.abort();
     const current=++request;redraw=null;
     const x=cfg.items.find(i=>i.sym===sel),el=host.querySelector('[data-inst]');if(!x){el.innerHTML='<p class="src">Select an instrument.</p>';return}
     el.innerHTML=`<div class="ih"><div><div class="kicker">${esc(x.sym)}${x.exchange?' · '+esc(x.exchange):''} · ${esc(x.unit||'')}</div><h3>${esc(x.name)}</h3></div>
@@ -165,6 +169,14 @@ function desk(id,cfg){
       <details class="more"><summary>Methodology</summary><div class="src" data-note></div><div data-dd class="dd"></div></details>`;
     el.querySelector('.ih').insertAdjacentHTML('afterend',`<div class="dx dx-row"><button type="button" data-connect="${esc(x.sym)}">Connections <kbd>C</kbd></button><a href="#market/compare" data-compare="${esc(x.sym)}">Deep Analysis</a></div>`);
     if(cfg.stock)mountTape(el,id,x.sym,el.querySelector('.stats'));
+    else if(id==='bondetf'||id==='commodities'){
+     const slot=document.createElement('div');
+     slot.className='asset-feed';el.querySelector('.stats').after(slot);
+     const spec=id==='bondetf'?instrument('us',x.sym):instrument('future',x.sym,x);
+     if(spec&&id==='bondetf')spec.category='bonds';
+     feed=new AbortController();
+     liveStrip(slot,feed.signal)(spec);
+    }
     watchSourcePrice(el.querySelector('[data-latest]'),id==='bondetf'?'bonds':id,x.sym);
     let data;
     el.querySelectorAll('[data-r] button').forEach(b=>b.onclick=()=>{range=b.dataset.v;el.querySelectorAll('[data-r] button').forEach(z=>z.classList.toggle('on',z===b));plot()});
@@ -231,9 +243,15 @@ function indices(){
   plot.insertAdjacentHTML('afterend','<input class="ix-scrub" type="range" min="0" aria-label="Inspect shared session" hidden>');
   const choice=host.querySelector('.ix-controls select'),slider=host.querySelector('.ix-scrub');
   let cur=indices[0],range='1Y',request=0;
+  const quotes=document.createElement('div'),sourceLife=new AbortController();
+  quotes.className='asset-feed';
+  host.querySelector('[data-latest]').after(quotes);
+  const stream=liveStrip(quotes,sourceLife.signal);
+  onStop(()=>sourceLife.abort());
   const draw=async()=>{
     if(!cur){host.querySelector('[data-ixn]').textContent='Unavailable';return}
     const selected=cur,own=++request;
+    stream(instrument('index',selected.sym,selected));
     if(choice.value===selected.sym)choice.value='';
     for(const opt of choice.options)opt.disabled=opt.value===selected.sym;
     const other=K.indices.find(x=>x.sym===choice.value);

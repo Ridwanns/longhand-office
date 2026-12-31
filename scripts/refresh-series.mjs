@@ -52,7 +52,7 @@ export async function download(url){
  for await(const chunk of r.body){bytes+=chunk.length;if(bytes>5e6)throw Error('Response too large');parts.push(chunk);}
  return {text:Buffer.concat(parts).toString('utf8'),retrievedAt:new Date().toISOString()};
 }
-export async function refreshSeries({input='.pages-data',baseline='.pages-data-previous',archives=[],load=download,delay=550}={}){
+export async function refreshSeries({input='.pages-data',baseline='.pages-data-previous',archives=[],load=download,delay=550,gapsOnly=false}={}){
  const file=path.join(input,'series-recovery.json'),old=(await optional(file))?.series||{};
  const current=await read(path.join(input,'market.json')),base=await optional(path.join(baseline,'market.json'));
  const feeds=[...await Promise.all(archives.map(read)),base,await optional(path.join(input,'native-prices.json')),current].filter(Boolean);
@@ -66,14 +66,25 @@ export async function refreshSeries({input='.pages-data',baseline='.pages-data-p
   const symbol=stockKey.exec(id)?.[1];
   if(symbol&&item.archived&&item.quote&&!current.quotes['us:'+symbol]&&!base?.quotes?.['us:'+symbol])series[id]=verifySeries(id,item);
  }
- const symbols=Object.keys({...base?.quotes,...current.quotes}).filter(k=>k.startsWith('us:')&&
+ const symbols=Object.keys({...base?.quotes,...current.quotes}).filter(k=>k.startsWith('us:')&&(!gapsOnly||!current.quotes[k]?.quote||current.quotes[k]?.quote?.history?.length===1)&&
   (!current.quotes[k]||!(current.quotes[k].quote?.history?.length>=2)||base?.quotes[k]&&!(base.quotes[k].quote?.history?.length>=2)));
  let position=0;
  async function worker(){
   while(position<symbols.length){
    const key=symbols[position++],id='quote:'+key,ticker=key.slice(3),list=index.get(ticker)||[];
    const archived=!current.quotes[key],original=current.quotes[key]?.quote||base?.quotes[key]?.quote;
-   let result=old[id];
+   let result=old[id],recovered;
+   // Some catalogue entries lack a reported price currency. Never infer
+   // it. Request the same listing independently and require a complete
+   // validated USD chart before looking up supplementary price history.
+   if(gapsOnly&&!original&&!list.length&&/^[A-Z]{1,6}$/.test(ticker)){
+    try{
+     const {text,retrievedAt}=await load('https://query1.finance.yahoo.com/v8/finance/chart/'+ticker+'?range=1mo&interval=1d');
+     const {projectNativePrice}=await import('./native-prices-data.mjs');
+     recovered=projectNativePrice(JSON.parse(text),'us',ticker,retrievedAt);
+     list.push(recovered);
+    }catch{/* Other reviewed sources can still provide a quote. */}
+   }
    if(archived&&original?.history?.length>=2&&list.includes(original)&&original.provider==='yahoo'){
     let rows=original.history.map(r=>[r.date,r.close]);
     const file=await optional(path.join(baseline,'history','US-'+ticker+'.json'));
@@ -89,7 +100,8 @@ export async function refreshSeries({input='.pages-data',baseline='.pages-data-p
    if(!result){console.warn('No history for '+ticker);continue;}
    const item={...result,archived};
    if(archived&&!item.quote&&original&&list.includes(original))item.quote=original;
-   if(!archived&&item.quote?.provider==='yahoo')delete item.quote;
+   if(!archived&&item.quote?.provider==='yahoo'&&original)delete item.quote;
+   if(recovered&&!item.quote)item.quote=recovered;
    try{series[id]=verifySeries(id,item);}catch(e){console.warn(e.message);}
   }
  }
@@ -101,7 +113,8 @@ export async function refreshSeries({input='.pages-data',baseline='.pages-data-p
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  await withSnapshotLock('.',async()=>{
-  const feed=await refreshSeries({archives:process.argv.slice(2)});
+  const args=process.argv.slice(2);
+  const feed=await refreshSeries({archives:args.filter(a=>a!=='--gaps'),gapsOnly:args.includes('--gaps')});
   console.log('Supplementary series',Object.keys(feed.series).length);
  });
 }

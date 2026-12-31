@@ -306,8 +306,13 @@ export async function mountCommandCenter(data,asOf){
  // Give each batch its own paint, including construction of the atlas SVG.
  // Keep the base map independent of the availability of country data.
  let paint=Promise.resolve();
+ // Do not start the next below-the-fold chart in the same rendering
+ // interval as a visible update. Busy pages still make bounded progress.
  const afterPaint=()=>paint=paint.then(()=>document.hidden||!root.isConnected||own!==ticket?
-  undefined:new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0))));
+  undefined:new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   if(typeof requestIdleCallback==='function')requestIdleCallback(resolve,{timeout:100});
+   else setTimeout(resolve,0);
+  }))));
  afterPaint().then(()=>{
   if(root.isConnected&&own===ticket)root.querySelector('.cc-map').insertAdjacentHTML('afterbegin',consoleMapMarkup());
  });

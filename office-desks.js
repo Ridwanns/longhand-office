@@ -69,12 +69,12 @@ function boardData({overview,rows,fx,crypto,world}){
  return [
   {live:instrument('us','ACWI'),label:'Global equities · ACWI',group:'Equities',path:'markets',stamp:world.at(-1)?.date||'Unavailable',value:world.length?'$'+num(world.at(-1).rawClose,2):'—',move:world.length?diff(100*(world.at(-1).rawClose/world.at(-2).rawClose-1)):'—',prefix:'$',points:world.slice(-85).map(r=>[r.date,r.rawClose])},
   metric('BAA10Y','Baa credit spread','Rates','market/cycle'),
-  price(assets[1],'S&P 500','Equities','markets'),
+  {...price(assets[1],'S&P 500','Equities','markets'),live:instrument('index','^GSPC',{exchange:'SNP',currency:'USD'})},
   metric('ICSA','Initial claims','Macro','market/cycle',''),
   {label:'Treasury curve',group:'Rates',path:'market/fed',stamp:yc.date,value:num(yc.points.find(x=>x.years===10)?.value,2)+'%',move:'10Y',unit:'%',years:yc.points.map(x=>x.years),points:yc.points.map(x=>[x.years+'Y',x.value])},
   {live:instrument('fx','USD','JPY'),label:'USD / JPY',group:'FX & crypto',path:'market/currencies',stamp:last(usd)[0],value:num(last(usd)[1],2),move:diff(100*(last(usd)[1]/usd.at(-2)[1]-1)),points:usd},
   metric('UNRATE','US unemployment','Macro','market/cycle'),
-  price(assets[3],'Gold futures','Commodities','market/commodities'),
+  {...price(assets[3],'Gold futures','Commodities','market/commodities'),live:instrument('future','GC=F',{exchange:'CMX',currency:'USD'})},
   {live:instrument('crypto',coin.sym),label:coin.name,group:'FX & crypto',path:'market/crypto',stamp:dayKey(coin.t),value:'$'+num(coin.price,2),move:diff(coin.change),prefix:'$',points:coin.series.map((v,i)=>['Sample '+(i+1),v])}
  ];
 }
@@ -500,13 +500,15 @@ function fed(root,{rows,overview},api){
    });
    const inspect=e=>{
     const button=e.target.closest('[data-tenor]');
-    if(button)chart?.select(+button.dataset.tenor,e.type==='pointerover');
+    if(button)chart?.select(+button.dataset.tenor,e.type==='pointermove');
    };
-   list.onclick=list.onpointerover=inspect;
+   // A layout scroll during keyboard focus can fire pointerover on a
+   // stationary pointer. Only an actual pointer move should preview a tenor.
+   list.onclick=list.onpointermove=inspect;
    list.onpointerleave=()=>chart?.restore();
    return;
   }
-  list.onpointerover=list.onpointerleave=null;
+  list.onpointermove=list.onpointerleave=null;
   const keys=label==='Real yields'?['DFII10','DGS10','DGS2','T10Y3M']:label==='Inflation & jobs'?['CPIAUCSL','PAYEMS','ICSA','UNRATE']:['DFF','DGS2','DGS10'];
   metrics=keys.map(id=>rows.find(m=>m.id===id)).filter(Boolean);
   list.innerHTML=metrics.map((m,i)=>`<button data-rate="${i}"><span>${esc(m.name)}<small>${last(m.series)[0]}</small></span>${spark(m.series.map(p=>p[1]),'accent')}<b>${num(last(m.series)[1],2)} ${esc(m.unit)}</b></button>`).join('');

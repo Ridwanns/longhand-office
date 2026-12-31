@@ -50,6 +50,8 @@ export function readQuote(message,subscriptions,now=Date.now()){
   if(type!==41||exchange!=='CCC'||currency!=='USD')return null;
  }else if(market==='fx'){
   if(type!==14||exchange!=='CCY')return null;
+ }else if(market==='index'||market==='future'){
+  if(type!==(market==='index'?9:18)||!spec.exchange||exchange!==spec.exchange)return null;
  }else if(market==='idx'||market==='us'){
   if(![8,20].includes(type)||(market==='idx'?exchange!=='JKT':!venues.has(exchange)))return null;
  }else return null;

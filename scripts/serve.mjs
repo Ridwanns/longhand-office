@@ -102,6 +102,10 @@ const server=http.createServer(async(req,res)=>{
   }
   const name = url.pathname.slice(1) || 'index.html';
   if(await serveObservations(req,res,url,name))return;
+  if(url.pathname==='/data/quote-sessions.json'){
+    const body=await readFile(path.join(root,'dist','office','data','quote-sessions.json')).catch(()=>readFile(path.join(root,'sources','nasdaq-etf-sessions.json')));
+    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(body);
+  }
   if(url.pathname==='/data/world-indices.json'){
     try{const body=await readFile(path.join(root,'sources','world-indices.json'));res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(body);}
     catch{res.writeHead(404);return res.end('Unavailable');}
@@ -126,7 +130,7 @@ const server=http.createServer(async(req,res)=>{
     try{const body=await readFile(path.join(root,'design','preview','frames',name.slice(6)));res.writeHead(200,{'Content-Type':types[path.extname(name)],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(body);}catch{res.writeHead(404);return res.end('Not found');}
   }
   if (!files.has(name)) {res.writeHead(404);return res.end('Not found');}
-  try {const body=await readFile(path.join(root,name));res.writeHead(200,{'Content-Type':types[path.extname(name)],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; connect-src 'self' wss://streamer.finance.yahoo.com https: http://127.0.0.1:4176 http://localhost:4176; frame-src https://s.tradingview.com https://www.tradingview-widget.com; style-src 'self'; script-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});res.end(body);}catch{res.writeHead(500);res.end('Unable to read app file');}
+  try {const body=await readFile(path.join(root,name));res.writeHead(200,{'Content-Type':types[path.extname(name)],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; connect-src 'self' https://api.coingecko.com wss://streamer.finance.yahoo.com https: http://127.0.0.1:4176 http://localhost:4176; frame-src https://s.tradingview.com https://www.tradingview-widget.com; style-src 'self'; script-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});res.end(body);}catch{res.writeHead(500);res.end('Unable to read app file');}
 });
 server.on('error',error=>{console.error(error.code==='EADDRINUSE'?'Longhand Office is already running on port '+port+'. Existing records and jobs were not reopened.':error.message);process.exitCode=1;});
 server.listen(port,'127.0.0.1',()=>{

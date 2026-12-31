@@ -2038,12 +2038,12 @@ html:root body main#main {
  & :is(.horizon-ticks small,.quote-strip[data-state=streaming] small)::before{
   content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gain);margin-right:7px;vertical-align:.1em
  }
- & :is(.fx-feed,.daily-feed,.coin-feed,.fund-feed,.board-feed){container-type:inline-size;min-width:0}
+ & :is(.fx-feed,.daily-feed,.coin-feed,.fund-feed,.board-feed,.asset-feed){container-type:inline-size;min-width:0}
  & .board-feed{width:min(92%,830px);margin-inline:auto}
  & .coin-feed .quote-trail{color:var(--geo-blue,#8ebdff)}
  & :is(.fx-feed,.daily-feed) .quote-trail{color:var(--gain)}
  & .quote-strip{
-  display:grid;grid-template-columns:auto minmax(68px,1fr) auto 72px;align-items:center;gap:16px;
+  display:grid;grid-template-columns:minmax(140px,auto) minmax(68px,1fr) auto 72px;align-items:center;gap:16px;
   padding:14px 0;margin:14px 0;border-block:1px solid var(--cc-edge);font:480 13px/1.42 var(--lh-body);
   color:var(--cc-ink);font-variant-numeric:tabular-nums;text-align:left;
   & b{font:560 16px/1.4 var(--lh-body);margin-left:5px}
@@ -2054,7 +2054,9 @@ html:root body main#main {
   & :is(small,span,time){font:inherit;letter-spacing:0;text-transform:none}
   & small{display:block;color:var(--cc-ink)}
   & :is(span,time){color:var(--cc-ink2);font-size:12px}
-  & time{display:block;min-height:17px}
+  & time{display:block;min-height:17px;overflow-wrap:anywhere}
+  & [data-reading] i{background:var(--cc-ink)}
+  &[data-state=snapshot] .quote-trail{color:var(--geo-blue,#8ebdff)}
   & button{border:1px solid var(--cc-edge);border-radius:30px;font:510 12px var(--lh-body);padding:7px 8px;min-height:34px;color:var(--cc-ink2);background:transparent}
   & button:is(:focus-visible,:hover){color:var(--cc-ink);border-color:currentColor}
   &>div:first-child{grid-area:1/1}
