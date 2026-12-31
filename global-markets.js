@@ -12,7 +12,8 @@ const pretty=n=>n.toLocaleString('en-US',{notation:'compact',maximumFractionDigi
 const color=n=>n>0?'positive':n<0?'negative':'';
 const pct=n=>(n>0?'+':'')+money(n)+'%';
 const prices=new Map();
-const label=date=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(date));
+const shortDay=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+const label=date=>shortDay.format(new Date(date));
 
 export function fundBars(series,symbol){
  const rows=completeBars(series,symbol,'US');
@@ -62,14 +63,43 @@ function spark(bars,id,tone){
   <path d="${line}V60H0Z" fill="url(#fund-${id})"/><path d="${line}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
   <g visibility="hidden"><path d="M0 0V60" fill="none" stroke="currentColor" stroke-width=".7"/><circle r="3.5" fill="currentColor"/></g></svg>`;
 }
-// Scrub a tile without changing the main chart or its comparison.
-function inspectTile(tile,bars,id){
+// Scrub all six tiles by the same trading date, never by calendar offset.
+function linkTiles(){
+ const views=new Map();
+ let active;
+ function inspect(date){
+  if(active===date)return;
+  active=date;
+  for(const view of views.values())view(date);
+ }
+ return {
+  add(tile,bars,id){
+   const {rows,show}=inspectTile(tile,bars,id,inspect);
+   const index=new Map(rows.map((r,i)=>[r.date,i]));
+   const view=date=>{
+    const i=index.get(date);
+    show(i??rows.length-1,i!==undefined);
+    const missing=!!date&&i===undefined;
+    tile.classList.toggle('date-missing',missing);
+    if(missing){
+     setReading(tile.querySelector('small'),id+' · '+label(date));
+     setReading(tile.querySelector('b'),'—');setReading(tile.children[2],'');
+    }
+   };
+   views.set(id,view);
+   if(active)view(active);
+  }
+ };
+}
+function inspectTile(tile,bars,id,inspect){
  const rows=bars.slice(-30),last=rows.length-1,values=rows.map(b=>b.rawClose);
  const low=Math.min(...values),range=Math.max(...values)-low||1;
  const svg=tile.querySelector('svg'),cursor=svg.querySelector('g'),value=tile.querySelector('b');
  const date=tile.querySelector('small'),delta=tile.children[2];
- let selected=last;
+ let selected=last,visible=false;
  function show(i,active){
+  if(i===selected&&visible===active&&!tile.classList.contains('date-missing'))return;
+  visible=active;
   const row=rows[i],prior=bars.at(i-last-2);
   const move=prior?100*(row.rawClose/prior.rawClose-1):null;
   setReading(date,id+' · '+label(row.date));
@@ -84,14 +114,15 @@ function inspectTile(tile,bars,id){
  tile.onpointermove=e=>{
   if(e.pointerType!=='mouse')return;
   const box=svg.getBoundingClientRect();
-  if(e.clientY<box.top){show(last,false);return}
-  show(Math.max(0,Math.min(last,Math.round((e.clientX-box.left)*last/box.width))),true);
+  if(e.clientY<box.top){inspect();return}
+  inspect(rows[Math.max(0,Math.min(last,Math.round((e.clientX-box.left)*last/box.width)))].date);
  };
  tile.onkeydown=e=>{
   const index={ArrowLeft:selected-1,ArrowRight:selected+1,Home:0,End:last}[e.key];
-  if(typeof index==='number'){e.preventDefault();show(Math.max(0,Math.min(last,index)),true)}
+  if(typeof index==='number'){e.preventDefault();inspect(rows[Math.max(0,Math.min(last,index))].date)}
  };
- tile.onblur=tile.onpointerleave=()=>show(last,false);
+ tile.onblur=tile.onpointerleave=()=>inspect();
+ return {rows,show};
 }
 // Compare price returns only where both exchanges published a close.
 export function commonReturns(bars,benchmark,count){
@@ -100,7 +131,109 @@ export function commonReturns(bars,benchmark,count){
  return rows.map(b=>({date:b.date,left:100*(b.rawClose/rows[0].rawClose-1),right:100*(other.get(b.date)/other.get(rows[0].date)-1)}));
 }
 
-function compareChart(svg,plot,slider,output,rows,primary,other){
+// Endpoints always use real observations. For an ETF comparison, rebase
+// both returns to the earlier shared close rather than subtracting two levels.
+export function measuredReturns(rows,a,b){
+ const start=rows[Math.min(a,b)],end=rows[Math.max(a,b)];
+ const change=(x,y)=>Number.isFinite(x)&&x>0&&Number.isFinite(y)?100*(y/x-1):null;
+ return {
+  start:start.date,end:end.date,intervals:Math.abs(a-b),
+  left:'left' in start?change(100+start.left,100+end.left):change(start.rawClose,end.rawClose),
+  right:'right' in start?change(100+start.right,100+end.right):null
+ };
+}
+
+function priceMeasure(host,plot,slider){
+ const control=host.querySelector('[data-measure]'),info=host.querySelector('.measure-result');
+ const [date,primary,other]=info.children;
+ let anchor=null,index=0,chart,band,edges,startDot,drag;
+ const text=n=>n===null?'Unavailable':pct(n);
+ function measure(){
+  if(anchor===null||!chart)return;
+  const {rows,x,y,base,main,reference}=chart;
+  const a=x(anchor),b=x(index),cy=y(anchor),m=measuredReturns(rows,anchor,index);
+  const delta=text(m.left);
+  chart.gap?.(index,m.left-m.right,true);
+  band.setAttribute('d',`M${a} 0H${b}V${base}H${a}Z`);
+  edges.setAttribute('d',`M${a} 0V${base} M${a} ${cy}L${b} ${y(index)}`);
+  startDot.setAttribute('cx',a);startDot.setAttribute('cy',cy);
+  plot.dataset.direction=reference?'pair':color(m.left);
+  const stamp=anchor===index?m.start+' · Pick a second date':m.start+' – '+m.end;
+  setReading(date,stamp);
+  setReading(primary,main+' '+delta);
+  primary.className=reference?'':color(m.left);
+  setReading(other,reference?reference+' '+text(m.right):'');
+  slider.setAttribute('aria-valuetext',[stamp,primary.textContent,other.textContent,m.intervals+' price intervals'].filter(Boolean).join(' · '));
+ }
+ function set(value){
+  anchor=value;
+  const active=anchor!==null;
+  host.classList.toggle('measuring',active);
+  control.setAttribute('aria-pressed',String(active));
+  setReading(control.lastElementChild,active?'Clear':'Measure');
+  if(!active){
+   drag=null;
+   chart?.gap?.(index,chart.rows[index].left-chart.rows[index].right,false);
+   delete plot.dataset.direction;
+   slider.setAttribute('aria-valuetext',host.querySelector('.ticker-chart output').textContent);
+  }else measure();
+ }
+ const toggle=()=>{if(chart)set(anchor===null?index:null)};
+ control.onclick=()=>{
+  toggle();
+  slider.focus({preventScroll:true});
+ };
+ slider.onkeydown=e=>{
+  if(e.key==='Escape'&&anchor!==null){e.preventDefault();e.stopPropagation();set(null);return}
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)toggle();return}
+  if(e.shiftKey&&anchor===null&&chart&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key))set(index);
+ };
+ function closest(e){
+  const {rows,x}=chart;
+  const px=e.clientX-plot.getBoundingClientRect().left,top=rows.length-1;
+  return Math.max(0,Math.min(top,Math.round((px-x(0))*top/(x(top)-x(0)))));
+ }
+ slider.onpointerdown=e=>{
+  if(!chart||!e.isPrimary||e.button!==0||(!e.shiftKey&&anchor===null))return;
+  e.preventDefault();
+  slider.focus({preventScroll:true});
+  slider.setPointerCapture(e.pointerId);
+  const at=closest(e);
+  drag={id:e.pointerId,at,down:e.clientX};
+  if(anchor===null)set(at);
+  chart.inspect(at);
+ };
+ slider.addEventListener('pointermove',e=>{
+  if(drag?.id!==e.pointerId)return;
+  if(Math.abs(e.clientX-drag.down)>4&&anchor!==drag.at)set(drag.at);
+  chart.inspect(closest(e));
+ });
+ slider.onlostpointercapture=slider.onpointercancel=()=>{drag=null};
+ return {
+  reset(){
+   chart=null;control.hidden=true;slider.removeAttribute('aria-description');
+   if(anchor!==null)set(null);
+  },
+  bind(next){
+   if(next.rows.length<2){this.reset();return 0}
+   const previous=chart?.rows[index]?.date,start=anchor===null?null:chart?.rows[anchor]?.date;
+   chart=next;control.hidden=false;
+   slider.setAttribute('aria-description','Enter to measure, arrow keys to choose another date, Escape to clear.');
+   const svg=plot.querySelector('svg');
+   svg.insertAdjacentHTML('beforeend','<g class="measure-ink"><path/><path/><circle r="4"/></g>');
+   [band,edges,startDot]=svg.lastElementChild.children;
+   const from=start?next.rows.findIndex(r=>r.date===start):-1;
+   const to=previous?next.rows.findIndex(r=>r.date===previous):-1;
+   if(anchor!==null){index=Math.max(0,to);set(from<0||to<0?null:from)}
+   return anchor!==null?to:next.rows.length-1;
+  },
+  read(i){index=i;measure()},
+  get active(){return anchor!==null},
+  get dragging(){return !!drag}
+ };
+}
+
+function compareChart(svg,plot,slider,output,rows,primary,other,ruler){
  const w=plot.clientWidth,h=plot.clientHeight,end=w-62,base=h-28,n=rows.length;
  const values=rows.flatMap(r=>[r.left,r.right]),hi=Math.max(...values),lo=Math.min(...values);
  const x=i=>6+(end-14)*i/(n-1),y=v=>16+(hi===lo?.5:(hi-v)/(hi-lo))*(base-33);
@@ -120,7 +253,9 @@ function compareChart(svg,plot,slider,output,rows,primary,other){
  svg.setAttribute('viewBox','0 0 '+w+' '+h);
  svg.innerHTML=marks+`<path class="cursor" d="M4 ${y(0)}H${end}"/>`+
   ['left','right'].map(key=>`<path stroke="var(--compare-${key})" stroke-width="2" fill="none" stroke-linejoin="round" d="${line(key)}"/><circle fill="var(--compare-${key})" r="4"/>`).join('')+'<path class="cursor"/>';
- const dots=svg.querySelectorAll('circle'),tip=probe(plot);
+ const dots=svg.querySelectorAll('circle'),tip=probe(plot),cross=svg.lastElementChild;
+ const gap=(i,value,measured)=>tip(100*x(i)/w,100*y(rows[i].left)/h,rows[i].date,
+  (measured?'Interval ':'Gap ')+(value>0?'+':'')+value.toFixed(2)+' pp');
  slider.max=n-1;slider.hidden=false;
  output.innerHTML='<time></time><b></b><b></b>';
  let lastIndex=-1;
@@ -128,21 +263,21 @@ function compareChart(svg,plot,slider,output,rows,primary,other){
   if(i===lastIndex)return;
   lastIndex=i;
   const r=rows[i];slider.value=i;
-  svg.lastElementChild.setAttribute('d','M'+x(i)+' 4V'+base);
+  cross.setAttribute('d','M'+x(i)+' 4V'+base);
   dots.forEach((el,k)=>{el.setAttribute('cx',x(i));el.setAttribute('cy',y(k?r.right:r.left))});
-  const gap=r.left-r.right;
-  tip(100*x(i)/w,100*y(r.left)/h,r.date,'Gap '+(gap>0?'+':'')+gap.toFixed(2)+' pp');
+  if(!ruler.active)gap(i,r.left-r.right,false);
   setReading(output.children[0],r.date);
   setReading(output.children[1],primary+' '+pct(r.left));
   setReading(output.children[2],other+' '+pct(r.right));
   slider.setAttribute('aria-valuetext',Array.from(output.children,el=>el.textContent).join(' · '));
+  ruler.read(i);
  };
  slider.oninput=()=>inspect(+slider.value);
  slider.onpointermove=e=>{
-  if(e.pointerType==='mouse')inspect(Math.max(0,Math.min(n-1,Math.round((e.clientX-plot.getBoundingClientRect().left-6)*(n-1)/(end-14)))));
+  if(e.pointerType==='mouse'&&!ruler.dragging)inspect(Math.max(0,Math.min(n-1,Math.round((e.clientX-plot.getBoundingClientRect().left-6)*(n-1)/(end-14)))));
  };
- slider.onpointerleave=()=>{if(document.activeElement!==slider)inspect(n-1)};
- inspect(n-1);
+ slider.onpointerleave=()=>{if(!ruler.active&&document.activeElement!==slider)inspect(n-1)};
+ inspect(ruler.bind({rows,x,y:i=>y(rows[i].left),base,main:primary,reference:other,inspect,gap}));
 }
 
 export function mountGlobalMarket(host,onStop){
@@ -156,19 +291,34 @@ export function mountGlobalMarket(host,onStop){
  <div class="bar-tools"><div>${buttons('window',[21,63,126,252],[63])}</div>
  <div>${buttons('mode',['Candles','Line','Area'],['Candles'])}</div>
  <div>${buttons('study',['SMA 20','SMA 50','Volume'],[...overlays])}</div></div>
- <output></output><div class="candle-price"><svg aria-hidden="true"></svg><input type="range" min="0" aria-label="Inspect trading day"></div>
+ <div class="price-read"><output></output>
+ <span class="measure-result" aria-live="polite" aria-atomic="true"><span></span><b></b><b></b></span>
+ <button type="button" data-measure hidden aria-pressed="false" title="Measure a return between two closes. Drag across the chart or use Shift and arrow keys. Escape clears.">
+ <svg width="17" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="M1.5 3v10m15-10v10M2 8h14M5 8v3m4-3v4m4-4v3"/></svg><span>Measure</span></button></div>
+ <div class="candle-price"><svg aria-hidden="true"></svg><input type="range" min="0" aria-label="Inspect trading day"></div>
  <p class="price-summary" hidden></p><small data-chart-source>US-listed ETFs · Daily bars in USD · Unadjusted prices · Yahoo Finance</small></div>
  <aside><div class="market-scope" role="group" aria-label="Market"><button data-scope="funds" aria-pressed="true">ETFs</button><button data-scope="Index" aria-pressed="false">Indices</button><button data-scope="US" aria-pressed="false">US</button><button data-scope="IDX" aria-pressed="false">Indonesia</button></div>
  <input type="search" placeholder="Search region or ETF" aria-label="Search region or ETF"><div class="fund-key"><span>Symbol</span><span>Last</span><span>1D</span></div><small role="status"></small>
  <div class="fund-list"></div><div class="stock-list" hidden></div><button type="button" data-more-stocks hidden>Show more</button></aside></div>`;
  const $=s=>host.querySelector(s);
  host.querySelectorAll('[data-window]').forEach((b,i)=>b.textContent=['1M','3M','6M','1Y'][i]);
- const svg=$('svg'),plot=$('.candle-price'),slider=$('input[type=range]');
+ const svg=$('.candle-price svg'),plot=$('.candle-price'),slider=$('input[type=range]');
+ const ruler=priceMeasure(host,plot,slider),tiles=linkTiles();
+ let plotKey,entrance;
+ function reveal(key){
+  if(key===plotKey)return;
+  plotKey=key;
+  entrance?.cancel();
+  if(document.body.classList.contains('lh-still')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  // Only a new instrument or a different view gets an entrance. Scrubbing
+  // and remeasuring the viewport must not interrupt the active cursor.
+  entrance=svg.animate?.([{opacity:.42},{opacity:1}],{duration:190,easing:'ease-out'});
+ }
  const benchmark=$('[data-benchmark]');benchmark.onchange=()=>update();
  const chartPrice=n=>stock&&(n<1||['5m','session'].includes(series?.frequency))?Number(n.toPrecision(7)).toString():n.toFixed(stock?.currency==='IDR'&&Number.isInteger(n)?0:2);
  const market=mountDirectory($('aside'),async q=>{
   const ticket=++request;
-  stock=q;benchmark.value='';stockBars=null;series=null;symbol=null;update();
+  ruler.reset();stock=q;benchmark.value='';stockBars=null;series=null;symbol=null;update();
   if(matchMedia('(max-width:860px)').matches)$('.ticker-chart').scrollIntoView({block:'start',behavior:'instant'});
   try{
    const extra=q.series?await chartSeries('quote:us:'+q.symbol,q.publication):null;
@@ -229,6 +379,7 @@ export function mountGlobalMarket(host,onStop){
   $('.bar-tools').children[1].hidden=paired;
   $('.bar-tools').children[2].hidden=paired||index&&!host.querySelector('[data-study]:enabled');
   if(brief){
+   ruler.reset();
    title.textContent=stock.symbol+'   '+stock.currency+' '+chartPrice(stock.price);
    out.textContent=stock.marketDate+(Number.isFinite(stock.change?.percent)?' · '+pct(stock.change.percent):'');
    summary.textContent=bars===null?'Loading daily bars…':(bars.length?'One complete session.':'Quote only.')+
@@ -238,6 +389,7 @@ export function mountGlobalMarket(host,onStop){
   }
   const w=plot.clientWidth,h=plot.clientHeight;
   if(!bars?.length||w<80||h<100){
+   ruler.reset();
    svg.replaceChildren();slider.hidden=true;out.textContent='';
    title.textContent=symbol+(bars?' · History unavailable':' · Loading…');return;
   }
@@ -247,11 +399,12 @@ export function mountGlobalMarket(host,onStop){
   if(index){
    title.querySelector('b').textContent=name;
   }
+  reveal([stock?.symbol||symbol,stock?.market,selected,windowSize,reference,...overlays].join(':'));
   if(paired){
    const main=stock?.symbol||symbol;
    title.innerHTML='<b></b><span>Price return</span>';title.querySelector('b').textContent=main+' vs '+reference;
    $('[data-chart-source]').textContent='From '+comparison[0].date+' · '+comparison.length+' shared trading dates · Local prices, excluding distributions and FX conversion. '+$('[data-chart-source]').textContent;
-   compareChart(svg,plot,slider,out,comparison,main,reference);
+   compareChart(svg,plot,slider,out,comparison,main,reference,ruler);
    return;
   }
   if(reference&&!benchmark.disabled)$('[data-chart-source]').textContent='Insufficient common dates for comparison. '+$('[data-chart-source]').textContent;
@@ -266,7 +419,7 @@ export function mountGlobalMarket(host,onStop){
   const end=w-Math.max(56,16+chartPrice(high).length*6.7),bottom=h-26,step=(end-4)/rows.length,range=high-low||1;
   const x=i=>4+(i+.5)*step,y=v=>14+(high-v)/range*(bottom*(vol?.81:1)-26);
   const path=series=>series.map((n,i)=>n==null?'':(i&&series[i-1]!=null?'L':'M')+x(i).toFixed(2)+' '+y(n).toFixed(2)).join('');
-  let markup='';
+  let markup='<path class="session-focus"/>';
   for(let t=0;t<=4;t++){
    const v=low+range*t/4;
    markup+=`<path d="M4 ${y(v)}H${end}" class="grid-line"/><text x="${end+6}" y="${y(v)+4}">${chartPrice(v)}</text>`;
@@ -306,22 +459,31 @@ export function mountGlobalMarket(host,onStop){
   for(const {n,values} of studies)markup+=`<path fill="none" stroke="${n===20?'#b28ff3':'#849fed'}" stroke-width="1.25" d="${path(values)}"/>`;
   svg.innerHTML=markup+'<path class="cursor"/><circle fill="currentColor" r="3.5"/>';
   const tip=probe(plot),cross=svg.querySelector('.cursor'),dot=svg.lastElementChild;
+  const highlight=svg.querySelector('.session-focus');
+  highlight.setAttribute('d','M0 0V'+bottom);
+  highlight.setAttribute('stroke-width',Math.min(54,Math.max(4,step)));
   slider.hidden=false;slider.max=String(rows.length-1);
   let lastIndex=-1;
   const inspect=i=>{
    if(i===lastIndex)return;
    lastIndex=i;
    const r=rows[i];slider.value=String(i);
+   highlight.setAttribute('transform','translate('+x(i)+' 0)');
    tip(100*x(i)/w,100*y(r.rawClose)/h,intraday?dateLabel(r.date)+' ET':r.date,chartPrice(r.rawClose));
    cross.setAttribute('d',sessions?'':`M${x(i)} 0V${bottom}M0 ${y(r.rawClose)}H${end}`);
    dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(r.rawClose));
    setReading(out,(intraday?new Date(r.date).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})+' '+dateLabel(r.date)+' ET':r.date)+(candles?'　 O '+chartPrice(r.open)+'　H '+chartPrice(r.high)+'　L '+chartPrice(r.low)+'　C ':sessions?' · '+sessionLabels[i]+' ':sparse?' · Quote ':' · Close ')+chartPrice(r.rawClose)+(vol&&Number.isFinite(r.volume)?'　 Vol '+pretty(r.volume):''));
    slider.setAttribute('aria-valuetext',out.textContent);
+   ruler.read(i);
   };
   slider.oninput=()=>inspect(+slider.value);
-  slider.onpointermove=e=>{if(e.pointerType==='mouse')inspect(Math.max(0,Math.min(rows.length-1,Math.floor((e.clientX-plot.getBoundingClientRect().left-4)/step))))};
-  slider.onpointerleave=()=>{if(document.activeElement!==slider)inspect(rows.length-1)};
-  inspect(rows.length-1);
+  slider.onpointermove=e=>{if(e.pointerType==='mouse'&&!ruler.dragging)inspect(Math.max(0,Math.min(rows.length-1,Math.floor((e.clientX-plot.getBoundingClientRect().left-4)/step))))};
+  slider.onpointerleave=()=>{if(!ruler.active&&document.activeElement!==slider)inspect(rows.length-1)};
+  if(intraday||sparse||one){
+   ruler.reset();inspect(rows.length-1);
+  }else{
+   inspect(ruler.bind({rows,x,y:i=>y(rows[i].rawClose),base:bottom,main:stock?.symbol||symbol,inspect}));
+  }
  }
  function update(){
   for(const b of host.querySelectorAll('[data-fund],.bar-tools button')){
@@ -333,7 +495,7 @@ export function mountGlobalMarket(host,onStop){
  host.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   const d=b.dataset;
-  if(d.fund){benchmark.value='';request++;stock=null;series=null;market.clear();symbol=d.fund;}
+  if(d.fund){ruler.reset();benchmark.value='';request++;stock=null;series=null;market.clear();symbol=d.fund;}
   if(!d.fund&&!d.study&&!d.mode&&!d.window)return;
   if(d.mode)mode=d.mode;
   if(d.window)count=+d.window;
@@ -358,7 +520,7 @@ export function mountGlobalMarket(host,onStop){
    if(tile){
     tile.disabled=false;
     tile.innerHTML=`<span>${badge(id)}${name} <small>${id} · ${label(date)}</small></span><b>${money(value)}</b> ${change}${spark(bars,id,tone)}`;
-    inspectTile(tile,bars,id);
+    tiles.add(tile,bars,id);
    }
   }else if(symbol===id&&initial==='ACWI'){
    const fallback=funds.find(([key])=>data.get(key)?.length);

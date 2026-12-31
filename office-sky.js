@@ -42,23 +42,17 @@ export function mountSky(){
  observer.observe({type:'paint',buffered:true});
 }
 
-function startSky(canvas){
- if(!canvas.isConnected)return;
- // Many tiny points and additive flares need no GPU readback. Keep their
- // raster surface separate from Chrome's first accelerated page composite.
+// One renderer for the background thread and the compatibility path.
+function skyRenderer(canvas){
  const ctx=canvas.getContext('2d',{alpha:true,willReadFrequently:true});
- if(!ctx)return;
  const camera=skyCamera(1),view=new Matrix4(),point=new Vector3();
- const reduce=matchMedia('(prefers-reduced-motion: reduce)');
- const opaque=matchMedia('(prefers-reduced-transparency: reduce)');
  // Composite a distant, cached dust field with separately projected moving stars.
  let seed=87123;
  const random=()=>((seed=seed*16807%2147483647)/2147483647);
  const stars=Array.from({length:5300},(_,i)=>({
   u:random(),v:random(),z:random()*5-3,size:i%125===0?1.55+random()*.93:.47+random()**3*1.21
  }));
- let dust=null,density=0,requested=false;
- const flare=document.createElement('canvas');
+ const flare=typeof OffscreenCanvas==='function'?new OffscreenCanvas(80,80):document.createElement('canvas');
  flare.width=flare.height=80;
  const glow=flare.getContext('2d',{willReadFrequently:true});
  const halo=glow.createRadialGradient(40,40,0,40,40,40);
@@ -70,14 +64,11 @@ function startSky(canvas){
   glow.fillStyle=beam;glow.globalAlpha=.32;glow.fillRect(9,39.25,62,1.5);
   if(vertical){glow.translate(80,0);glow.rotate(Math.PI/2);}
  }
- let w=0,h=0,x=0,y=0,aimX=0,aimY=0,scroll=0,time=0,last=0,raf=0;
- let bearing=skyBearing(location.hash),destination=bearing;
- let dark=true,nextPaint=0,activeUntil=0;
- const wake=()=>{activeUntil=performance.now()+650};
- let offset=window.scrollY;
- window.addEventListener('scroll',()=>{offset=window.scrollY;wake()},{passive:true});
- const paused=()=>document.body.classList.contains('lh-still');
- function paint(){
+ return function paint({w,h,ratio,x,y,time,bearing,scroll,dark,density},dust){
+  const width=Math.round(w*ratio),height=Math.round(h*ratio);
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  if(camera.aspect!==w/h){camera.aspect=w/h;camera.updateProjectionMatrix()}
   const span=camera.aspect*5;
   camera.position.set(.46*x*Math.min(1,camera.aspect)+.08*Math.sin(time*.18),-.35*y+scroll*.46,10+.12*Math.sin(time*.24));
   camera.lookAt(.17*x*Math.min(1,camera.aspect),-.13*y+scroll*.19,0);
@@ -119,6 +110,86 @@ function startSky(canvas){
    }
   }
  }
+}
+
+// The worker owns the projection and raster surface. The visible canvas stays
+// on the page so pausing can discard an in-flight frame without a final jump.
+if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
+ const surface=new OffscreenCanvas(1,1),render=skyRenderer(surface);
+ let cloud;
+ self.onmessage=({data})=>{
+  if(data.dust)cloud=data.dust;
+  render(data.view,cloud);
+  const image=surface.transferToImageBitmap();
+  self.postMessage(image,[image]);
+ };
+}
+
+function startSky(canvas){
+ if(!canvas.isConnected)return;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const opaque=matchMedia('(prefers-reduced-transparency: reduce)');
+ let dust=null,density=0,requested=false,ratio=1;
+ let w=0,h=0,x=0,y=0,aimX=0,aimY=0,scroll=0,time=0,last=0,raf=0;
+ let bearing=skyBearing(location.hash),destination=bearing;
+ let dark=true,nextPaint=0,activeUntil=0;
+ const wake=()=>{activeUntil=performance.now()+650};
+ let offset=window.scrollY;
+ window.addEventListener('scroll',()=>{offset=window.scrollY;wake()},{passive:true});
+ const paused=()=>document.body.classList.contains('lh-still');
+
+ // Coalesce pointer and resize updates. At most one bitmap can be in flight.
+ let worker,output,render,pending=false,dirty=false,cloudSent=false,revision=0,sent=0;
+ function local(){
+  worker?.terminate();worker=null;
+  if(!render){
+   if(output){
+    const surface=new OffscreenCanvas(1,1),draw=skyRenderer(surface);
+    render=(view,cloud)=>{draw(view,cloud);present(surface.transferToImageBitmap())};
+   }else render=skyRenderer(canvas);
+  }
+  paint();
+ }
+ function present(image){
+  if(canvas.width!==image.width||canvas.height!==image.height){
+   canvas.width=image.width;canvas.height=image.height;
+  }
+  output.transferFromImageBitmap(image);
+  if(!canvas.classList.contains('sky-lit'))canvas.classList.add('sky-lit');
+ }
+ if(typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&
+    typeof ImageBitmapRenderingContext==='function'){
+  try{
+   worker=new Worker(import.meta.url,{type:'module',name:'Longhand sky'});
+   worker.onerror=e=>{e.preventDefault();local()};
+   worker.onmessage=({data:image})=>{
+    pending=false;
+    if(sent!==revision||document.hidden||!canvas.isConnected)image.close();
+    else{
+     output??=canvas.getContext('bitmaprenderer');
+     if(!output){image.close();local();return}
+     present(image);
+    }
+    if(dirty)paint();
+   };
+  }catch{worker?.terminate();worker=null}
+ }
+ function paint(){
+  if(!w||!h||document.hidden||opaque.matches||!canvas.isConnected)return;
+  if(worker&&pending){dirty=true;return}
+  const view={w,h,ratio,x,y,time,bearing,scroll,dark,density};
+  if(worker){
+   pending=true;dirty=false;sent=revision;
+   try{
+    worker.postMessage({view,dust:cloudSent?null:dust});
+    if(dust)cloudSent=true;
+   }catch{local()}
+  }else{
+   render??=skyRenderer(canvas);
+   render(view,dust);
+   if(!canvas.classList.contains('sky-lit'))canvas.classList.add('sky-lit');
+  }
+ }
  function frame(now){
   raf=0;
   if(document.hidden||paused()||reduce.matches||opaque.matches||!canvas.isConnected)return;
@@ -137,15 +208,19 @@ function startSky(canvas){
   raf=requestAnimationFrame(frame);
  }
  function sync(){
-  cancelAnimationFrame(raf);raf=0;last=0;
+  cancelAnimationFrame(raf);raf=0;last=0;revision++;dirty=false;
   if(document.hidden||opaque.matches||!w||!h)return;
+  // Freeze the last displayed frame immediately. A pending frame must not
+  // drift into view after Pause or a change to the OS motion setting.
+  if((paused()||reduce.matches)&&canvas.classList.contains('sky-lit')&&
+     dark===(document.documentElement.dataset.theme==='dark')&&
+     canvas.width===Math.round(w*ratio)&&canvas.height===Math.round(h*ratio))return;
   dark=document.documentElement.dataset.theme==='dark';
   if(dark&&!dust&&!requested){
    requested=true;
    texture('dust').then(image=>{
     dust=image;
-    if(reduce.matches||paused()){density=1;paint()}
-    else wake();
+    if(!reduce.matches&&!paused())wake();
    });
   }
   if(dust&&(reduce.matches||paused()))density=1;
@@ -158,15 +233,9 @@ function startSky(canvas){
  }
  function resize(){
   const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
-  const ratio=Math.min(devicePixelRatio||1,1.5,Math.sqrt(1900000/(width*height)));
-  if(w===width&&h===height&&canvas.width===Math.round(w*ratio)&&canvas.height===Math.round(h*ratio)){
-   return;
-  }
-  w=width;h=height;
-  canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
-  ctx.setTransform(ratio,0,0,ratio,0,0);
-  camera.aspect=w/h;camera.updateProjectionMatrix();sync();
-  canvas.classList.add('sky-lit');
+  const scale=Math.min(devicePixelRatio||1,1.5,Math.sqrt(1900000/(width*height)));
+  if(w===width&&h===height&&ratio===scale)return;
+  w=width;h=height;ratio=scale;sync();
  }
  window.addEventListener('hashchange',()=>{
   wake();destination=skyBearing(location.hash);

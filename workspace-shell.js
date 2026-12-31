@@ -16,7 +16,7 @@ const primary=[
 ];
 const nav=document.querySelector('#office-navigation');
 const destinationLink=p=>p.action?`<button type="button" data-office-destination="${p.id}">${icon(p.icon)}<span>${p.label}</span></button>`:`<a href="${p.route}" data-office-destination="${p.id}">${icon(p.icon)}<span>${p.label}</span></a>`;
-let pendingDestination=null,jumpFrame,finderReturnFocus=true;
+let pendingDestination=null,jumpFrame;
 export function syncWorkspaceShell(route=location.hash.slice(1)||'overview',portfolioMode=null){
  const {page,workspace}=navigationState(route,portfolioMode);
  // Only replace the navigation when its destination changes; ordinary refreshes keep focus.
@@ -75,7 +75,6 @@ function updateJumps(){
  select.onchange=()=>{
   const node=jumps.get(select.value);
   if(!node)return;
-  finderReturnFocus=false;
   finder.close();
   const target=node.isConnected&&node.checkVisibility()?node:pageJumps().get(select.value)||document.querySelector('#main');
   if(!target.hasAttribute('tabindex'))target.tabIndex=-1;
@@ -105,6 +104,14 @@ function renderResults(){
  results.scrollTop=0;
  document.querySelector('#page-finder-status').textContent=pages.length+' destinations';
 }
+// Return focus synchronously on dismissal. A delayed close event can otherwise
+// steal focus from a destination or from a newly reopened finder.
+function dismissFinder(){
+ if(!finder?.open)return;
+ finder.close();
+ document.querySelector('#office-search')?.focus({preventScroll:true});
+}
+finder?.addEventListener('cancel',e=>{e.preventDefault();dismissFinder()});
 function openFinder(){
  if(!finder||finder.open||document.querySelector('dialog[open]:not(#page-finder)'))return;
  setMenu(false,false);
@@ -114,13 +121,13 @@ function openFinder(){
 document.addEventListener('click',e=>{
  if(e.target.closest('#office-menu'))setMenu(!document.body.classList.contains('office-menu-open'));
  if(e.target.closest('[data-office-menu-close]'))setMenu(false);
- if(e.target.closest('#office-search'))openFinder();if(e.target.closest('#page-finder-close'))finder.close();
+ if(e.target.closest('#office-search'))openFinder();if(e.target.closest('#page-finder-close'))dismissFinder();
  const researchLink=e.target.closest('[data-workspace=research],[data-office-destination=instrument],[data-office-destination=quant],[data-market-research]');if(researchLink&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.button<=0){const board=document.querySelector('#market-board');if(board&&['us','idx'].includes(board.dataset.category))rememberMarketInstrument(board.dataset.category==='idx'?'IDX':'US',board.dataset.selected,board._researchObservation);}
  const link=e.target.closest('[data-office-destination]'),destination=WORKSPACE_PAGES.find(p=>p.id===link?.dataset.officeDestination);
  if(destination){
   // Leave modifier-click / browser "open in new tab" to the anchor's real deep link.
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button>0)return;
-  if(finder?.open){finderReturnFocus=false;finder.close();}setMenu(false,false);
+  if(finder?.open){finder.close();}setMenu(false,false);
   if(destination.action==='appearance'){e.preventDefault();document.querySelector('#theme-toggle')?.focus();return;}
   const quantHere=location.hash.startsWith('#quant')&&document.querySelector('.quant-room');
   if(destination.section&&quantHere){e.preventDefault();pendingDestination={...destination,route:location.hash};mountWorkspaceDestination(location.hash.slice(1));return;}
@@ -131,7 +138,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openFinder();}
- if(e.key==='Escape'&&finder?.open){e.preventDefault();finder.close();return;}
+ if(e.key==='Escape'&&finder?.open){e.preventDefault();dismissFinder();return;}
  if(e.key==='Escape'&&document.body.classList.contains('office-menu-open')){e.preventDefault();setMenu(false);}
  if(e.key==='Tab'&&document.body.classList.contains('office-menu-open')){const items=[...sidebar.querySelectorAll('a,button,summary')].filter(e=>e.getClientRects().length&&e.checkVisibility()),first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
  if(e.key==='Tab'&&finder?.open){const items=[...finder.querySelectorAll('input,select,a,button')].filter(e=>e.getClientRects().length&&e.checkVisibility()),first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
@@ -145,5 +152,5 @@ document.addEventListener('keydown',e=>{
  }
  if(!e.isComposing&&e.key==='Enter'&&finder?.open&&document.activeElement===input){const links=results.querySelectorAll('a,button');if(links.length===1){e.preventDefault();links[0].click();}}
 });
-input?.addEventListener('input',renderResults);finder?.addEventListener('close',()=>{if(finderReturnFocus)document.querySelector('#office-search')?.focus();finderReturnFocus=true;});
+input?.addEventListener('input',renderResults);
 mobile.addEventListener('change',()=>setMenu(false,false));window.addEventListener('hashchange',()=>{setMenu(false,false);syncWorkspaceShell();});setMenu(false,false);syncWorkspaceShell();

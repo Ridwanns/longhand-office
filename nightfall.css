@@ -88,7 +88,7 @@ html:root body :is(header.office-topbar .office-sidebar,header.office-topbar,#of
  & .quill-mark svg{display:block;width:100%;height:100%}
 }
 @media(min-width:1001px){
- html:root body:has(.stories):not([data-office-scrolled]) header.office-topbar{
+ html:root body:has(.stories) header.office-topbar{
   min-height:clamp(65px,5.5vw,93px);
   & .office-sidebar-brand{margin-right:auto}
   & .office-primary{margin-right:0}
@@ -713,6 +713,45 @@ html:root body main#main{
 
 html:root body main#main .lh-sheet-markets.cc .global-market{
  --compare-left:var(--geo-blue);--compare-right:var(--geo-mint);
+ & .price-read{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;
+  min-height:34px;margin-top:6px;line-height:1.55
+ }
+ & .price-read output{margin:0;min-height:0}
+ & [data-measure]{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;min-width:88px;
+  padding-inline:6px;color:var(--cc-ink2);font-size:13px;font-weight:550;transition:color .16s,background-color .16s
+ }
+ & [data-measure]:is(:hover,[aria-pressed=true]){
+  background:color-mix(in srgb,var(--compare-left) 10%,transparent);color:var(--compare-left)
+ }
+ & .measure-result{display:none}
+ &.measuring .measure-result{
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--cc-ink2);line-height:1.5
+ }
+ & .measure-result b{font-weight:650}
+ &.market-paired .measure-result b{color:var(--compare-left)}
+ &.market-paired .measure-result b:last-child{color:var(--compare-right)}
+ & [data-measure][hidden],&.measuring .price-read output,& .measure-result b:empty{display:none!important}
+ & .candle-price .session-focus{stroke:currentColor;opacity:0;pointer-events:none}
+ & .candle-price:is(:hover,:focus-within) .session-focus{opacity:.075}
+ & .measure-ink{display:none}
+ & .candle-price[data-direction=positive]{--marker:var(--gain)}
+ & .candle-price[data-direction=negative]{--marker:var(--loss)}
+ &.measuring .candle-price .measure-ink{display:inline;pointer-events:none;color:var(--marker,var(--compare-left))}
+ & .measure-ink path:first-child{fill:currentColor;fill-opacity:.10}
+ & .measure-ink path+path{fill:none;stroke:currentColor;stroke-width:1.35;stroke-dasharray:5 3}
+ & .measure-ink circle{stroke:currentColor;stroke-width:2;fill:var(--cc-ground)}
+ & .fund-strip button.date-missing{opacity:.48}
+ @media(max-width:700px){
+  & .price-read{gap:4px;min-height:58px}
+  & [data-measure]{min-height:42px;min-width:78px;gap:5px;font-size:12px}
+  &.measuring .measure-result{gap:1px 8px;font-size:12px}
+  & .measure-result span{flex-basis:100%}
+ }
+ @media(prefers-reduced-motion:no-preference){
+  &.measuring :is(.measure-result,.measure-ink){animation:arrival-type .18s ease-out backwards}
+ }
  & .market-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;margin-bottom:8px}
  & .market-heading h2{margin-bottom:0}
  & .market-heading select{width:165px;max-width:100%;border:0;border-bottom:1px solid var(--cc-edge-hi);border-radius:0;font:500 14px var(--lh-body);color:var(--cc-ink2);padding:6px 22px 6px 0;cursor:pointer;background-color:transparent}
@@ -1695,11 +1734,14 @@ html:root{
  @media(max-width:1000px){--entry-top:66px}
  @media(max-width:760px){--entry-top:60px}
 }
-html:root body:has(.lh-horizon[data-initial]):not([data-office-scrolled]) header.office-topbar{
+html:root body:has(.lh-horizon[data-initial]) header.office-topbar{
  height:var(--entry-top);min-height:var(--entry-top)
 }
 /* Do not wait for the first ResizeObserver callback to size the headline. */
-html:root body:not([data-office-scrolled]) main#main .lh-horizon[data-initial]{--lh-masthead-height:var(--entry-top)}
+html:root body main#main .lh-horizon[data-initial]{--lh-masthead-height:var(--entry-top)}
+/* On Windows the scrollbar first appears when the desk joins the cover.
+   Reserve its width throughout entry so the horizon and type stay centred. */
+html:root[data-arrival=home]:not(:has(#secure-gate)){overflow-y:scroll}
 html:root #office-dawn{display:none}
 html:root[data-arrival],html:root[data-arrival] body:not(:has(#secure-gate)){background:var(--app-paper)!important}
 html:root body main#main :is(.dx-body:has(>p[role=status]:only-child),.obs-surface:empty){min-height:72svh}
