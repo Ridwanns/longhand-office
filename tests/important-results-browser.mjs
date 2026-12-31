@@ -43,6 +43,8 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  const candidates=p.locator('.core-forecast-grid [data-adaptive]');
  check('The experimental estimate, range and historical comparison appear for both horizons',await candidates.evaluateAll(es=>es.length===2&&es.every(el=>el.innerText.includes('Adaptive v1')&&el.innerText.includes('90% range')&&el.innerText.includes('RMSE'))));
  for(const h of [5,20]){
+  const shrinkage=p.locator('[data-shrinkage="'+h+'"]');
+  check('Shrinkage is separate from saved core forecasts at '+h+' sessions',await shrinkage.isVisible()&&await shrinkage.innerText().then(s=>s.includes('Shrinkage v1')&&s.includes('RMSE')&&!/NaN|Infinity/.test(s)));
   const candidate=p.locator('[data-adaptive="'+h+'"]');
   await candidate.locator('summary').click();
   check('Weight details for '+h+' sessions show every component and both baselines',await candidate.locator('dt:visible').count()===5&&await candidate.innerText().then(s=>s.includes('vs Zero')&&s.includes('vs Mean')));

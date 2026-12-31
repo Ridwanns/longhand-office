@@ -13,6 +13,12 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 31 Desember 2026 · Perbandingan return dan peluang saham
+
+- Protokol b84dfdae3. [Hasil dan metode](docs/paired-equity-results.md) memakai Yahoo adjusted 31 Desember 2026 pukul 02.27 UTC. Seluruh 8.230 riwayat diperiksa. Sebanyak 6.414 saham menghasilkan 289.978 target untuk 13 model return dan 3 peluang. Hanya jendela yang lengkap masuk. NumPy mengulangi perhitungan Shrinkage serta Damped AR sampai selisih 7,78 × 10⁻¹⁶. Pencilan BULL pada AR(1) 2025 tetap dihitung.
+- RMSE 2026 terendah untuk Damped AR pada IDX 5, Adaptive pada IDX 20 dan Shrinkage di AS untuk kedua horizon. Logistic blend memberi Brier terendah pada keempat kelompok 2026. Hanya satu dari empat pemenang RMSE 2025 tetap di posisi pertama. Tidak ada perubahan otomatis pada registrasi atau default.
+- Models → Model comparison di #quant/view/comparison. Matriks empat kolom, skor bulanan, pilihan pembanding, pengujian stabilitas dan CSV. Quant models menghitung Shrinkage pada tanggal studi yang sama dengan Adaptive. Tes Node semula menolak ikon panah diagonal. Setelah label diperbaiki 1.065 tes lulus.
+
 ## Codex · 31 Desember 2026 · Publikasi Research Lab
 
 - Atas instruksi pemilik, [PR #31](https://github.com/Ridwanns/longhand-office/pull/31) digabung ke main di 8ef5c2d2a. Cabang bersama mengikuti commit yang sama sebelum catatan ini. [Tes main](https://github.com/Ridwanns/longhand-office/actions/runs/52935057667) dan [publikasi GitHub Pages](https://github.com/Ridwanns/longhand-office/actions/runs/52935057614) lulus. Tidak ada hambatan rilis.

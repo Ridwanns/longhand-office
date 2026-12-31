@@ -21,7 +21,7 @@ const routeView=route=>!/\/view\/|^quant\/section\//.test(route)&&Object.hasOwn(
 // exact run/source URL, even when a link opens in a second browser tab.
 const chapters=[
  ['Company',{overview:'Instrument brief',valuation:'Valuation'}],
- ['Models',{models:'Quant models',trading:'Trading Lab',validation:'Forecast review',tools:'Workbench'}],
+ ['Models',{models:'Quant models',comparison:'Model comparison',trading:'Trading Lab',validation:'Forecast review',tools:'Workbench'}],
  ['Library',{thesis:'Investment thesis',saved:'Saved research'}]
 ];
 function mountChapters(head,route){
@@ -84,9 +84,27 @@ export function showResearchView(view,{push=false,focus=false}={}){
   }
  }
  if(view==='saved')readSavedResearch();
+ if(view==='comparison')loadComparison(panel(view));
  if(focus){const title=view==='overview'?root.querySelector('#automatic-ticker'):panel(view).querySelector(simulate?'.sim h2':'.wb h2,.lab-section-title');title.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
  drawContext();
  if(previous!==view&&view==='models')root.querySelector('#advanced-view')?.dispatchEvent(new Event('change',{bubbles:true}));
+}
+async function loadComparison(pane){
+ if(pane.querySelector('.model-comparison'))return;
+ const host=document.createElement('div');
+ host.className='model-comparison';
+ host.textContent='Loading equity backtests…';
+ pane.append(host);
+ try{
+  const {mountComparison}=await import('./model-comparison.js');
+  if(host.isConnected)mountComparison(host);
+ }catch{
+  const retry=document.createElement('button');
+  retry.type='button';
+  retry.textContent='Retry';
+  retry.onclick=()=>{host.remove();loadComparison(pane);};
+  host.replaceChildren('Model comparison could not load. ',retry);
+ }
 }
 export function retainResearchLab(route){
  if(!root?.isConnected||!route.startsWith('quant')||studyDestination(route))return false;

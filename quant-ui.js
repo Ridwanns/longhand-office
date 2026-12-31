@@ -1,4 +1,5 @@
 import {mountForecastPanel} from './forecast-panel.js';
+import {shrinkageComparison} from './shrinkage-forecast.js';
 import {adaptiveForDisplay} from './adaptive-forecast.js';
 import {coreScenarioDisplayPaths} from './quant-math.js';
 import {mountResearchLab,finishResearchMount,showResearchView} from './research-lab.js';
@@ -56,6 +57,7 @@ const formatError=v=>Number.isFinite(v)?n(v*100)+' pp':'Unavailable';
 function adaptiveSummary(run,f){
  const m=adaptiveForDisplay(run,f);
  if(!m)return '<p class="quiet-note">Adaptive needs matched test dates.</p>';
+ const shrink=shrinkageComparison(run.dataset.observations,f);
  const percent=value=>new Intl.NumberFormat('en-GB',{style:'percent',maximumFractionDigits:2}).format(value);
  const range=m.interval
   ?'Empirical 90% range '+percent(Math.expm1(m.interval.lower))+' to '+percent(Math.expm1(m.interval.upper))
@@ -75,6 +77,15 @@ function adaptiveSummary(run,f){
    <dl>${m.components.map(c=>`<div><dt>${c.name}</dt><dd>${percent(c.weight)}</dd></div>`).join('')}</dl>
    <p>${m.updates} weight updates · ${m.count} matching test windows. ${m.count<20?'Limited sample. ':''}${relative('Zero')}. ${relative('Mean')}.</p>
    <p>${m.intervalCount?'Observed coverage '+percent(m.coverage)+' across '+m.intervalCount+' test intervals.':'No test intervals yet.'} ${m.interval?'The range uses '+m.interval.errors+' past errors scaled by volatility. Future coverage can differ.':''}</p>
+  </details>
+ </div>
+ <div class="adaptive-forecast" data-shrinkage="${f.horizon}">
+  <div><strong>Shrinkage v1 · Experimental</strong><strong>${pct(Math.expm1(shrink.prediction))}</strong></div>
+  <div>RMSE ${formatError(shrink.rmse)} · Direction accuracy ${percent(shrink.direction)}</div>
+  <details><summary>Drift and test results</summary>
+   <p>Uses ${shrink.observations} daily returns. Combines a volatility-adjusted drift estimate with Damped AR, capped at half the estimated horizon volatility.</p>
+   <p>Daily log drift ${percent(shrink.drift)} · ${shrink.count} matching test windows. Calculated from this study only.</p>
+   <button type="button" class="secondary" data-lab-view-next="comparison">Compare models across markets</button>
   </details>
  </div>`;
 }
