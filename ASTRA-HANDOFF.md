@@ -13,6 +13,10 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 31 Desember 2026 · Prediksi Adaptive
+
+- Sebelum evaluasi, [protokol Adaptive v1](docs/adaptive-protocol.md) menetapkan komponen, bobot, periode dan perbandingan. Data lokal 31 Desember 02.27 UTC. Implementasi dan pengujian masih berjalan. Model inti dan hasil arsip tetap.
+
 ## Codex · 31 Desember 2026 · Publikasi global dan sumber harga
 
 - Pemilik meminta merge dan publikasi. [PR #28](https://github.com/Ridwanns/longhand-office/pull/28) digabung ke 47f276ee9, [PR #29](https://github.com/Ridwanns/longhand-office/pull/29) ke 6f3e1b616 dan [PR #30](https://github.com/Ridwanns/longhand-office/pull/30) ke df48336cc. [Pages](https://github.com/Ridwanns/longhand-office/actions/runs/52924142161) berhasil. Cabang bersama mengikuti main tanpa mengubah berkas pengguna. [Situs](https://ridwanns.github.io/longhand-office/?v=df48336c#overview) dibuka di jendela Tamu Chrome.
