@@ -26,15 +26,41 @@ function linear(X,y,penalty=10){
  const n=X.length,k=X[0].length,ym=mean(y),means=Array.from({length:k},(_,j)=>mean(X.map(x=>x[j]))),scales=means.map((m,j)=>Math.sqrt(mean(X.map(x=>(x[j]-m)**2)))||1),z=X.map(x=>x.map((v,j)=>(v-means[j])/scales[j]));
  // Modified Gram-Schmidt QR on an augmented Ridge system; rank failure withholds OLS.
  const A=Array.from({length:k},(_,j)=>[...z.map(x=>x[j]),...Array.from({length:k},(_,i)=>i===j?Math.sqrt(penalty):0)]),target=[...y.map(v=>v-ym),...Array(k).fill(0)],Q=[],R=Array.from({length:k},()=>Array(k).fill(0));
- for(let j=0;j<k;j++){let v=[...A[j]];for(let i=0;i<j;i++){R[i][j]=dot(Q[i],v);v=v.map((a,t)=>a-R[i][j]*Q[i][t]);}R[j][j]=Math.sqrt(dot(v,v));if(R[j][j]<1e-9)return null;Q.push(v.map(a=>a/R[j][j]));}
+ for(let j=0;j<k;j++){
+  // Each column is private. Preserve the projection order without copying it for each step.
+  const v=A[j];
+  for(let i=0;i<j;i++){
+   const q=Q[i];
+   let projection=0;
+   for(let t=0;t<v.length;t++)projection+=q[t]*v[t];
+   R[i][j]=projection;
+   for(let t=0;t<v.length;t++)v[t]-=projection*q[t];
+  }
+  R[j][j]=Math.sqrt(dot(v,v));
+  if(R[j][j]<1e-9)return null;
+  Q.push(v.map(a=>a/R[j][j]));
+ }
  const b=Q.map(q=>dot(q,target)),coef=Array(k).fill(0);for(let j=k-1;j>=0;j--)coef[j]=(b[j]-sum(coef.slice(j+1).map((c,i)=>c*R[j][j+1+i])))/R[j][j];
  return {predict:x=>ym+dot(coef,x.map((v,j)=>(v-means[j])/scales[j])),parameters:{penalty,means,scales,coefficients:coef,intercept:ym,labels:n},z,query:x=>x.map((v,j)=>(v-means[j])/scales[j])};
 }
 export function fitStumps(X,y){
  const k=X[0].length,bins=32,rounds=80,rate=.05,l2=10,minLeaf=40,intercept=mean(y),pred=Array(y.length).fill(intercept),sorted=Array.from({length:k},(_,j)=>X.map((_,i)=>i).sort((a,b)=>X[a][j]-X[b][j]||a-b)),cuts=sorted.map((ids,j)=>{const values=[...new Set(Array.from({length:bins-1},(_,i)=>X[ids[Math.floor((i+1)*ids.length/bins)]][j]))];let n=0;return values.map(cut=>{while(n<ids.length&&X[ids[n]][j]<=cut)n++;return {cut,count:n};});});
- const stumps=[],prefix=new Float64Array(X.length+1);
- for(let iter=0;iter<rounds;iter++){const residual=y.map((v,i)=>v-pred[i]),total=sum(residual);let best=null,bestScore=0;
-  for(let j=0;j<k;j++){let partial=0,pos=0;for(const i of sorted[j]){partial+=residual[i];prefix[++pos]=partial;}for(const {cut,count} of cuts[j]){const left=prefix[count],rightCount=X.length-count;if(count<minLeaf||rightCount<minLeaf)continue;const right=total-left,score=left*left/(count+l2)+right*right/(rightCount+l2);if(score>bestScore){bestScore=score;best={j,cut,left:rate*left/(count+l2),right:rate*right/(rightCount+l2)};}}}
+ const stumps=[],prefix=new Float64Array(X.length+1),residual=new Float64Array(X.length);
+ // No change in row order or summation. Reuse the buffers for every boosting round.
+ for(let iter=0;iter<rounds;iter++){
+  let total=0;
+  for(let i=0;i<X.length;i++){
+   residual[i]=y[i]-pred[i];
+   total+=residual[i];
+  }
+  let best=null,bestScore=0;
+  for(let j=0;j<k;j++){let partial=0;
+   const ids=sorted[j];
+   for(let pos=0;pos<ids.length;pos++){
+    partial+=residual[ids[pos]];
+    prefix[pos+1]=partial;
+   }
+   for(const {cut,count} of cuts[j]){const left=prefix[count],rightCount=X.length-count;if(count<minLeaf||rightCount<minLeaf)continue;const right=total-left,score=left*left/(count+l2)+right*right/(rightCount+l2);if(score>bestScore){bestScore=score;best={j,cut,left:rate*left/(count+l2),right:rate*right/(rightCount+l2)};}}}
   if(!best)break;stumps.push(best);for(let i=0;i<X.length;i++)pred[i]+=X[i][best.j]<=best.cut?best.left:best.right;
  }
  return {predict:x=>intercept+sum(stumps.map(s=>x[s.j]<=s.cut?s.left:s.right)),parameters:{intercept,rounds:stumps.length,learningRate:rate,bins,minLeaf,l2,stumps}};

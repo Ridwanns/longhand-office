@@ -26,6 +26,7 @@ export const WORKSPACE_PAGES=[
  {id:'theses',group:'Research Lab',label:'Investment theses',route:'#theses',icon:'thesis',aliases:'thesis theses argument evidence research'},
  {id:'library',group:'Research Lab',label:'Longhand Research',route:'#library',icon:'library',aliases:'reports published library research galaxy tree yggdrasil catalogue'},
  {id:'saved',group:'Research Lab',label:'Saved studies',route:'#quant/section/models',icon:'records',section:'models',aliases:'saved studies archive analyses core history'},
+ {id:'comparison',group:'Research Lab',label:'Model comparison',route:'#quant/view/comparison',icon:'quant',finderOnly:true,aliases:'backtest models IDX US forecast accuracy RMSE Brier shrinkage'},
  {id:'trading',group:'Research Lab',label:'Trading Lab',route:'#quant/view/trading',icon:'quant',finderOnly:true,aliases:'charts candlestick backtest RSI MACD trading lab'},
  {id:'simulators',group:'Research Lab',label:'Simulators',route:'#quant/section/simulators',icon:'quant',finderOnly:true,aliases:'market replay trading stress test portfolio'},
  {id:'tools',group:'Research Lab',label:'Advanced tools',route:'#quant/section/research',icon:'quant',section:'research',aliases:'advanced tools options Greeks implied volatility bond calculator portfolio risk'},
