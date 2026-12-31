@@ -59,12 +59,44 @@ export function syncMarketView(category,symbol,quote){
  if(select.value!==target){select.value=target;loadChart(desk);}
 }
 async function readJSON(url){const r=await fetch(url,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error('Published source unavailable (HTTP '+r.status+').');const text=await r.text();if(text.length>12000000)throw Error('Published history exceeds the size limit.');return JSON.parse(text);}
+async function shorterHistory(ticker){
+ const {snapshot,chartSeries}=await import('./market-directory.js');
+ const market=await snapshot(),key='us:'+ticker,extra=market.supplement;
+ const q=market.quotes[key]?.quote||extra?.prices?.[key]?.quote;
+ if(q?.symbol!==ticker||q.market!=='US'||q.currency!=='USD')return;
+ let item;
+ if(['D','S'].includes(extra?.charts?.[key]))item=await chartSeries('quote:'+key,extra.publishedAt);
+ if(!item?.points?.length){
+  const {readNativePrices}=await import('./native-prices.js');
+  const source=(await readNativePrices('us',ticker))?.quotes?.[key]?.quote;
+  if(source?.symbol!==ticker||source.provider!=='yahoo'||source.currency!=='USD'||!(source.history?.length>=2))return;
+  item={source:'Yahoo Finance',retrievedAt:source.retrievedAt,unit:'USD',points:source.history.map(o=>[o.date,o.close])};
+ }
+ if(item.unit!=='USD'||item.points.length<2||!Number.isFinite(Date.parse(item.retrievedAt)))return;
+ let prior='';
+ const history=item.points.map(([date,close])=>{
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||date<=prior||date>item.retrievedAt.slice(0,10)||!Number.isFinite(close)||close<=0)throw Error('Invalid additional price history.');
+  prior=date;return {date,close};
+ });
+ return {symbol:ticker,currency:'USD',unit:'USD / share',provider:item.source,price:history.at(-1).close,timestamp:prior,
+  retrievedAt:item.retrievedAt,sourceUrl:item.sourceUrl,history,note:item.note};
+}
 async function readStockHistory(category,symbol,force){
  const market=category==='idx'?'IDX':'US',ticker=symbol.split(':')[1].replace('.','-'),key=market+':'+ticker;
  const {entries,published}=await stockDirectory(force);if(published.has(key))return published.get(key);
- const e=entries.get(key);if(!e||e.file!=='history/'+market+'-'+ticker+'.json')throw Error('No published daily history for this ticker.');
+ const e=entries.get(key);
+ if(!e&&category==='us'&&validMarketSymbol('US',ticker)){
+  const q=await shorterHistory(ticker);
+  if(q)return q;
+ }
+ if(!e||e.file!=='history/'+market+'-'+ticker+'.json')throw Error('No published daily history for this ticker.');
  const h=await readJSON(new URL('./data/'+e.file,import.meta.url)),m=h.metadata;if(m?.provider!=='yahoo'||m.ticker!==ticker||m.market!==market||m.currency!==(market==='US'?'USD':'IDR')||m.retrievedAt!==e.retrievedAt||!Number.isFinite(Date.parse(m.retrievedAt))||!Array.isArray(h.rows)||h.rows.length>15000)throw Error('Published history identity is invalid.');
  let prior='';for(const r of h.rows){if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||new Date(r.date).toISOString().slice(0,10)!==r.date||r.date<=prior||r.date>m.retrievedAt.slice(0,10)||r.rawClose!==null&&(!Number.isFinite(r.rawClose)||r.rawClose<=0))throw Error('Invalid, duplicate or future published close.');prior=r.date;}
+ if(market==='IDX'&&h.rows.length<=1){
+  const {listingHistory}=await import('./market-directory.js');
+  const listing=await listingHistory(ticker);
+  if(listing)return listing;
+ }
  // A candle still trading at retrieval (complete:false) is an intraday price, not a close; quotes show it separately.
  const history=h.rows.filter(r=>r.complete!==false).map(r=>({date:r.date,close:r.rawClose})),last=[...history].reverse().find(r=>Number.isFinite(r.close));if(!last)throw Error('No valid supplied daily closes.');const q={provider:'yahoo',symbol:ticker,currency:m.currency,unit:m.currency+' / share',price:last.close,timestamp:last.date,retrievedAt:m.retrievedAt,history,publication:true,sourceUrl:m.sourceUrl};published.set(key,q);if(published.size>32)published.delete(published.keys().next().value);return q;
 }
@@ -88,7 +120,7 @@ async function chartFeed(desk,quote){
 }
 function renderHistory(desk,q,name,range,frequency,longError=null){
  const slot=desk.querySelector('.market-embed-slot'),history=q.history||[],stamp=q.timestamp||q.date;if(!Number.isFinite(q.price)||q.instrumentType!=='FUTURE'&&q.price<=0||!Number.isFinite(Date.parse(stamp)))throw Error('Invalid source observation.');
- const detail=desk.querySelector('[data-chart-acquisition]');if(detail)detail.textContent='Provider '+(q.provider||'Not supplied')+'. Acquired '+(q.retrievedAt||'Not supplied')+'. '+(q.unit||q.currency)+'.';
+ const detail=desk.querySelector('[data-chart-acquisition]');if(detail)detail.textContent=(q.note?q.note+' ':'')+'Provider '+(q.provider||'Not supplied')+'. Acquired '+(q.retrievedAt||'Not supplied')+'. '+(q.unit||q.currency)+'.';
  const full=history.filter(o=>typeof o.date==='string'&&(o.close===null||Number.isFinite(o.close)&&(q.instrumentType==='FUTURE'||o.close>0))),values=historyWindow(full,range,frequency),renderWidth=Math.max(220,slot.clientWidth-50),number=new Intl.NumberFormat('en-GB',q.currency==='IDR'?{maximumFractionDigits:0}:{minimumFractionDigits:2,maximumFractionDigits:Math.abs(q.price)<1?4:2}).format(q.price);
  desk._nativeHistory={symbol:desk.querySelector('[data-chart-instrument]').value,quote:q,values,range,frequency};
  if(!['us','idx'].includes(desk.dataset.chartCategory)){
@@ -97,7 +129,7 @@ function renderHistory(desk,q,name,range,frequency,longError=null){
   const figure=slot.querySelector('[data-macro-chart]'),sampling=figure?.querySelector(':scope > p.quiet-note'),information=desk.querySelector('[data-chart-special-source]');
   information.replaceChildren();if(sampling){information.append(sampling);const coverage=figure.querySelector('.context-chart-coverage>span');if(coverage)coverage.textContent+=' · sampled display';}
  }else{
- slot.innerHTML=`<div class="market-inline-snapshot"><div class="native-chart-heading"><div><span class="eyebrow">YAHOO FINANCE HISTORY</span>${['us','idx'].includes(desk.dataset.chartCategory)&&desk.closest('#market-board')?.dataset.selected===q.symbol?'':'<h4>'+esc(name)+'</h4>'}</div><div class="native-last-close"><strong>${number}</strong><span>History close · ${esc(researchDate(stamp.slice(0,10)))} · ${esc((q.unit||q.currency).replace(' / share',' per share'))}</span></div></div>${values.length?lineFigure([{name:frequency==='daily'?'Source close':frequency==='weekly'?'Last close per week':'Last close per month',values:values.map(o=>o.close)}],values.map(o=>o.date),{title:name+' · '+(frequency==='daily'?'daily':frequency)+' closes',unit:(q.unit||q.currency).replace(' / share',' per share'),width:renderWidth<700?520:920,renderWidth,xLabel:'Source observation date',note:`${values[0].date} → ${values.at(-1).date} · ${values.length} supplied observations. Source close, not total return. Missing observations are not filled.`}):'<p class="quiet-note">No dated observations are available for this window.</p>'}<div class="native-chart-footer"><span>Acquired ${esc(q.retrievedAt?researchDate(q.retrievedAt,{time:true}):'time not supplied')}</span><span>${esc(researchDate(full[0]?.date))} → ${esc(researchDate(full.at(-1)?.date))} available</span></div>${longError?'<p class="quiet-note">Long history unavailable: '+esc(longError)+'. Only the separately labelled snapshot history is shown.</p>':''}</div>`;
+ slot.innerHTML=`<div class="market-inline-snapshot"><div class="native-chart-heading"><div><span class="eyebrow">${esc(q.provider&&q.provider!=='yahoo'?q.provider.toUpperCase():'YAHOO FINANCE')} HISTORY</span>${['us','idx'].includes(desk.dataset.chartCategory)&&desk.closest('#market-board')?.dataset.selected===q.symbol?'':'<h4>'+esc(name)+'</h4>'}</div><div class="native-last-close"><strong>${number}</strong><span>History close · ${esc(researchDate(stamp.slice(0,10)))} · ${esc((q.unit||q.currency).replace(' / share',' per share'))}</span></div></div>${values.length?lineFigure([{name:frequency==='daily'?'Source close':frequency==='weekly'?'Last close per week':'Last close per month',values:values.map(o=>o.close)}],values.map(o=>o.date),{title:name+' · '+(frequency==='daily'?'daily':frequency)+' closes',unit:(q.unit||q.currency).replace(' / share',' per share'),width:renderWidth<700?520:920,renderWidth,xLabel:'Source observation date',note:`${values[0].date} → ${values.at(-1).date} · ${values.length} supplied observations. Source close, not total return. Missing observations are not filled.`}):'<p class="quiet-note">No dated observations are available for this window.</p>'}<div class="native-chart-footer"><span>Acquired ${esc(q.retrievedAt?researchDate(q.retrievedAt,{time:true}):'time not supplied')}</span><span>${esc(researchDate(full[0]?.date))} → ${esc(researchDate(full.at(-1)?.date))} available</span></div>${longError?'<p class="quiet-note">Long history unavailable: '+esc(longError)+'. Only the separately labelled snapshot history is shown.</p>':''}</div>`;
  }
 
  const historyNotes=document.createElement('section');historyNotes.dataset.chartHistoryNotes='';const information=desk.querySelector('[data-chart-special-source]');information.querySelector('[data-chart-history-notes]')?.remove();for(const node of slot.querySelectorAll('.native-chart-footer,.quant-chart > figcaption > span,.market-inline-snapshot > p.quiet-note'))historyNotes.append(node);information.append(historyNotes);

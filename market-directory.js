@@ -48,12 +48,23 @@ export function priceBars(series){
  return series.points.map(([date,rawClose,open,high,low,volume])=>({date,rawClose,open,high,low,volume}));
 }
 
+export async function listingHistory(symbol){
+ if(!/^[A-Z]{4}$/.test(symbol))return;
+ const market=await snapshot(),q=market.supplement?.listings?.[symbol],row=market.quotes?.['idx:'+symbol]?.quote;
+ if(q?.symbol===symbol&&q.market==='IDX'&&q.provider==='yahoo'&&q.currency==='IDR'&&q.sourceUrl===row?.sourceUrl&&
+    q.price===row?.price&&q.marketDate===row?.marketDate&&q.history?.length>1)return q;
+}
 export async function historyFor(q){
  const id=q.market+'-'+q.symbol;
  if(!['US','IDX'].includes(q.market)||!ticker.test(q.symbol))return [];
  const known=await once('manifest',m=>new Set(m.histories.map(r=>r.market+'-'+r.ticker)));
  if(!known.has(id))return [];
- return completeBars(await readJson('history/'+id),q.symbol,q.market);
+ const bars=completeBars(await readJson('history/'+id),q.symbol,q.market);
+ if(q.market==='IDX'&&bars.length<2){
+  const listing=await listingHistory(q.symbol);
+  if(listing)return listing.history.map(o=>({date:o.date,rawClose:o.close}));
+ }
+ return bars;
 }
 
 export function mountDirectory(aside,choose){

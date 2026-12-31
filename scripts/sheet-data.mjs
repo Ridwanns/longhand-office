@@ -25,7 +25,7 @@ export async function buildSheetData(root,input,dest,now=new Date().toISOString(
    // the atlas builders compare against their previous output, so they start from the committed one
    await copyFile(path.join(root,'design','preview','atlas.js'),path.join(out,'atlas.js'));
    await copyFile(path.join(root,'design','build','atlas-rates.json'),path.join(out,'atlas-rates.json'));
-   const env={...process.env,LH_SHEET_OUT:out};
+   const env={...process.env,LH_SHEET_OUT:out,LH_HISTORY_FILE:path.resolve(coverageDir,'market-history.json')};
    for(const [file,...args] of group.steps(root,group.name==='records'?coverageDir:input,now))execFileSync(process.execPath,[path.join(root,'design','build',file),...args],{cwd:root,env,stdio:['ignore','pipe','pipe'],timeout:180000});
    await publish(out,group,dest);report[group.name]='rebuilt';
   }catch(error){
