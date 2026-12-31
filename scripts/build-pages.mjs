@@ -35,7 +35,7 @@ files.push('workspace-navigation.js','research-layout.js','research-lab.js','res
 files.push('quant-charts.js','research-intent.js','macro-ui.js','macro-contract.js','macro.css','workspace-shell.js','workspace-shell.css');
 files.push('model-accountability.js','portfolio-performance.js','performance-ui.js','research-workspace.css','quarterly-regime.js','private-vault-client.js','private-vault-ui.js');
 files.push('portfolio-events.js','portfolio-reconciliation.js','prediction-review.js','data-coverage.js','data-coverage-ui.js','portfolio-close-prices.js','portfolio-prices-ui.js','data-workflows.css');
-files.push(...advancedFiles,...observationAssets);
+files.push('rise-probability.js','forecast-panel.js','forecast-panel.css','adaptive-forecast.js',...advancedFiles,...observationAssets);
 await withSnapshotLock(root,async()=>{
 const input=path.join(root,'.pages-data'),manifest=JSON.parse(await readFile(path.join(input,'manifest.json'),'utf8'));if(manifest.format!=='longhand-public-market-data'||!Array.isArray(manifest.histories))throw Error('Generate public market data before building Pages.');
 await withVerifiedHistories(input,manifest,async staged=>{

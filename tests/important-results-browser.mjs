@@ -23,6 +23,30 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  const forecasts=await p.locator('#quant-run').evaluate(e=>e._run.results.forecasts);
  check('Forecast display preserves the saved model arrays and mathematically consistent implied returns',forecasts.every(f=>f.models.every(m=>Math.abs(Math.expm1(m.prediction)-m.priceReturn)<1e-10))&&await p.locator('.core-forecast-grid tbody tr').count()===forecasts.reduce((n,f)=>n+f.models.length,0));
  check('Core study retains its own ticker and cutoff identity',await p.locator('.core-forecast-summary').innerText().then(t=>t.includes(source.instrument.ticker)&&t.includes('History through')));
+ const forecastPanel=p.locator('#forecast-panel'),surface=forecastPanel.locator('.fp-surface');
+ const readout=forecastPanel.locator('.fp-readout');
+ for(const h of [5,20]){
+  const toggle=forecastPanel.locator('[data-fp-h="'+h+'"]');
+  await toggle.click();
+  check('Horizon switch keeps the next '+h+' sessions unscored',await toggle.getAttribute('aria-pressed')==='true'&&await readout.innerText().then(t=>t.includes('Next '+h)&&t.includes('Pending')));
+  await surface.press('Home');
+  check('First '+h+'-session result is inspectable with a keyboard',await surface.getAttribute('aria-valuenow')==='1'&&!await readout.innerText().then(t=>t.includes('Pending')));
+  await surface.press('ArrowRight');
+  check('One window per cursor step for '+h+' sessions',await surface.getAttribute('aria-valuenow')==='2');
+  await surface.press('End');
+  check('Return and probability comparisons share the same '+h+'-session selection',await readout.innerText().then(t=>t.includes('Pending')&&t.includes('P(rise)'))&&await forecastPanel.locator('.fp-score').count()===3);
+  await surface.click({position:{x:15,y:30}});
+  check('Selecting a historical column shows an actual '+h+'-session outcome',!await readout.innerText().then(t=>t.includes('Pending')));
+ }
+ const [report]=await Promise.all([p.waitForEvent('download'),forecastPanel.locator('[data-fp-export]').click()]);
+ check('Export identifies instrument, basis, horizon and actual source date',report.suggestedFilename().includes('US-AAPL-')&&report.suggestedFilename().endsWith('-20-'+JSON.parse(before).dataset.observations.at(-1).date+'.csv'));
+ const candidates=p.locator('.core-forecast-grid [data-adaptive]');
+ check('The experimental estimate, range and historical comparison appear for both horizons',await candidates.evaluateAll(es=>es.length===2&&es.every(el=>el.innerText.includes('Adaptive v1')&&el.innerText.includes('90% range')&&el.innerText.includes('RMSE'))));
+ for(const h of [5,20]){
+  const candidate=p.locator('[data-adaptive="'+h+'"]');
+  await candidate.locator('summary').click();
+  check('Weight details for '+h+' sessions show every component and both baselines',await candidate.locator('dt:visible').count()===5&&await candidate.innerText().then(s=>s.includes('vs Zero')&&s.includes('vs Mean')));
+ }
  await view('tools');check('One tool navigation remains and essential inputs open directly',!await p.locator('.atlas-tabs').isVisible()&&!await p.locator('.lab-precision').evaluate(el=>el.open)&&await p.locator('[data-wb-id]').isVisible()&&await p.locator('#atlas-form').isVisible());
  await p.locator('[data-lab-jump=research]').click();check('Choosing options and bonds reveals their inputs without another disclosure click',await p.locator('#research-form').isVisible());
  await p.locator('[data-lab-jump=calculator]').click();check('Returning to the calculator closes the secondary toolkit',await p.locator('#atlas-form').isVisible()&&!await p.locator('#research-form').isVisible());
