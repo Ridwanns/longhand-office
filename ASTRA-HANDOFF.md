@@ -13,6 +13,12 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 31 Desember 2026 · Peluang kenaikan dan grafik Research Lab
+
+- Models → Quant models memuat grafik rentang empiris, hasil aktual, estimasi Adaptive, peluang kenaikan dan frekuensi latih pada 5 atau 20 sesi. Pilih kolom, gunakan Home, End dan panah, atau ekspor semua jendela ke CSV. Kolom Next tidak punya tanggal hasil rekaan. Forecast review memisahkan versi 1.0, 1.1 dan 1.2. Cadangan menghitung ulang estimasi dan peluang.
+- [Protokol](docs/probability-protocol.md) 449ef731d dan [hasil](docs/probability-replay-2026-12-31.md). Snapshot Yahoo adjusted 31 Desember 2026 02.27 UTC. Pada percobaan awal, worker tidak menerima flag probabilitas. Hasil itu dibuang. Kirim mode melalui workerData dan periksa lebar CSV. Dua replay baru identik, 805.281 observasi pada 6.922 instrumen. Python cocok untuk 976 kasus pilot. Tahun 2025, Brier lebih baik daripada frekuensi pada empat kelompok saham, tetapi kalah dari 50% di IDX 20 sesi. Tahun 2026, lebih baik dari keduanya di keempat kelompok saham. Tetap eksperimental.
+- UI ea14dab001bf818c, 8.230 riwayat. Node 1.060 lulus. Chrome lokal 97 pemeriksaan lulus di prediction 9, important-results 40, compact-models 31 dan priority-workflows 17. Pemeriksaan AAPL dan BBCA, 2 tema × 5 lebar dari 320 sampai 1.440 piksel tanpa overflow. Belum menguji HP fisik atau akurasi prospektif. Tidak ada merge, deployment, atau perubahan data pribadi.
+
 ## Codex · 31 Desember 2026 · Prediksi Adaptive
 
 - Sebelum evaluasi, [protokol Adaptive v1](docs/adaptive-protocol.md) di 79e6ac5f5 menetapkan komponen, bobot, periode dan perbandingan. Data lokal 31 Desember 02.27 UTC. [Laporan](docs/adaptive-replay-2026-12-31.md) mencakup 417.342 target. Dua replay identik dan 492 prediksi pilot cocok dengan Python. RMSE lebih rendah dari Zero di empat kelompok utama, dari Mean di dua. Tetap eksperimental. Empat model asli dan hasil arsip tetap.

@@ -1,5 +1,6 @@
 // Supplemental research. No writes to the immutable core or advanced results.
 import {dampedAR} from './advanced-math.js';
+import {riseForecaster,riseScores} from './rise-probability.js';
 import {mean} from './quant-math.js';
 
 export const ADAPTIVE_VERSION='longhand-adaptive-1.0.0';
@@ -87,7 +88,7 @@ export function adaptiveForecaster(prices,horizon){
 export function adaptiveComparison(run,forecast){
  if(!forecast.audit?.length)return null;
  const prices=run.dataset.observations.map(x=>x.price),h=forecast.horizon;
- const at=adaptiveForecaster(prices,h);
+ const at=adaptiveForecaster(prices,h),probability=riseForecaster(prices,h),trail=[];
  let previous=0,covered=0,intervalCount=0;
  const errors=[],hits=[];
  for(const {origin,targetEnd} of forecast.audit){
@@ -96,6 +97,9 @@ export function adaptiveComparison(run,forecast){
   const {prediction,interval}=at(t);
   const actual=Math.log(prices[end]/prices[t]);
   if(!Number.isFinite(actual))throw Error('Invalid adaptive evaluation outcome.');
+  const odds=probability(t);
+  trail.push({date:run.dataset.observations[t].date,end:run.dataset.observations[end].date,
+   prediction,interval,actual,odds:odds&&{...odds,rose:Number(prices[end]>prices[t])}});
   errors.push(actual-prediction);
   hits.push(Number(sign(actual)===sign(prediction)));
   if(interval){
@@ -105,7 +109,8 @@ export function adaptiveComparison(run,forecast){
   previous=end;
  }
  const current=at(prices.length-1);
- return {...current,name:'Adaptive',version:ADAPTIVE_VERSION,count:errors.length,priceReturn:Math.expm1(current.prediction),
+ const odds=probability(prices.length-1);
+ return {...current,trail,odds,probabilityScores:riseScores(trail.map(r=>r.odds).filter(Boolean)),name:'Adaptive',version:ADAPTIVE_VERSION,count:errors.length,priceReturn:Math.expm1(current.prediction),
   rmse:Math.sqrt(mean(errors.map(e=>e*e))),mae:mean(errors.map(Math.abs)),directionAccuracy:mean(hits),
   intervalCount,coverage:intervalCount?covered/intervalCount:null};
 }

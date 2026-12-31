@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {forecastCSV} from '../forecast-panel.js';
 import {fixture} from './quant-fixture.mjs';
 import {forecast} from '../quant-math.js';
 import {adaptiveForecaster,adaptiveComparison,adaptiveForDisplay,ADAPTIVE_VERSION} from '../adaptive-forecast.js';
@@ -77,6 +78,26 @@ test('Adaptive historical scores match core dates without modifying or reading s
  assert.equal(JSON.stringify(run),before);
 });
 
+test('CSV exports every forecast window with consistent dates, scores and unscored future row',()=>{
+ for(const f of run.results.forecasts){
+  const m=adaptiveComparison(run,f),cutoff=dataset.observations.at(-1).date;
+  const [header,...rows]=forecastCSV(m,cutoff).trim().split('\r\n').map(line=>line.split(','));
+  assert.equal(rows.length,m.count+1);
+  assert.ok(rows.every(r=>r.length===header.length));
+  const pending=rows.pop();
+  assert.deepEqual(pending.slice(0,4),['open',cutoff,'',String(f.horizon)]);
+  for(const k of [5,11,12,13])assert.equal(pending[k],'');
+  assert.equal(Number(pending[8]),m.odds.up);
+  const valid=rows.filter(r=>r[12]!=='');
+  close(valid.reduce((s,r)=>s+Number(r[12]),0)/valid.length,m.probabilityScores.brier);
+  for(const [i,row] of rows.entries()){
+   assert.equal(row[1],dataset.observations[f.audit[i].origin+1].date);
+   assert.equal(row[2],dataset.observations[f.audit[i].targetEnd+1].date);
+   close(Number(row[5]),f.models[0].scores[i].actual);
+  }
+ }
+});
+
 test('Display reuses a completed run without sharing its score with another history or horizon',()=>{
  const [short,long]=run.results.forecasts;
  const first=adaptiveForDisplay(run,short);
@@ -94,6 +115,13 @@ test('Prospective Adaptive forecasts are reproducible, scored and kept separate 
  const fresh=createPrediction(live,5,at),old=createPrediction(live,5,at,crypto.randomUUID(),'longhand-prospective-1.0.0');
  assert.equal(fresh.adaptiveVersion,ADAPTIVE_VERSION);
  assert.equal(old.forecasts.length,4);
+ const five=createPrediction(live,5,at,crypto.randomUUID(),'longhand-prospective-1.1.0');
+ assert.equal(five.probability,undefined);
+ assert.deepEqual(five.forecasts,fresh.forecasts);
+ assert.equal(validatePrediction(five),five);
+ assert.equal(predictionAccountability([old,five,fresh]).length,3);
+ assert.throws(()=>validatePrediction({...fresh,probability:{...fresh.probability,up:2}}));
+ assert.throws(()=>validatePrediction({...five,probability:fresh.probability}));
  assert.deepEqual(fresh.forecasts.slice(0,4),old.forecasts);
  const expected=adaptiveComparison(run,run.results.forecasts[0]);
  assert.equal(fresh.forecasts[4].logReturn,expected.prediction);
@@ -115,6 +143,10 @@ test('Prospective Adaptive forecasts are reproducible, scored and kept separate 
  const adaptive=groups.find(g=>g.settled).models.find(m=>m.name==='Adaptive');
  close(adaptive.rmse,Math.abs(Math.log(105/fresh.basePrice)-expected.prediction));
  assert.equal(adaptive.intervalCount,1);
+ const event=Number(105>fresh.basePrice);
+ close(groups.find(g=>g.settled).odds.brier,(fresh.probability.up-event)**2);
+ assert.equal(outcome.probabilityScore.rose,event);
+ assert.throws(()=>validatePrediction({...settled,probability:{...fresh.probability,up:.98}}));
  assert.match(renderAccountability([old,settled],live),/Adaptive/);
  for(const mutation of [{mathVersion:old.mathVersion},{adaptiveVersion:'unknown'},{forecasts:old.forecasts},{forecasts:[...old.forecasts,old.forecasts[0]]}]){
   assert.throws(()=>validatePrediction({...fresh,...mutation}));

@@ -1,11 +1,13 @@
 import {materialGap} from './quant-history.js';
 import {ADAPTIVE_VERSION,adaptiveForecaster} from './adaptive-forecast.js';
+import {RISE_VERSION,riseForecaster} from './rise-probability.js';
 import {MIN_OBSERVATIONS} from './quant-math.js';
 const LEGACY_VERSION='longhand-prospective-1.0.0';
-export const PREDICTION_VERSION='longhand-prospective-1.1.0';
+const ADAPTIVE_ONLY='longhand-prospective-1.1.0';
+export const PREDICTION_VERSION='longhand-prospective-1.2.0';
 export function predictionNames(version){
  if(version===LEGACY_VERSION)return ['AR1','Ridge','Mean','Zero'];
- if(version===PREDICTION_VERSION)return ['AR1','Ridge','Mean','Zero','Adaptive'];
+ if(version===ADAPTIVE_ONLY||version===PREDICTION_VERSION)return ['AR1','Ridge','Mean','Zero','Adaptive'];
  throw Error('Unsupported forecast registry version.');
 }
 function validateOutcomeEvidence(e,p,checkedAt){if(!e||e.provider!=='Yahoo Finance'||!/^[a-f0-9]{64}$/.test(e.sourceHash)||e.sourceUrl!=='https://finance.yahoo.com/quote/'+p.ticker+(p.market==='IDX'?'.JK/':'/')||!Number.isFinite(Date.parse(e.retrievedAt))||!Number.isFinite(Date.parse(e.publishedAt))||Date.parse(e.retrievedAt)>Date.parse(e.publishedAt)+300000||Date.parse(e.publishedAt)>Date.parse(checkedAt)+300000)throw Error('Invalid retained outcome source provenance.');}
@@ -27,13 +29,19 @@ export function createPrediction(run,horizon,at=new Date().toISOString(),id=cryp
  mathVersion??=prices.length>=MIN_OBSERVATIONS?PREDICTION_VERSION:LEGACY_VERSION;
  const names=predictionNames(mathVersion);
  const forecasts=f.models.map(m=>({name:m.name,logReturn:m.prediction,interval:m.interval?{lower:m.interval.lower,upper:m.interval.upper}:null}));
- if(mathVersion===PREDICTION_VERSION){
+ const supplement={};
+ if(mathVersion!==LEGACY_VERSION){
+  supplement.adaptiveVersion=ADAPTIVE_VERSION;
   if(prices.length<MIN_OBSERVATIONS)throw Error('Insufficient history for Adaptive registration.');
   const {prediction,interval}=adaptiveForecaster(prices,horizon)(prices.length-1);
+  if(mathVersion===PREDICTION_VERSION){
+   const odds=riseForecaster(prices,horizon)(prices.length-1);
+   supplement.probability={version:RISE_VERSION,...odds};
+  }
   forecasts.push({name:'Adaptive',logReturn:prediction,interval:interval?{lower:interval.lower,upper:interval.upper}:null});
  }
  if(!sameNames(forecasts,names))throw Error('Missing or duplicate forecast model.');
- return {format:'longhand-prospective-prediction',version:1,mathVersion,...(mathVersion===PREDICTION_VERSION?{adaptiveVersion:ADAPTIVE_VERSION}:{}),id,registeredAt:at,coreRunId:run.id,coreModelVersion:run.results.modelVersion||run.config.modelVersion||'unrecorded',coreResultHash:run.resultHash,market:run.config.market,ticker:run.config.ticker,currency:run.dataset.metadata.currency,basis:run.config.basis,cutoff:run.dataset.observations.at(-1).date,basePrice:run.dataset.observations.at(-1).price,horizon,forecasts,status:'pending',outcome:null};
+ return {format:'longhand-prospective-prediction',version:1,mathVersion,...supplement,id,registeredAt:at,coreRunId:run.id,coreModelVersion:run.results.modelVersion||run.config.modelVersion||'unrecorded',coreResultHash:run.resultHash,market:run.config.market,ticker:run.config.ticker,currency:run.dataset.metadata.currency,basis:run.config.basis,cutoff:run.dataset.observations.at(-1).date,basePrice:run.dataset.observations.at(-1).price,horizon,forecasts,status:'pending',outcome:null};
 }
 export function predictionOutcome(p,history,checkedAt=new Date().toISOString()){
  if(history?.metadata?.outcomeEvidence){validateOutcomeEvidence(history.metadata.outcomeEvidence,p,checkedAt);if(history.metadata.outcomeEvidence.retrievedAt!==history.metadata.retrievedAt)throw Error('Outcome evidence acquisition does not match the source.');}
@@ -47,14 +55,22 @@ export function predictionOutcome(p,history,checkedAt=new Date().toISOString()){
  const first=selected[0].date;if(first<clock.date||first===clock.date&&clock.minutes>=(p.market==='IDX'?540:570))throw Error('Registration was after the first outcome session began. No prospective score assigned.');
  const date=selected.at(-1).date;if(date>exchangeClock(checkedAt,p.market).date)throw Error('Future outcome data rejected.');
  const actual=Math.log(selected.at(-1)[priceKey]/p.basePrice),sign=v=>Math.abs(v)<=1e-12?0:Math.sign(v);
- return {checkedAt,date,endPrice:selected.at(-1)[priceKey],actualLogReturn:actual,sourceRetrievedAt:history.metadata.retrievedAt,rows:selected.map(r=>({date:r.date,price:r[priceKey]})),scores:p.forecasts.map(f=>({name:f.name,error:actual-f.logReturn,absoluteError:Math.abs(actual-f.logReturn),directionMatched:sign(actual)===sign(f.logReturn),intervalCovered:f.interval?actual>=f.interval.lower&&actual<=f.interval.upper:null})),...(history.metadata.outcomeEvidence?{sourceEvidence:history.metadata.outcomeEvidence}:{})};
+ const rose=Number(selected.at(-1)[priceKey]>p.basePrice);
+ const probabilityScore=p.probability?{rose,brier:(p.probability.up-rose)**2,frequencyBrier:(p.probability.frequency-rose)**2}:null;
+ return {checkedAt,date,endPrice:selected.at(-1)[priceKey],actualLogReturn:actual,...(probabilityScore?{probabilityScore}:{}),sourceRetrievedAt:history.metadata.retrievedAt,rows:selected.map(r=>({date:r.date,price:r[priceKey]})),scores:p.forecasts.map(f=>({name:f.name,error:actual-f.logReturn,absoluteError:Math.abs(actual-f.logReturn),directionMatched:sign(actual)===sign(f.logReturn),intervalCovered:f.interval?actual>=f.interval.lower&&actual<=f.interval.upper:null})),...(history.metadata.outcomeEvidence?{sourceEvidence:history.metadata.outcomeEvidence}:{})};
 }
 function sameNames(forecasts,names){
  return Array.isArray(forecasts)&&forecasts.length===names.length&&names.every(name=>forecasts.some(f=>f?.name===name));
 }
 export function validatePrediction(p){
  const names=predictionNames(p?.mathVersion);
- const expectedAdaptive=p.mathVersion===PREDICTION_VERSION?ADAPTIVE_VERSION:undefined;
+ const expectedAdaptive=p.mathVersion===LEGACY_VERSION?undefined:ADAPTIVE_VERSION;
+ if(p.mathVersion===PREDICTION_VERSION){
+  const r=p.probability;
+  if(r?.version!==RISE_VERSION||!Number.isFinite(r.up)||r.up<=0||r.up>=1||
+   !Number.isFinite(r.frequency)||r.frequency<0||r.frequency>1||
+   !Number.isInteger(r.count)||r.count<12||r.count>120)throw Error('Invalid registered probability.');
+ }else if(p.probability!==undefined)throw Error('Unexpected registered probability.');
  if(p.coreModelVersion!==undefined&&(typeof p.coreModelVersion!=='string'||!p.coreModelVersion||p.coreModelVersion.length>100)||
   p.format!=='longhand-prospective-prediction'||p.version!==1||p.adaptiveVersion!==expectedAdaptive||
   !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(p.id)||
