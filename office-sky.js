@@ -119,9 +119,13 @@ function skyRenderer(canvas){
 // The worker owns the projection and raster surface. The visible canvas stays
 // on the page so pausing can discard an in-flight frame without a final jump.
 if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
- const surface=new OffscreenCanvas(1,1),render=skyRenderer(surface);
+ // Keep module evaluation cheap. Building gradients and all projected
+ // points can stall other startup tasks until the worker is ready.
+ const surface=new OffscreenCanvas(1,1);
+ let render;
  let cloud,loading=false;
  self.onmessage=({data})=>{
+  render??=skyRenderer(surface);
   render(data.view,cloud);
   const image=surface.transferToImageBitmap();
   self.postMessage(image,[image]);
@@ -239,8 +243,10 @@ function startSky(canvas){
    bearing=destination;
    x=y=aimX=aimY=scroll=time=0;
   }
-  paint();
-  if(!reduce.matches&&!paused())raf=requestAnimationFrame(frame);
+  // The first animation frame already draws the current view. A separate
+  // synchronous paint here would queue the same full-size bitmap twice.
+  if(reduce.matches||paused())paint();
+  else raf=requestAnimationFrame(frame);
  }
  function resize([{contentRect}]){
   if(!w)offset=window.scrollY;

@@ -51,3 +51,14 @@ test('Recovery accepts only normalized, unique histories of the stated market an
  for(const histories of [[],[row,row],[{...row,file:'../private.json'}],[{...row,market:'IDX'}],[{...row,ticker:'ABC'}]])
   assert.throws(()=>sourcePaths({...manifest,histories}));
 });
+test('Reviewed USD sessions fill listed gaps without replacing quotes or creating listings',async()=>{
+ const {attachSeries}=await import('../scripts/data-coverage.mjs');
+ const file=JSON.parse(await readFile(new URL('../sources/us-reported-sessions.json',import.meta.url),'utf8'));
+ const market={quotes:{'us:IPVVW':{},'us:BAERW':{quote:file['quote:us:BAERW'].quote}}};
+ const feed=await attachSeries('tests',market);
+ assert.deepEqual(Object.keys(market.supplement.prices),['us:IPVVW']);
+ assert.equal(market.supplement.prices['us:IPVVW'].quote.currency,'USD');
+ assert.equal(feed.series['quote:us:IPVVW'].source,'Nasdaq');
+ assert.ok(feed.series['quote:us:IPVVW'].points.length>1);
+ assert.equal(feed.series['quote:us:XIIIW'],undefined);
+});
