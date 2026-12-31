@@ -29,6 +29,16 @@ export async function attachSeries(input,market){
    feed.generatedAt=[feed.generatedAt,sessions.retrievedAt].filter(Boolean).sort().at(-1);
   }
  }
+ // Source snapshots cover missing quotes on runners that cannot retrieve
+ // a complete USD record. Never replace an observed quote or add a listing.
+ const reviewed=JSON.parse(await readFile(new URL('../sources/us-reported-sessions.json',import.meta.url),'utf8'));
+ for(const [id,s] of Object.entries(reviewed)){
+  const row=market.quotes[id.slice(6)],existing=feed.series[id];
+  if(!row||row.quote||existing?.quote)continue;
+  const item=verifySeries(id,s);
+  feed.series[id]=existing?.points?.length>=2?verifySeries(id,{...existing,quote:item.quote}):item;
+  feed.generatedAt=[feed.generatedAt,item.retrievedAt,item.quote.retrievedAt].filter(Boolean).sort().at(-1);
+ }
  const prices={},charts={};
  for(const [id,item] of Object.entries(feed.series)){
   verifySeries(id,item);

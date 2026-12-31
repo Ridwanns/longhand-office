@@ -9,7 +9,8 @@ const output=async ready=>appendFile(process.env.GITHUB_OUTPUT,'ready='+ready+'\
 const active=()=>api('actions/workflows/pages.yml/runs?per_page=20').workflow_runs.some(r=>r.status!=='completed');
 // Only the pinned release branch can opt into non-main manual refreshes.
 const branch=process.env.GITHUB_EVENT_NAME==='workflow_dispatch'&&process.env.GITHUB_REF==='refs/heads/codex/wave02-pages'?'codex/wave02-pages':'main';
-const revision=()=>api('commits/'+encodeURIComponent(branch)).sha;
+// A release diff can exceed the CLI buffer. Only the current branch tip is needed.
+const revision=()=>api('git/ref/heads/'+branch).object.sha;
 const newerFullPublication=sourceRun=>api('actions/workflows/pages.yml/runs?status=success&per_page=5').workflow_runs.some(r=>r.head_sha===expected&&r.id>sourceRun);
 const expected=process.env.GITHUB_EVENT_NAME==='workflow_run'?JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8')).workflow_run.head_sha:process.env.GITHUB_SHA;
 const mode=process.argv[2];
