@@ -85,10 +85,23 @@ if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
  };
 }
 const textures=new Map();
+// The dust is invariant. Decode its lossless raster instead of starting a
+// second worker, rebuilding its noise field and stopping that worker at entry.
+async function loadDust(){
+ const response=await fetch(new URL('./office-dust.webp',import.meta.url),{credentials:'omit',signal:AbortSignal.timeout(8000)});
+ if(!response.ok)throw Error('Dust texture unavailable');
+ const bitmap=await createImageBitmap(await response.blob());
+ if(bitmap.width!==840||bitmap.height!==540){bitmap.close();throw Error('Unexpected dust dimensions')}
+ return bitmap;
+}
 export function texture(name){
  if(textures.has(name))return textures.get(name);
- const pending=new Promise(resolve=>{
+ const generate=()=>new Promise(resolve=>{
   const [w,h,paint]=renderers[name];
+  if(typeof document==='undefined'){
+   const canvas=new OffscreenCanvas(w,h);
+   paint(canvas);resolve(canvas.transferToImageBitmap());return;
+  }
   let worker;
   const fallback=()=>{
    worker?.terminate();
@@ -104,6 +117,7 @@ export function texture(name){
    worker.postMessage(name);
   }catch{fallback()}
  });
+ const pending=name==='dust'&&typeof createImageBitmap==='function'?loadDust().catch(generate):generate();
  textures.set(name,pending);
  return pending;
 }

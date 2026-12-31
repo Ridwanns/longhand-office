@@ -1,3 +1,4 @@
+import {liveStrip,instrument} from './office-live.js';
 import {trace,setReading} from './office-trace.js';
 import {daily as fundHistory} from './global-markets.js';
 import {esc,utc,num,spark,diff,stat,tone,ext,compact} from './observation-model.js';
@@ -66,15 +67,15 @@ function boardData({overview,rows,fx,crypto,world}){
  const coin=crypto.rows.find(r=>r.sym==='BTC')||crypto.rows[0];
  const yc=overview.yieldCurve;
  return [
-  {label:'Global equities · ACWI',group:'Equities',path:'markets',stamp:world.at(-1)?.date||'Unavailable',value:world.length?'$'+num(world.at(-1).rawClose,2):'—',move:world.length?diff(100*(world.at(-1).rawClose/world.at(-2).rawClose-1)):'—',prefix:'$',points:world.slice(-85).map(r=>[r.date,r.rawClose])},
+  {live:instrument('us','ACWI'),label:'Global equities · ACWI',group:'Equities',path:'markets',stamp:world.at(-1)?.date||'Unavailable',value:world.length?'$'+num(world.at(-1).rawClose,2):'—',move:world.length?diff(100*(world.at(-1).rawClose/world.at(-2).rawClose-1)):'—',prefix:'$',points:world.slice(-85).map(r=>[r.date,r.rawClose])},
   metric('BAA10Y','Baa credit spread','Rates','market/cycle'),
   price(assets[1],'S&P 500','Equities','markets'),
   metric('ICSA','Initial claims','Macro','market/cycle',''),
   {label:'Treasury curve',group:'Rates',path:'market/fed',stamp:yc.date,value:num(yc.points.find(x=>x.years===10)?.value,2)+'%',move:'10Y',unit:'%',years:yc.points.map(x=>x.years),points:yc.points.map(x=>[x.years+'Y',x.value])},
-  {label:'USD / JPY',group:'FX & crypto',path:'market/currencies',stamp:last(usd)[0],value:num(last(usd)[1],2),move:diff(100*(last(usd)[1]/usd.at(-2)[1]-1)),points:usd},
+  {live:instrument('fx','USD','JPY'),label:'USD / JPY',group:'FX & crypto',path:'market/currencies',stamp:last(usd)[0],value:num(last(usd)[1],2),move:diff(100*(last(usd)[1]/usd.at(-2)[1]-1)),points:usd},
   metric('UNRATE','US unemployment','Macro','market/cycle'),
   price(assets[3],'Gold futures','Commodities','market/commodities'),
-  {label:coin.name,group:'FX & crypto',path:'market/crypto',stamp:dayKey(coin.t),value:'$'+num(coin.price,2),move:diff(coin.change),prefix:'$',points:coin.series.map((v,i)=>['Sample '+(i+1),v])}
+  {live:instrument('crypto',coin.sym),label:coin.name,group:'FX & crypto',path:'market/crypto',stamp:dayKey(coin.t),value:'$'+num(coin.price,2),move:diff(coin.change),prefix:'$',points:coin.series.map((v,i)=>['Sample '+(i+1),v])}
  ];
 }
 const boardValue=(item,v)=>(item.prefix||'')+num(v,2)+(item.unit||'');
@@ -210,6 +211,10 @@ function dashboards(root,data,api){
  root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><button type="button" data-focus-board aria-pressed="false">Focus</button><button type="button" data-boards aria-pressed="true">Show list</button><small>9 dashboards</small></div>
  <div class="gallery-stage"><div class="board-wall">${cards.map((m,i)=>card(m,i,true)).join('')}</div></div><div class="board-grid"></div>`;
  const wall=root.querySelector('.board-wall'),stage=wall.parentNode;
+ const feed=document.createElement('div');
+ feed.className='board-feed';
+ stage.after(feed);
+ const realtime=liveStrip(feed,api.signal);
  const plots=boardCharts(wall,cards);
  const toggle=root.querySelector('[data-boards]'),table=root.querySelector('.board-grid');
  const focus=root.querySelector('[data-focus-board]');
@@ -228,7 +233,9 @@ function dashboards(root,data,api){
   stage.classList.toggle('board-focus',focused);
   const visible=[...wall.querySelectorAll('a:not([hidden])')];
   const count=visible.length;
+  wall.dataset.count=String(count);
   if(!visible.some(b=>+b.dataset.board===active))active=+visible[0].dataset.board;
+  realtime(focused?cards[active].live:null);
   const index=visible.findIndex(b=>+b.dataset.board===active);
   back.disabled=forward.disabled=count===1;
   navigation.querySelector('output').textContent=(index+1)+' / '+count+'   ·   '+cards[active].label;
@@ -411,10 +418,11 @@ function stepRows(event){
 function daily(root,{rows},api){
  const currencies=Object.keys(last(rows)[1]).sort();
  root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><div>Base <select aria-label="Ranking base">${options(currencies)}</select></div><select aria-label="Ranking date"></select></div>
- <div class="obs-two"><div class="daily-bars"></div><div class="daily-story"></div></div>`;
+ <div class="obs-two"><div class="daily-bars"></div><div><div class="daily-story"></div><div class="daily-feed"></div></div></div>`;
  const [currency,date]=root.querySelectorAll('select');
  currency.value='USD';
  let series,period,selected;
+ const realtime=liveStrip(root.querySelector('.daily-feed'),api.signal);
  const bars=root.querySelector('.daily-bars'),story=root.querySelector('.daily-story');
  function draw(){
   const group=series.find(r=>r.day===date.value);
@@ -431,6 +439,7 @@ function daily(root,{rows},api){
   // must not replay every bar animation or reset the list's scroll position.
   function show(pair){
    const base=currency.value,quote=pair.code;
+   realtime(instrument('fx',base,quote));
    const history=rows.filter(([d,v])=>d<=day&&v[quote]&&v[base]).map(([d,v])=>[d,v[quote]/v[base]]);
    api.plot(story.querySelector('.obs-plot'),history,pair.name,quote,5);
   }

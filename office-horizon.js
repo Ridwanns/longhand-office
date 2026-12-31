@@ -1,5 +1,5 @@
 import {stories,startStories} from './office-stories.js';
-// The first screen and the desk share the same quoted instruments. There is no second feed.
+// The six published closes come from the same snapshot as Markets.
 import {globalTape} from './global-markets.js';
 
 const advance=element=>{
@@ -23,7 +23,21 @@ export function mountHorizon(grid){
   </nav>`;
  if(document.documentElement.dataset.arrival==='home')cover.dataset.initial='';
  grid.before(cover,directory);
+ // View timelines allocate large compositor layers. They only need to
+ // run once the user starts moving beyond the first screen.
+ const scrollMotion=()=>{
+  cover.dataset.scrolling=directory.dataset.scrolling='';
+  window.removeEventListener('scroll',scrollMotion);
+ };
+ window.addEventListener('scroll',scrollMotion,{signal:life.signal,passive:true});
  startStories(directory,life.signal);
+ const quotes=setTimeout(()=>{
+  if(!cover.isConnected)return;
+  import('./office-live.js').then(({watchHorizon})=>{
+   if(!life.signal.aborted&&cover.isConnected)watchHorizon(cover,life.signal);
+  }).catch(()=>{});
+ },650);
+ life.signal.addEventListener('abort',()=>clearTimeout(quotes),{once:true});
  cover.querySelector('.lh-discover').onclick=()=>advance(directory.firstElementChild);
  globalTape(cover.querySelector('.lh-quotes'));
  // The active section follows ordinary document scrolling, including keyboard and touch.
@@ -45,8 +59,12 @@ export function mountHorizon(grid){
   rail.append(button);
   entries.push({section,button});
  }
+ // Select the first location before paint. Waiting for the first observer
+ // delivery used to animate this marker and reflow the rail during entry.
+ rail.firstChild.setAttribute('aria-current','location');
  cover.append(rail);
  const observer=new IntersectionObserver(records=>{
+  if(!directory.hasAttribute('data-scrolling')&&window.scrollY>0)scrollMotion();
   for(const record of records){
    const entry=entries.find(x=>x.section===record.target);
    entry.visible=record.intersectionRatio;
@@ -54,7 +72,9 @@ export function mountHorizon(grid){
   const current=entries.filter(item=>item.visible).sort((a,b)=>b.visible-a.visible)[0];
   if(!current)return;
   for(const entry of entries){
-   if(entry===current)entry.button.setAttribute('aria-current','location');
+   const selected=entry===current;
+   if(selected===entry.button.hasAttribute('aria-current'))continue;
+   if(selected)entry.button.setAttribute('aria-current','location');
    else entry.button.removeAttribute('aria-current');
   }
  },{threshold:[0,.2,.5,.8,1]});

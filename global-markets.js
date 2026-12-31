@@ -296,7 +296,7 @@ export function mountGlobalMarket(host,onStop){
  <button type="button" data-measure hidden aria-pressed="false" title="Measure a return between two closes. Drag across the chart or use Shift and arrow keys. Escape clears.">
  <svg width="17" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="M1.5 3v10m15-10v10M2 8h14M5 8v3m4-3v4m4-4v3"/></svg><span>Measure</span></button></div>
  <div class="candle-price"><svg aria-hidden="true"></svg><input type="range" min="0" aria-label="Inspect trading day"></div>
- <p class="price-summary" hidden></p><small data-chart-source>US-listed ETFs · Daily bars in USD · Unadjusted prices · Yahoo Finance</small></div>
+ <p class="price-summary" hidden></p><small data-chart-source>US-listed ETFs · Daily bars in USD · Unadjusted prices · Yahoo Finance</small><div class="fund-feed"></div></div>
  <aside><div class="market-scope" role="group" aria-label="Market"><button data-scope="funds" aria-pressed="true">ETFs</button><button data-scope="Index" aria-pressed="false">Indices</button><button data-scope="US" aria-pressed="false">US</button><button data-scope="IDX" aria-pressed="false">Indonesia</button></div>
  <input type="search" placeholder="Search region or ETF" aria-label="Search region or ETF"><div class="fund-key"><span>Symbol</span><span>Last</span><span>1D</span></div><small role="status"></small>
  <div class="fund-list"></div><div class="stock-list" hidden></div><button type="button" data-more-stocks hidden>Show more</button></aside></div>`;
@@ -485,7 +485,18 @@ export function mountGlobalMarket(host,onStop){
    inspect(ruler.bind({rows,x,y:i=>y(rows[i].rawClose),base:bottom,main:stock?.symbol||symbol,inspect}));
   }
  }
+ const life=new AbortController();
+ let refreshPrice=()=>{};
+ import('./office-live.js').then(({liveStrip,instrument})=>{
+  if(life.signal.aborted)return;
+  const stream=liveStrip($('.fund-feed'),life.signal);
+  refreshPrice=()=>stream(stock
+   ?stock.archived?null:instrument(stock.market.toLowerCase(),stock.symbol)
+   :instrument('us',symbol));
+  refreshPrice();
+ }).catch(()=>{});
  function update(){
+  refreshPrice();
   for(const b of host.querySelectorAll('[data-fund],.bar-tools button')){
    const d=b.dataset;
    b.setAttribute('aria-pressed',String(d.fund===symbol||+d.window===count||d.mode===mode||overlays.has(d.study)));
@@ -531,7 +542,7 @@ export function mountGlobalMarket(host,onStop){
   else if(id!==symbol&&!(stock?.market==='US'&&id===stock.symbol)&&bars.length)benchmark.querySelector('[value="'+id+'"]').disabled=false;
  });
  const observer=new ResizeObserver(draw);observer.observe(plot);
- onStop(()=>{request++;observer.disconnect();});update();
+ onStop(()=>{life.abort();request++;observer.disconnect();});update();
  return async id=>{
   await market.open(id);
   $('.ticker-chart').scrollIntoView({behavior:'instant',block:'start'});

@@ -1,3 +1,4 @@
+import {liveStrip,instrument,takeFx} from './office-live.js';
 import {probe,trace,setReading} from './office-trace.js';
 import {rangeFinder} from './office-range.js';
 import {desks,title,change,episodes,attentionOn,matches,esc,num,compact,utc,tone,diff,stat,ext,spark,sparkPath,delta,policySeries} from './observation-model.js';
@@ -106,7 +107,7 @@ export async function mountObservations(host,key,signal){
    if(id==='banks'){cleanup?.();cleanup=banks(surface,data);return;}
    if(rooms.includes(id))showRoom(surface,id,data,helpers);
    else if(geoKeys.includes(id))revise=geography(surface,id,data,job);
-   else ({predictions,attention,crypto,cycle,brief,history:historyDesk,insiders,power,currencies,companies,filings})[id](surface,data,job);
+   else ({predictions,attention,crypto,cycle,brief,history:historyDesk,insiders,power,currencies,companies,filings})[id](surface,data,scene);
    introduce(surface,id,data,scene);
   }
   async function load(refresh){
@@ -1170,9 +1171,12 @@ function network(area,chain){
  input.oninput();
 }
 function crypto(root,data,signal){
+ let current;
+ signal.addEventListener('abort',()=>current?.abort(),{once:true});
  const {rows,sentiment,chain,stable,exchanges,deriv}=data;
  const score=sentiment.at(-1);
  tabsShell(root,['Prices','Compare','Where it trades','Derivatives','Stablecoins','DeFi','Bitcoin network','Fear & Greed'],(area,label)=>{
+  current?.abort();
   root.dataset.cryptoView=label;
   const usd=v=>'$'+compact(v);
   // Small funding rates need significant digits even below 0.001%.
@@ -1182,13 +1186,27 @@ function crypto(root,data,signal){
    area.innerHTML=`<div class="obs-table"><table><thead><tr>${head.map(h=>'<th>'+esc(h)+'</th>').join('')}</tr></thead><tbody>${items.map(xs=>'<tr>'+xs.map((x,i)=>'<td data-field-name="'+esc(head[i])+'">'+x+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
   };
   if(label==='Prices'){
-   area.innerHTML=`<div class="obs-two"><section><div class="obs-totals"></div><div class="obs-plot"></div></section><div class="obs-series">${rows.map((c,i)=>`<button data-coin="${i}"><span>${esc(c.sym)}<small>$${num(c.price,c.price<1?6:2)}</small></span>${spark(c.series,tone(c.change))}${diff(c.change)}</button>`).join('')}</div></div>`;
+   area.innerHTML=`<div class="obs-two"><section><div class="obs-totals"></div><div class="coin-feed"></div><div class="obs-plot"></div></section><div class="obs-series">${rows.map((c,i)=>`<button data-coin="${i}"><span>${esc(c.sym)}<small>$${num(c.price,c.price<1?6:2)}</small></span>${spark(c.series,tone(c.change))}${diff(c.change)}</button>`).join('')}</div></div>`;
+   current=new AbortController();
+   const realtime=liveStrip(area.querySelector('.coin-feed'),current.signal);
+   const list=area.querySelector('.obs-series');
+   list.onkeydown=e=>{
+    const button=e.target.closest('[data-coin]');
+    if(!button||!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    const i=+button.dataset.coin;
+    const next=e.key==='Home'?0:e.key==='End'?rows.length-1:Math.max(0,Math.min(rows.length-1,i+(e.key==='ArrowDown'?1:-1)));
+    if(next===i)return;
+    list.children[next].focus();pick(next);
+   };
    function pick(i){
-    const c=rows[i];area.querySelectorAll('[data-coin]').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
-    area.querySelector('.obs-totals').innerHTML=stats([[c.name,'$'+num(c.price,c.price<1?6:2)],['24h',diff(c.change)],['Market cap','$'+compact(c.cap)],['Volume','$'+compact(c.volume)]]);
+    const c=rows[i];
+    realtime(instrument('crypto',c.sym));
+    area.querySelectorAll('[data-coin]').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+    area.querySelector('.obs-totals').innerHTML=stats([[c.name+' · '+dateOnly(c.t),'$'+num(c.price,c.price<1?6:2)],['24h',diff(c.change)],['Market cap','$'+compact(c.cap)],['Volume','$'+compact(c.volume)]]);
     plot(area.querySelector('.obs-plot'),c.series.map((v,j)=>['Sample '+(j+1),v]),c.sym+' · 7 days through '+dateOnly(c.t),'USD',c.price<1?6:2);
    }
-   area.querySelector('.obs-series').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.coin);};pick(0);
+   list.onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.coin);};pick(0);
   }else if(label==='Compare'){
    const options=rows.map((x,i)=>'<option value="'+i+'">'+esc(x.name)+'</option>').join('');
    area.innerHTML='<div class="obs-filter"><select aria-label="First asset">'+options+'</select><select aria-label="Second asset">'+options+'</select></div><div class="obs-pair"></div>';
@@ -1238,14 +1256,16 @@ function crypto(root,data,signal){
  });
 }
 
-function currencies(root,{rows}){
+function currencies(root,{rows},signal){
  const keys=Object.keys(rows.at(-1)[1]).filter(k=>/^[A-Z]{3}$/.test(k)).sort();
  const majors=['USD','EUR','JPY','GBP','CHF','CAD','AUD'].filter(k=>keys.includes(k));
  let base='USD',quote=keys.includes('JPY')?'JPY':keys.find(key=>key!==base),period=1;
+ const entry=takeFx();
+ if(entry?.every(code=>keys.includes(code)))[base,quote]=entry;
  const opts=keys.map(v=>'<option>'+v+'</option>').join('');
  root.innerHTML=`<div class="obs-filter"><div>Base <select aria-label="Base currency">${opts}</select> <button data-flip aria-label="Swap currencies">Swap</button> Quote <select aria-label="Quote currency">${opts}</select></div><small>ECB · ${esc(rows.at(-1)[0])}</small></div>
  <div class="obs-two data-lens">
- <section><div class="obs-totals"></div><div class="obs-plot"></div></section>
+ <section><div class="obs-totals"></div><div class="fx-feed"></div><div class="obs-plot"></div></section>
  <section class="fx-heat"><div class="obs-caption">Cross rates · %<div class="fx-spans" role="group" aria-label="Change in trading sessions">
  ${[1,5,20].map(n=>'<button data-period="'+n+'" aria-label="'+n+' sessions">'+n+'D</button>').join('')}</div></div>
  <div class="fx-preview"><b></b><output></output><span></span></div>
@@ -1253,6 +1273,7 @@ function currencies(root,{rows}){
  <small>Base in rows · Quote in columns · <span></span></small></section></div>
  <div class="obs-caption">All pairs <span>Daily change</span></div><div class="obs-series fx-all"></div>`;
  const $=s=>root.querySelector(s),[a,b]=root.querySelectorAll('select'),list=$('.fx-all'),matrix=$('.fx-grid');
+ const realtime=liveStrip($('.fx-feed'),signal);
  const [symbol,fixing,move]=$('.fx-preview').children;
  const memo=new Map();
  function rate(from,to){
@@ -1312,6 +1333,7 @@ function currencies(root,{rows}){
  }
  function paint(){
   a.value=base;b.value=quote;
+  realtime(instrument('fx',base,quote));
   const rates=keys.filter(x=>x!==base).map(x=>rate(base,x)).sort((x,y)=>y.changes[1]-x.changes[1]);
   active=rate(base,quote);
   if(list.dataset.base!==base){
@@ -1319,7 +1341,7 @@ function currencies(root,{rows}){
    list.innerHTML=rates.map(m=>`<button data-pair="${m.to}"><b>${m.id}</b>${spark(m.series.map(v=>v[1]),tone(m.changes[1]))}<span>${num(m.price,m.digits)}</span>${diff(m.changes[1])}</button>`).join('');
   }
   for(const item of list.children)item.setAttribute('aria-pressed',String(item.dataset.pair===quote));
-  $('.obs-totals').innerHTML=stats([[active.id,num(active.price,active.digits)],['1 session',diff(active.changes[1])],['5 sessions',diff(active.changes[5])],['20 sessions',diff(active.changes[20])]]);
+  $('.obs-totals').innerHTML=stats([[active.id+' · ECB',num(active.price,active.digits)],['1 session',diff(active.changes[1])],['5 sessions',diff(active.changes[5])],['20 sessions',diff(active.changes[20])]]);
   plot($('.obs-plot'),active.series,quote+' per '+base,quote,active.digits);
   matrixView();
  }

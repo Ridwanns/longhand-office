@@ -116,12 +116,17 @@ function skyRenderer(canvas){
 // on the page so pausing can discard an in-flight frame without a final jump.
 if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
  const surface=new OffscreenCanvas(1,1),render=skyRenderer(surface);
- let cloud;
+ let cloud,loading=false;
  self.onmessage=({data})=>{
-  if(data.dust)cloud=data.dust;
   render(data.view,cloud);
   const image=surface.transferToImageBitmap();
   self.postMessage(image,[image]);
+  // Present stars first. Decode the background in the renderer that uses
+  // it, without cloning a full texture through the window's event loop.
+  if(data.view.dark&&!loading){
+   loading=true;
+   texture('dust').then(bitmap=>{cloud=bitmap;self.postMessage('dust-ready')});
+  }
  };
 }
 
@@ -141,7 +146,7 @@ function startSky(canvas){
  const paused=()=>document.body.classList.contains('lh-still');
 
  // Coalesce pointer and resize updates. At most one bitmap can be in flight.
- let worker,output,render,pending=false,dirty=false,cloudSent=false,revision=0,sent=0;
+ let worker,output,render,pending=false,dirty=false,cloudReady=false,revision=0,sent=0;
  function local(){
   worker?.terminate();worker=null;
   if(!render){
@@ -150,7 +155,7 @@ function startSky(canvas){
     render=(view,cloud)=>{draw(view,cloud);present(surface.transferToImageBitmap())};
    }else render=skyRenderer(canvas);
   }
-  paint();
+  sync();
  }
  function present(image){
   if(canvas.width!==image.width||canvas.height!==image.height){
@@ -165,6 +170,7 @@ function startSky(canvas){
    worker=new Worker(import.meta.url,{type:'module',name:'Longhand sky'});
    worker.onerror=e=>{e.preventDefault();local()};
    worker.onmessage=({data:image})=>{
+    if(image==='dust-ready'){cloudReady=true;wake();return}
     pending=false;
     if(sent!==revision||document.hidden||!canvas.isConnected)image.close();
     else{
@@ -183,8 +189,7 @@ function startSky(canvas){
   if(worker){
    pending=true;dirty=false;sent=revision;
    try{
-    worker.postMessage({view,dust:cloudSent?null:dust});
-    if(dust)cloudSent=true;
+    worker.postMessage({view});
    }catch{local()}
   }else{
    render??=skyRenderer(canvas);
@@ -204,7 +209,7 @@ function startSky(canvas){
    x=trackSky(x,aimX,dt);y=trackSky(y,aimY,dt);
    scroll=trackSky(scroll,Math.log1p(Math.max(0,offset)/h),dt);
    bearing=trackSky(bearing,destination,dt*.57);
-   if(dust)density=Math.min(1,density+dt*2.6);
+   if(dust||cloudReady)density=Math.min(1,density+dt*2.6);
    time+=dt;last=now;paint();
   }
   raf=requestAnimationFrame(frame);
@@ -218,14 +223,14 @@ function startSky(canvas){
      dark===(document.documentElement.dataset.theme==='dark')&&
      canvas.width===Math.round(w*ratio)&&canvas.height===Math.round(h*ratio))return;
   dark=document.documentElement.dataset.theme==='dark';
-  if(dark&&!dust&&!requested){
+  if(!worker&&dark&&!dust&&!requested){
    requested=true;
    texture('dust').then(image=>{
     dust=image;
     if(!reduce.matches&&!paused())wake();
    });
   }
-  if(dust&&(reduce.matches||paused()))density=1;
+  if((dust||cloudReady)&&(reduce.matches||paused()))density=1;
   if(reduce.matches){
    bearing=destination;
    x=y=aimX=aimY=scroll=time=0;

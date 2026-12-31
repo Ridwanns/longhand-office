@@ -1,8 +1,8 @@
 // Yahoo PricingData v2. Only quote identity, exchange, price and trade time enter the UI.
 // This transient view never writes to the close series, portfolio or research model.
 const venues=new Set(['NMS','NGM','NCM','NYQ','ASE','PCX','BTS','BATS','NYS','NAS']);
-export function readTrade(message,market,ticker,now=Date.now()){
- if(typeof message!=='string'||message.length>8192||!['us','idx'].includes(market))return null;
+function packetFields(message){
+ if(typeof message!=='string'||message.length>8192)return null;
  try{
   const packet=JSON.parse(message);
   if(packet.type!=='pricing'||typeof packet.message!=='string')return null;
@@ -32,13 +32,34 @@ export function readTrade(message,market,ticker,now=Date.now()){
    if(pos>bytes.length)return null;
    if(id<types.length)fields.set(id,value);
   }
-  const idx=market==='idx',symbol=ticker+(idx?'.JK':''),currency=idx?'IDR':'USD';
-  const price=fields.get(2),time=fields.get(3)/2,exchange=fields.get(5);
-  if(fields.get(1)!==symbol||!Number.isFinite(price)||price<=0||!Number.isSafeInteger(time)||time<=0||time>now+30000)return null;
-  if(fields.has(4)&&fields.get(4)!==currency||![8,20].includes(fields.get(6)))return null;
-  if(idx?exchange!=='JKT':!venues.has(exchange))return null;
-  return {symbol,price,time,currency,exchange,session:fields.get(7)};
+  return fields;
  }catch{return null}
+}
+
+// Validate identity against the actual subscription before accepting a price.
+// CCY messages can omit the currency, so the requested pair supplies its unit.
+export function readQuote(message,subscriptions,now=Date.now()){
+ const fields=packetFields(message);
+ if(!fields)return null;
+ const symbol=fields.get(1),spec=subscriptions.get(symbol);
+ if(!spec)return null;
+ const {market,currency}=spec,price=fields.get(2),time=fields.get(3)/2,exchange=fields.get(5),type=fields.get(6);
+ if(!Number.isFinite(price)||price<=0||!Number.isSafeInteger(time)||time<=0||time>now+30000)return null;
+ if(fields.has(4)&&fields.get(4)!==currency)return null;
+ if(market==='crypto'){
+  if(type!==41||exchange!=='CCC'||currency!=='USD')return null;
+ }else if(market==='fx'){
+  if(type!==14||exchange!=='CCY')return null;
+ }else if(market==='idx'||market==='us'){
+  if(![8,20].includes(type)||(market==='idx'?exchange!=='JKT':!venues.has(exchange)))return null;
+ }else return null;
+ return {symbol,price,time,currency,exchange,session:fields.get(7)};
+}
+
+export function readTrade(message,market,ticker,now=Date.now()){
+ if(!['us','idx'].includes(market))return null;
+ const idx=market==='idx',symbol=ticker+(idx?'.JK':''),currency=idx?'IDR':'USD';
+ return readQuote(message,new Map([[symbol,{market,currency}]]),now);
 }
 
 const active=new Map();
