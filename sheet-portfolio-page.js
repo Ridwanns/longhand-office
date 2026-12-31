@@ -37,7 +37,7 @@ function choose(holder,root){
  });
  // list and decision pages: the per-portfolio views point to the portfolios themselves
  const links=[...holder.querySelectorAll('a[href^="#portfolio/"]')].filter((a,i,all)=>all.findIndex(b=>b.getAttribute('href')===a.getAttribute('href'))===i);
- const list=links.length?`<ul class="lh-portfolio-list">${links.map(a=>`<li><a href="${esc(a.getAttribute('href'))}"><span>${esc(a.textContent.trim())}</span><span>Open →</span></a></li>`).join('')}</ul>`:'';
+ const list=links.length?`<ul class="lh-portfolio-list">${links.map(a=>`<li><a href="${esc(a.getAttribute('href'))}"><span>${esc(a.textContent.trim())}</span><span>Open</span></a></li>`).join('')}</ul>`:'';
  for(const id of PER_PORTFOLIO){const slot=root.querySelector(`[data-embed="${id}"]`);slot.innerHTML=`<p class="lh-sheet-empty">${links.length?'Choose a portfolio to see this view.':'No portfolio is recorded in this group yet. <button type="button" data-view="overview" class="btn-line">Open portfolios</button>'}</p>${list}`;}
 }
 export function mountPortfolioSheet(){
@@ -101,7 +101,7 @@ export function mountPortfolioSheet(){
     item.className='pg'+(active?' on':'');
     item.dataset.group=i?'real':'paper';
     if(!active)item.href=tab.getAttribute('href');
-    item.innerHTML=`<b class="num">${esc(tab.querySelector('span')?.textContent??'—')}</b> ${i?'Real':'Paper'}${active?'':' ↗'}`;
+    item.innerHTML=`<b class="num">${esc(tab.querySelector('span')?.textContent??'—')}</b> ${i?'Real':'Paper'}`;
     groups.append(item);
    }
    if(create)groups.prepend(create);
@@ -118,8 +118,8 @@ export function mountPortfolioSheet(){
    slot('groups').append(guide);
   }
  }
- if(!slot('decisions').children.length)slot('decisions').innerHTML='<p class="lh-sheet-empty"><a href="#decisions">Open the decision journal →</a></p>';
- else if(kind!=='decisions')slot('decisions').insertAdjacentHTML('beforeend','<p class="lh-sheet-empty"><a href="#decisions">Open the decision journal →</a></p>');
+ if(!slot('decisions').children.length)slot('decisions').innerHTML='<p class="lh-sheet-empty"><a href="#decisions">Open the decision journal</a></p>';
+ else if(kind!=='decisions')slot('decisions').insertAdjacentHTML('beforeend','<p class="lh-sheet-empty"><a href="#decisions">Open the decision journal</a></p>');
  const initial=kind==='detail'&&nextTool?.hash===location.hash?nextTool.view:undefined;
  nextTool=null;
  mountSheetViews(host.listen,'portfolio',null,kind==='decisions'?'decisions':initial);

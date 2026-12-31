@@ -1,3 +1,4 @@
+import {chartSeries} from './market-directory.js';
 // Sheet 06 Records & Data Sources: every section, rendered from the published sheet data (window.RECORDS).
 // Ported from design/preview/records.js. Backup, sync and vault hold the Office's own working components.
 // Sheet 06 Records & Data Sources — every section of the Office Data Sources and Records pages.
@@ -16,6 +17,68 @@ export function handoffText({owner,next,task,done,checks,action,reference}){
  return lines.join('\n\n');
 }
 
+export async function openSeriesChart(r,button,publication){
+ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const nf=v=>Number(v).toLocaleString('en-US');
+ const dialog=document.createElement('dialog');
+ dialog.className='series-dialog';
+ dialog.setAttribute('aria-labelledby','series-title');
+ dialog.innerHTML=`<div class="series-heading"><div><small>${esc(r.s)} · ${r.chart.archived?'Archive':esc(r.g)}</small><h2 id="series-title">${esc(r.l)}</h2></div><button autofocus type="button">Close</button></div>
+ <div class="series-body" role="status">Loading observations…</div>`;
+ document.body.append(dialog);
+ dialog.querySelector('button').onclick=()=>dialog.close();
+ dialog.onclick=e=>{
+  if(e.target!==dialog)return;
+  const rect=dialog.getBoundingClientRect();
+  if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dialog.close();
+ };
+ dialog.onclose=()=>{dialog.remove();button.focus({preventScroll:true});};
+ dialog.showModal();
+ const body=dialog.querySelector('.series-body');
+ try{
+  const series=await chartSeries(r.id,publication);
+  if(!dialog.open)return;
+  const {points,frequency:f,unit}=series;
+  const date=d=>f==='Q'?'Q'+Math.ceil(Number(d.slice(5,7))/3)+' '+d.slice(0,4):f==='A'?d.slice(0,4):f==='M'?d.slice(0,7):
+   ['5m','session'].includes(f)?new Date(d).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})+' · '+new Date(d).toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit'})+' ET':d;
+  const cadence=({M:'Monthly',Q:'Quarterly',A:'Annual',D:'Daily',S:'Dated snapshots','5m':'5 minutes',session:'Session prices'})[f];
+  const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:unit==='USD'&&n<1?6:unit==='USD'?4:2});
+  const n=points.length,values=points.map(p=>p[1]),lo=Math.min(...values),hi=Math.max(...values);
+  const end=580,H=188,start=Date.parse(points[0][0]),span=Date.parse(points.at(-1)[0])-start;
+  const x=i=>span?12+(end-24)*(Date.parse(points[i][0])-start)/span:end/2;
+  const y=v=>hi===lo?H/2:12+(H-24)*(hi-v)/(hi-lo);
+  const grid=[0,1,2,3,4].map(t=>'<path d="M0 '+(12+(H-24)*t/4)+'H'+end+'" stroke="currentColor" opacity=".14"/>').join('');
+  const trace=f==='S'||f==='session'||n===1?points.map(([,v],i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4" fill="currentColor"/>').join(''):
+   '<polyline points="'+points.map(([,v],i)=>x(i)+','+y(v)).join(' ')+'" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>';
+  body.removeAttribute('role');
+  body.innerHTML=`<div class="series-value"><output></output><span>${cadence} · ${nf(n)} observations</span></div>
+   <div class="observations-chart"><svg viewBox="0 0 580 188" aria-hidden="true">${grid}${trace}
+    <line y1="0" y2="188" stroke="currentColor" stroke-dasharray="4 4"/><circle data-active r="5" fill="currentColor"/></svg>
+    <input aria-label="Inspect observation" type="range" min="0" max="${n-1}" value="${n-1}"></div>
+   <div class="series-period"><span>${date(points[0][0])}</span><span>${date(points[n-1][0])}</span></div>
+   <p>${esc(series.note)}</p><p><a href="${esc(series.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(series.source)}</a> · Retrieved ${esc(series.retrievedAt.slice(0,10))}</p>
+   ${r.original&&!r.chart.archived?`<p>Original feed · ${esc(r.original.source)} · ${esc(({Q:'Quarterly',D:'Daily',A:'Annual',M:'Monthly'})[r.original.frequency]||r.original.frequency)} · No compatible reading</p>`:''}
+   <details><summary>Observation table</summary><table><tbody>${points.slice().reverse().map(([d,v])=>`<tr><th>${date(d)}</th><td>${fmt(v)} ${esc(unit)}</td></tr>`).join('')}</tbody></table></details>`;
+  const slider=body.querySelector('input'),out=body.querySelector('output'),dot=body.querySelector('[data-active]'),rule=body.querySelector('line');
+  function inspect(i){
+   slider.value=String(i);
+   out.textContent=fmt(points[i][1])+' '+unit+' · '+date(points[i][0]);
+   slider.setAttribute('aria-valuetext',out.textContent);
+   rule.setAttribute('x1',x(i));rule.setAttribute('x2',x(i));dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(points[i][1]));
+  }
+  slider.oninput=()=>inspect(+slider.value);
+  slider.onpointermove=e=>{
+   if(e.pointerType!=='mouse')return;
+   const rect=slider.getBoundingClientRect(),target=end*(e.clientX-rect.left)/rect.width;
+   let best=0;
+   for(let j=1;j<n;j++)if(Math.abs(x(j)-target)<Math.abs(x(best)-target))best=j;
+   inspect(best);
+  };
+  slider.onpointerleave=()=>{if(document.activeElement!==slider)inspect(n-1);};
+  inspect(n-1);
+ }catch{body.textContent='The chart could not be loaded. Reopen the record to retry.';}
+}
+
 export function mountRecordsSections(){
 const D=window.RECORDS;if(!D)return;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -30,7 +93,18 @@ function coverage(){
   const lead=document.querySelector('.lh-sheet-records .lead-sec');
   lead.querySelector('.kicker').textContent='Coverage · '+D.checkedAt.slice(0,10);
   lead.querySelector('.dek').innerHTML=`<strong>${nf(S.available)}</strong> of ${nf(S.series)} series available`;
-  lead.insertAdjacentHTML('beforeend',`<div class="lh-record-links"><button type="button" data-view="ledger">Review ledger →</button><button type="button" data-view="backup">Back up records ↗</button></div>`);
+  lead.insertAdjacentHTML('beforeend',`<div class="lh-record-links"><button type="button" data-view="ledger">Review ledger</button><button type="button" data-view="backup">Back up records</button></div>`);
+  const count=[...D.attention,...Object.values(D.healthy).flat()].filter(r=>r.chart?.recovered).length;
+  if(count){
+   const button=document.createElement('button');
+   button.type='button';button.textContent='Alternate sources · '+count;
+   button.onclick=()=>{
+    Object.assign(state,{show:'recovered',area:'All areas',q:'',page:0});
+    ledger();
+    $('#mtabs [data-view=ledger]').click();
+   };
+   lead.querySelector('.lh-record-links').append(button);
+  }
   $('#coverage .panel').innerHTML=`<div class="tally">${[
     ['Published quotes',nf(S.quoted),'of '+nf(S.quoteEntries)+' entries'],
     ['Stock & ETF histories',nf(S.histories),nf(S.modelEligible)+' model eligible'],
@@ -83,11 +157,32 @@ function publications(){
      <span class="pt">${valid?`<b data-css="left:${pos}%"></b>`:''}</span>
      <span class="pd num">${valid?`<time datetime="${esc(stamp)}">${iso.slice(0,10)}<br>${iso.slice(11,19)} UTC</time>`:'Unavailable'}</span></div>`;
    }).join('')}</div><p class="src">Publication times do not establish the accuracy of individual observations.</p>`);
+  const timeline=panel.querySelector('.ruler2'),items=[...timeline.querySelectorAll('.pubrow')];
+  const controls=document.createElement('div');controls.className='publication-inspector';
+  controls.innerHTML='<div><output></output><time></time></div><input type="range" aria-label="Inspect publication time" min="0">';
+  timeline.before(controls);
+  const input=controls.querySelector('input');
+  input.max=items.length-1;
+  function choose(i){
+   input.value=i;
+   const date=items[i].querySelector('time')?.dateTime;
+   const stamp=date?new Date(date).toISOString().replace('T',' ').slice(0,19)+' UTC':'Unavailable';
+   controls.querySelector('output').textContent=rows[i].label;
+   controls.querySelector('time').textContent=stamp;input.setAttribute('aria-valuetext',rows[i].label+' · '+stamp);
+   items.forEach((row,j)=>row.setAttribute('aria-pressed',String(i===j)));
+  }
+  input.oninput=()=>choose(+input.value);
+  items.forEach((row,i)=>{
+   row.tabIndex=0;row.setAttribute('role','button');
+   row.onclick=()=>choose(i);
+   row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(i)}};
+  });
+  choose(items.length-1);
 }
 
 /* 3. dataset ledger */
-const state={show:'attention',area:'All areas',q:'',page:0};
-const SHOW=[['attention','Needs attention'],['all','All listed records'],['Unavailable','Unavailable'],['Older acquisition','Older acquisition'],['Older observation','Older observation'],['Stock/ETF model inputs not ready','Stock/ETF model inputs not ready'],['Gap with another connected series','Gap with another connected series']];
+const state={show:'all',area:'All areas',q:'',page:0};
+const SHOW=[['attention','Needs attention'],['all','All series'],['recovered','Alternate sources'],['history','Additional charts'],['archive','Prior listings'],['Unavailable','Unavailable'],['Older acquisition','Older acquisition'],['Older observation','Older observation'],['Stock/ETF model inputs not ready','Stock/ETF model inputs not ready'],['Gap with another connected series','Gap with another connected series']];
 let searchTimer;
 function ledger(prepareOnly=false){
   clearTimeout(searchTimer);
@@ -96,8 +191,9 @@ function ledger(prepareOnly=false){
    el.innerHTML=head('Dataset ledger','Dataset ledger','Filter by metric, country or provider. Each series keeps its original source.');
    return;
   }
-  const pool=state.show==='all'?[...D.attention,...Object.values(D.healthy).flat()]:D.attention;
-  let rows=pool.filter(r=>(state.show==='attention'||state.show==='all'||r.fl.includes(state.show))&&(state.area==='All areas'||r.g===state.area)&&(!state.q||(r.l+' '+r.s+' '+r.src+' '+r.m).toLowerCase().includes(state.q)));
+  const value=n=>n.toLocaleString('en-US',{maximumSignificantDigits:7});
+  const pool=['all','recovered','history','archive'].includes(state.show)?[...D.attention,...Object.values(D.healthy).flat()]:D.attention;
+  let rows=pool.filter(r=>(state.show==='attention'||state.show==='all'||state.show==='recovered'&&r.chart?.recovered||state.show==='history'&&r.chart||state.show==='archive'&&r.chart?.archived||r.fl.includes(state.show))&&(state.area==='All areas'||r.g===state.area)&&(!state.q||(r.l+' '+r.s+' '+r.src+' '+r.m+' '+r.id).toLowerCase().includes(state.q)));
   rows.sort((a,b)=>Number(a.av)-Number(b.av)||a.s.localeCompare(b.s)||a.l.localeCompare(b.l));
   const per=30,pages=Math.max(1,Math.ceil(rows.length/per));state.page=Math.min(state.page,pages-1);const view=rows.slice(state.page*per,state.page*per+per);
   if(!el.querySelector('.lfilters'))el.insertAdjacentHTML('beforeend',
@@ -108,25 +204,31 @@ function ledger(prepareOnly=false){
   const query=el.querySelector('#lq'),show=el.querySelector('#ls'),area=el.querySelector('#la');
   show.value=state.show;
   area.value=state.area;
-  el.querySelector('[data-ledger-results]').innerHTML=`<div class="src" role="status" data-css="margin:8px 0">${rows.length?`${state.page*per+1}–${Math.min(rows.length,state.page*per+per)} of ${nf(rows.length)} records`:'No results'}${state.show==='all'?' · Includes every flagged series and up to 40 healthy records per area. <a href="#data-sources">Data Sources</a> lists them all.':''}</div>
+  el.querySelector('[data-ledger-results]').innerHTML=`<div class="src" role="status" data-css="margin:8px 0">${rows.length?`${state.page*per+1}–${Math.min(rows.length,state.page*per+per)} of ${nf(rows.length)} records`:'No results'}${state.show==='all'?(pool.length===D.summary.series?' · All published series included':' · Limited archive. <a href="#data-sources">View all sources</a>'):''}</div>
   ${view.length?`<table class="source-ledger">
   <caption class="sr-only">Dataset availability and observation dates</caption>
   <thead><tr><th scope="col">Dataset</th><th scope="col">Availability</th><th scope="col">Dates</th><th scope="col">Provider</th></tr></thead>
   <tbody>${view.map(r=>`<tr>
-   <th scope="row">${esc(r.l)}<small>${esc(r.s)} · ${esc(r.g)}</small></th>
-   <td><strong class="${r.av?'':'dn'}">${r.av?'Available':'Unavailable'}</strong>
+   <th scope="row">${esc(r.l)}<small>${esc(r.s)} · ${esc(r.g)}</small>
+    ${r.chart?`<button type="button" class="btn-line series-open" data-chart-index="${view.indexOf(r)}">View chart</button>`:''}</th>
+   <td><strong class="${r.av?'':'dn'}">${r.chart?.archived?'Archive':r.chart?.recovered?'Alternate source':r.av?'Available':'Unavailable'}</strong>
+    ${r.av&&Number.isFinite(r.v)?`<div class="ledger-value">${value(r.v)} ${esc(r.u||'')}</div>`:''}
     <small>${nf(r.n)} observations${r.f?' · '+esc(r.f):''}${r.u?' · '+esc(r.u):''}</small>
+    ${r.original?`<small>${esc(r.chart.note)}</small>`:''}
     ${r.why?`<small>${esc(r.why)}</small>`:''}
+    ${r.related?.length?`<details class="ledger-related"><summary>Related readings (${r.related.length})</summary>
+      ${r.related.map(q=>`<small><b>${value(q.latestValue)} ${esc(q.unit)}</b> · ${esc(q.label)}<br>${esc(q.source)} · ${esc(q.observedAt)} · ${esc(q.frequency)}</small>`).join('')}</details>`:''}
     ${r.alt||r.cov?`<details><summary>Coverage details</summary>
     ${r.alt?`<small>${nf(r.alt)} other series for this metric.</small>`:''}
     ${r.cov?`<small>History ${r.cov.history?'published':'not published'} · model ${r.cov.modelReady?'ready':'not ready'} · earnings ${r.cov.earnings?'eligible':'ineligible'} · FCFE ${r.cov.fcfe?'eligible':'ineligible'}</small>`:''}</details>`:''}
    </td>
    <td>${r.ob?'Observed '+esc(r.ob):'No reported observation'}<small>Acquired ${esc((r.rt||'').replace('T',' ').slice(0,16))}</small>
    ${r.fl.filter(f=>f!=='Unavailable').map(f=>`<small class="attention-note">${esc(f)}</small>`).join('')}</td>
-   <td>${esc(r.src)}${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Original source ↗</a>`:''}</td>
+   <td>${esc(r.src)}${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Original source</a>`:''}</td>
   </tr>`).join('')}</tbody></table>`:'<p class="ledger-empty">No matching datasets. Try a different name or area.</p>'}
   <div class="pager"><button class="btn-line" id="lprev" ${state.page?'':'disabled'}>Previous datasets</button><span class="src">Page ${state.page+1} of ${pages}</span><button class="btn-line" id="lnext" ${state.page<pages-1?'':'disabled'}>Next datasets</button></div>
   <p class="src">Age flags use descriptive thresholds (10 days for acquisition; observation thresholds by cadence, measured from the end of the reported period). They do not establish that a scheduled release is late.</p>`;
+  for(const button of el.querySelectorAll('[data-chart-index]'))button.onclick=()=>openSeriesChart(view[+button.dataset.chartIndex],button,D.publications.find(p=>p.file==='series-recovery')?.publishedAt);
   // Keep the controls mounted so a search never steals focus or moves the caret.
   const refresh=()=>{
     if(!el.isConnected||!query.isConnected)return;
@@ -168,7 +270,7 @@ function inspect(){
   const cols=D.csvColumns;
   $('#inspect .panel').innerHTML=head('Inspect an instrument or import','Inspect &amp; import','Market data only. Credential and account fields are rejected. Inspection does not retain the file and nothing is uploaded.')+
   `<div class="two"><div><h3>Published data</h3>
-   <a class="btn-line" href="#data-sources">Load a source in Data Sources →</a><p class="src" data-css="margin-top:6px">Choose a provider and instrument in Data Sources. Pluang requires a manual import.</p>
+   <a class="btn-line" href="#data-sources">Load a source in Data Sources</a><p class="src" data-css="margin-top:6px">Choose a provider and instrument in Data Sources. Pluang requires a manual import.</p>
    <details class="csv-fields"><summary>CSV template · ${cols.length} columns</summary><div class="colist">${cols.map(c=>`<code>${c}</code>`).join('')}</div></details>
    <button class="btn-line" id="tpl" data-css="margin-top:10px">Download TEST ONLY CSV template</button><p class="src" data-css="margin-top:6px">JSON: longhand-market-dataset v1, or longhand-pluang-market-import v1. CSV: one listing / provider / interval, with explicit currency, timezone, completeness and source metadata.</p></div>
    <div><label class="drop" id="drop"><input type="file" id="mfile" accept=".csv,.json,text/csv,application/json"><b>Inspect JSON / CSV market data</b><span class="src">Choose or drop a file. It is read in this browser only.</span></label><div id="insp"></div></div></div>`;
@@ -198,7 +300,7 @@ function inspect(){
 function official(){
   const O=[['Indonesia','BPS Statistics Indonesia','GDP, consumer prices and national statistical releases.','https://www.bps.go.id/en/pressrelease','Browse BPS releases','#macro'],['Indonesia','Bank Indonesia','BI-Rate decisions and official exchange-rate references.','https://www.bi.go.id/en/','Check BI-Rate','#macro'],['United States','Bureau of Labor Statistics','Consumer prices and the official economic release calendar.','https://www.bls.gov/cpi/','Browse CPI releases','#macro'],['United States','US Treasury','Daily Treasury par yields by maturity, separate from bond ETF prices.','https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics','Check Treasury rates','#markets'],['Euro area','European Central Bank','Official policy rates and monetary-policy announcements.','https://www.ecb.europa.eu/stats/policy_and_exchange_rates/key_ecb_interest_rates/html/index.en.html','Check ECB rates','#macro'],['Global','World Bank','Annual country indicators; reporting years and availability differ.','https://data.worldbank.org/','Explore World Bank data','#macro']];
   $('#official .panel').innerHTML=head('Official economic sources','Official sources','Open the issuing institution to check a release. Office coverage and observation dates are shown separately; a source link does not imply every dataset is connected.')+
-  `<div class="off">${O.map(([r,n,d,u,ut,inn])=>`<div class="or"><small>${r}</small><b>${n}</b><p>${d}</p><span><a href="${u}" target="_blank" rel="noopener noreferrer">${ut} <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M2 10 10 2M3 2h7v7"/></svg></a><a href="${inn}">In the Office →</a></span></div>`).join('')}</div>`;
+  `<div class="off">${O.map(([r,n,d,u,ut,inn])=>`<div class="or"><small>${r}</small><b>${n}</b><p>${d}</p><span><a href="${u}" target="_blank" rel="noopener noreferrer">${ut} <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M2 10 10 2M3 2h7v7"/></svg></a><a href="${inn}">In the Office</a></span></div>`).join('')}</div>`;
 }
 
 /* 7–9. records, backups, vault */

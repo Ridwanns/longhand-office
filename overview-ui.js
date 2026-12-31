@@ -18,7 +18,7 @@ const signed=(x,d=2)=>(x>0?'+':'')+num(x,d);
 const dateFormat=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const labelDate=x=>x?dateFormat.format(new Date(x.slice(0,10)+'T00:00:00Z')):'Date unavailable';
 const intradayTime=q=>{try{return new Intl.DateTimeFormat('en-US',{timeZone:q.exchangeTimezoneName||'America/New_York',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'short'}).format(new Date(q.timestamp));}catch{return '';}};
-let feedCache=null,feedPromise=null,mode='real',currencyChoice='',economy='IDN',range=90,ticket=0,stopSizing,windowSessions=63,featureSessions=0,featured='macro:^GSPC';
+let feedCache=null,feedPromise=null,mode='real',currencyChoice='',economy='USA',range=90,ticket=0,stopSizing,windowSessions=63,featureSessions=0,featured='macro:^GSPC';
 const decimals=spec=>spec.category==='bonds'?2:0;
 const pct=x=>Number.isFinite(x)?(x>0?'+':x<0?'\u2212':'')+num(Math.abs(x))+'%':'\u2014';
 const tone=x=>x>0?'up':x<0?'dn':'flat';
@@ -33,26 +33,26 @@ export function overviewAllocation(group,asOf){
  if(!pieces.length)return '';
  let angle=-Math.PI/2;
  const slices=pieces.map((p,i)=>{const weight=p.value/group.nav,end=angle+weight*2*Math.PI,startX=120+102*Math.cos(angle),startY=120+102*Math.sin(angle),endX=120+102*Math.cos(end),endY=120+102*Math.sin(end),shape=weight>=1-1e-12?'<circle cx="120" cy="120" r="102"/>':`<path d="M120 120 L${startX} ${startY} A102 102 0 ${weight>0.5?1:0} 1 ${endX} ${endY} Z"/>`;angle=end;return `<g fill="${colors[i%colors.length]}"><title>${esc(p.name)}: ${num(weight*100)}%, ${num(p.value)} ${esc(group.currency)}</title>${shape}</g>`;}).join('');
- return `<section class="command-portfolio-pie" aria-label="Portfolio allocation"><div class="command-pie-visual"><svg viewBox="0 0 240 240" role="img" aria-label="Portfolio allocation in ${esc(group.currency)}, including cash"><title>Portfolio allocation · ${esc(group.currency)}</title>${slices}<circle class="command-pie-hole" cx="120" cy="120" r="70"/><text class="command-pie-label" x="120" y="108" text-anchor="middle">PORTFOLIO VALUE</text><text class="command-pie-total" x="120" y="135" text-anchor="middle">${num(group.nav)}</text><text class="command-pie-currency" x="120" y="154" text-anchor="middle">${esc(group.currency)}</text></svg></div><div class="command-pie-detail"><header><div><p class="eyebrow">YOUR ALLOCATION</p><h2>Portfolio composition</h2></div><a href="${groupRoute()}">View portfolio ↗</a></header><ul>${pieces.map((p,i)=>`<li><svg class="command-pie-dot" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill="${colors[i%colors.length]}"/></svg><strong>${esc(p.name)}</strong><span>${num(p.value)} <small>${esc(group.currency)}</small></span><b>${num(p.value/group.nav*100,1)}%</b></li>`).join('')}</ul><p class="command-pie-caption">${labelDate(asOf)} · Recorded values, including cash.</p></div></section>`;
+ return `<section class="command-portfolio-pie" aria-label="Portfolio allocation"><div class="command-pie-visual"><svg viewBox="0 0 240 240" role="img" aria-label="Portfolio allocation in ${esc(group.currency)}, including cash"><title>Portfolio allocation · ${esc(group.currency)}</title>${slices}<circle class="command-pie-hole" cx="120" cy="120" r="70"/><text class="command-pie-label" x="120" y="108" text-anchor="middle">PORTFOLIO VALUE</text><text class="command-pie-total" x="120" y="135" text-anchor="middle">${num(group.nav)}</text><text class="command-pie-currency" x="120" y="154" text-anchor="middle">${esc(group.currency)}</text></svg></div><div class="command-pie-detail"><header><div><p class="eyebrow">YOUR ALLOCATION</p><h2>Portfolio composition</h2></div><a href="${groupRoute()}">View portfolio</a></header><ul>${pieces.map((p,i)=>`<li><svg class="command-pie-dot" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill="${colors[i%colors.length]}"/></svg><strong>${esc(p.name)}</strong><span>${num(p.value)} <small>${esc(group.currency)}</small></span><b>${num(p.value/group.nav*100,1)}%</b></li>`).join('')}</ul><p class="command-pie-caption">${labelDate(asOf)} · Recorded values, including cash.</p></div></section>`;
 }
 export function commandCenterPage(asOf){return `<div class="command-center desk cc">
 <div class="cc-grid">
 <header class="cc-bar"><div class="cc-crumb"><span>Sheet 01</span><i aria-hidden="true">/</i><strong>Market overview</strong></div><span class="cc-chip"><b class="cc-live" aria-hidden="true"></b>Dated quotes</span><span class="cc-bar-date" data-cc-bar-date>${labelDate(asOf)}</span><button class="lh-explore" type="button">Explore ↓</button></header>
-<section class="cc-panel cc-hero" aria-labelledby="cc-hero-title"><header class="command-heading desk-hero cc-hero-copy"><p class="desk-kicker" id="cc-hero-title"><span data-desk-close>${labelDate(asOf)}</span></p><h1 data-desk-headline>Global macro</h1></header>
-<div class="cc-map">${consoleMapMarkup()}
-<div class="cc-map-tools"><label title="Indices by country"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><select data-global-country aria-label="Indices by country"><option value="">Choose a country</option></select></label>
+<section class="cc-panel cc-hero" aria-labelledby="cc-hero-title"><header class="command-heading desk-hero cc-hero-copy"><p class="desk-kicker" id="cc-hero-title"><span data-desk-close>${labelDate(asOf)}</span></p><h2 data-desk-headline>Global macro</h2></header>
+<div class="cc-map">
+<div class="cc-map-tools"><button type="button" data-open-globe disabled>Globe</button><label title="Indices by country"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><select data-global-country aria-label="Indices by country"><option value="">Choose a country</option></select></label>
 </div></div>
 <div class="cc-map-key" hidden><strong data-global-name></strong><span class="cc-map-credit">Yahoo Finance · index points · may be delayed</span><button type="button" data-map-close aria-label="Close indices">×</button></div><div class="cc-index-tape" data-global-value aria-live="polite" hidden></div></section>
 <section class="cc-tiles" aria-label="Headline markets" data-cc-tiles>${OVERVIEW_MARKETS.map(s=>`<article class="cc-panel cc-tile"><header><h2>${esc(s.label)}</h2></header><p class="cc-tile-last">—</p><p class="cc-tile-meta">Reading published closes…</p></article>`).join('')}</section>
 <section class="desk-feature cc-panel" aria-labelledby="desk-feature-title"><div class="cc-feature-tools"><div class="desk-seg cc-switch" role="group" aria-label="Featured market">${tabs(OVERVIEW_MARKETS.map(s=>[s.category+':'+s.symbol,esc(s.label)]),featured,'data-desk-feature-key')}</div><p class="desk-dek" data-desk-dek>Reading published closes…</p></div><header class="desk-feature-head"><div class="desk-feature-title"><p class="desk-kicker" data-desk-feature-kicker>Featured · daily closes</p><h2 id="desk-feature-title" data-desk-feature-name>Market</h2></div><div class="desk-stat"><small>Last close</small><b data-desk-feature-last>—</b></div><div class="desk-stat"><small data-desk-feature-window-label>Change</small><b data-desk-feature-change>—</b></div><div class="desk-stat"><small>From window high</small><b data-desk-feature-high>—</b></div><div class="desk-seg" role="group" aria-label="Featured chart window">${tabs(FEATURE_WINDOWS,featureSessions,'data-desk-feature-window')}</div></header><div class="desk-feature-chart" data-desk-feature-chart></div><p class="desk-readout" data-desk-readout aria-live="polite">Point at the chart to read a date. Choose a market in the schedule to feature it here.</p></section>
 <section class="cc-panel cc-matrix" aria-labelledby="cc-matrix-title" data-cc-matrix><header class="cc-panel-head"><p class="desk-kicker" id="cc-matrix-title">Market sessions</p><span class="cc-chip cc-chip-quiet" data-cc-matrix-range>—</span></header><div class="cc-matrix-body"><p class="command-empty">Reading published closes…</p></div></section>
-<section class="desk-schedule cc-panel" aria-labelledby="desk-schedule-title"><header class="desk-schedule-head"><h2 class="desk-kicker" id="desk-schedule-title">Market schedule</h2><a class="desk-go" href="#data-sources">Sources · <span data-desk-data-date></span> ↗</a><div class="desk-seg" role="group" aria-label="Schedule window">${tabs(SCHEDULE_WINDOWS,windowSessions,'data-desk-window')}</div></header><div class="desk-table-wrap"><table class="desk-table"><thead><tr><th scope="col">Market</th><th scope="col">Last</th><th scope="col">1D</th><th scope="col" data-desk-window-label>${SCHEDULE_WINDOWS.find(w=>w[0]===windowSessions)[1]}</th><th scope="col" class="desk-spark-col">Daily closes</th><th scope="col" class="desk-range-col">52-wk range</th></tr></thead><tbody data-command-prices role="status"><tr><td colspan="6">Reading published prices…</td></tr></tbody></table></div><p class="desk-asof" data-desk-asof>Daily closes, completed sessions only. Not real time.</p></section>
+<section class="desk-schedule cc-panel" aria-labelledby="desk-schedule-title"><header class="desk-schedule-head"><h2 class="desk-kicker" id="desk-schedule-title">Market schedule</h2><a class="desk-go" href="#data-sources">Sources · <span data-desk-data-date></span></a><div class="desk-seg" role="group" aria-label="Schedule window">${tabs(SCHEDULE_WINDOWS,windowSessions,'data-desk-window')}</div></header><div class="desk-table-wrap"><table class="desk-table"><thead><tr><th scope="col">Market</th><th scope="col">Last</th><th scope="col">1D</th><th scope="col" data-desk-window-label>${SCHEDULE_WINDOWS.find(w=>w[0]===windowSessions)[1]}</th><th scope="col" class="desk-spark-col">Daily closes</th><th scope="col" class="desk-range-col">52-wk range</th></tr></thead><tbody data-command-prices role="status"><tr><td colspan="6">Reading published prices…</td></tr></tbody></table></div><p class="desk-asof" data-desk-asof>Daily closes, completed sessions only. Not real time.</p></section>
 <article class="desk-card cc-panel cc-rates" data-desk-rates><p class="desk-kicker">Rates · US Treasury par yields · <span data-desk-ust-date>—</span></p><h2 data-desk-ust-head>Reading the Treasury curve…</h2><div class="desk-spread"><b data-desk-spread>—</b><span>10-year minus 2-year</span></div><div class="desk-curve-box" data-desk-curve></div></article>
-<article class="desk-card cc-panel cc-regime"><div class="desk-card-head"><p class="desk-kicker" data-desk-regime-kicker>Macro regime</p><div class="desk-seg" role="group" aria-label="Macro economy">${tabs([['IDN','Indonesia'],['USA','United States']],economy,'data-command-economy')}</div></div><div data-command-regime role="status"><p class="command-regime-reading">Reading comparable economic releases…</p></div><a class="desk-go" data-command-macro-link href="#macro">Open Macro →</a></article>
-<article class="desk-card cc-panel cc-vault-card"><p class="desk-kicker">Portfolios</p><h2 data-desk-vault-head>No portfolios yet</h2><div class="desk-vault-row"><div><p data-desk-vault-text>Add a paper or real portfolio to track returns and allocation.</p><a class="desk-go" data-desk-vault-link href="#portfolios">Record a portfolio →</a></div></div></article>
+<article class="desk-card cc-panel cc-regime"><div class="desk-card-head"><p class="desk-kicker" data-desk-regime-kicker>Macro regime</p><div class="desk-seg" role="group" aria-label="Macro economy">${tabs([['IDN','Indonesia'],['USA','United States']],economy,'data-command-economy')}</div></div><div data-command-regime role="status"><p class="command-regime-reading">Reading comparable economic releases…</p></div><a class="desk-go" data-command-macro-link href="#macro">Open Macro</a></article>
+<article class="desk-card cc-panel cc-vault-card"><p class="desk-kicker">Portfolios</p><h2 data-desk-vault-head>No portfolios yet</h2><div class="desk-vault-row"><div><p data-desk-vault-text>Add a paper or real portfolio to track returns and allocation.</p><a class="desk-go" data-desk-vault-link href="#portfolios">Record a portfolio</a></div></div></article>
 <section class="command-panel command-markets cc-panel">${section('MARKET INTELLIGENCE','Price comparison','<a href="#markets">Markets <svg width="12" height="12" aria-hidden="true" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M2 10 10 2M3 2h7v7"/></svg></a>')}<div class="command-comparison-heading"><span>Price return</span><div class="command-tabs" role="group" aria-label="Market comparison range">${tabs([[30,'1M'],[90,'3M'],[365,'1Y']],range,'data-command-range')}</div></div><div class="comparison-archive" hidden><span role="status"></span><button type="button" data-archive-toggle aria-expanded="false" aria-controls="comparison-plot">View history</button></div><div data-command-comparison id="comparison-plot"></div><div class="command-context-row" data-command-context></div></section>
 <section class="command-portfolio desk-vault cc-panel" aria-labelledby="desk-vault-title"><header><div class="desk-vault-title"><p class="desk-kicker">Portfolios</p><h2 id="desk-vault-title">Your vault</h2></div><div class="command-tabs" role="group" aria-label="Portfolio group">${tabs([['real','Real'],['paper','Paper']],mode,'data-command-mode')}</div><label class="command-currency">Currency<select data-command-currency aria-label="Portfolio summary currency"><option>Not selected</option></select></label><span class="command-subtle">Recorded valuations · ${labelDate(asOf)}</span></header><div data-command-summary></div></section>
-<section class="command-panel command-allocation-panel command-composition cc-panel"><div data-command-allocation></div></section><section class="command-panel command-risk cc-panel">${section('PORTFOLIO OVERSIGHT','Risk and decisions','<a href="#decisions">Journal ↗</a>')}<div data-command-risk></div><div data-command-reviews></div></section>
+<section class="command-panel command-allocation-panel command-composition cc-panel"><div data-command-allocation></div></section><section class="command-panel command-risk cc-panel">${section('PORTFOLIO OVERSIGHT','Risk and decisions','<a href="#decisions">Journal</a>')}<div data-command-risk></div><div data-command-reviews></div></section>
 </div>
 <nav class="cc-bar-links" aria-label="Command Center shortcuts"><a class="desk-callout" href="#markets">Markets</a><a class="desk-callout" href="#quant">Research Lab</a><a class="desk-callout" href="#portfolios">Portfolios</a><a class="desk-callout" href="#records">Records</a></nav>
 <footer class="command-footer"><p data-command-data-status role="status">Checking published observations…</p><nav aria-label="Workspace information"><a href="#data-sources">Data Sources</a><a href="#records">Records</a><a href="#about">About Longhand</a></nav></footer></div>`;}
@@ -69,10 +69,10 @@ function renderPrivate(root,data,asOf){
   if(!total){vaultHead.textContent='No portfolios yet';text.textContent='Add a paper or real portfolio to track returns and allocation.';link.textContent='Record a portfolio \u2192';link.href='#portfolios';}
   else{vaultHead.textContent=`${real} Real and ${paper} Paper portfolio${total===1?'':'s'} in the vault.`;text.textContent=group?.nav!==null&&group?.nav!==undefined?`${modeLabel()} NAV ${num(group.nav)} ${group.currency}; ${group.completeCount} of ${group.portfolioCount} fully valued. Groups and currencies are kept apart.`:'Value, P&L and allocation appear once every holding has a price and the cash balance is known.';link.textContent='Open portfolios \u2192';link.href=groupRoute();}}
  const item=(title,value,detail,extra='')=>`<article><h3>${title}</h3><strong ${extra}>${value}</strong><p>${detail}</p></article>`;
- root.querySelector('[data-command-summary]').innerHTML='<div class="command-kpis">'+item(modeLabel()+' portfolio NAV',group?.nav!==null&&group?.nav!==undefined?`${num(group.nav)} <small>${esc(group.currency)}</small>`:group?'Needs valuation':'No '+modeLabel()+' records',group?`${group.completeCount} of ${group.portfolioCount} portfolios fully valued`:`<a href="${groupRoute()}">Add your portfolio ↗</a>`)+item('Unrealized P&L',group?.unrealizedPnl!==null&&group?.unrealizedPnl!==undefined?`${signed(group.unrealizedPnl)} <small>${esc(group.currency)}</small>`:'Not calculated',group?.unrealizedPnl!==null&&group?.unrealizedPnl!==undefined?'Open positions against recorded cost':'Requires complete prices and matching currency')+item('Largest holding',largest?`${num(largest.weight*100,1)}<small>%</small>`:'Not calculated',largest?esc(largest.symbol)+' of selected-currency NAV':group?.complete&&group.positionCount===0?'Cash only. No open holdings.':'Requires a fully valued portfolio')+item('Reviews due',String(due.length),due.length?`<a href="${esc(due[0].href)}">${esc(due[0].title)} ↗</a>`:'No overdue or due reviews')+'</div>'+(group?.incompleteCount?'<p class="command-inline-note">'+group.incompleteCount+' '+modeLabel()+' portfolio(s) need prices, matching currency or a known cash balance. Totals are withheld.</p>':'');
- root.querySelector('[data-command-allocation]').innerHTML=overviewAllocation(group,asOf)||'<h2>Portfolio composition</h2><p class="command-empty">'+(group?'Complete recorded prices and cash to see your allocation.':'Add '+modeLabel()+' records to see your allocation.')+' <a href="'+groupRoute()+'">Open portfolios ↗</a></p>';
- root.querySelector('[data-command-risk]').innerHTML=group?.positions?.length&&group.nav!==null?'<div class="command-allocation"><h3>Recorded allocation <span>'+esc(group.currency)+'</span></h3><ul>'+[...group.positions].sort((a,b)=>b.weight-a.weight).slice(0,4).map(p=>'<li><span>'+esc(p.symbol)+'</span><meter min="0" max="1" value="'+p.weight+'" aria-label="'+esc(p.symbol)+' weight"></meter><strong>'+num(p.weight*100,1)+'%</strong></li>').join('')+'</ul><p>Weights include recorded cash in NAV. Historical risk studies are in <a href="#quant/section/research">Research Lab</a>.</p></div>':'<p class="command-empty">'+(group?.complete&&group.positionCount===0?'Cash only. No open holdings.':group?'Allocation is available after all holdings are valued.':'Add '+modeLabel()+' records to see your allocation.')+' <a href="'+groupRoute()+'">Open portfolios ↗</a></p>';
- root.querySelector('[data-command-reviews]').innerHTML='<h3 class="command-small-heading">Next reviews</h3>'+(reviews.length?'<ul class="command-review-list">'+reviews.slice(0,3).map(r=>'<li><a href="'+esc(r.href)+'">'+esc(r.title)+'</a><span class="'+(r.due?'command-due':'')+'">'+(r.due?'Due ':'')+labelDate(r.reviewDate)+'</span></li>').join('')+'</ul>':'<p class="command-empty">No scheduled reviews. <a href="#decisions">Record a decision ↗</a></p>');
+ root.querySelector('[data-command-summary]').innerHTML='<div class="command-kpis">'+item(modeLabel()+' portfolio NAV',group?.nav!==null&&group?.nav!==undefined?`${num(group.nav)} <small>${esc(group.currency)}</small>`:group?'Needs valuation':'No '+modeLabel()+' records',group?`${group.completeCount} of ${group.portfolioCount} portfolios fully valued`:`<a href="${groupRoute()}">Add your portfolio</a>`)+item('Unrealized P&L',group?.unrealizedPnl!==null&&group?.unrealizedPnl!==undefined?`${signed(group.unrealizedPnl)} <small>${esc(group.currency)}</small>`:'Not calculated',group?.unrealizedPnl!==null&&group?.unrealizedPnl!==undefined?'Open positions against recorded cost':'Requires complete prices and matching currency')+item('Largest holding',largest?`${num(largest.weight*100,1)}<small>%</small>`:'Not calculated',largest?esc(largest.symbol)+' of selected-currency NAV':group?.complete&&group.positionCount===0?'Cash only. No open holdings.':'Requires a fully valued portfolio')+item('Reviews due',String(due.length),due.length?`<a href="${esc(due[0].href)}">${esc(due[0].title)}</a>`:'No overdue or due reviews')+'</div>'+(group?.incompleteCount?'<p class="command-inline-note">'+group.incompleteCount+' '+modeLabel()+' portfolio(s) need prices, matching currency or a known cash balance. Totals are withheld.</p>':'');
+ root.querySelector('[data-command-allocation]').innerHTML=overviewAllocation(group,asOf)||'<h2>Portfolio composition</h2><p class="command-empty">'+(group?'Complete recorded prices and cash to see your allocation.':'Add '+modeLabel()+' records to see your allocation.')+' <a href="'+groupRoute()+'">Open portfolios</a></p>';
+ root.querySelector('[data-command-risk]').innerHTML=group?.positions?.length&&group.nav!==null?'<div class="command-allocation"><h3>Recorded allocation <span>'+esc(group.currency)+'</span></h3><ul>'+[...group.positions].sort((a,b)=>b.weight-a.weight).slice(0,4).map(p=>'<li><span>'+esc(p.symbol)+'</span><meter min="0" max="1" value="'+p.weight+'" aria-label="'+esc(p.symbol)+' weight"></meter><strong>'+num(p.weight*100,1)+'%</strong></li>').join('')+'</ul><p>Weights include recorded cash in NAV. Historical risk studies are in <a href="#quant/section/research">Research Lab</a>.</p></div>':'<p class="command-empty">'+(group?.complete&&group.positionCount===0?'Cash only. No open holdings.':group?'Allocation is available after all holdings are valued.':'Add '+modeLabel()+' records to see your allocation.')+' <a href="'+groupRoute()+'">Open portfolios</a></p>';
+ root.querySelector('[data-command-reviews]').innerHTML='<h3 class="command-small-heading">Next reviews</h3>'+(reviews.length?'<ul class="command-review-list">'+reviews.slice(0,3).map(r=>'<li><a href="'+esc(r.href)+'">'+esc(r.title)+'</a><span class="'+(r.due?'command-due':'')+'">'+(r.due?'Due ':'')+labelDate(r.reviewDate)+'</span></li>').join('')+'</ul>':'<p class="command-empty">No scheduled reviews. <a href="#decisions">Record a decision</a></p>');
 }
 // Published snapshots are immutable. A new quote object always gets a fresh
 // exchange-clock check, while tiles and the matrix can share the same result.
@@ -83,12 +83,9 @@ function sessionFor(quote){
  return sessions.get(quote);
 }
 function renderMarkets(root,quotes,quotesOnly=false){
- // Read dimensions together before writes invalidate the entire dashboard layout.
- const widths=quotesOnly?null:{
-  feature:root.querySelector('[data-desk-feature-chart]')?.clientWidth,
-  comparison:root.querySelector('[data-command-comparison]')?.clientWidth,
-  rates:root.querySelector('[data-desk-curve]')?.clientWidth
- };
+ // Reading clientWidth inside a skipped content-visibility subtree forces
+ // layout of every chart and country. Observe the plotting areas instead.
+ const widths=root._chartWidths;
  const published=i=>feedCache.markets[i]?.quote,history=i=>published(i)?sessionFor(published(i)).history:[];
  // Periodic checks often return identical observations. Leave focused controls
  // and animated charts in place while still updating the separate check time.
@@ -140,7 +137,7 @@ function renderMarkets(root,quotes,quotesOnly=false){
  target.hidden=!archive.hidden&&!expanded;
  if(target.hidden)target.replaceChildren();
  else if(result.available){
-  target.innerHTML=marketComparisonChart(result,widths.comparison||target.clientWidth);
+  target.innerHTML=marketComparisonChart(result,widths.comparison||widths.feature||900);
   bindMarketComparison(target,result);
  }else target.innerHTML='<p class="command-empty">Unavailable. '+esc(result.reason)+'</p>';
  root.querySelector('[data-command-context]').innerHTML=feedCache.context.filter(c=>!feedCache.yieldCurve||c.key!=='UST10Y').map(c=>'<a href="'+(c.key==='UST10Y'?'#market/bonds':'#market/macro/id/markets')+'"><span>'+esc(c.label)+'</span><strong>'+num(c.value,c.key==='USDIDR'?0:2)+' <small>'+esc(c.unit)+'</small></strong><time>'+labelDate(c.date)+'</time></a>').join('');
@@ -161,6 +158,9 @@ function renderConsole(root,quotes,history){
   const stable=previous?.dataset.focusMarket===spec.category+':'+spec.symbol;
   const bars=stable?null:tileBars(history(i),32);
   const price=num(q.price,q.price>=1000?0:2);
+  const date=q.marketDate||q.timestamp?.slice(0,10);
+  const status=quotes[i].error?' · Retained':session.intraday?' · Intraday':'';
+  const stamp=Date.now()-Date.parse(date)>7*864e5?labelDate:shortDate;
   const meta=`<b class="${Number.isFinite(chg)?tone(chg):'flat'}">${Number.isFinite(chg)?pct(chg):'Change unavailable'}</b> <span>${labelDate(q.marketDate||q.timestamp)}${q.priceKind==='source-snapshot'?' · '+esc(intradayTime(q)):''}</span>${quotes[i].error?' <span class="cc-intraday">Retained</span>':session.intraday?' <span class="cc-intraday">Intraday</span>':''}`;
   if(stable){
    previous.querySelector('.cc-tile-last').textContent=price;
@@ -183,7 +183,7 @@ function renderFocus(root,spec,history,d){
  const filled=box.dataset.filled;box.dataset.filled='1';
  box.innerHTML=`<div class="cc-matrix-count"><strong>${m.up}<small>/${m.cells.length}</small></strong><span>sessions closed higher</span></div><div class="cc-matrix-grid${filled?'':' cc-enter'}" role="img" aria-label="${m.cells.length} ${esc(spec.label)} sessions from ${longDate(m.first.date)} to ${longDate(m.last.date)}: ${m.up} higher, ${m.down} lower, ${m.flat} unchanged">${m.cells.map(c=>`<i class="${c.move>0?'up':c.move<0?'dn':'flat'}" title="${longDate(c.date)} · ${num(c.close,d)} · ${pct(c.move)}"></i>`).join('')}</div><dl class="cc-matrix-facts"><div><dt>Lower</dt><dd>${m.down}</dd></div><div><dt>Best</dt><dd class="${tone(m.best.move)}">${pct(m.best.move)}<small>${shortDate(m.best.date)}</small></dd></div><div><dt>Worst</dt><dd class="${tone(m.worst.move)}">${pct(m.worst.move)}<small>${shortDate(m.worst.date)}</small></dd></div></dl>`;
 }
-function renderFeature(root,width=root.querySelector('[data-desk-feature-chart]')?.clientWidth){
+function renderFeature(root,width=root._chartWidths.feature){
  const target=root.querySelector('[data-desk-feature-chart]');if(!target||!feedCache)return;
  const index=Math.max(0,OVERVIEW_MARKETS.findIndex(s=>s.category+':'+s.symbol===featured)),spec=OVERVIEW_MARKETS[index],q=feedCache.markets[index]?.quote,d=decimals(spec);
  root.querySelectorAll('[data-desk-feature-window]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.deskFeatureWindow)===featureSessions)));
@@ -279,17 +279,45 @@ export function releaseCommandCenter(){
 export async function mountCommandCenter(data,asOf){
  const root=document.querySelector('.command-center');if(!root)return;const own=++ticket;
  stopSizing?.();
- let lastWidth,resizeFrame;
- const sizing=new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(!root.isConnected){sizing.disconnect();return;}if(lastWidth===undefined){lastWidth=width;return;}if(width===lastWidth)return;lastWidth=width;cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{if(root.isConnected&&feedCache)renderMarkets(root,root._quotes||feedCache.markets);});});sizing.observe(root.querySelector('.command-markets'));
+ const widths=root._chartWidths={};
+ const panels=new Map([
+  [root.querySelector('[data-desk-feature-chart]'),'feature'],
+  [root.querySelector('[data-command-comparison]'),'comparison'],
+  [root.querySelector('[data-desk-curve]'),'rates']
+ ]);
+ let resizeFrame;
+ const sizing=new ResizeObserver(entries=>{
+  if(!root.isConnected){sizing.disconnect();return}
+  let changed=false;
+  for(const entry of entries){
+   const key=panels.get(entry.target),width=Math.round(entry.contentRect.width);
+   if(width>0&&widths[key]!==width){widths[key]=width;changed=true}
+  }
+  if(!changed||!root._quoteSignature)return;
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame=requestAnimationFrame(()=>{
+   if(root.isConnected&&own===ticket&&feedCache)renderMarkets(root,root._quotes||feedCache.markets);
+  });
+ });
+ for(const area of panels.keys())if(area)sizing.observe(area);
  stopSizing=()=>{sizing.disconnect();cancelAnimationFrame(resizeFrame);};
  renderPrivate(root,data,asOf);
- // On a return visit the country list and quotes are already cached.
- // Batch the map targets with the charts to avoid a separate layout of
- // the entire SVG between room entry and the first chart measurement.
- const afterPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
- const returning=feedCache&&!document.hidden?afterPaint():null;
+ // A cached feed and the country list often resolve in the same frame.
+ // Give each batch its own paint, including construction of the atlas SVG.
+ // Keep the base map independent of the availability of country data.
+ let paint=Promise.resolve();
+ // Do not start the next below-the-fold chart in the same rendering
+ // interval as a visible update. Busy pages still make bounded progress.
+ const afterPaint=()=>paint=paint.then(()=>document.hidden||!root.isConnected||own!==ticket?
+  undefined:new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   if(typeof requestIdleCallback==='function')requestIdleCallback(resolve,{timeout:100});
+   else setTimeout(resolve,0);
+  }))));
+ afterPaint().then(()=>{
+  if(root.isConnected&&own===ticket)root.querySelector('.cc-map').insertAdjacentHTML('afterbegin',consoleMapMarkup());
+ });
  loadSheetData(['countries']).then(async()=>{
-  if(returning)await returning;
+  await afterPaint();
   if(root.isConnected&&own===ticket)showCoverage(root,window.COUNTRIES);
  }).catch(()=>{ /* The GDP readout stays unavailable independently of market quotes. */ });
  root.querySelector('.cc-switch').addEventListener('keydown',event=>{
@@ -307,10 +335,11 @@ export async function mountCommandCenter(data,asOf){
  root.addEventListener('click',e=>{const row=e.target.closest('[data-desk-row]');if(!row||e.target.closest('a,button')||!feedCache)return;featured=row.dataset.deskRow;renderFeature(root);});
  root.querySelector('[data-command-currency]').addEventListener('change',e=>{currencyChoice=e.target.value;renderPrivate(root,data,asOf);});
  try{await readFeed();
-  // Yield one paint on a cached return, so the new room appears before chart layout.
-  if(returning)await returning;
-  else if(!document.hidden)await afterPaint();
-  if(!root.isConnected||own!==ticket)return;renderMarkets(root,feedCache.markets);renderMacro(root);root.querySelector('[data-command-data-status]').textContent='Dated source snapshots. Market publication '+labelDate(feedCache.marketPublishedAt)+'.';
+  await afterPaint();
+  if(!root.isConnected||own!==ticket)return;renderMarkets(root,feedCache.markets);
+  if(!document.hidden)await afterPaint();
+  if(!root.isConnected||own!==ticket)return;
+  renderMacro(root);root.querySelector('[data-command-data-status]').textContent='Dated source snapshots. Market publication '+labelDate(feedCache.marketPublishedAt)+'.';
   const quotes=await Promise.all(feedCache.markets.map(async m=>selectNativePrice(m,await readNativePrices(m.category,m.symbol),m.category,m.symbol).item));if(root.isConnected&&own===ticket){root._quotes=quotes;if(quotes.some((q,i)=>q!==feedCache.markets[i]))renderMarkets(root,quotes,true);startLivePrices(root,own);}
  }catch{if(!root.isConnected)return;root.querySelectorAll('[data-desk-dek],[data-desk-feature-last],[data-desk-feature-change],[data-desk-feature-high],.cc-tile-last,[data-cc-matrix-range]').forEach(e=>e.textContent='Unavailable');root.querySelectorAll('.cc-tile .cc-tile-meta').forEach(e=>{e.textContent='Publication unavailable.';});root.querySelector('[data-cc-matrix] .cc-matrix-body').innerHTML='<p class="command-empty">Unavailable</p>';root.querySelector('[data-command-prices]').innerHTML='<p class="command-empty">Published market data unavailable. <a href="#market/us">Open Markets</a></p>';root.querySelector('[data-command-regime]').textContent='Macro publication unavailable. No regime inferred.';root.querySelector('[data-command-data-status]').textContent='Source publication could not be loaded. Your records remain available.';}
 }
@@ -334,6 +363,20 @@ function showCoverage(root,countries){
  layer.innerHTML=targets.join('')+links.join('')+nodes.map(n=>`<circle cx="${n.x}" cy="${n.y}" r="4" data-country="${n.id}"><title>${esc(n.name)}</title></circle>`).join('');
  select.replaceChildren(new Option('World',''),...nodes.map(n=>new Option(n.name,n.id)));
  let rows=[];
+ let globe,loadingGlobe=false;
+ for(const button of root.querySelectorAll('[data-open-globe]')){
+  button.disabled=false;
+  button.onclick=async()=>{
+   if(loadingGlobe||globe?.open)return;
+   loadingGlobe=true;
+   try{
+    const {openGlobe}=await import('./office-globe.js');
+    if(root.isConnected)globe=openGlobe(root,nodes,select.value,rows,id=>choose(id));
+   }catch{
+    button.textContent='Globe unavailable';
+   }finally{loadingGlobe=false;}
+  };
+ }
  function choose(id,interactive=true){
   const n=byId.get(id);
   key.hidden=output.hidden=!n;
@@ -403,12 +446,13 @@ function showCoverage(root,countries){
   }catch{rows=rows.map(r=>({...r,retained:true}));}
   finally{pending=false;}
   if(root.isConnected){
+   globe?.refresh(rows);
    for(const dot of layer.querySelectorAll('circle'))dot.classList.toggle('no-index',!rows.some(r=>r.country===dot.dataset.country));
    if(select.value)choose(select.value,false);
   }
  }
  const timer=setInterval(refresh,60000);
- stopCoverage=()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
+ stopCoverage=()=>{globe?.close();clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
  document.addEventListener('visibilitychange',refresh);
  refresh();
 }

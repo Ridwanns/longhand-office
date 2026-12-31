@@ -31,9 +31,18 @@ function warrantBars(html,{ticker,exchange,url}){
   check(Number.isSafeInteger(t)&&t>0&&date>prior&&[o,h,l,c].every(positive)&&
    l<=Math.min(o,c)&&h>=Math.max(o,c),'Invalid Massive session or OHLC.');
   prior=date;
-  return {date,close:c,stamp:t};
+  return {date,close:c,stamp:t,open:o,high:h,low:l};
  });
  return {bars,name:company.name,volume:null};
+}
+
+// Chart-only OHLC. Keep the native quote window bounded to its 20-close contract.
+export function warrantHistory(html,symbol,retrievedAt){
+ const listing=usAlternateListing(symbol);
+ check(listing?.provider==='massive'&&typeof html==='string'&&html.length<=MAX_HTML,'Unexpected warrant history.');
+ const {bars}=warrantBars(html,listing);
+ check(bars.at(-1).date<day(Date.parse(retrievedAt)),'Daily session is still open.');
+ return bars.map(b=>[b.date,b.close,b.open,b.high,b.low,null]);
 }
 
 function stockClose(html,{ticker,exchange,warrant,url}){

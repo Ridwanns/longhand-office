@@ -1,29 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {directoryLinks,engraving,publicationAtlas} from '../sheet-skin.js';
+import {publicationAtlas} from '../sheet-skin.js';
 import {WORKSPACE_PAGES} from '../workspace-navigation.js';
+import {chapters} from '../office-portal.js';
+import {reportPositions} from '../constellations.js';
 
-test('Each office topic opens six existing destinations without synthetic routes',()=>{
+test('Every chapter entry has a workspace destination including ships and predictions',()=>{
  const found=new Set();
- for(const group of ['Research','Markets','Tools','Workspace']){
-  const links=[...directoryLinks(group).matchAll(/data-office-destination="([^"]+)" href="([^"]+)"/g)];
-  assert.equal(links.length,6);
-  for(const [,id,url] of links){
-   assert.equal(WORKSPACE_PAGES.find(p=>p.id===id)?.route,url);
-   found.add(id);
+ for(const entries of Object.values(chapters)){
+  const labels=new Set();
+  for(const [name,path] of entries){
+   assert.ok(!labels.has(name),name);
+   labels.add(name);
+   const page=WORKSPACE_PAGES.find(p=>p.route==='#'+path);
+   assert.ok(page,path);
+   found.add(page.id);
   }
  }
- assert.equal(found.size,24);
- assert.equal(directoryLinks('unknown'),'');
+ assert.ok(found.size>=26);
+ assert.ok(found.has('desk-ships')&&found.has('desk-predictions'));
 });
 
-test('The engraving is decorative and does not include any data, script or inline styles',()=>{
- const variants=['office','markets','research','portfolio','records'].map(engraving);
- assert.equal(new Set(variants).size,5);
- for(const svg of variants){
-  assert.match(svg,/aria-hidden="true"/);
-  assert.doesNotMatch(svg,/style=|<script|NaN|Infinity|<text/);
- }
+test('Report stars stay separated and stable when another report is added',()=>{
+ const positions=reportPositions(30);
+ assert.deepEqual(positions.slice(0,29),reportPositions(29));
+ positions.forEach(([x,y],i)=>{
+  assert.ok(Math.hypot(x,y)<44);
+  for(const [u,v] of positions.slice(0,i))assert.ok(Math.hypot(u-x,v-y)>9);
+ });
 });
 
 test('Publication points match only the supplied reports, with dates and escaped text',()=>{

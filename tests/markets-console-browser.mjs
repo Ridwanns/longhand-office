@@ -23,6 +23,16 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   assert.equal(await sheet.locator('#indices .ixr.sel').evaluate(el=>getComputedStyle(el).backgroundImage),'none');
   assert.equal(await sheet.locator('[data-ixr] button.on').evaluate(el=>getComputedStyle(el).borderRadius),'0px');
   checks.push('First Markets paint avoids clipping breadth bars and shading the index with a gradient');
+  const panel=sheet.locator('.ixchart');
+  const before=await sheet.locator('#ixc').evaluate(el=>el.clientWidth);
+  await panel.evaluate(el=>el.style.width='80%');
+  await page.waitForFunction(width=>{
+   const chart=document.querySelector('#ixc');
+   return chart.clientWidth>0&&chart.clientWidth<width&&chart.viewBox.baseVal.width===chart.clientWidth;
+  },before);
+  await panel.evaluate(el=>el.style.removeProperty('width'));
+  await page.waitForFunction(width=>document.querySelector('#ixc').viewBox.baseVal.width===width,before);
+  checks.push('The index follows a panel-only resize without a window event');
   await sheet.locator('.ixr[data-s="^GSPC"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-ixk]').textContent.includes('^GSPC'));
   assert.equal(await sheet.locator('[data-ix-close] b').textContent(),await sheet.locator('.ixr.sel>b').textContent());

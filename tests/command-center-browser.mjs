@@ -19,16 +19,30 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  };
  async function portfolio(name,currency,cash,real=true){await p.goto(base+(real?'#portfolios/real':'#portfolios'));await p.getByRole('button',{name:real?'＋ Create real portfolio':'＋ Create paper portfolio',exact:true}).click();await p.locator('#record-form [name=name]').fill(name);await p.locator('#record-form [name=currency]').selectOption(currency);await p.locator('#record-form [name=openingCash]').fill(cash);await p.locator('#record-form [type=submit]').click();await p.locator('#editor').waitFor({state:'hidden'});}
  try{
-  await p.goto(base+'#overview');await ready();check('Command Center replaces the landing hero without a password gate',await p.locator('.entrance').count()===0&&await p.locator('#secure-gate').count()===0&&await p.locator('[data-desk-headline]').innerText().then(t=>t==='Global macro'));
+  // Below the cover, panels are laid out as they approach the viewport.
+  const visit=async selector=>{
+   await p.locator(selector).first().scrollIntoViewIfNeeded();
+   await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+  };
+  await p.goto(base+'#overview');await ready();await visit('.cc-hero');
+  check('Overview and its desk open without a password gate',await p.locator('.lh-horizon').isVisible()&&await p.locator('#secure-gate').count()===0&&await p.locator('[data-desk-headline]').innerText().then(t=>t==='Global macro'));
+  check('New workspace starts in dark mode',await p.locator('html').getAttribute('data-theme')==='dark');
+  await p.locator('#theme-toggle').click();
+  check('Light mode is still available',await p.locator('html').getAttribute('data-theme')==='light');
+  await visit('.desk-feature');
   check('Market schedule shows four rows with a sparkline per available market and a dated market focus',await p.locator('.desk-table tbody tr').count()===4&&await p.locator('.desk-spark').count()>=1&&await p.locator('[data-desk-dek]').innerText().then(t=>/\d{1,2} [A-Za-z]+ \d{4}/.test(t)&&t.includes('1D')));
   check('Featured chart plots published closes with a high and a low mark',await p.locator('.desk-feature-plot .desk-line').count()===1&&await p.locator('.desk-feature-plot .desk-mark').count()===2);
   const before2=await p.locator('[data-desk-feature-name]').innerText();await p.locator('.desk-spark').last().click();check('Choosing a market in the schedule features it',await p.locator('[data-desk-feature-name]').innerText()!==before2);
   check('Overview shortcuts link to all four workspaces',await p.locator('.desk-callout').count()===4&&await p.locator('.desk-callout[href="#records"]').count()===1);
   check('Four actual market instruments and dated source context load',await p.locator('.command-market-card').count()===4&&await p.locator('.command-market-card time').count()===4&&await p.locator('.command-context-row time').count()===1);
+  await visit('.command-portfolio');
   check('No empty account invents NAV or risk',await p.locator('[data-command-summary]').innerText().then(t=>t.includes('No Real records')&&t.includes('Not calculated')));
+  await visit('.command-markets');
   check('Comparison uses actual matching source dates and price-return labels',await p.locator('[data-command-comparison]').innerText().then(t=>t.includes('no currency conversion')&&t.includes('excludes income')));
   check('Price paths use compact percent axes and directly labelled endpoints',await p.locator('.command-price-line').count()===4&&await p.locator('.command-end-label').count()===4&&await p.locator('.command-price-chart').evaluate(e=>e.querySelector('svg').getBoundingClientRect().height<=310&&[...e.querySelectorAll('.command-end-label')].every(t=>t.textContent.endsWith('%')&&parseFloat(getComputedStyle(t).fontSize)<=11)));
+  await visit('.cc-rates');
   check('Treasury card shows five actual tenors, a dated observation and basis-point spread',await p.locator('.desk-curve circle').count()===5&&await p.locator('.desk-curve .desk-tenor').count()===5&&await p.locator('[data-desk-spread]').innerText().then(t=>/bp$/.test(t))&&await p.locator('[data-desk-ust-date]').innerText().then(t=>/\d{4}$/.test(t)));
+  await visit('.command-markets');
   check('Chart legend colours work under the published CSP without inline styles',await p.locator('.command-period-returns').evaluate(e=>[...e.querySelectorAll('i')].every(i=>getComputedStyle(i).backgroundColor!=='rgba(0, 0, 0, 0)')&&!e.querySelector('[style]')));
   check('Chart inspection is immediately available without opening a disclosure',await p.locator('[data-command-scrub]').isVisible());
   await p.locator('[data-command-scrub]').evaluate(e=>{e.value=e.max;e.dispatchEvent(new Event('input',{bubbles:true}));});
@@ -38,8 +52,15 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   check('The inspected date labels both the slider and the visible legend',await p.locator('[data-inspected-date]').evaluate(t=>!!t.dateTime&&t.textContent===document.querySelector('[data-command-scrub]').getAttribute('aria-valuetext')));
   check('The Treasury 10Y quote is not repeated below the market comparison',await p.locator('.command-context-row').innerText().then(t=>!t.includes('Treasury')));
   const before=await p.locator('.command-period-returns').innerText();await p.locator('[data-command-range="30"]').click();check('Time-range control recomputes the plotted source comparison',await p.locator('.command-period-returns').innerText()!==before);
-  const idn=await p.locator('[data-command-regime]').innerText();await p.locator('[data-command-economy="USA"]').click();check('Economy selector changes the computed matched regime',await p.locator('[data-command-regime]').innerText()!==idn&&await p.locator('[data-command-economy="USA"]').getAttribute('aria-pressed')==='true');
+  await visit('.cc-regime');
+  const usa=p.locator('[data-command-economy="USA"]'),regime=p.locator('[data-command-regime]');
+  check('Global overview starts with the US regime',await usa.getAttribute('aria-pressed')==='true');
+  const initial=await regime.innerText();
+  await p.locator('[data-command-economy="IDN"]').click();
+  const idn=await regime.innerText();await usa.click();
+  check('Economy selector changes the computed matched regime',initial!==idn&&await regime.innerText()===initial&&await usa.getAttribute('aria-pressed')==='true');
   await portfolio('TEST ONLY REAL USD','USD','1000');await portfolio('TEST ONLY PAPER USD','USD','500',false);await portfolio('TEST ONLY REAL IDR','IDR','200000');await p.goto(base+'#overview');await ready();
+  await visit('.command-portfolio');
   await p.locator('[data-command-currency]').selectOption('USD');check('Real NAV excludes Paper cash and other currencies',await p.locator('.command-kpis article').first().innerText().then(t=>t.includes('1,000.00')&&!t.includes('1,500')));
   await p.locator('[data-command-mode="paper"]').click();check('Paper view uses its separate recorded NAV',await p.locator('.command-kpis article').first().innerText().then(t=>t.includes('500.00')&&!t.includes('1,000')));
   await p.locator('[data-command-mode="real"]').click();await p.locator('[data-command-currency]').selectOption('IDR');check('Currency selector keeps IDR nominal amounts separate',await p.locator('.command-kpis article').first().innerText().then(t=>t.includes('200,000.00')&&t.includes('IDR')));

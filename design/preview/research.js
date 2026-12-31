@@ -171,7 +171,7 @@ function thesis(){
 /* 7. Research library */
 function library(){
   const L=Q.catalogue;$('#library .panel').innerHTML=head('Library','Evidence, within reach.',`Published Longhand Research. ${L.length} reports · latest ${dl(L.map(r=>r.date).sort().at(-1))}. Attach these reports from a thesis or decision. Private records are never sent to Research.`)+
-  `<div class="lib">${L.map((r,i)=>`<div class="lr2"><span class="tn">${String(i+1).padStart(2,'0')}</span><span class="lm"><small>${esc(r.category)}${r.ticker?' · '+esc(r.ticker):''} · ${dl(r.date)}</small><a href="https://longhandresearch.github.io/${esc(r.page||'')}" target="_blank" rel="noopener noreferrer"><b>${esc(r.title)} ↗</b></a>${r.blurb?`<p>${esc(r.blurb)}</p>`:''}</span><a class="act" href="#thesis">Use in a thesis</a></div>`).join('')}</div>`;
+  `<div class="lib">${L.map((r,i)=>`<div class="lr2"><span class="tn">${String(i+1).padStart(2,'0')}</span><span class="lm"><small>${esc(r.category)}${r.ticker?' · '+esc(r.ticker):''} · ${dl(r.date)}</small><a href="https://longhandresearch.github.io/${esc(r.page||'')}" target="_blank" rel="noopener noreferrer"><b>${esc(r.title)}</b></a>${r.blurb?`<p>${esc(r.blurb)}</p>`:''}</span><a class="act" href="#thesis">Use in a thesis</a></div>`).join('')}</div>`;
 }
 
 /* 8. Saved research */

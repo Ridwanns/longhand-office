@@ -54,10 +54,8 @@ html:root .cc :is(.desk-stat b,.cc-matrix-count strong){font-weight:500!importan
 /* Macro atlas. Background dots are geography. The four tones follow the published indicator bins. */
 html:root .lh-sheet-macro.cc{
  --ocean:var(--cc-panel);--border:var(--cc-edge-hi);--land:var(--cc-land);
- --atlas-0:color-mix(in srgb,var(--cc-ink2) 54%,var(--cc-panel));
- --atlas-1:color-mix(in srgb,var(--cc-ink2) 90%,var(--cc-panel));
- --atlas-2:color-mix(in srgb,var(--cc-brass) 62%,var(--cc-panel));
- --atlas-3:var(--cc-brass)
+ --atlas-0:var(--geo-coral);--atlas-1:var(--geo-iris);
+ --atlas-2:var(--geo-blue);--atlas-3:var(--geo-mint)
 }
 html:root .lh-sheet-macro.cc #top{padding:0 0 var(--cc-gap)!important;grid-template-columns:minmax(0,1fr)}
 html:root .lh-sheet-macro.cc #top[hidden]{display:none!important}
@@ -599,7 +597,6 @@ html:root body main#main.cc .lh-methods button{
  display:flex;align-items:center;justify-content:space-between;gap:8px;padding:15px;
  font:500 16px/1.35 var(--lh-body);text-align:left;background:var(--lh-frost);color:var(--cc-ink);border:0;border-radius:10px;cursor:pointer
 }
-html:root body main#main.cc .lh-methods button::after{content:"↗";color:var(--cc-brass)}
 html:root body main#main.cc .lh-methods button:hover{background:var(--cc-brass-soft)}
 @media(max-width:700px){
  html:root body main#main .publication-atlas{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1193,7 +1190,6 @@ html:root body main#main .lh-sheet.cc #mtabs[data-switcher] .seg button.on{
   font:12px/1 var(--lh-body);pointer-events:none
  }
  #mtabs[data-switcher]:has(.lh-more-left) .lh-view-jump::after{content:"←" / ""}
- #mtabs[data-switcher]:has(.lh-more-right) .lh-view-jump::after{content:"→" / ""}
  #mtabs[data-switcher]:has(.lh-more-left.lh-more-right) .lh-view-jump::after{content:"↔" / ""}
 }
 
@@ -1682,7 +1678,6 @@ html:root body main#main .command-center .lh-links a{
 }
 html:root body main#main .command-center .lh-links a:hover{color:var(--room-accent)}
 html:root body main#main .command-center .lh-topics button{min-height:44px}
-html:root body main#main .command-center .lh-topics button[aria-pressed=true]::after{content:"↗" / "";font:400 .56em var(--lh-body);vertical-align:middle}
 html:root body main#main .lh-sheet.cc #deep button.tile{
  border-top:0!important;padding-block:18px!important
 }

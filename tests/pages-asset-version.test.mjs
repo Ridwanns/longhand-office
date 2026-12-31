@@ -1,6 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {versionMacroAssets} from '../scripts/pages-asset-version.mjs';
+test('Pages requests one versioned stylesheet and keeps cascade order across module preloads',()=>{
+ const index='<head><link rel="stylesheet" href="office-console.css"><link rel="modulepreload" href="office-sky.js"><link rel="stylesheet" href="a.css"></head><script type="module" src="app.js"></script>';
+ const input={'index.html':index,'a.css':'body{color:red}','office-console.css':'body{color:white;background:url(office-sky.svg)}'};
+ const {version,assets}=versionMacroAssets(input);
+ assert.equal((assets['index.html'].match(/rel="stylesheet"/g)||[]).length,1);
+ assert.ok(assets['index.html'].includes('office-entry.css?office='+version));
+ assert.ok(assets['index.html'].includes('office-sky.js?office='+version));
+ assert.equal(assets['office-entry.css'],assets['office-console.css']+'\n'+input['a.css']);
+ assert.ok(assets['office-entry.css'].includes('office-sky.svg?office='+version));
+ assert.notEqual(version,versionMacroAssets({...input,'a.css':'body{color:blue}'}).version);
+ assert.equal(input['index.html'],index);
+ for(const change of [{'a.css':'@import "more.css"'},{'index.html':index.replace('href="a.css"','media="print" href="a.css"')},
+  {'index.html':index.replace('</head>','<style>body{color:red}</style></head>')}]){
+  assert.equal(versionMacroAssets({...input,...change}).assets['office-entry.css'],undefined);
+ }
+});
 const fixture=()=>({'index.html':'<head><link rel="stylesheet" href="macro-context.css"></head><script src="theme.js"></script><script type="module" src="app.js"></script>', 'app.js':"import {mountMacro} from './macro-ui.js';\nconst KEY='longhand-office.browser.records.'+new URL('.',location.href).pathname+'v1';",'macro-ui.js':"import './macro-atlas.js';import './market-view.js';import './macro-context-ui.js';",'macro-atlas.js':"import './macro-context-ui.js';",'macro-chart.js':"import './macro-context-math.js';",'macro-context-ui.js':"import './macro-chart.js';import './macro-context-contract.js';import './macro-context-math.js';fetch(new URL('./data/macro-context.json',import.meta.url),{cache:'no-store'});",'macro-context-math.js':"import './macro-context-contract.js';",'macro-context-contract.js':'export const version=1;','quant-math.js':"import './quant-contract.js';export const result=x=>x*x;",'quant-contract.js':'export const version=1;','macro-context.css':'.macro-context{color:inherit}'});
 test('Macro asset versioning is deterministic, input-order independent and does not mutate sources',()=>{const input=fixture(),before=JSON.stringify(input),a=versionMacroAssets(input),b=versionMacroAssets(Object.fromEntries(Object.entries(input).reverse()));assert.equal(a.version,b.version);assert.equal(JSON.stringify(input),before);assert.match(a.version,/^[a-f0-9]{16}$/);});
 test('The entrypoint and every shared macro dependency use the same release query',()=>{const {version,assets}=versionMacroAssets(fixture());assert.ok(assets['index.html'].includes('app.js?office='+version));assert.ok(assets['index.html'].includes('macro-context.css?office='+version));for(const file of ['app.js','macro-ui.js','macro-atlas.js','macro-context-ui.js','macro-context-math.js']){assert.ok(assets[file].includes('?office='+version));assert.equal((assets[file].match(/(?:macro-chart|macro-ui|macro-atlas|macro-context-contract|macro-context-math|macro-context-ui|market-view)\.js['"]/g)||[]).length,0);}});

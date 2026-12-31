@@ -23,7 +23,13 @@ document.addEventListener('office:market-loading',e=>{if(e.detail?.force){market
 export async function browserMarketFetch(input){
  let kind='source-unavailable';
  try{
-  const url=new URL(input,location.origin),category=url.pathname.includes('flowless')?'idx':url.searchParams.get('category')||'us',symbol=url.searchParams.get('symbol'),[m,feed]=await Promise.all([marketSnapshot(),readNativePrices(category,symbol)]),selection=selectNativePrice(m.quotes?.[category+':'+symbol],feed,category,symbol),item=selection.item;
+  const url=new URL(input,location.origin),category=url.pathname.includes('flowless')?'idx':url.searchParams.get('category')||'us',symbol=url.searchParams.get('symbol'),[m,feed]=await Promise.all([marketSnapshot(),readNativePrices(category,symbol)]),selection=selectNativePrice(m.quotes?.[category+':'+symbol],feed,category,symbol);
+  const extra=m.supplement?.prices?.[category+':'+symbol];
+  if(!selection.item?.quote&&extra?.quote){
+   selection.item=extra;selection.publicationTime=m.supplement.publishedAt;
+   selection.note=extra.archived?'Archived publication.':'Verified alternate daily close.';
+  }
+  const item=selection.item;
   if(!item){kind='not-published';throw Error('This ticker is not in the current publication. Choose one from Browse available stocks.');}
   if(!item.quote)throw Error(item.error||'The source did not supply this observation.');
   kind='invalid-data';validatePublicQuote(item.quote,category,symbol,selection.publicationTime||m.publishedAt);

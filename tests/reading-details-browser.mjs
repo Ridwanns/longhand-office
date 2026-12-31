@@ -24,7 +24,13 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   const url=p.url();await p.locator('.reading-details-button').focus();await p.keyboard.press('Enter');
   check('Long macro explanation is available in place rather than deleted',await p.locator('.reading-details-dialog').textContent().then(t=>t.includes('Latest connected releases')&&t.includes('not copied event ratings'))&&p.url()===url);
   await p.locator('[data-reading-indicator=inflation]>summary').click();
-  check('Each relocated indicator detail preserves its identity and source',await p.locator('[data-reading-indicator=inflation]').innerText().then(t=>t.includes('Consumer price inflation')&&t.includes('BPS')));
+  const reading=p.locator('[data-reading-indicator=inflation]');
+  const sourceId=await reading.locator('[data-reading-source]').getAttribute('data-reading-source');
+  const coverage=await (await p.request.get(base+'data/data-coverage.json')).json();
+  const published=coverage.records.find(r=>r.scopeId==='IDN'&&r.id.endsWith(':'+sourceId)&&r.available);
+  const evidence=await reading.innerText();
+  check('Each relocated indicator detail preserves its identity and source',published&&evidence.includes('Consumer price inflation')&&
+   evidence.includes(published.source)&&evidence.includes(published.observedAt)&&await reading.locator('a').getAttribute('href')===published.sourceUrl);
   await p.keyboard.press('Escape');check('Opening evidence never mutates acquired macro snapshots',await source()===before);
   await p.locator('[data-scorecard-search]').fill('core consumer');check('Indicator search still works after source details move',await p.locator('.pulse-card:visible').count()===1);await p.locator('[data-scorecard-search]').fill('');
   for(const width of [390,320,1440]){await p.setViewportSize({width,height:1000});await p.waitForTimeout(180);check('Macro remains contained at '+width+'px',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}

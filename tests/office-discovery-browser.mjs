@@ -101,10 +101,11 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await q('.dx-current').waitFor();
    check('CFTC follows market',await q('.dx-current').getAttribute('value')==='GC=F');
    await page.goto(base+'#library');
-   await q('.dx-galaxy').waitFor();
-   await q('.publication-points a').focus();
+   await q('.research-galaxy .star-disc.disc-ready').waitFor();
+   check('Spiral galaxy',await q('.star-disc').evaluate(el=>el.width>640&&el.getContext('2d').getImageData(el.width/2,el.height/2,1,1).data[3]>0));
+   await q('.publication-points a[aria-current]').focus();
    await page.keyboard.press('ArrowRight');
-   check('Galaxy keyboard',await page.locator('.publication-points a').nth(1).getAttribute('aria-current')==='true');
+   check('Galaxy keyboard order',await q('.publication-points a[aria-current]').getAttribute('href')===await page.locator('.report-list h2 a').nth(1).getAttribute('href'));
    await q('#report-search').fill('ADRO');
    check('Filtered preview',await q('.dx-preview a').getAttribute('href')===await q('.report-list h2 a').getAttribute('href'));
    check('Galaxy fits '+width,await fits());
@@ -112,7 +113,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await q('[data-tab=research]').click();
    check('ADRO matches the published report',await q('.dx-content .dx-card a').getAttribute('href')===await q('.report-list h2 a').getAttribute('href'));
    await page.keyboard.press('Escape');
-   check('Motion preference',await q('.dx-stars').evaluate(el=>getComputedStyle(el).animationName==='none'));
+   check('Motion preference',await q('.publication-points a[aria-current]').evaluate(el=>getComputedStyle(el,'::before').animationName==='none'));
    check('No script errors '+errors.join(', '),errors.length===0);
   }finally{await page.close()}
  }

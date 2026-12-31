@@ -1,3 +1,5 @@
+import {galaxy} from './constellations.js';
+import {title as deskTitle} from './observation-model.js';
 // Public discovery surfaces. No portfolio, account or watchlist data is read here.
 import {loadSheetData} from './sheet-host.js';
 import {compare,positioning,relatedReports} from './discovery-math.js';
@@ -5,7 +7,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const short=x=>x.name.split(' · ')[0];
 const num=n=>n==null?'—':n.toLocaleString('en-US',{maximumFractionDigits:2});
 const signed=n=>n==null?'—':(n>0?'+':'')+num(n);
-const ext=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
+const ext=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
 const choices=(values,key,selected)=>values.map(([id,title])=>`<button type="button" data-${key}="${esc(id)}" aria-pressed="${id===selected}">${esc(title)}</button>`).join('');
 const ink=['var(--cc-brass)','#51aa99','#c87776','#829adc'];
 const hedge='market/positioning',deep='market/compare';
@@ -18,64 +20,28 @@ function saved(route){
 }
 
 const managers=route=>route==='market/managers'||route.startsWith('market/managers/');
-export const discoveryTitle=route=>managers(route)?'Hedge Fund Data':route===hedge?'Futures positioning':route===deep?'Deep Analysis':'';
-const nav=route=>`<nav class="dx-nav" aria-label="Explore markets">${[['markets','Market desks'],['market/managers','Hedge Fund Data'],[deep,'Deep Analysis'],['library','Research Galaxy']].filter(([id])=>id!==route).map(([id,label])=>`<a href="#${id}">${label}</a>`).join('')}</nav>`;
+export const discoveryTitle=route=>managers(route)?'Hedge Fund Data':route===hedge?'Futures positioning':route===deep?'Deep Analysis':route.startsWith('market/')?deskTitle(route.slice(7))||'':'';
+const nav=route=>`<nav class="dx-nav" aria-label="Explore markets">${[['markets','Market desks'],['market/managers','Hedge Fund Data'],[deep,'Deep Analysis'],['library','Longhand Research']].filter(([id])=>id!==route).map(([id,label])=>`<a href="#${id}">${label}</a>`).join('')}</nav>`;
 
-// The spiral is decorative. Only the focusable points correspond to publications.
-// A single cached field, projected into a shallow disk in CSS. Only the
-// decorative dust rotates. Report anchors stay still for reading and tapping.
-let field;
-function galaxyField(){
- if(field)return field;
- const plane=document.createElement('canvas');
- plane.width=plane.height=1500;
- const ctx=plane.getContext('2d');
- if(!ctx)return plane;
- ctx.translate(750,750);
- let seed=41;
- const rand=()=>((seed=seed*16807%2147483647)/2147483647);
- const noise=()=>rand()+rand()+rand()-1.5;
- const hue=['#fff2ce','#ffce79','#d39449','#ffedc2','#fffbef'];
- function glow(x,y,r,c,alpha){
-  const g=ctx.createRadialGradient(x,y,0,x,y,r);
-  g.addColorStop(0,c);g.addColorStop(1,'transparent');
-  ctx.fillStyle=g;ctx.globalAlpha=alpha;
-  ctx.fillRect(x-r,y-r,2*r,2*r);
+// Publication links are preserved as native keyboard and touch targets.
+export function mountResearchGalaxy(){
+ const results=document.querySelector('#report-results');
+ if(results){
+  const total=results.querySelectorAll('.report-list article').length;
+  const count=document.querySelector('[data-matched-reports]');
+  if(count)count.textContent=total+' '+(total===1?'match':'matches');
  }
- glow(0,0,615,'#c98d49',.14);
- for(let i=0;i<37000;i++){
-  const f=rand()**.76,r=12+642*f;
-  const a=i%3*2*Math.PI/3+Math.log(1+f*6)*2.65+noise()*(i%7===0?2.6:.38);
-  const x=Math.cos(a)*r+26*noise(),y=Math.sin(a)*r+26*noise();
-  const size=.48+rand()**5*2.35;
-  const c=hue[i%5],fade=1-f**2;
-  if(i%37===0)glow(x,y,28+rand()*69,c,.038*fade);
-  if(i%443===0)glow(x,y,10,c,.7*fade);
-  ctx.fillStyle=c;ctx.globalAlpha=(.24+rand()*.72)*fade;
-  ctx.fillRect(x,y,size,size);
- }
- glow(0,0,210,'#f5b756',.55);
- glow(0,0,87,'#ffce79',.74);
- glow(0,0,31,'#fff7e8',1);
- field=plane;return field;
-}
-function stars(sky){
- sky.innerHTML=`<div class="dx-disk" aria-hidden="true"><canvas width="1500" height="1500" class="dx-stars"></canvas></div>
- <svg class="dx-orbits" viewBox="0 0 900 500" fill="none" aria-hidden="true">
- <g stroke="currentColor" transform="rotate(-13 450 250)">${[1,2,3].map((i)=>`<ellipse cx="450" cy="250" rx="${170+i*82}" ry="${61+i*37}" stroke-dasharray="${i===2?'1 6':'none'}" opacity="${i===2?.58:.22}"/>`).join('')}</g>
- <path d="M380 250H520M450 232V268" stroke="currentColor" stroke-width="1" opacity=".67"/>
- <circle cx="450" cy="250" r="4" fill="currentColor"/></svg>`;
- sky.querySelector('canvas').getContext('2d')?.drawImage(galaxyField(),0,0);
-}
-export function mountGalaxy(){
  const root=document.querySelector('.publication-atlas');
  if(!root||root.classList.contains('dx'))return;
  const articles=new Map([...document.querySelectorAll('.report-list article')].map(a=>[a.querySelector('h2 a').href,a]));
  const groups=[...root.querySelectorAll(':scope > div')],points=[...root.querySelectorAll('.publication-points a')];
- root.classList.add('dx','dx-galaxy');
+ root.classList.add('dx','research-galaxy');
  const sky=document.createElement('div');
- sky.className='dx-sky';
- stars(sky);
+ sky.className='galaxy-field';
+ for(const group of groups){
+  group.className='galaxy-arm';sky.append(group);
+ }
+ const reveal=galaxy(sky,points);
  root.prepend(sky);
  const preview=document.createElement('div');
  preview.className='dx-preview';
@@ -84,39 +50,35 @@ export function mountGalaxy(){
  const reportLinks=new Map([...articles].map(([url,article])=>[article.querySelector('h2 a'),points.find(a=>a.href===url)]));
  for(const [link,point] of reportLinks){
   if(!point)continue;
-  link.onfocus=link.onpointerenter=()=>select(point);
+  link.onfocus=()=>select(point);
  }
  preview.append(output);
  const detail=document.createElement('div');
  preview.append(detail);
- // Use generous hit targets and switch to a plain group grid for larger catalogues.
- if(points.length>20||groups.length>4||groups.some(g=>g.querySelectorAll('a').length>8))sky.classList.add('dx-many');
- groups.forEach((group,i)=>{
-  sky.append(group);
-  group.className='dx-cluster';
-  group.style.setProperty('--tone','var(--cc-brass)');
-  group.dataset.arm=i;
-  group.querySelectorAll('a').forEach((a,k)=>{
-   const offsets=[0,-11,-6,8,12,2,-7,5];
-   a.style.setProperty('--lift',(i%2?-1:1)*offsets[k%8]+'px');
-  });
-  if(groups.length===1)group.classList.add('dx-solo');
- });
  let current;
  function select(a){
   if(current===a)return;
-  current?.closest('.dx-cluster')?.classList.remove('dx-chosen');
-  a.closest('.dx-cluster').classList.add('dx-chosen');
+  current?.closest('.galaxy-arm')?.classList.remove('dx-chosen');
+  a.closest('.galaxy-arm').classList.add('dx-chosen');
   if(current)articles.get(current.href)?.removeAttribute('data-highlight');
   articles.get(a.href)?.setAttribute('data-highlight','');
   current?.removeAttribute('aria-current');
-  current=a;a.setAttribute('aria-current','true');
+  current=a;a.setAttribute('aria-current','true');reveal?.(a);
   const article=articles.get(a.href);
   output.textContent=a.title;
   if(!article)return;
-  detail.innerHTML=`<small>${[...article.querySelectorAll('.record-meta span')].map(n=>esc(n.textContent)).join('　')}</small><h2>${esc(article.querySelector('h2').textContent.replace(/ ↗$/,''))}</h2>
-  <p>${esc(article.querySelector('p').textContent)}</p><div class="dx-row">${ext(a.href,'Open report')}<button type="button">Use in a thesis</button></div>`;
+  detail.innerHTML=`<small>${[...article.querySelectorAll('.record-meta span')].map(n=>esc(n.textContent)).join('　')}</small><h2>${esc(article.querySelector('h2').textContent)}</h2>
+  <p>${esc(article.querySelector('p').textContent)}</p><div class="dx-row">${ext(a.href,'Open report')}<button type="button">Use in a thesis</button></div>
+  <div class="dx-browse"><button type="button" aria-label="Previous report">←</button><span role="status">${points.indexOf(a)+1} of ${points.length}</span><button type="button" aria-label="Next report">→</button></div>`;
   detail.querySelector('button').onclick=()=>article.querySelector('button').click();
+  const browse=detail.querySelectorAll('.dx-browse button');
+  browse.forEach((button,i)=>{
+   button.disabled=points.length<2;
+   button.onclick=()=>{
+    select(points[(points.indexOf(a)+(i?1:-1)+points.length)%points.length]);
+    detail.querySelectorAll('.dx-browse button')[i].focus({preventScroll:true});
+   };
+  });
   const ticker=article.querySelector('.record-meta span:nth-child(3)')?.textContent;
   if(ticker)loadSheetData(['markets-sheet']).then(([m])=>{
    if(current!==a||!detail.isConnected)return;
@@ -124,9 +86,10 @@ export function mountGalaxy(){
    if(item)detail.querySelector('.dx-row').insertAdjacentHTML('beforeend',connect(item.sym));
   }).catch(()=>{ /* Public reports remain readable offline. */ });
  }
+ points.sort((a,b)=>articles.get(a.href).compareDocumentPosition(articles.get(b.href))&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
  points.forEach((a,i)=>{
   a.onfocus=()=>select(a);
-  a.onpointerenter=e=>{if(e.pointerType==='mouse')select(a)};
+  a.onpointermove=e=>{if(e.pointerType==='mouse')select(a)};
   a.onpointerdown=e=>{
    if(e.pointerType==='touch'){select(a);a.dataset.touch='yes'}
    else delete a.dataset.touch;
@@ -230,8 +193,12 @@ function contractPicker(card,universe,selected,choose){
   const down=below>=Math.min(310,above);
   const limit=Math.max(80,Math.min(310,height-top-10,Math.max(128,down?below:above)));
   panel.style.maxHeight=limit+'px';
-  Object.assign(panel.style,{left:Math.max(10,Math.min(innerWidth-panel.offsetWidth-10,r.left))+'px',
-   top:Math.max(top,Math.min(height-panel.offsetHeight-10,down?r.bottom+6:r.top-panel.offsetHeight-6))+'px'});
+  // A closed popover has no layout box. Use its CSS width and height cap
+  // provisionally so it cannot flash at the origin before autofocus.
+  const width=panel.offsetWidth||Math.min(340,innerWidth-20);
+  const size=panel.offsetHeight||limit;
+  Object.assign(panel.style,{left:Math.max(10,Math.min(innerWidth-width-10,r.left))+'px',
+   top:Math.max(top,Math.min(height-size-10,down?r.bottom+6:r.top-size-6))+'px'});
  }
  let events;
  panel.onbeforetoggle=e=>{
@@ -241,7 +208,7 @@ function contractPicker(card,universe,selected,choose){
   if(!open)return;
   // Populate synchronously, before the first keystroke. A deferred toggle
   // event can otherwise overwrite the query after Escape and rapid reopening.
-  input.value='';filter();
+  input.value='';filter();position();
   requestAnimationFrame(()=>{if(panel.matches(':popover-open'))position()});
   events=new AbortController();
   const opts={signal:events.signal,passive:true};
@@ -260,6 +227,7 @@ function contractPicker(card,universe,selected,choose){
   watcher.observe(document.querySelector('main'),{childList:true,subtree:true});
   events.signal.addEventListener('abort',()=>watcher.disconnect(),{once:true});
  };
+ input.onfocus=position;
  input.oninput=()=>{filter();position()};
  list.onclick=e=>{
   const b=e.target.closest('[data-choice]');
@@ -290,7 +258,7 @@ function positioningDesk(host,items,cot,context,initial){
  selected=universe.find(x=>x.sym===restored.sym)||selected;
  const records=new Map(universe.map(x=>[x.sym,positioning(cot.series[x.sym].rows)]));
  const formats={net:signed,share:n=>signed(n)+'%',oi:num};
- host.innerHTML=`<div class="dx-intro"><div><a href="#market/managers">← Managers · SEC 13F</a><h1>Futures positioning</h1>
+ host.innerHTML=`<div class="dx-intro"><div><a href="#market/managers">Managers · SEC 13F</a><h1>Futures positioning</h1>
  </div>
  </div>
  <div class="dx-tabs dx-row">${choices([['cot','Positioning'],['signals','Public signals'],['sources','Directory']],'section','cot')}</div>
@@ -345,7 +313,7 @@ function positioningDesk(host,items,cot,context,initial){
    <div class="dx-chart"></div>
    <details class="dx-method"><summary>Calculation</summary><p>Rank ${rank} of ${rows.length}. Net / OI = (long ${num(r.long)} − short ${num(r.short)}) / ${num(r.oi)} open contracts. Rank compares this share across the selected reports.</p>
    ${ext('https://publicreporting.cftc.gov/d/72hh-3qpy','CFTC '+info.code)}
-   <small>${esc(info.name)} · Retrieved ${cot.retrieved.slice(0,10)} · Snapshot</small></details><div class="dx-row"><a data-compare="${esc(sym)}" href="#market/compare">Compare prices →</a><button data-export>Export reports</button></div>`;
+   <small>${esc(info.name)} · Retrieved ${cot.retrieved.slice(0,10)} · Snapshot</small></details><div class="dx-row"><a data-compare="${esc(sym)}" href="#market/compare">Compare prices</a><button data-export>Export reports</button></div>`;
   contractPicker(card,universe,selected,x=>{
    selected=x;
    draw();
@@ -458,7 +426,7 @@ function compareDesk(host,items,initial,signal,peer){
   const id=++request;
   remember({route:deep,files:selected.map(x=>x.file),mode,months});
   picks.innerHTML=`<small>${selected.length} / 4</small>`+selected.map((x,i)=>`<button data-remove="${i}" aria-label="Remove ${esc(x.sym)}" ${selected.length===1?'disabled':''}><i class="dx-ink-${i}"></i>${esc(x.sym)} ×</button>`).join('');
-  actions.innerHTML='<span>Connections</span>'+selected.map(x=>`<button data-connect="${esc(x.sym)}" aria-label="Connections for ${esc(x.sym)}">${esc(x.sym)} ↗</button>`).join('');
+  actions.innerHTML='<span>Connections</span>'+selected.map(x=>`<button data-connect="${esc(x.sym)}" aria-label="Connections for ${esc(x.sym)}">${esc(x.sym)}</button>`).join('');
   const leader=host.querySelector('.dx-leader');
   leader.replaceChildren();
   out.textContent='Aligning closes…';
@@ -517,18 +485,18 @@ function connections(main,origin,sym,data,reports,url){
    import('./office-managers.js').then(({ownersFor})=>{
     if(!body.isConnected||panel.querySelector('[data-tab=owners]')?.getAttribute('aria-pressed')!=='true')return;
     const owners=ownersFor(sym);
-    body.innerHTML='<p>Q3 2026 · Share weight within each reporting manager</p>'+(owners||'<p>No verified ticker match in this sample.</p>')+'<a href="#market/managers">Explore all managers →</a>';
+    body.innerHTML='<p>Q3 2026 · Share weight within each reporting manager</p>'+(owners||'<p>No verified ticker match in this sample.</p>')+'<a href="#market/managers">Explore all managers</a>';
    }).catch(()=>{if(panel.querySelector('[data-tab=owners]')?.getAttribute('aria-pressed')==='true')body.textContent='13F snapshot unavailable.'});
   }else if(key==='research'){
-   body.innerHTML=`<p>Catalogue matches by name or ticker.</p>`+found.map(r=>`<div class="dx-card"><small>${esc(r.category)} · ${esc(r.date)}</small>${ext(url(r),r.title)}</div>`).join('')+(!found.length?'<p>No matching published reports.</p>':'')+'<a href="#library">Browse Research Galaxy →</a>';
+   body.innerHTML=`<p>Catalogue matches by name or ticker.</p>`+found.map(r=>`<div class="dx-card"><small>${esc(r.category)} · ${esc(r.date)}</small>${ext(url(r),r.title)}</div>`).join('')+(!found.length?'<p>No matching published reports.</p>':'')+'<a href="#library">Browse Longhand Research</a>';
   }else if(key==='markets'){
    body.innerHTML=`<p>Other instruments in ${categories[x.groupId]}. Sorted by one-month price return.</p>`+
-    items.filter(v=>v!==x&&v.groupId===x.groupId&&Number.isFinite(v.m1)).sort((a,b)=>b.m1-a.m1).slice(0,6).map(v=>`<a class="dx-related" href="#market/compare" data-compare="${esc(sym)}" data-peer="${esc(v.sym)}"><span>${esc(short(v))}</span><b>${signed(v.m1)}% ↗</b></a>`).join('');
+    items.filter(v=>v!==x&&v.groupId===x.groupId&&Number.isFinite(v.m1)).sort((a,b)=>b.m1-a.m1).slice(0,6).map(v=>`<a class="dx-related" href="#market/compare" data-compare="${esc(sym)}" data-peer="${esc(v.sym)}"><span>${esc(short(v))}</span><b>${signed(v.m1)}%</b></a>`).join('');
   }else{
    const r=series&&positioning(series.rows).at(-1);
-   body.innerHTML=`<div class="dx-card"><small>Price snapshot · 1 month</small><h3>${signed(x.m1)}%</h3><a href="#market/compare" data-compare="${esc(sym)}">Deep Analysis →</a></div>`+
-    (r?`<div class="dx-card"><small>CFTC · ${r.date}</small><h3>${signed(r.share)}% net / OI</h3><a href="#market/positioning" data-position="${esc(sym)}">View managed money →</a></div>`:'<p>No matched CFTC futures series.</p>')+
-    (article?`<div class="dx-card"><small>Wikipedia · ${context[article].rows.at(-1)[0]}</small><h3>${num(context[article].rows.at(-1)[1])} views</h3><a href="#market/positioning" data-position="${article}">Explore attention →</a></div>`:'');
+   body.innerHTML=`<div class="dx-card"><small>Price snapshot · 1 month</small><h3>${signed(x.m1)}%</h3><a href="#market/compare" data-compare="${esc(sym)}">Deep Analysis</a></div>`+
+    (r?`<div class="dx-card"><small>CFTC · ${r.date}</small><h3>${signed(r.share)}% net / OI</h3><a href="#market/positioning" data-position="${esc(sym)}">View managed money</a></div>`:'<p>No matched CFTC futures series.</p>')+
+    (article?`<div class="dx-card"><small>Wikipedia · ${context[article].rows.at(-1)[0]}</small><h3>${num(context[article].rows.at(-1)[1])} views</h3><a href="#market/positioning" data-position="${article}">Explore attention</a></div>`:'');
   }
  }
  panel.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
@@ -544,11 +512,25 @@ export function mountDiscovery(main,route,reports,url){
   results.after(main.querySelector('.wb-evidence'));
   const toolbar=main.querySelector('.library-toolbar');
   const title=main.querySelector('.page-heading');
+  title.querySelector('h1').textContent='Research Library';
+  const views=document.createElement('div');
+  views.className='dx-views';
+  views.setAttribute('role','group');
+  views.setAttribute('aria-label','Research view');
+  views.innerHTML='<button type="button" data-library-view="galaxy" aria-pressed="true">Galaxy</button><button type="button" data-library-view="list" aria-pressed="false">List</button><span role="status" data-matched-reports></span>';
+  results.dataset.layout='galaxy';
+  views.onclick=e=>{
+   const view=e.target.dataset.libraryView;
+   if(!view)return;
+   results.dataset.layout=view;
+   for(const button of views.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button===e.target));
+  };
+  title.append(views);
   title.append(toolbar);
   const topics=main.querySelector('.wb-topics');
   topics.after(main.querySelector('.dx-library-info'));
-  main.querySelector('.dx-library-info').insertAdjacentHTML('afterend',nav(route));
-  mountGalaxy();
+  toolbar.querySelector('input').placeholder='Search research';
+  mountResearchGalaxy();
  }
  const host=main.querySelector('#dx-host');
  if(!host&&route!=='markets'&&route!=='library')return;
@@ -558,7 +540,7 @@ export function mountDiscovery(main,route,reports,url){
   const preview=()=>{
    const deepHead=root.querySelector('#deep .deep-head');
    if(!deepHead)return;
-   deepHead.insertAdjacentHTML('beforeend','<div class="dx dx-row"><a href="#market/compare">Compare prices →</a><a href="#market/managers">Hedge Fund Data →</a></div>');
+   deepHead.insertAdjacentHTML('beforeend','<div class="dx dx-row"><a href="#market/compare">Compare prices</a><a href="#market/managers">Hedge Fund Data</a></div>');
    for(const tile of root.querySelectorAll('#deep button[data-view]')){
     const series=window.MARKETS[tile.dataset.view];
     if(!Array.isArray(series))continue;
@@ -600,6 +582,12 @@ export function mountDiscovery(main,route,reports,url){
   host.innerHTML=nav(route)+'<div class="dx-body"><p role="status">Reading published observations…</p></div>';
   const body=host.querySelector('.dx-body');
   try{
+   if(deskTitle(route.slice(7))){
+    host.classList.remove('dx');host.querySelector('.dx-nav')?.remove();
+    const {mountObservations}=await import('./office-observations.js');
+    if(!signal.aborted&&body.isConnected)await mountObservations(body,route.slice(7),signal);
+    return;
+   }
    if(managers(route)){
     host.classList.remove('dx');
     host.querySelector('.dx-nav')?.remove();

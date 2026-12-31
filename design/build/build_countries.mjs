@@ -5,6 +5,7 @@ const [repo, S] = process.argv.slice(2);
 const D = f => JSON.parse(fs.readFileSync(path.join(repo, '.pages-data', f + '.json'), 'utf8'));
 const files = ['macro', 'macro-context', 'macro-releases', 'macro-extended'];
 const series = {}; for (const f of files) for (const s of D(f).series) series[s.id] = { ...s, file: f };
+const supplement = fs.existsSync(path.join(repo,'.pages-data','series-recovery.json')) ? D('series-recovery').series : {};
 const OUT = process.env.LH_SHEET_OUT; // optional: a folder for every generated sheet file (the Pages build uses it)
 const outFile = n => OUT ? path.join(OUT, n) : path.join(S, 'preview', n);
 const ctx = { window: {} }; vm.runInNewContext(fs.readFileSync(outFile('atlas.js'), 'utf8'), ctx);
@@ -35,7 +36,13 @@ function cpiHist(iso, src) {
   return first(map[src], `bis-${iso}-inflation`, `gem-${iso}-inflation`);
 }
 const policyHist = iso => first(`bis-${EMU.has(iso) ? 'EMU' : iso}-policy-M`);
-const yieldHist = iso => iso === 'USA' ? first(['us-10y', true]) : first(`euro-${iso}-yield`, `oecd-${iso}-yield`);
+const bonds = JSON.parse(fs.readFileSync(path.join(repo,'sources','atlas-yields.json'),'utf8'));
+function yieldHist(iso){
+  const existing=iso==='USA'?first(['us-10y',true]):first(`euro-${iso}-yield`,`oecd-${iso}-yield`);
+  const archive=bonds.history[iso];
+  if(existing||!archive)return existing;
+  return {id:'adb-'+iso+'-10y',src:bonds.source,url:bonds.url,pts:archive.points};
+}
 
 const out = {}, log = [];
 const latest = {
@@ -49,8 +56,19 @@ for (const iso of isos) {
   const c = { name: names[iso] || iso };
   for (const [ind, fn] of [['gdp', gdpHist], ['cpi', cpiHist], ['policy', policyHist], ['yield', yieldHist]]) {
     const L = latest[ind][iso]; const h = fn(iso, L?.src);
+    // Use the labelled alternate history only if the original series has no usable values.
+    const key='gem-'+iso+'-'+(ind==='cpi'?'inflation':ind);
+    const alt=supplement['macro-releases:'+key];
+    if(!h && alt && ['gdp','cpi'].includes(ind) && !series[key]?.observations.some(o=>Number.isFinite(o.value))){
+      const [date,v]=alt.points.at(-1),f=alt.frequency;
+      const per=f==='Q'?date.slice(0,4)+'-Q'+Math.ceil(+date.slice(5,7)/3):date.slice(0,f==='M'?7:4);
+      const record=L&&L.f===f?L:{v,per,f,src:alt.source,stale:false};
+      c[ind]={...record,hist:alt.points.filter(([d])=>d>=SINCE).map(([d,x])=>[d.slice(0,7),Math.round(x*100)/100]),
+       histSrc:alt.source+(ind==='gdp'&&f==='Q'?' · unadjusted':''),histId:'alternate-'+iso+'-'+ind};
+      continue;
+    }
     if (!L && !h) continue;
-    c[ind] = { ...(L || {}), hist: h ? h.pts : [], histSrc: h ? label(h.id) : '', histId: h?.id || '' };
+    c[ind] = { ...(L || {}), hist: h ? h.pts : [], histSrc: h ? h.src||label(h.id) : '', histId: h?.id || '',...(h?.url?{histUrl:h.url}:{}) };
     if (L && h) {
       const lp = h.pts.at(-1), gap = Math.abs(lp[1] - L.v);
       if (gap > 0.15) log.push(`${iso} ${ind}: latest ${L.v} (${L.per}, ${L.src}) vs history end ${lp[1]} (${lp[0]}, ${h.id})`);

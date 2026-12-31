@@ -73,6 +73,8 @@
   html:root body header.office-topbar .office-sidebar .brand-mark,html:root body header.office-topbar .office-sidebar .brand-mark svg{width:30px;height:30px;flex-basis:30px}
   html:root body .office-search{min-width:230px;justify-content:flex-start;gap:10px;padding:0 12px;font:400 13px var(--lh-body)}
   html:root body .office-search kbd{margin-left:auto;font:10px var(--lh-mono);color:var(--app-muted);background:none;border:0;padding:0}
+}
+@media screen{
   html:root body .office-topbar .theme-toggle{width:34px;min-width:34px;height:34px;padding:0;font-size:0!important;color:transparent!important;border:1px solid var(--app-line);background:transparent;position:relative}
   html:root body .office-topbar .theme-toggle::before{content:"";position:absolute;inset:8px;background:var(--app-ink);
     -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6'%3E%3Cpath d='M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z'/%3E%3C/svg%3E") center/contain no-repeat;

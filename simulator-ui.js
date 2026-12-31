@@ -241,9 +241,9 @@ export async function mountSimulator(panel){
    <div class="sim-row"><h3>${esc(assets[0].ticker)} <span data-price></span></h3>
    <select aria-label="Chart" name="chart">${options(['Candles','Close','Paper vs hold'])}</select>
    <select aria-label="Chart sessions" name="window">${options([42,21,84])}</select></div>
-   <small data-key hidden><b>━ Paper return</b>　━ Buy & hold　·　% since start</small><div data-plot></div><div data-session-note></div><div class="sim-row">${button('restart','↺ Restart')}${button('play','Play')}
+   <small data-key hidden><b>━ Paper return</b>　━ Buy & hold　·　% since start</small><div data-plot></div><div data-session-note></div><div class="sim-row">${button('restart','Restart')}${button('play','Play')}
    <select aria-label="Sessions per second" name="speed"><option value="1">1×</option><option value="3">3×</option><option value="8">8×</option></select>
-   ${button('step','Next session →')}<small data-clock></small></div>
+   ${button('step','Next session')}<small data-clock></small></div>
    <div data-stats></div><p data-costs></p></div>
    <aside><div class="sim-row"><h3>Paper order</h3><small>${market==='IDX'?'100 shares per lot · ':''}Day only</small></div>
    <div class="sim-pair"><label>Side<select name="side">${options(['Buy','Sell'])}</select></label>
@@ -331,7 +331,7 @@ export async function mountSimulator(panel){
    scrub.min=stride;scrub.max=path.length-1;scrub.value=e;
    scrub.setAttribute('aria-valuetext',path[s].date+' to '+path[e].date);
    stats.innerHTML=metric('Worst '+stride+' sessions',pct(worst),worst)+metric('Peak to trough',pct(drop),drop)+metric('Full return',pct(path.at(-1).value/100-1))+metric('Recovered',drop===0?'No decline':recovery||'Unavailable');
-   impact.innerHTML=`<h3>${e===study.worstEnd?'Worst':'Selected'} window · ${pct(study.change)}</h3><p>${path[s].date} → ${path[e].date}</p>${contributions.map(c=>`<div class="sim-row"><b>${esc(c.ticker)}</b><strong class="${c.impact<0?'sim-neg':'sim-pos'}">${num(c.impact*100)} pp</strong>${button('replay-'+esc(c.ticker),'Replay ↗')}</div>`).join('')}
+   impact.innerHTML=`<h3>${e===study.worstEnd?'Worst':'Selected'} window · ${pct(study.change)}</h3><p>${path[s].date} → ${path[e].date}</p>${contributions.map(c=>`<div class="sim-row"><b>${esc(c.ticker)}</b><strong class="${c.impact<0?'sim-neg':'sim-pos'}">${num(c.impact*100)} pp</strong>${button('replay-'+esc(c.ticker),'Replay')}</div>`).join('')}
     <p data-equal>Equal weight · ${pct(study.equalChange)} · portfolio difference ${num(100*(study.change-study.equalChange))} pp</p>
     <p>Contribution to the window return, using weights at its start. Replay opens each share at that close with paper cash.</p>
     ${drop<0?`<small>Deepest drawdown</small><p>${path[from].date} → ${path[to].date}</p>`:''}${button('equal','Run equal weights')}`;

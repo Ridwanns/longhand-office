@@ -36,7 +36,11 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await p.locator('.outlook-validation>summary').click();check('Benchmarks, counts, dependent windows and vintage limitations remain explicit',await p.locator('.outlook-validation').innerText().then(t=>t.toLowerCase().includes('naive rmse')&&t.toLowerCase().includes('seasonal naive rmse')&&t.includes('currently acquired vintage')&&t.includes('Overlapping target windows')));await p.locator('.outlook-validation>summary').click();
   const download=p.waitForEvent('download');await p.locator('[data-outlook-download]').click();const d=await download;const frozen=JSON.parse(await readFile(await d.path(),'utf8'));check('Evidence download freezes the exact displayed inputs, parameters and results',JSON.stringify(frozen)===JSON.stringify(out)&&d.suggestedFilename().includes('IDN'));
   for(const width of [1660,1440,1280,1024,768,390,320]){
-   await p.setViewportSize({width,height:1050});await p.waitForTimeout(210);
+   await p.setViewportSize({width,height:1050});
+   await p.waitForFunction(()=>[...document.querySelectorAll('.outlook-chart svg text')].every(e=>{
+    const size=parseFloat(getComputedStyle(e).fontSize)*e.getScreenCTM().a;
+    return size>=10&&size<=16;
+   }),null,{timeout:3000});
    check('Outlook fits '+width+'px with tables inside their scroll regions',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    check('Forecast chart labels remain readable at '+width+'px',await p.locator('.outlook-chart svg text').evaluateAll(nodes=>nodes.every(e=>{const size=parseFloat(getComputedStyle(e).fontSize)*e.getScreenCTM().a;return size>=10&&size<=16;})));
    check('Resizing preserves forecast cutoff and numeric values at '+width+'px',await p.locator('[data-macro-outlook]').getAttribute('data-macro-outlook').then(JSON.parse).then(x=>x.asOf===out.asOf&&JSON.stringify(x.quarters)===JSON.stringify(out.quarters)));
@@ -51,7 +55,9 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    const {macroIndicatorEntries}=await import('./macro-context-ui.js');
    const {supplementaryIndicatorEntries}=await import('./macro-indicators-ui.js');
    const items=[...macroIndicatorEntries({feed:parent._macroContext,releases:parent._macroReleases,legacy:JSON.parse(parent._macroFeed||'null'),extended:parent._macroExtended,country:'IDN'}),...supplementaryIndicatorEntries(parent._macroIndicators,'IDN')];
-   return Object.fromEntries(items.map(e=>[e.id,{value:e.latest?.value??null,date:e.latest?.date,frequency:e.frequency,source:e.sourceId,previous:e.readingObservations?.filter(x=>Number.isFinite(x.value)&&x.date<e.latest?.date).at(-1)}]));
+   return Object.fromEntries(items.map(e=>[e.id,{value:e.latest?.value??null,date:e.latest?.date,frequency:e.frequency,source:e.sourceId,
+    history:e.id==='inflation'?(e.sourceId===e.historyId?e.observations:e.readingObservations):undefined,
+    previous:e.readingObservations?.filter(x=>Number.isFinite(x.value)&&x.date<e.latest?.date).at(-1)}]));
   });
   const available=Object.values(expected).filter(row=>row.value!==null).length;
   const number=value=>new Intl.NumberFormat('en-GB',{minimumFractionDigits:1,maximumFractionDigits:2}).format(value);
@@ -76,7 +82,14 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   check('Short reviewed histories have no fabricated ten-year range',await p.locator('[data-scorecard-indicator=id-cci]').locator('xpath=ancestor::article[1]').innerText().then(t=>t.includes(number(expected['id-cci'].value))&&t.includes(month(expected['id-cci'].date)))&&await p.locator('[data-reading-indicator=id-cci]').innerText().then(t=>t.includes('Short / unavailable history')));
   const cpi=expected.inflation,delta=cpi.value-cpi.previous.value;
   const change=(delta===0?'Unchanged':(delta>0?'Up ':'Down ')+number(Math.abs(delta))+' percentage points')+' vs '+month(cpi.previous.date);
-  check('CPI compares consecutive releases from its own BPS series',cpi.source==='id-cpi'&&await p.locator('[data-scorecard-indicator=inflation]').locator('xpath=ancestor::article[1]').innerText().then(t=>t.includes(change))&&await p.locator('[data-reading-indicator=inflation]').innerText().then(t=>t.includes('Short / unavailable history')));
+  const start=(Number(cpi.date.slice(0,4))-10)+cpi.date.slice(4);
+  const history=cpi.history.filter(o=>Number.isFinite(o.value)&&o.date>=start&&o.date<=cpi.date);
+  const hasRange=history.length>=8&&Number(cpi.date.slice(0,4))-Number(history[0].date.slice(0,4))>=8;
+  const low=Math.min(...history.map(o=>o.value)),high=Math.max(...history.map(o=>o.value));
+  const range=!hasRange?'Short / unavailable history':low===high?'Constant history':number(low)+' – '+number(high)+' · n='+history.length;
+  const card=p.locator('[data-scorecard-indicator=inflation]').locator('xpath=ancestor::article[1]');
+  check('CPI compares consecutive releases and range from the selected source',await p.locator('[data-reading-indicator=inflation] [data-reading-source]').getAttribute('data-reading-source')===cpi.source&&
+   (await card.innerText()).includes(change)&&(await p.locator('[data-reading-indicator=inflation]').innerText()).includes(range));
   await p.keyboard.press('Escape');
   check('PMI-BI is quarterly and cannot be labelled S&P monthly PMI',await p.locator('[data-scorecard-indicator=id-pmi-bi]').locator('xpath=ancestor::article[1]').innerText().then(t=>t.includes('Quarterly')&&!t.includes('Monthly')&&t.includes(number(expected['id-pmi-bi'].value))));
   const input=p.locator('[data-scorecard-search]');await input.fill('volatile food');check('Indicator search filters rows without changing source values',await p.locator('[data-scorecard-row]:visible').count()===1&&await p.locator('[data-scorecard-status]').innerText().then(t=>t.includes('1 matching')));await input.fill('TEST ONLY no such indicator');check('No-match search is explicit and contains no synthetic data row',await p.locator('[data-scorecard-row]:visible').count()===0&&await p.locator('.scorecard-gaps').isHidden()&&await p.locator('[data-scorecard-status]').innerText().then(t=>t.includes('No indicators found')));

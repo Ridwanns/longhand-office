@@ -1,3 +1,4 @@
+import {sheetScene} from './office-scenes.js';
 // Shared sheet views (overview + deep-analysis chooser + one view per section). Ported from design/preview/sheet-views.js;
 // views switch inside the page and the URL hash stays the Office route.
 // Shared sheet views: each sheet opens on an overview (its lead section plus a "Deep analysis" chooser),
@@ -61,18 +62,18 @@ function init(){
   const deep=document.createElement('section');deep.className='msec deep';deep.id='deep';
   deep.innerHTML=`<div class="deep-head"><div><div class="kicker">Deep analysis</div><h2>${page==='markets'?'Market desks':page==='portfolio'?'Portfolio tools':page==='records'?'Sources & backups':'More views'}</h2></div></div>
     <div class="tiles">${cfg.views.map((v,i)=>`<button class="tile cc-panel" type="button" data-view="${v.id}"><span class="tn">${String(i+1).padStart(2,'0')}</span><span class="tt">${esc(v.t)}</span>
-      ${v.fig?`<span class="tf"><b>${esc(v.fig)}</b>${v.unit?`<small>${esc(v.unit)}</small>`:''}</span>`:'<span class="tf"></span>'}<span class="tl">${esc(v.line||'')}</span><span class="go">Open →</span></button>`).join('')}</div>`;
+      ${v.fig?`<span class="tf"><b>${esc(v.fig)}</b>${v.unit?`<small>${esc(v.unit)}</small>`:''}</span>`:'<span class="tf"></span>'}<span class="tl">${esc(v.line||'')}</span><span class="go">Open</span></button>`).join('')}</div>`;
   // Personal rooms already have a complete section rail. Offer related
   // destinations instead of repeating the same tabs and empty statistics.
   if(page==='portfolio'||page==='records'){
     const related=page==='portfolio'
       ?[['#theses','Investment theses'],['#market/us','Market prices'],['#records','Records & backups']]
-      :[['#data-sources','Data sources'],['#library','Research Galaxy'],['#portfolios','Portfolios']];
-    deep.innerHTML=`<nav class="lh-related" aria-label="Related pages">${related.map(([href,label])=>`<a href="${href}">${esc(label)} <span aria-hidden="true">↗</span></a>`).join('')}</nav>`;
+      :[['#data-sources','Data sources'],['#library','Longhand Research'],['#portfolios','Portfolios']];
+    deep.innerHTML=`<nav class="lh-related" aria-label="Related pages">${related.map(([href,label])=>`<a href="${href}">${esc(label)}</a>`).join('')}</nav>`;
   }
   const lastOv=secsOf('overview').at(-1);lastOv.after(deep);
   main.style.position='relative';
-  nav.innerHTML=`<button type="button" class="back" data-view="overview" hidden>← Overview</button><div class="seg" role="tablist" aria-label="Views">${[{id:'overview',t:'Overview'},...cfg.views].map(v=>`<button role="tab" data-view="${v.id}">${esc(v.t)}</button>`).join('')}</div>`;
+  nav.innerHTML=`<button type="button" class="back" data-view="overview" hidden>Overview</button><div class="seg" role="tablist" aria-label="Views">${[{id:'overview',t:'Overview'},...cfg.views].map(v=>`<button role="tab" data-view="${v.id}">${esc(v.t)}</button>`).join('')}</div>`;
   if(page==='markets'){
     for(const [id,label] of [['us','US & ETFs'],['bonds','Bonds']]){
       const tab=nav.querySelector(`[role=tab][data-view="${id}"]`);
@@ -93,6 +94,7 @@ function init(){
     if((origin&&!on.has(origin))||(v==='overview'&&document.activeElement===nav.querySelector('.back')))active?.focus({preventScroll:true});
     for(const s of $$('.lh-sheet-body > section')){const vis=on.has(s);s.inert=!vis;s.classList.toggle('view-off',!vis);s.setAttribute('aria-hidden',String(!vis));if(prev!==v)s.classList.toggle('lh-enter',vis&&prev!==null)}
     ensureDesk?.(v);
+    sheetScene(page,v,main);
     $$('#mtabs button[data-view]').forEach(b=>{const o=b.dataset.view===v;b.classList.toggle('on',o);if(b.getAttribute('role')==='tab'){b.setAttribute('aria-selected',o);b.tabIndex=o?0:-1}});
     const back=nav.querySelector('.back');if(back)back.hidden=v==='overview';
     if(scroll&&prev!==null)window.scrollTo({top:0,behavior:'auto'});

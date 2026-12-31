@@ -1,3 +1,4 @@
+import {detailsChart,chartKeys} from './office-inspect.js';
 import {mountSourceSearch} from './sheet-host.js';
 import {MAP_COUNTRIES} from './macro-map-data.js';
 // Sheet 02 Macro: the detail sections. Ported from design/preview/macro-sections.js.
@@ -13,7 +14,18 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sept','Oct','Nov','D
 const dLabel=d=>{d=String(d);if(/^\d{4}$/.test(d))return d;const y=d.slice(0,4),m=+d.slice(5,7);if(d.length<=7)return `${MON[m-1]} ${y}`;return `${+d.slice(8,10)} ${MON[m-1]} ${y}`};
 const qLabel=d=>`Q${Math.floor((+d.slice(5,7)-1)/3)+1} ${d.slice(0,4)}`;
 const chClass=t=>/^Up/.test(t)?'up':/^Down/.test(t)?'dn':'flat';
-const glyph=t=>/^Up/.test(t)?'▲ ':/^Down/.test(t)?'▼ ':'';
+const chartHistories=new Map();
+function inspectable(chart,key,label,rows,unit){
+ if(!rows||rows.length<2)return chart;
+ chartHistories.set(key,{label,rows,unit});
+ return '<button class="read-series" type="button" aria-label="Explore '+esc(label)+'" data-history-key="'+esc(key)+'">'+chart+'</button>';
+}
+listen(document,'click',event=>{
+ const b=event.target.closest('[data-history-key]');
+ if(!b)return;
+ const series=chartHistories.get(b.dataset.historyKey);
+ if(series)detailsChart(b,series.label,series.rows,series.unit);
+});
 
 /* ---------- generic line / bar chart with crosshair readout ---------- */
 function lineChart(svg,pts,o={}){
@@ -28,25 +40,34 @@ function lineChart(svg,pts,o={}){
   if(o.bars){const bw=Math.max(2,(R-L)/pts.length*.62);pts.forEach((p,i)=>{const y0=Y(Math.max(0,Math.min(p[1],0))),y1=Y(Math.max(p[1],0));s+=`<rect class="bar ${p[1]<0?'neg':'pos'} ${o.sel===i?'sel':''}" x="${X(i)-bw/2}" y="${Math.min(Y(p[1]),Y(0))}" width="${bw}" height="${Math.max(1,Math.abs(Y(p[1])-Y(0)))}"/>`})}
   else{const d=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');s+=`<path class="a" d="${d} L${X(pts.length-1)} ${B} L${X(0)} ${B}Z"/><path class="l" d="${d}"/>`;
     s+=`<circle cx="${X(pts.length-1)}" cy="${Y(v.at(-1))}" r="3.5" fill="var(--focus)"/>`}
-  s+=`<line class="xh" y1="${T}" y2="${B}"/>`;svg.innerHTML=s;
-  const xh=svg.querySelector('.xh'),ro=o.ro&&document.getElementById(o.ro);
-  svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),i=Math.round(Math.min(1,Math.max(0,((e.clientX-r.left)/r.width*W-L)/(R-L)))*(pts.length-1));
-    xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.style.opacity=.45;if(ro)ro.innerHTML=`${esc((o.pl||dLabel)(pts[i][0]))} · <b>${(o.fmt||f2)(pts[i][1])}${o.unit?' '+esc(o.unit):''}</b>${o.srcName?' · '+esc(o.srcName):''}`};
-  svg.onpointerleave=()=>{xh.style.opacity=0;if(ro)ro.textContent=''};
+  s+=`<line class="xh" y1="${T}" y2="${B}"/><circle class="focus-point" r="4" opacity="0" fill="var(--geo-blue)"/>`;svg.innerHTML=s;
+  const dot=svg.querySelector('.focus-point'),xh=svg.querySelector('.xh'),ro=o.ro&&document.getElementById(o.ro);
+  const choose=chartKeys(svg,pts.length,i=>{
+    dot.setAttribute('cx',X(i));dot.setAttribute('cy',Y(v[i]));dot.style.opacity=1;
+    xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.style.opacity=.45;if(ro)ro.innerHTML=`${esc((o.pl||dLabel)(pts[i][0]))} · <b>${(o.fmt||f2)(pts[i][1])}${o.unit?' '+esc(o.unit):''}</b>${o.srcName?' · '+esc(o.srcName):''}`;
+    return ro?.textContent||pts[i][0]+' · '+pts[i][1];
+  },'Inspect '+(svg.closest('div')?.querySelector('b')?.textContent||'historical values'));
+  svg.onpointerdown=svg.onpointermove=e=>{
+    const r=svg.getBoundingClientRect();
+    choose(Math.round(Math.min(1,Math.max(0,((e.clientX-r.left)/r.width*W-L)/(R-L)))*(pts.length-1)));
+  };
+  svg.onblur=svg.onpointerleave=()=>{if(document.activeElement!==svg){dot.style.opacity=0;xh.style.opacity=0;if(ro)ro.textContent=''}};
 }
 function spark(r){
   const h=r.hist||[];if(h.length<1)return '';
   const W=240,H=44,v=h.map(p=>p[1]),mn=Math.min(...v),mx=Math.max(...v),sp=mx-mn||1,X=i=>h.length===1?W/2:6+(W-12)*i/(h.length-1),Y=x=>H-6-(H-14)*(x-mn)/sp;
   const d=h.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
   const dots=h.length<=12?h.map((p,i)=>`<circle class="${i===h.length-1?'last':''}" cx="${X(i)}" cy="${Y(p[1])}" r="${i===h.length-1?3.2:2.4}"/>`).join(''):`<circle class="last" cx="${X(h.length-1)}" cy="${Y(v.at(-1))}" r="3.2"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${h.length>1?`<path class="l" d="${d}"/>`:''}${dots}</svg>`;
+  const graph=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${h.length>1?`<path class="l" d="${d}"/>`:''}${dots}</svg>`;
+  return inspectable(graph,r.id||r.t,r.t,h,r.u);
+
 }
 function card(r,small){
   const na=!/\d/.test(r.v);
   return `<article class="ic ${small?'small':''} ${na?'na':''}" data-q="${esc((r.t+' '+r.u+' '+(r.g||'')).toLowerCase())}">
     <div class="t">${esc(r.t)}</div><div class="per">${esc(r.per)}</div>
     <div class="v"><b class="num">${esc(r.v)}</b><span>${esc(r.u)}</span></div>
-    <div class="ch ${chClass(r.ch)}">${glyph(r.ch)}${esc(r.ch)}</div>
+    <div class="ch ${chClass(r.ch)}">${esc(r.ch)}</div>
     ${spark(r)}${r.range?`<div class="rng"><span>${esc(r.range[0])}</span><span>${esc(r.range[1])}</span></div>`:''}
     ${r.note?`<div class="note">${esc(r.note)}</div>`:''}
     <div>${(r.flags||[]).map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</div>
@@ -59,7 +80,7 @@ function rec(r,priority=false){
   return `<div class="rec ${priority?'ic ':''}${na?'na':''}" role="row" data-q="${esc((r.t+' '+r.u+' '+(r.g||'')).toLowerCase())}">
     <span role="cell" class="rt"><b class="t">${esc(r.t.split(', ')[0])}</b><small>${esc(r.per)}</small>${(r.flags||[]).map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</span>
     <span role="cell" class="rv v"><b class="num">${esc(r.v)}</b><small>${esc(r.u)}</small></span>
-    <span role="cell" class="rc ch">${glyph(r.ch)}${esc(r.ch)}${r.note?`<small>${esc(r.note)}</small>`:''}</span>
+    <span role="cell" class="rc ch">${esc(r.ch)}${r.note?`<small>${esc(r.note)}</small>`:''}</span>
     <span role="cell" class="rs">${spark(r)||'Unavailable'}${r.range?`<small><span>${esc(r.range[0])}</span><span>${esc(r.range[1])}</span></small>`:''}</span>
   </div>`;
 }
@@ -77,7 +98,7 @@ function pulse(){
       <div class="sub">Coverage still missing</div><ul class="missing">${P.missing.map(m=>`<li><b>${esc(m[0])}</b><span>${esc(m[1])}</span></li>`).join('')}</ul>
     </details>
     <details class="more"><summary>Methodology</summary><p>${esc(P.summary)}</p>
-    ${[...P.priority,...P.groups.flatMap(g=>g.items)].filter(r=>r.src).map(r=>`<p>${esc(r.t)} · ${r.src.url?`<a href="${esc(r.src.url)}" target="_blank" rel="noopener noreferrer">${esc(r.src.id)} ↗</a>`:esc(r.src.id)}</p>`).join('')}</details>`;
+    ${[...P.priority,...P.groups.flatMap(g=>g.items)].filter(r=>r.src).map(r=>`<p>${esc(r.t)} · ${r.src.url?`<a href="${esc(r.src.url)}" target="_blank" rel="noopener noreferrer">${esc(r.src.id)}</a>`:esc(r.src.id)}</p>`).join('')}</details>`;
   const more=el.querySelector('details.more');
   let wasOpen=false,searching=false;
   $('#indfind').oninput=e=>{
@@ -108,7 +129,7 @@ function quadSVG(o){
 }
 const QTXT={1:'Growth accelerating, inflation easing',2:'Growth accelerating, inflation rising',3:'Growth slowing, inflation rising',4:'Growth slowing, inflation easing'};
 const CY=window.CYCLES||{};
-let CYC='IDN',annualSel=-1,showPath=false,gdpRange='10y',cpiRange='10y';
+let CYC='USA',annualSel=-1,showPath=false,gdpRange='10y',cpiRange='10y';
 const sp=v=>(v>0?'+':v<0?'−':'')+f2(Math.abs(v));
 const axisTxt='On an axis · one rate is unchanged';
 /* one shape for every economy: Indonesia keeps its reviewed BPS readings, the rest come from cycles.js */
@@ -130,7 +151,7 @@ const latestQuad=iso=>{const k=cyc(iso);return k&&!k.latest.missing?k.latest.qua
 /* small 2×2 key: quad cells laid out as on the chart (3 2 / 4 1) */
 const qglyph=(q,s=26)=>{const h=s/2,cell=(n,x,y)=>`<rect x="${x+1}" y="${y+1}" width="${h-2}" height="${h-2}" rx="1.5" class="${n===q?'on':''}"/>`;return `<svg class="qglyph" viewBox="0 0 ${s} ${s}" width="${s}" height="${s}" aria-hidden="true">${cell(3,0,0)}${cell(2,h,0)}${cell(4,0,h)}${cell(1,h,h)}</svg>`};
 window.cycleChip=iso=>{const k=cyc(iso);if(!k)return '';const L=k.latest;
-  return `<button class="cychip" type="button" data-cyc="${iso}">${qglyph(L.missing?0:L.quad)}<span><small>Growth &amp; inflation quad · latest releases</small><b>${L.missing?'Not enough comparable observations':L.quad?'Quad '+L.quad+' · '+esc(L.text):esc(axisTxt)}</b></span><em>Cycle analysis ↓</em></button>`};
+  return `<button class="cychip" type="button" data-cyc="${iso}">${qglyph(L.missing?0:L.quad)}<span><small>Growth &amp; inflation quad · latest releases</small><b>${L.missing?'Not enough comparable observations':L.quad?'Quad '+L.quad+' · '+esc(L.text):esc(axisTxt)}</b></span><em>Cycle analysis</em></button>`};
 function goCycle(iso){setCycle(iso,true);if(window.showView)window.showView('cycle')}
 listen(document,'click',e=>{const b=e.target.closest('[data-cyc]');if(!b)return;e.preventDefault();const iso=b.dataset.cyc;
   if(b.closest('#qboard')&&window.selectEconomy)window.selectEconomy(iso,false);goCycle(iso)});
@@ -141,7 +162,7 @@ function board(){
   for(const i of isos){const q=latestQuad(i);(q?by[q]:by.x).push(i)}
   const btn=i=>`<button type="button" data-cyc="${i}" class="${i===CYC?'on':''}" title="${esc(CY[i].name)}">${esc(CY[i].name)}</button>`;
   const cellB=(q,g,inf)=>`<div class="qb q${q}"><header><b>Quad ${q}</b><span>${g} · ${inf}</span><strong>${by[q].length}</strong></header><div>${by[q].map(btn).join('')}</div></div>`;
-  return `<div class="qboard" id="qboard"><div class="qb-axis y">Inflation rising ↑</div><div class="qb-grid">${cellB(3,'Growth slowing','inflation rising')}${cellB(2,'Growth accelerating','inflation rising')}${cellB(4,'Growth slowing','inflation easing')}${cellB(1,'Growth accelerating','inflation easing')}</div><div class="qb-axis x">Growth accelerating →</div>
+  return `<div class="qboard" id="qboard"><div class="qb-axis y">Inflation rising</div><div class="qb-grid">${cellB(3,'Growth slowing','inflation rising')}${cellB(2,'Growth accelerating','inflation rising')}${cellB(4,'Growth slowing','inflation easing')}${cellB(1,'Growth accelerating','inflation easing')}</div><div class="qb-axis x">Growth accelerating</div>
     ${by.x.length?`<div class="qb-none"><small>Not enough comparable observations</small>${by.x.map(btn).join('')}</div>`:''}</div>`;
 }
 let archiveYear=null;
@@ -199,16 +220,28 @@ function cycleWorld(){
   for(const el of host.querySelectorAll('[data-world-iso]')){
    const iso=el.dataset.worldIso,q=points.get(iso)?.q||0;
    el.dataset.quad=q;
+   el.classList.toggle('covered',!!CY[iso]);
    el.classList.toggle('chosen',iso===CYC);
    el.classList.toggle('muted',group!==null&&q!==group);
   }
   const describe=iso=>{
-   const k=CY[iso],p=points.get(iso);
-   host.querySelector('.cycle-focus').innerHTML=`<h3>${esc(k?.name||iso)}</h3>`+
-    (p?`<p>${p.q?'Quad '+p.q+' · '+QTXT[p.q]:axisTxt}</p><b>GDP ${sp(p.g)} pp</b> · <b>CPI ${sp(p.c)} pp</b><p class="src">${esc(p.period||'Unavailable')}</p>`:'<p>Unavailable</p>');
+   const k=cyc(iso),p=points.get(iso),target=host.querySelector('.cycle-focus');
+   const title='<h3>'+esc(k.name)+'</h3>';
+   const caption=(q,period)=>`<p><b data-quad="${q||0}">${q?'Quad '+q:axisTxt}</b> · ${esc(period)}</p>`;
+   const numbers=(growth,inflation)=>`<div class="cycle-changes"><span>GDP <b>${esc(growth)}</b></span><span>CPI <b>${esc(inflation)}</b></span></div>`;
+   if(p){
+    target.innerHTML=title+caption(p.q,p.q?QTXT[p.q]:'No change on one axis')+
+     numbers(sp(p.g)+' pp',sp(p.c)+' pp')+'<p class="src">'+esc(p.period||'')+'</p>';
+    return;
+   }
+   const r=k.regime,previous=k.annual.filter(a=>recent||+a[0]<archiveYear).at(-1);
+   const note=recent?k.latest.missing:'No matching pair for '+archiveYear;
+   const context=recent&&!r.missing?caption(r.quad,'Quarterly · '+r.label)+numbers(r.gdp.ch,r.cpi.ch)
+    :previous?caption(previous[3],'Annual WDI · '+previous[0])+numbers(sp(previous[1])+' pp',sp(previous[2])+' pp'):'';
+   target.innerHTML=title+context+'<p class="src">'+esc(note||'No comparable releases')+(context?' · Outside map totals':'')+'</p>';
   };
   describe(CYC);
-  host.querySelector('.cycle-counts').innerHTML=[1,2,3,4,0].map(q=>`<button type="button" aria-pressed="${group===q}" data-pick-q="${q}"><i data-quad="${q}"></i><span>${q?'Q'+q+' · '+QTXT[q]:'On an axis or unavailable'}</span><b>${by[q].length}</b></button>`).join('');
+  host.querySelector('.cycle-counts').innerHTML=[1,2,3,4,0].map(q=>`<button type="button" aria-pressed="${group===q}" data-pick-q="${q}"><i data-quad="${q}"></i><span>${q?'Q'+q+' · '+QTXT[q]:'Unchanged or unclassified'}</span><b>${by[q].length}</b></button>`).join('');
   host.querySelector('.cycle-members').innerHTML=group===null?'':by[group].map(k=>`<button type="button" data-cycle-member="${k.iso}">${esc(k.name)}</button>`).join('');
   host.onpointerover=e=>{const iso=e.target.dataset.worldIso;if(iso&&CY[iso])describe(iso)};
   host.querySelector('svg').onpointerleave=()=>describe(CYC);
@@ -306,7 +339,7 @@ function winds(){
   const tape=t=>{if(!t?.length)return '';const w=300,h=46,mx=Math.max(2,...t.map(p=>Math.abs(p[1]))),bw=w/t.length,Y=v=>h/2-v/mx*(h/2-2);
     return `<svg class="tape" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><rect class="band" x="0" y="${Y(.5)}" width="${w}" height="${Y(-.5)-Y(.5)}"/>${t.map((p,i)=>`<rect class="b ${i===t.length-1?'last':''}" x="${i*bw+bw*.15}" y="${Math.min(Y(p[1]),h/2)}" width="${bw*.7}" height="${Math.max(1,Math.abs(Y(p[1])-h/2))}"><title>${p[0]}: ${p[1]}× usual swing</title></rect>`).join('')}</svg>`};
   el.innerHTML=`<div class="sec-head"><div><div class="kicker">External winds · Indonesia</div><h2>Cross-market context</h2><p>${esc(W.summary)}</p></div><div class="score"><em>${esc(W.score.split(' tail')[0])}</em> tailwind</div></div>
-    <div class="winds">${W.cells.map(c=>`<article class="ic wind"><div class="t">${esc(c.t)}</div><div class="per">${esc(c.d||'Policy rates')}</div><div class="v"><b class="num">${esc(c.v)}</b></div><div class="state ${cls(c.state)}">${esc(c.state)}</div><div class="note">${esc(c.note)}</div>${tape(c.tape)}</article>`).join('')}</div>
+    <div class="winds">${W.cells.map(c=>`<article class="ic wind"><div class="t">${esc(c.t)}</div><div class="per">${esc(c.d||'Policy rates')}</div><div class="v"><b class="num">${esc(c.v)}</b></div><div class="state ${cls(c.state)}">${esc(c.state)}</div><div class="note">${esc(c.note)}</div>${inspectable(tape(c.tape),'wind-'+c.t,c.t+' · 30-day move',c.tape,'×')}</article>`).join('')}</div>
     <div class="src" data-css="margin-top:10px">Tape: about a year of 30-day moves, one per week, in units of usual swing. The shaded band is calm (under 0.5×); the highlighted bar is the latest.</div>
     <details class="more"><summary>How this is read</summary><p class="src" data-css="font-size:13px;line-height:1.5;padding-bottom:12px">${esc(W.method)}</p></details>`;
 }
@@ -329,6 +362,73 @@ function rates(){
 }
 
 /* ---------- 5. Compare economies ---------- */
+// One bar per country with a reported value. Regional aggregates remain in
+// the ledger, separate from the country ranking.
+function comparisonChart(panel,rows,columns){
+ const chart=document.createElement('section');chart.className='economy-rank';
+ chart.innerHTML='<div class="rank-controls"><label>Compare with<select aria-label="Reference economy"></select></label><div><strong></strong><small></small></div></div>'+
+  '<div class="rank-plot"><div class="rank-strips"></div><div class="rank-ends"><span></span><span></span></div></div>'+
+  '<div class="rank-meta"><span></span><span></span></div>';
+ const select=chart.querySelector('select'),bars=chart.querySelector('.rank-strips'),ends=chart.querySelector('.rank-ends');
+ const readout=chart.querySelector('strong'),spread=chart.querySelector('small'),meta=chart.lastChild;
+ panel.querySelector('.cmpwrap').before(chart);
+ let chosen='USA',reference='USA';
+ return key=>{
+  const ranked=rows.filter(row=>Number.isFinite(row[key]?.v)).sort((a,b)=>a[key].v-b[key].v);
+  chart.hidden=ranked.length<2;
+  if(chart.hidden)return;
+  const [,metric,units]=columns.find(c=>c[0]===key);
+  const options=[...ranked].sort((a,b)=>a.name.localeCompare(b.name));
+  select.replaceChildren(...options.map(row=>new Option(row.name,row.iso)));
+  select.value=ranked.some(r=>r.iso===reference)?reference:options[0].iso;
+  const lo=Math.min(0,ranked[0][key].v),hi=Math.max(0,ranked.at(-1)[key].v);
+  const y=v=>6+88*(hi-v)/(hi-lo||1),zero=y(0);
+  const name=r=>r.iso+'  '+f2(r[key].v)+'%';
+  const period=r=>r[key].per+(r[key].stale?' · Outdated':'');
+  bars.style.setProperty('--zero',zero+'%');
+  ends.firstChild.textContent=name(ranked[0]);ends.lastChild.textContent=name(ranked.at(-1));
+  const sticks=ranked.map((r,i)=>{
+   const bar=document.createElement('i'),top=y(r[key].v);
+   bar.style.setProperty('--height',Math.abs(top-zero)+'%');
+   bar.style.setProperty('--top',Math.min(top,zero)+'%');
+   bar.style.setProperty('--value-at',top+'%');
+   bar.classList.toggle('below',r[key].v<0);
+   bar.style.setProperty('--delay',Math.min(260,i*8)+'ms');
+   return bar;
+  });
+  bars.replaceChildren(...sticks);
+  let current=-1;
+  const choose=chartKeys(bars,ranked.length,i=>{
+   if(current!==i){
+    sticks[current]?.classList.remove('picked');sticks[i].classList.add('picked');current=i;
+   }
+   const country=ranked[i],ref=ranked.find(r=>r.iso===select.value);
+   chosen=country.iso;
+   const diff=country[key].v-ref[key].v;
+   readout.textContent=country.name+'   '+f2(country[key].v)+'%';
+   spread.textContent=country===ref?'Reference economy':(diff>0?'+':'')+f2(diff)+' pp vs '+name(ref);
+   meta.firstChild.textContent=metric+' · '+units+' · '+ranked.length+' economies';
+   meta.lastChild.textContent=country.iso+' '+period(country)+(country===ref?'':'   /   '+ref.iso+' '+period(ref));
+   return [readout.textContent,spread.textContent,meta.lastChild.textContent].join(' · ');
+  },metric+' by economy, low to high');
+  const position=ranked.findIndex(r=>r.iso===chosen);
+  const refresh=()=>{
+   const i=ranked.findIndex(r=>r.iso===select.value);
+   bars.style.setProperty('--ref',y(ranked[i][key].v)+'%');
+   sticks.forEach((b,j)=>b.classList.toggle('base-economy',i===j));
+   choose(current>=0?current:position>=0?position:i);
+  };
+  select.onchange=()=>{reference=select.value;refresh()};
+  const point=e=>{
+   const rect=bars.getBoundingClientRect();
+   choose(Math.floor((e.clientX-rect.left)*ranked.length/rect.width));
+  };
+  bars.onpointerdown=e=>{if(e.isPrimary){bars.setPointerCapture(e.pointerId);point(e)}};
+  bars.onpointermove=e=>{if(e.pointerType==='mouse'||bars.hasPointerCapture(e.pointerId))point(e)};
+  refresh();
+ };
+}
+
 let cmpSort='name',cmpDir=1;
 function compare(){
   const el=$('#compare .panel');if(!el)return;
@@ -345,6 +445,7 @@ function compare(){
     <tbody></tbody></table></div>
     <details class="more"><summary>Coverage gaps &amp; unavailable indicators</summary><p class="src">${esc(M.coverageNote)}</p></details>`;
   const table=el.querySelector('.cmp'),picker=el.querySelector('.cmp-picker select');
+  const distribution=comparisonChart(el,rows,cols);
   const update=()=>{
     // Keep missing observations last in both directions. Regions are benchmarks.
     rows.sort((a,b)=>{
@@ -364,6 +465,7 @@ function compare(){
     const index=headers.findIndex(([key])=>key===picker.value);
     for(const tr of table.rows)for(const cell of tr.cells)cell.classList.toggle('cmp-other',cell.cellIndex>0&&cell.cellIndex!==index);
     el.querySelector('.cmpwrap').scrollTop=0;
+    distribution(picker.value);
   };
   picker.onchange=()=>{cmpSort=picker.value;cmpDir=1;update()};
   table.onclick=event=>{
@@ -387,7 +489,7 @@ function region(){
   const el=$('#region .panel');if(!el)return;
   el.innerHTML=`<div class="sec-head"><div><div class="kicker">Regional context</div><h2>Southeast Asia, in perspective</h2><p>Annual real GDP growth · six countries · World Bank annual data. 6 of 6 countries reported · no ASEAN aggregate.</p></div></div>
     <div class="rbars">${M.region.slice().sort((a,b)=>b[3]-a[3]).map(([iso,n,y,v])=>{const mx=Math.max(...M.region.map(r=>r[3])),h=(M.regionHist[iso]||[]).map(p=>[String(p[0]),p[1]]);
-      return `<div class="rbar"><span class="rn">${esc(n)}<small>${y}</small></span><span class="rtrack"><i data-css="width:${(v/mx*100).toFixed(1)}%"></i></span><b class="num">${f2(v)}%</b><span class="rs">${spark({hist:h})}<small><span>${h[0]?.[0]||''}</span><span>${h.at(-1)?.[0]||''}</span></small></span></div>`}).join('')}</div>
+      return `<div class="rbar"><span class="rn">${esc(n)}<small>${y}</small></span><span class="rtrack"><i data-css="width:${(v/mx*100).toFixed(1)}%"></i></span><b class="num">${f2(v)}%</b><span class="rs">${spark({hist:h,id:'region-'+iso,t:n+' · real GDP growth',u:'%'})}<small><span>${h[0]?.[0]||''}</span><span>${h.at(-1)?.[0]||''}</span></small></span></div>`}).join('')}</div>
     <div class="src" data-css="margin-top:10px">World Development Indicators. Reported annual history is separate from the quarterly GDP and monthly inflation above.</div>`;
 }
 
@@ -395,7 +497,7 @@ function region(){
 function tools(){
   const el=$('#tools .panel');if(!el)return;const L=M.liquidity;
   const map={'Monitor':'pulse','Economic data':'sources','Research briefing':'overview','Annual history':'cycle','Growth and inflation':'cycle','US liquidity':'tools','Release calendar':'overview'};
-  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Independent public sources</div><h2>Research desk</h2><p>Research tools from the original Office macro desk.</p></div></div>
+  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Independent public sources</div><h2>Research desk</h2><p>Explore releases, research notes and liquidity series.</p></div></div>
     <div class="tools">${M.researchTools.map(t=>`<a href="#${map[t]||'overview'}" data-view="${map[t]||'overview'}">${esc(t)}</a>`).join('')}</div>
     <div class="sub" id="liquidity">US liquidity · weekly since 2019</div>
     <div class="liq"><div><b data-css="font-weight:500">Federal Reserve total assets</b><div class="src">USD bn · ${esc(L.sources.fed?.id)}</div><svg class="lc" id="liqFed" data-css="height:160px"></svg><div class="ro" id="liqFedRo"></div></div>
@@ -413,6 +515,23 @@ function sources(){
     <tbody>${M.ledger.map(s=>`<tr><td><code>${esc(s.id)}</code></td><td>${esc(s.unit||'—')}</td><td>${esc(s.freq||'—')}</td><td class="num">${s.n}</td><td class="num">${esc(s.first)} → ${esc(s.last)}</td><td class="num">${esc((s.retrieved||'').slice(0,10))}</td><td>${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">open</a>`:'—'}</td></tr>`).join('')}</tbody></table></div>
     <div class="src" data-css="margin-top:8px">${esc(M.builtFrom)}.</div>`;
   mountSourceSearch(el,'Find a series or unit');
+  if(M.alternatives?.length){
+    const group=document.createElement('div');group.className='macro-alternatives';
+    group.innerHTML='<h3>Alternate sources</h3>';
+    const names={WLD:'World',EMU:'Euro area',IDN:'Indonesia',BRN:'Brunei',NZL:'New Zealand',AUS:'Australia',ARG:'Argentina',KHM:'Cambodia',MMR:'Myanmar',TLS:'Timor-Leste',LAO:'Laos'};
+    const stamp=r=>r.f==='A'?r.date.slice(0,4):r.f==='Q'?'Q'+Math.ceil(+r.date.slice(5,7)/3)+' '+r.date.slice(0,4):
+     new Date(r.date).toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});
+    for(const r of M.alternatives){
+      const b=document.createElement('button');b.type='button';
+      const trace=r.trace?.length>1?`<svg aria-hidden="true" viewBox="0 0 110 33"><polyline points="${esc(r.trace.join(' '))}" vector-effect="non-scaling-stroke" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`:'';
+      b.innerHTML=`<span><b>${esc(names[r.s]||r.s)}</b><time>${r.date?stamp(r):''}</time></span>
+       <span>${esc(r.l)}</span><span><strong>${r.v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} ${esc(r.u)}</strong>${trace}</span>
+       <small>${esc(r.src)} · ${({M:'Monthly',A:'Annual',Q:'Quarterly'})[r.f]}</small>`;
+      b.onclick=async()=>{const {openSeriesChart}=await import('./sheet-records-sections.js');openSeriesChart({...r,s:names[r.s]||r.s},b,M.supplementDate);};
+      group.append(b);
+    }
+    el.prepend(group);
+  }
 }
 
 /* ---------- in-page tabs (original Macro tabs) ---------- */
@@ -449,7 +568,7 @@ function deep(){
   const el=$('#deep');if(!el)return;const T=tileFacts();
   el.innerHTML=`<div class="deep-head"><div><div class="kicker">Deep analysis</div><h2>Macro views</h2></div><p>Your selected economy carries across views.</p></div>
   <div class="tiles">${VIEWS.slice(1).map(([id,t],i)=>{const f=T[id];return `<button class="tile cc-panel" type="button" data-view="${id}"><span class="tn">${String(i+1).padStart(2,'0')}</span><span class="tt">${t}</span>
-    <span class="tf">${id==='cycle'?qglyph(f.glyph,22):''}<b>${esc(f.fig)}</b></span><span class="tl">${esc(f.line)}</span><span class="tfoot">${esc(f.foot)}</span><span class="go">Open →</span></button>`}).join('')}</div>`;
+    <span class="tf">${id==='cycle'?qglyph(f.glyph,22):''}<b>${esc(f.fig)}</b></span><span class="tl">${esc(f.line)}</span><span class="tfoot">${esc(f.foot)}</span><span class="go">Open</span></button>`}).join('')}</div>`;
 }
 function showView(v,{push=true,scroll=true}={}){
   if(!viewIds.includes(v))v='overview';const prev=VIEW;VIEW=v;
@@ -473,7 +592,7 @@ function showView(v,{push=true,scroll=true}={}){
 window.showView=showView;
 function tabs(){
   const nav=$('#mtabs');if(!nav)return;
-  nav.innerHTML=`<button type="button" class="back" data-view="overview" hidden>← Overview</button><div class="seg" role="tablist" aria-label="Macro views">${VIEWS.map(([id,t])=>`<button role="tab" data-view="${id}" class="${id===VIEW?'on':''}">${t}</button>`).join('')}</div>`;
+  nav.innerHTML=`<button type="button" class="back" data-view="overview" hidden>Overview</button><div class="seg" role="tablist" aria-label="Macro views">${VIEWS.map(([id,t])=>`<button role="tab" data-view="${id}" class="${id===VIEW?'on':''}">${t}</button>`).join('')}</div>`;
 }
 listen(document,'click',e=>{const b=e.target.closest('[data-view]');if(!b)return;e.preventDefault();showView(b.dataset.view)});
 // views switch inside the page; the URL hash stays the Office route

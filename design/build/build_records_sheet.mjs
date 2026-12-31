@@ -27,15 +27,28 @@ const flags = r => {
 // "Needs attention" in the app: !available || acquisitionOld || observationOld || reason
 const attentionRule = r => { const fr = freshness(r); return !r.available || fr.acq || fr.obs || !!r.reason };
 const areas = {};
-const attention = [];
+// Publish every covered series once. Related figures retain their own provider,
+// frequency and observation date and never change the missing series' status.
+const attention = [], healthy = {};
+const references = r => {
+  if ((r.available && !r.original) || r.group !== 'Macro') return [];
+  const metric = r.metric === 'id-retail-gem' ? 'id-retail' : r.metric;
+  return C.records.filter(other => other.group === r.group && other.scopeId === r.scopeId &&
+    other.metric === metric && other.available && Number.isFinite(other.latestValue))
+    .sort((a,b) => String(b.observedAt).localeCompare(String(a.observedAt)))
+    .map(({label,source,frequency,observedAt,latestValue,unit}) => ({label,source,frequency,observedAt,latestValue,unit}));
+};
 for (const r of C.records) {
   const a = areas[r.group] || (areas[r.group] = { total: 0, available: 0, unavailable: 0, attention: 0 });
   a.total++; r.available ? a.available++ : a.unavailable++;
-  const f = flags(r);
-  if (attentionRule(r)) { a.attention++; attention.push({ id: r.id, g: r.group, l: r.label, s: r.scope, m: r.metric, f: r.frequency, u: r.unit, n: r.count, av: r.available, ob: r.observedAt, rt: r.retrievedAt, src: r.source, url: r.sourceUrl, why: r.reason, alt: (r.alternatives || []).length, cov: r.coverage || null, fl: f, v: r.latestValue }) }
+  const flagged = attentionRule(r);
+  if (flagged) a.attention++;
+  const target = flagged ? attention : (healthy[r.group] ??= []);
+  target.push({ id: r.id, g: r.group, l: r.label, s: r.scope, m: r.metric, f: r.frequency, u: r.unit,
+    n: r.count, av: r.available, ob: r.observedAt, rt: r.retrievedAt, src: r.source, url: r.sourceUrl,
+    why: r.reason, alt: (r.alternatives || []).length, cov: r.coverage || null, fl: flagged ? flags(r) : [],
+    v: r.latestValue, chart: r.chart, original: r.original, related: r.available && !r.original ? undefined : references(r) });
 }
-// a small, honest sample of healthy records per area for the "All connected series" view
-const healthy = {}; for (const r of C.records) { if (attentionRule(r)) continue; const h = healthy[r.group] || (healthy[r.group] = []); if (h.length < 40) h.push({ id: r.id, g: r.group, l: r.label, s: r.scope, m: r.metric, f: r.frequency, u: r.unit, n: r.count, av: true, ob: r.observedAt, rt: r.retrievedAt, src: r.source, url: r.sourceUrl, alt: (r.alternatives || []).length, cov: r.coverage || null, fl: [], v: r.latestValue }) }
 const flagCount = {}; for (const a of attention) for (const f of a.fl) flagCount[f] = (flagCount[f] || 0) + 1;
 const out = { checkedAt: new Date(NOW).toISOString(), generatedAt: C.generatedAt, summary: C.summary, publications: C.publications, policy: C.policy, areas, flagCount, attention, healthy,
   csvColumns: 'symbol,market,exchange,currency,provider,retrievedAt,timezone,interval,session,date,open,high,low,close,volume,complete,adjustment,adjustmentMethod,adjustmentEvidence,permissionEvidence,sourceUrl'.split(',') };

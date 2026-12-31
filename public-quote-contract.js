@@ -6,15 +6,15 @@ const close=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-9*M
 // fall through to the common shares of its parent.
 const listings=new Map();
 for(const [provider,exchange,venue,symbols] of [
- ['massive','Nasdaq','NGM','ACAAW BRRKW CRACW ILLUW OIMAW PTACW SORNW'],
- ['massive','NYSE','NYQ','AMPX-WT GCTS-WT KRSP-WT LZM-WT NPWR-WT OXY-WT SAGU-WT SKYH-WT'],
+ ['massive','Nasdaq','NGM','ACAAW BRRKW CRACW ILLUW LUCYW OIMAW PTACW SORNW'],
+ ['massive','NYSE','NYQ','AMPX-WT GCTS-WT KRSP-WT LZM-WT MZYX-WT NE-WTA NPWR-WT OXY-WT SAGU-WT SKYH-WT'],
  ['stockanalysis','NYSE','NYQ','ALUB ALUB-WT BIO-B COPL-WT ETSS-WT EVAC-WT FTRA-WT HYAC IRAB KPET-WT MTAL MTNE-WT SAC SAC-WT SAGU SAMO-WT SBXE-WT VECA VII-WT WENC XFLH YCY-WT'],
  ['stockanalysis','NYSE','NYQ','JENA-RI SAGU-RI WENC-RI WPAC-RI'],
  ['stockanalysis','NYSE American','ASE','PCG-PI QSPC-WT UAC'],
  ['stockanalysis','NYSE Arca','PCX','UWTU']
 ]){
  for(const symbol of symbols.split(' ')){
-  const ticker=symbol.replace(/-WT$/,'.WS').replace(/-RI$/,'.RT').replace(/-PI$/,'.PRI').replace('-','.'),slug=ticker.toLowerCase();
+  const ticker=symbol.replace(/-WTA$/,'.WS.A').replace(/-WT$/,'.WS').replace(/-RI$/,'.RT').replace(/-PI$/,'.PRI').replace('-','.'),slug=ticker.toLowerCase();
   const url=provider==='massive'?'https://massive.com/quote/'+slug:
    'https://stockanalysis.com/'+(ticker==='UWTU'?'etf':'stocks')+'/'+slug+'/history/';
   listings.set(symbol,Object.freeze({provider,ticker,exchange,venue,url,warrant:provider==='massive'||ticker.endsWith('.WS')}));

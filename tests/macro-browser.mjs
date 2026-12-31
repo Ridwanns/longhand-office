@@ -41,8 +41,19 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   for(const width of [1440,1024,768,390,320]){await p.setViewportSize({width,height:950});for(const view of ['overview','economy','sources','rates','markets']){await go('id',view);check(view+' fits '+width+'px without page overflow',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(view==='economy'){await p.waitForFunction(()=>[...document.querySelectorAll('.macro-history [data-macro-chart] svg text')].every(e=>parseFloat(getComputedStyle(e).fontSize)*e.getScreenCTM().a>=10));check('Graph labels remain readable at '+width+'px',await p.locator('.macro-history [data-macro-chart] svg text').evaluateAll(nodes=>nodes.every(e=>parseFloat(getComputedStyle(e).fontSize)*e.getScreenCTM().a>=10)));}}}
   await p.setViewportSize({width:390,height:900});await go('id');check('Touch layout keeps every region and section link visible',await p.locator('#macro-country').evaluate(e=>e.getBoundingClientRect().width>=44)&&await p.locator('.macro-section-nav>a,.macro-evidence-menu>summary').evaluateAll(a=>a.length===6&&a.every(e=>e.getBoundingClientRect().height>=44)));
   check('Reduced motion removes the workspace entrance animation',await p.locator('#main').evaluate(e=>getComputedStyle(e).animationDuration.split(',').every(s=>parseFloat(s)<=0.001)));
-  await p.keyboard.press('Escape');await p.locator('.macro-page-title').scrollIntoViewIfNeeded();await p.screenshot({path:'C:/Users/user/OneDrive/Documents/Longhand Office/validation/macro-mobile.png',fullPage:true});await p.locator('#theme-toggle').click();await p.screenshot({path:'C:/Users/user/OneDrive/Documents/Longhand Office/validation/macro-mobile-dark.png',fullPage:true});check('Dark theme applies without losing content',await p.locator('html').getAttribute('data-theme')==='dark'&&await p.locator('.macro-metric').count()===2);await p.locator('#theme-toggle').click();
-  await p.setViewportSize({width:1440,height:1100});await go('id');await p.screenshot({path:'C:/Users/user/OneDrive/Documents/Longhand Office/validation/macro-desktop.png',fullPage:true});
+  await p.keyboard.press('Escape');
+  await p.locator('.macro-page-title').scrollIntoViewIfNeeded();
+  const theme=()=>p.locator('html').getAttribute('data-theme');
+  const initial=await theme();
+  const metrics=()=>p.locator('.macro-metric').allTextContents();
+  const values=await metrics();
+  check('Initial theme and observations',initial==='dark'&&values.length===2);
+  for(const next of ['light','dark']){
+   await p.locator('#theme-toggle').click();
+   check(next+' theme keeps both observations',await theme()===next&&JSON.stringify(await metrics())===JSON.stringify(values));
+   await p.screenshot({path:'validation/macro-mobile'+(next==='dark'?'-dark':'')+'.png',fullPage:true});
+  }
+  await p.setViewportSize({width:1440,height:1100});await go('id');await p.screenshot({path:'validation/macro-desktop.png',fullPage:true});
   let variant=structuredClone(feed);await p.route(/(?:data\/macro\.json|api\/market\/macro\/snapshot)$/,r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(variant)}));
   const idx=id=>variant.series.find(s=>s.id===id);
   variant.series=variant.series.map(s=>s.id==='us-gdp'?{...s,error:'TEST ONLY source failed <img src=x onerror=alert(1)>',observations:[]}:s);await go('us');check('One failed series leaves the independent CPI visible, with no zero GDP or quadrant',await p.locator('[data-macro-series="us-gdp"]').innerText().then(t=>t.includes('Unavailable'))&&await p.locator('[data-macro-series="us-cpi"] .macro-value').innerText().then(t=>t.includes('% YoY'))&&await p.locator('.macro-quad .is-observed').count()===0&&await p.locator('.macro-content img').count()===0);

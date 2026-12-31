@@ -103,7 +103,7 @@ export async function portfolioMarks(p){
   try{
    const l=portfolioListing(h.symbol,p.currency);
    const market=forward?.markets[l.market],row=market?.symbols[l.ticker];
-   const btn=document.createElement('button');btn.type='button';btn.textContent=h.symbol+' ↗';
+   const btn=document.createElement('button');btn.type='button';btn.textContent=h.symbol;
    btn.title='Open Trading Lab';btn.onclick=()=>{link=l;location.hash='quant/view/trading'};
    name.replaceChildren(btn);
    if(row){

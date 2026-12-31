@@ -1,0 +1,24 @@
+{
+  "label": "Manning & Napier Callodine BDC Income ETF",
+  "source": "Nasdaq",
+  "sourceUrl": "https://www.nasdaq.com/market-activity/etf/cbif",
+  "retrievedAt": "2026-12-30T02:10:13.428Z",
+  "frequency": "session",
+  "unit": "USD",
+  "note": "29 Dec 2026 · Intraday observation, regular close and global session quote. Times in New York. No earlier daily history supplied.",
+  "points": [
+    [
+      "2026-12-29T19:44:00.000Z",
+      25.0699
+    ],
+    [
+      "2026-12-29T21:00:00.000Z",
+      25.0697
+    ],
+    [
+      "2026-12-30T01:32:00.000Z",
+      25.0745
+    ]
+  ],
+  "archived": false
+}

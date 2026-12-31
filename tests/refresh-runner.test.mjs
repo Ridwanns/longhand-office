@@ -15,6 +15,7 @@ async function runRefresh(t,{priceStep,failDirectory=false}){
  const mark=name=>"import {appendFileSync} from 'node:fs';appendFileSync('ran.txt','"+name+"\\n');";
  for(const file of ['refresh-local-data.mjs','pages-snapshot.mjs']){await mkdir(path.join(dir,'scripts'),{recursive:true});await copyFile(path.join(scripts,file),path.join(dir,'scripts',file))}
  await put('scripts/pages-data.mjs','export async function generatePagesData(){'+priceStep+'}');
+ await put('scripts/refresh-series.mjs',mark('series')+'export async function refreshSeries(){}');
  await put('scripts/official-rates-data.mjs','export async function retainOfficialRatesFile(){}');
  await put('scripts/retain-macro-data.mjs','export async function retainMacroData(){}');
  await put('scripts/source-integrity-data.mjs','export async function collectSourceIntegrity(){}');
@@ -41,7 +42,7 @@ async function runRefresh(t,{priceStep,failDirectory=false}){
 test('a clean refresh builds the local edition and then publishes it',async t=>{
  const {result,ran}=await runRefresh(t,{priceStep:''});
  assert.equal(result.status,0,result.stdout+result.stderr);
- assert.deepEqual(ran,['build','publish']);
+ assert.deepEqual(ran,['series','build','publish']);
 });
 test('a failed price step still builds but never publishes',async t=>{
  const {result,ran}=await runRefresh(t,{priceStep:"throw Error('source down')"});
