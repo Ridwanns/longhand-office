@@ -95,6 +95,13 @@ body .research-lab .advanced-core-audit{margin:18px 0;border-top:1px solid var(-
 .core-forecast-grid th,.core-forecast-grid td{font-size:11px;padding:9px 6px;letter-spacing:0;text-transform:none;white-space:normal}
 .core-forecast-grid td{font-variant-numeric:tabular-nums}
 .core-forecast-grid td:last-child{min-width:0}
+.adaptive-forecast{display:grid;gap:4px;margin-top:8px;border-top:1px solid var(--line);padding-block:10px;font-size:12px;line-height:1.55;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.adaptive-forecast>div:first-child,.adaptive-forecast dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px}
+.adaptive-forecast strong{font-weight:600}
+.adaptive-forecast details{margin-top:4px}
+.adaptive-forecast summary{cursor:pointer;color:var(--cc-brass)}
+.adaptive-forecast dl,.adaptive-forecast details p{margin:8px 0}
+.adaptive-forecast dd{margin:0}
 .monitor-source-histories>h3{font:600 16px/1.4 'Segoe UI',Arial,sans-serif;margin:20px 0 12px}
 @media(max-width:1000px){.core-forecast-grid{grid-template-columns:1fr}}
 .research-lab #ticker-output{display:none!important}

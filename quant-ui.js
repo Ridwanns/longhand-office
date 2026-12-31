@@ -1,3 +1,4 @@
+import {adaptiveForDisplay} from './adaptive-forecast.js';
 import {coreScenarioDisplayPaths} from './quant-math.js';
 import {mountResearchLab,finishResearchMount,showResearchView} from './research-lab.js';
 import {lineFigure,monteCarloFigure,chartSize} from './quant-charts.js';
@@ -50,9 +51,34 @@ export function quantPage(route){
 function chart(series,labels,title,options={}){const size=chartSize('#quant-run'),available=options.width===520&&innerWidth>1100?(size.renderWidth-30)/2:size.renderWidth;return lineFigure(series,labels,{title,...size,renderWidth:available-42,...options});}
 const coreDisplayCache=new WeakMap();
 function coreDisplayPaths(run){if(!coreDisplayCache.has(run)){const sim=run.results.simulation,replayed=coreScenarioDisplayPaths(run.dataset.observations.map(o=>o.price),sim.horizon,sim.seed);coreDisplayCache.set(run,JSON.stringify(replayed.slice(0,sim.selectedPaths.length))===JSON.stringify(sim.selectedPaths)?replayed:sim.selectedPaths);}return coreDisplayCache.get(run);}
+const formatError=v=>Number.isFinite(v)?n(v*100)+' pp':'Unavailable';
+function adaptiveSummary(run,f){
+ const m=adaptiveForDisplay(run,f);
+ if(!m)return '<p class="quiet-note">Adaptive needs matched test dates.</p>';
+ const percent=value=>new Intl.NumberFormat('en-GB',{style:'percent',maximumFractionDigits:2}).format(value);
+ const range=m.interval
+  ?'Empirical 90% range '+percent(Math.expm1(m.interval.lower))+' to '+percent(Math.expm1(m.interval.upper))
+  :'Range unavailable · needs 20 scaled errors and a positive spread';
+ const relative=name=>{
+  const base=f.models.find(row=>row.name===name)?.rmse;
+  if(!(base>0))return 'No relative score vs '+name;
+  const delta=m.rmse/base-1;
+  return delta===0?'Tied with '+name:pct(Math.abs(delta))+(delta>0?' higher':' lower')+' RMSE vs '+name;
+ };
+ return `<div class="adaptive-forecast" data-adaptive="${f.horizon}">
+  <div><strong>Adaptive v1 · Experimental</strong><strong>${pct(m.priceReturn)}</strong></div>
+  <div>${range}</div>
+  <div>RMSE ${formatError(m.rmse)} · Direction accuracy ${percent(m.directionAccuracy)}</div>
+  <details><summary>Weights and test results</summary>
+   <p>Recalculated from this saved history. Each weight uses up to 60 earlier errors from completed windows. The saved core models stay unchanged.</p>
+   <dl>${m.components.map(c=>`<div><dt>${c.name}</dt><dd>${percent(c.weight)}</dd></div>`).join('')}</dl>
+   <p>${m.updates} weight updates · ${m.count} matching test windows. ${m.count<20?'Limited sample. ':''}${relative('Zero')}. ${relative('Mean')}.</p>
+   <p>${m.intervalCount?'Observed coverage '+percent(m.coverage)+' across '+m.intervalCount+' test intervals.':'No test intervals yet.'} ${m.interval?'The range uses '+m.interval.errors+' past errors scaled by volatility. Future coverage can differ.':''}</p>
+  </details>
+ </div>`;
+}
 function coreForecastSummary(run){
- const formatError=v=>Number.isFinite(v)?n(v*100)+' pp':'Unavailable';
- return '<section class="core-forecast-summary" aria-label="Core forecast comparison"><h3>Core forecasts · '+esc(run.config.market+' · '+run.config.ticker)+'</h3><p class="core-forecast-period">History through '+esc(researchDate(run.dataset.metadata.lastCompletedSession))+' · implied simple returns · historical test errors</p><div class="core-forecast-grid">'+run.results.forecasts.map(f=>'<article><h4>'+f.horizon+' sessions</h4><div class="table-wrap" tabindex="0"><table><thead><tr><th>Model</th><th>Implied return</th><th>RMSE</th><th>Direction accuracy</th></tr></thead><tbody>'+f.models.map(m=>'<tr><th scope="row">'+esc(m.name)+'</th><td>'+pct(m.priceReturn)+'</td><td>'+formatError(m.rmse)+'</td><td>'+pct(m.directionAccuracy)+'</td></tr>').join('')+'</tbody></table></div></article>').join('')+'</div></section>';
+ return '<section class="core-forecast-summary" aria-label="Return forecast comparison"><h3>Return forecasts · '+esc(run.config.market+' · '+run.config.ticker)+'</h3><p class="core-forecast-period">History through '+esc(researchDate(run.dataset.metadata.lastCompletedSession))+' · implied simple returns · historical RMSE in log percentage points</p><div class="core-forecast-grid">'+run.results.forecasts.map(f=>'<article><h4>'+f.horizon+' sessions</h4><div class="table-wrap" tabindex="0"><table><thead><tr><th>Model</th><th>Implied return</th><th>RMSE</th><th>Direction accuracy</th></tr></thead><tbody>'+f.models.map(m=>'<tr><th scope="row">'+esc(m.name)+'</th><td>'+pct(m.priceReturn)+'</td><td>'+formatError(m.rmse)+'</td><td>'+pct(m.directionAccuracy)+'</td></tr>').join('')+'</tbody></table></div>'+adaptiveSummary(run,f)+'</article>').join('')+'</div></section>';
 }
 function resultPage(j){
  const d=j.dataset,m=d.metadata,r=j.results,h=r.historical,dates=d.observations.map(x=>x.date),sim=r.simulation;

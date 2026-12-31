@@ -1,5 +1,13 @@
 import {materialGap} from './quant-history.js';
-export const PREDICTION_VERSION='longhand-prospective-1.0.0';
+import {ADAPTIVE_VERSION,adaptiveForecaster} from './adaptive-forecast.js';
+import {MIN_OBSERVATIONS} from './quant-math.js';
+const LEGACY_VERSION='longhand-prospective-1.0.0';
+export const PREDICTION_VERSION='longhand-prospective-1.1.0';
+export function predictionNames(version){
+ if(version===LEGACY_VERSION)return ['AR1','Ridge','Mean','Zero'];
+ if(version===PREDICTION_VERSION)return ['AR1','Ridge','Mean','Zero','Adaptive'];
+ throw Error('Unsupported forecast registry version.');
+}
 function validateOutcomeEvidence(e,p,checkedAt){if(!e||e.provider!=='Yahoo Finance'||!/^[a-f0-9]{64}$/.test(e.sourceHash)||e.sourceUrl!=='https://finance.yahoo.com/quote/'+p.ticker+(p.market==='IDX'?'.JK/':'/')||!Number.isFinite(Date.parse(e.retrievedAt))||!Number.isFinite(Date.parse(e.publishedAt))||Date.parse(e.retrievedAt)>Date.parse(e.publishedAt)+300000||Date.parse(e.publishedAt)>Date.parse(checkedAt)+300000)throw Error('Invalid retained outcome source provenance.');}
 const iso=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 export function exchangeClock(at,market){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:market==='IDX'?'Asia/Jakarta':'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(at)),p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return {date:p.year+'-'+p.month+'-'+p.day,minutes:Number(p.hour)*60+Number(p.minute)};}
@@ -13,9 +21,19 @@ export function registrationEligibility(run,at=new Date().toISOString()){
  if(clock.date>cutoff&&weekday!==0&&weekday!==6&&clock.minutes>=(run.config.market==='IDX'?540:570))return 'A later trading session may already have started. Wait for a publication containing the latest completed session.';
  return null;
 }
-export function createPrediction(run,horizon,at=new Date().toISOString(),id=crypto.randomUUID()){
+export function createPrediction(run,horizon,at=new Date().toISOString(),id=crypto.randomUUID(),mathVersion){
  const reason=registrationEligibility(run,at);if(reason)throw Error(reason);const f=run.results.forecasts.find(f=>f.horizon===horizon);if(!f||![5,20].includes(horizon))throw Error('Unsupported prediction horizon.');
- return {format:'longhand-prospective-prediction',version:1,mathVersion:PREDICTION_VERSION,id,registeredAt:at,coreRunId:run.id,coreModelVersion:run.results.modelVersion||run.config.modelVersion||'unrecorded',coreResultHash:run.resultHash,market:run.config.market,ticker:run.config.ticker,currency:run.dataset.metadata.currency,basis:run.config.basis,cutoff:run.dataset.observations.at(-1).date,basePrice:run.dataset.observations.at(-1).price,horizon,forecasts:f.models.map(m=>({name:m.name,logReturn:m.prediction,interval:m.interval?{lower:m.interval.lower,upper:m.interval.upper}:null})),status:'pending',outcome:null};
+ const prices=run.dataset.observations.map(r=>r.price);
+ mathVersion??=prices.length>=MIN_OBSERVATIONS?PREDICTION_VERSION:LEGACY_VERSION;
+ const names=predictionNames(mathVersion);
+ const forecasts=f.models.map(m=>({name:m.name,logReturn:m.prediction,interval:m.interval?{lower:m.interval.lower,upper:m.interval.upper}:null}));
+ if(mathVersion===PREDICTION_VERSION){
+  if(prices.length<MIN_OBSERVATIONS)throw Error('Insufficient history for Adaptive registration.');
+  const {prediction,interval}=adaptiveForecaster(prices,horizon)(prices.length-1);
+  forecasts.push({name:'Adaptive',logReturn:prediction,interval:interval?{lower:interval.lower,upper:interval.upper}:null});
+ }
+ if(!sameNames(forecasts,names))throw Error('Missing or duplicate forecast model.');
+ return {format:'longhand-prospective-prediction',version:1,mathVersion,...(mathVersion===PREDICTION_VERSION?{adaptiveVersion:ADAPTIVE_VERSION}:{}),id,registeredAt:at,coreRunId:run.id,coreModelVersion:run.results.modelVersion||run.config.modelVersion||'unrecorded',coreResultHash:run.resultHash,market:run.config.market,ticker:run.config.ticker,currency:run.dataset.metadata.currency,basis:run.config.basis,cutoff:run.dataset.observations.at(-1).date,basePrice:run.dataset.observations.at(-1).price,horizon,forecasts,status:'pending',outcome:null};
 }
 export function predictionOutcome(p,history,checkedAt=new Date().toISOString()){
  if(history?.metadata?.outcomeEvidence){validateOutcomeEvidence(history.metadata.outcomeEvidence,p,checkedAt);if(history.metadata.outcomeEvidence.retrievedAt!==history.metadata.retrievedAt)throw Error('Outcome evidence acquisition does not match the source.');}
@@ -31,4 +49,33 @@ export function predictionOutcome(p,history,checkedAt=new Date().toISOString()){
  const actual=Math.log(selected.at(-1)[priceKey]/p.basePrice),sign=v=>Math.abs(v)<=1e-12?0:Math.sign(v);
  return {checkedAt,date,endPrice:selected.at(-1)[priceKey],actualLogReturn:actual,sourceRetrievedAt:history.metadata.retrievedAt,rows:selected.map(r=>({date:r.date,price:r[priceKey]})),scores:p.forecasts.map(f=>({name:f.name,error:actual-f.logReturn,absoluteError:Math.abs(actual-f.logReturn),directionMatched:sign(actual)===sign(f.logReturn),intervalCovered:f.interval?actual>=f.interval.lower&&actual<=f.interval.upper:null})),...(history.metadata.outcomeEvidence?{sourceEvidence:history.metadata.outcomeEvidence}:{})};
 }
-export function validatePrediction(p){if(p?.coreModelVersion!==undefined&&(typeof p.coreModelVersion!=='string'||!p.coreModelVersion||p.coreModelVersion.length>100)||p?.format!=='longhand-prospective-prediction'||p.version!==1||p.mathVersion!==PREDICTION_VERSION||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(p.id)||!Number.isFinite(Date.parse(p.registeredAt))||Date.parse(p.registeredAt)>Date.now()+300000||!['US','IDX'].includes(p.market)||p.currency!==(p.market==='US'?'USD':'IDR')||!['raw','adjusted'].includes(p.basis)||!iso(p.cutoff)||!Number.isFinite(p.basePrice)||p.basePrice<=0||![5,20].includes(p.horizon)||!['pending','settled'].includes(p.status)||!Array.isArray(p.forecasts)||p.forecasts.length!==4||p.forecasts.map(f=>f.name).sort().join(',')!=='AR1,Mean,Ridge,Zero'||p.forecasts.some(f=>!Number.isFinite(f.logReturn)||f.interval&&(!Number.isFinite(f.interval.lower)||!Number.isFinite(f.interval.upper)||f.interval.lower>f.interval.upper)))throw Error('Invalid prospective prediction record.');if(p.status==='pending'&&p.outcome!==null||p.status==='settled'&&!p.outcome)throw Error('Inconsistent prediction outcome.');if(p.status==='settled'){const o=p.outcome,key=p.basis==='adjusted'?'adjustedClose':'rawClose';if(!Array.isArray(o.rows)||o.rows.length!==p.horizon)throw Error('Incomplete retained outcome window.');const history={metadata:{ticker:p.ticker,market:p.market,currency:p.currency,retrievedAt:o.sourceRetrievedAt,...(o.sourceEvidence?{outcomeEvidence:o.sourceEvidence}:{})},rows:[{date:p.cutoff,[key]:p.basePrice,complete:true},...o.rows.map(r=>({date:r.date,[key]:r.price,complete:true}))]};if(JSON.stringify(predictionOutcome(p,history,o.checkedAt))!==JSON.stringify(o))throw Error('Retained outcome scores do not reconcile to frozen forecasts and prices.');}if(p.sourceRevisionUnresolved!==undefined&&typeof p.sourceRevisionUnresolved!=='boolean')throw Error('Invalid source-revision state.');if(p.lastReview!==undefined||p.reviewHistory!==undefined){if(!p.lastReview||!Array.isArray(p.reviewHistory)||p.reviewHistory.length>30)throw Error('Invalid retained source reviews.');for(const r of [...p.reviewHistory,p.lastReview]){if(!r||!['pending','settled','unchanged','revised','unavailable'].includes(r.state)||typeof r.reason!=='string'||r.reason.length>600||!Number.isFinite(Date.parse(r.checkedAt))||Date.parse(r.checkedAt)>Date.now()+300000||Date.parse(r.checkedAt)<Date.parse(p.registeredAt)||r.requiredSessions!==p.horizon||!Number.isSafeInteger(r.observedSessions)||r.observedSessions<0||r.observedSessions>p.horizon)throw Error('Invalid retained outcome review.');if(r.sourceEvidence)validateOutcomeEvidence(r.sourceEvidence,p,r.checkedAt);}}return p;}
+function sameNames(forecasts,names){
+ return Array.isArray(forecasts)&&forecasts.length===names.length&&names.every(name=>forecasts.some(f=>f?.name===name));
+}
+export function validatePrediction(p){
+ const names=predictionNames(p?.mathVersion);
+ const expectedAdaptive=p.mathVersion===PREDICTION_VERSION?ADAPTIVE_VERSION:undefined;
+ if(p.coreModelVersion!==undefined&&(typeof p.coreModelVersion!=='string'||!p.coreModelVersion||p.coreModelVersion.length>100)||
+  p.format!=='longhand-prospective-prediction'||p.version!==1||p.adaptiveVersion!==expectedAdaptive||
+  !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(p.id)||
+  !Number.isFinite(Date.parse(p.registeredAt))||Date.parse(p.registeredAt)>Date.now()+300000||
+  !['US','IDX'].includes(p.market)||p.currency!==(p.market==='US'?'USD':'IDR')||!['raw','adjusted'].includes(p.basis)||
+  !iso(p.cutoff)||!Number.isFinite(p.basePrice)||p.basePrice<=0||![5,20].includes(p.horizon)||!['pending','settled'].includes(p.status)||
+  !sameNames(p.forecasts,names)||p.forecasts.some(f=>!Number.isFinite(f.logReturn)||f.interval!=null&&(!Number.isFinite(f.interval.lower)||!Number.isFinite(f.interval.upper)||f.interval.lower>f.interval.upper)))throw Error('Invalid prospective prediction record.');
+ if(p.status==='pending'&&p.outcome!==null||p.status==='settled'&&!p.outcome)throw Error('Inconsistent prediction outcome.');
+ if(p.status==='settled'){
+  const o=p.outcome,key=p.basis==='adjusted'?'adjustedClose':'rawClose';
+  if(!Array.isArray(o.rows)||o.rows.length!==p.horizon)throw Error('Incomplete retained outcome window.');
+  const history={metadata:{ticker:p.ticker,market:p.market,currency:p.currency,retrievedAt:o.sourceRetrievedAt,...(o.sourceEvidence?{outcomeEvidence:o.sourceEvidence}:{})},rows:[{date:p.cutoff,[key]:p.basePrice,complete:true},...o.rows.map(r=>({date:r.date,[key]:r.price,complete:true}))]};
+  if(JSON.stringify(predictionOutcome(p,history,o.checkedAt))!==JSON.stringify(o))throw Error('Retained outcome scores do not reconcile to frozen forecasts and prices.');
+ }
+ if(p.sourceRevisionUnresolved!==undefined&&typeof p.sourceRevisionUnresolved!=='boolean')throw Error('Invalid source-revision state.');
+ if(p.lastReview!==undefined||p.reviewHistory!==undefined){
+  if(!p.lastReview||!Array.isArray(p.reviewHistory)||p.reviewHistory.length>30)throw Error('Invalid retained source reviews.');
+  for(const r of [...p.reviewHistory,p.lastReview]){
+   if(!r||!['pending','settled','unchanged','revised','unavailable'].includes(r.state)||typeof r.reason!=='string'||r.reason.length>600||!Number.isFinite(Date.parse(r.checkedAt))||Date.parse(r.checkedAt)>Date.now()+300000||Date.parse(r.checkedAt)<Date.parse(p.registeredAt)||r.requiredSessions!==p.horizon||!Number.isSafeInteger(r.observedSessions)||r.observedSessions<0||r.observedSessions>p.horizon)throw Error('Invalid retained outcome review.');
+   if(r.sourceEvidence)validateOutcomeEvidence(r.sourceEvidence,p,r.checkedAt);
+  }
+ }
+ return p;
+}
