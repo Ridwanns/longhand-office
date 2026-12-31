@@ -134,7 +134,9 @@ function startSky(canvas){
  let bearing=skyBearing(location.hash),destination=bearing;
  let dark=true,nextPaint=0,activeUntil=0;
  const wake=()=>{activeUntil=performance.now()+650};
- let offset=window.scrollY;
+ // Reading scrollY while the desk is mounting forces a synchronous style
+ // update. The first resize delivery already runs after that layout.
+ let offset=0;
  window.addEventListener('scroll',()=>{offset=window.scrollY;wake()},{passive:true});
  const paused=()=>document.body.classList.contains('lh-still');
 
@@ -231,8 +233,9 @@ function startSky(canvas){
   paint();
   if(!reduce.matches&&!paused())raf=requestAnimationFrame(frame);
  }
- function resize(){
-  const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
+ function resize([{contentRect}]){
+  if(!w)offset=window.scrollY;
+  const width=Math.max(1,Math.round(contentRect.width)),height=Math.max(1,Math.round(contentRect.height));
   const scale=Math.min(devicePixelRatio||1,1.5,Math.sqrt(1900000/(width*height)));
   if(w===width&&h===height&&ratio===scale)return;
   w=width;h=height;ratio=scale;sync();

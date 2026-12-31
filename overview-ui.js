@@ -39,7 +39,7 @@ export function commandCenterPage(asOf){return `<div class="command-center desk 
 <div class="cc-grid">
 <header class="cc-bar"><div class="cc-crumb"><span>Sheet 01</span><i aria-hidden="true">/</i><strong>Market overview</strong></div><span class="cc-chip"><b class="cc-live" aria-hidden="true"></b>Dated quotes</span><span class="cc-bar-date" data-cc-bar-date>${labelDate(asOf)}</span><button class="lh-explore" type="button">Explore ↓</button></header>
 <section class="cc-panel cc-hero" aria-labelledby="cc-hero-title"><header class="command-heading desk-hero cc-hero-copy"><p class="desk-kicker" id="cc-hero-title"><span data-desk-close>${labelDate(asOf)}</span></p><h2 data-desk-headline>Global macro</h2></header>
-<div class="cc-map">${consoleMapMarkup()}
+<div class="cc-map">
 <div class="cc-map-tools"><button type="button" data-open-globe disabled>Globe</button><label title="Indices by country"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><select data-global-country aria-label="Indices by country"><option value="">Choose a country</option></select></label>
 </div></div>
 <div class="cc-map-key" hidden><strong data-global-name></strong><span class="cc-map-credit">Yahoo Finance · index points · may be delayed</span><button type="button" data-map-close aria-label="Close indices">×</button></div><div class="cc-index-tape" data-global-value aria-live="polite" hidden></div></section>
@@ -302,14 +302,17 @@ export async function mountCommandCenter(data,asOf){
  for(const area of panels.keys())if(area)sizing.observe(area);
  stopSizing=()=>{sizing.disconnect();cancelAnimationFrame(resizeFrame);};
  renderPrivate(root,data,asOf);
- // On a return visit the country list and quotes are already cached.
- // Batch the map targets with the charts to avoid a separate layout of
- // the entire SVG between room entry and the first chart measurement.
- const afterPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
- const returning=feedCache&&!document.hidden?afterPaint():null;
+ // A cached feed and the country list often resolve in the same frame.
+ // Give each batch its own paint, including construction of the atlas SVG.
+ // Keep the base map independent of the availability of country data.
+ let paint=Promise.resolve();
+ const afterPaint=()=>paint=paint.then(()=>document.hidden||!root.isConnected||own!==ticket?
+  undefined:new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0))));
+ afterPaint().then(()=>{
+  if(root.isConnected&&own===ticket)root.querySelector('.cc-map').insertAdjacentHTML('afterbegin',consoleMapMarkup());
+ });
  loadSheetData(['countries']).then(async()=>{
-  if(returning)await returning;
-  else if(!document.hidden)await afterPaint();
+  await afterPaint();
   if(root.isConnected&&own===ticket)showCoverage(root,window.COUNTRIES);
  }).catch(()=>{ /* The GDP readout stays unavailable independently of market quotes. */ });
  root.querySelector('.cc-switch').addEventListener('keydown',event=>{
@@ -327,9 +330,7 @@ export async function mountCommandCenter(data,asOf){
  root.addEventListener('click',e=>{const row=e.target.closest('[data-desk-row]');if(!row||e.target.closest('a,button')||!feedCache)return;featured=row.dataset.deskRow;renderFeature(root);});
  root.querySelector('[data-command-currency]').addEventListener('change',e=>{currencyChoice=e.target.value;renderPrivate(root,data,asOf);});
  try{await readFeed();
-  // Yield one paint on a cached return, so the new room appears before chart layout.
-  if(returning)await returning;
-  else if(!document.hidden)await afterPaint();
+  await afterPaint();
   if(!root.isConnected||own!==ticket)return;renderMarkets(root,feedCache.markets);
   if(!document.hidden)await afterPaint();
   if(!root.isConnected||own!==ticket)return;

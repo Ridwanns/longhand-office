@@ -56,7 +56,7 @@ export function trace(host,points,{name,format,read,axis=true,step=false,stamps,
   host.setAttribute('aria-valuemin','1');
   host.setAttribute('aria-valuemax',points.length);
  }
- let index=-1;
+ let index=-1,pinned=-1;
  function show(i,active){
   i=Math.min(points.length-1,Math.max(0,i));
   if(i===index&&active===host.classList.contains('inspecting'))return;
@@ -73,7 +73,7 @@ export function trace(host,points,{name,format,read,axis=true,step=false,stamps,
   }
   read(active?{i,date,value,text:format(value)}:null);
  }
- const end=()=>show(initial>=0?initial:points.length-1,false);
+ const end=()=>show(pinned>=0?pinned:initial>=0?initial:points.length-1,pinned>=0);
  const inspect=e=>{
   const rect=area.getBoundingClientRect();
   if(!rect.width)return;
@@ -91,29 +91,38 @@ export function trace(host,points,{name,format,read,axis=true,step=false,stamps,
   if(!e.isPrimary||e.button!==0)return;
   start=e.clientX;
   scrubbed=false;
-  if(e.isPrimary)area.setPointerCapture(e.pointerId);
+  area.setPointerCapture(e.pointerId);
   inspect(e);
  };
  area.onpointermove=e=>{
+  if(!e.isPrimary)return;
   if(start!==null&&Math.abs(e.clientX-start)>6)scrubbed=true;
   inspect(e);
  };
  area.onpointerup=e=>{
+  if(!e.isPrimary)return;
   if(start!==null)inspect(e);
   start=null;
  };
  if(link)area.onclick=e=>{if(scrubbed){e.preventDefault();scrubbed=false}};
  area.onpointerleave=e=>{if(e.pointerType==='mouse'&&start===null)end()};
- area.onpointercancel=()=>{start=null;end()};
+ area.onpointercancel=e=>{if(e.isPrimary){start=null;scrubbed=false;end()}};
  target.onblur=end;
  target.onkeydown=e=>{
   if(e.altKey||e.metaKey||e.ctrlKey)return;
   const next={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:points.length-1};
   if(!link){next.ArrowDown=index-1;next.ArrowUp=index+1;next.PageUp=index+10;next.PageDown=index-10}
-  if(e.key==='Escape')end();
+  if(e.key==='Escape'){pinned=-1;end()}
   if(Object.hasOwn(next,e.key)){e.preventDefault();show(next[e.key],true)}
  };
  end();
+ // Dashboard shortcuts share the same coordinates and formatter as scrubbing.
+ // A temporary hover returns to the pinned observation on pointer leave.
+ return {
+  pin(i){pinned=i;end()},
+  reset(){pinned=-1;end()},
+  line
+ };
 }
 
 

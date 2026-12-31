@@ -200,6 +200,19 @@ html:root body :is(main#main:has(.stories),#office-dawn){
  & .lh-quotes .dn{color:var(--loss)}
  & .stories{overflow:clip}
  & .command-center>.cc-grid{content-visibility:auto;contain-intrinsic-block-size:auto 2400px}
+ /* Chrome measures the country and currency selects during autofill discovery.
+    Let it lay out the controls without also laying out the offscreen atlas,
+    tables and every SVG plot. Native find, focus and scrolling still work. */
+ @media screen{
+  & .command-center>.cc-grid>:not(.cc-hero,.command-portfolio,.cc-bar){
+   content-visibility:auto;
+   contain-intrinsic-block-size:auto 280px
+  }
+  /* At narrow widths the SVG uses height:auto. Reserve its viewBox even
+     while its contents are skipped, so its scroll target never collapses. */
+  & .command-center>.cc-grid .cc-map-plot{aspect-ratio:1000/382;content-visibility:auto}
+  & .stories>.feature{content-visibility:auto}
+ }
  & .feature{min-height:calc(100svh - var(--lh-masthead-height,66px));width:100%;padding:5vh var(--gutter);display:grid;align-items:center;grid-template-columns:39% 54%;gap:7%;position:relative;isolation:isolate}
  & .feature>*{min-width:0}
  & .feature h2{font:715 clamp(47px,5.2vw,99px)/1.02 var(--lh-title)!important;letter-spacing:-.06em!important;margin:0 0 24px;padding:0;color:var(--cc-ink)}
@@ -527,6 +540,7 @@ html:root[data-theme] body main#main{
   & .board-wall .board-preview time{grid-column:2;grid-row:1;font-size:12px;font-variant-numeric:tabular-nums}
   & .board-wall .board-preview strong{grid-column:1/-1;font-size:clamp(23px,1.7vw,32px);font-weight:540;font-variant-numeric:tabular-nums}
   & .board-wall .board-preview small{display:inline;font-size:14px;letter-spacing:0}
+  & [data-board] small[hidden]{display:none}
   & .board-wall .board-preview .office-trace{grid-column:1/-1;--trace-height:clamp(60px,8.1vh,112px);width:100%}
   & [data-board] .office-trace{--trace-ink:var(--geo-blue)}
   & [data-board][data-change=pos] .office-trace{--trace-ink:var(--geo-mint)}
@@ -1232,6 +1246,18 @@ html:root body main#main .lh-sheet-macro .focus-point{filter:drop-shadow(0 0 4px
 }
 @keyframes rank-unfold{from{transform:scaleY(.03);opacity:0}}
 
+html:root[data-theme] body main#main .obs[data-desk=fed]{
+ & .obs-series button[data-tenor]{
+  display:grid;grid-template-columns:minmax(40px,.55fr) minmax(25px,1.65fr) 5em 4.4em;gap:clamp(5px,1.4vw,18px);
+  font-variant-numeric:tabular-nums;text-align:right
+ }
+ & .obs-series button[data-tenor] small{display:block;font-size:11px;color:var(--cc-ink2)}
+ & [data-tenor] i{height:1px;position:relative;background:var(--cc-edge)}
+ & [data-tenor] i:before{content:"";width:1px;position:absolute;inset:-5px auto -5px 50%;background:var(--cc-ink2)}
+ & [data-tenor] em{position:absolute;left:50%;height:5px;top:-2px;background:currentColor;transform-origin:left}
+ & [data-tenor] em.neg{right:50%;left:auto;transform-origin:right}
+ & [data-tenor][aria-pressed=true] b{color:var(--geo-blue)}
+}
 /* The active chart stays flat so pointer coordinates still match the data. */
 html:root[data-theme] body main#main .obs[data-desk=dashboards]{
  & [data-focus-board]{color:var(--cc-ink);min-height:42px;font-size:14px}
@@ -1242,25 +1268,56 @@ html:root[data-theme] body main#main .obs[data-desk=dashboards]{
  & .board-controls button{font:530 14px var(--lh-body);min-height:44px;color:var(--geo-blue)}
  & .board-controls output{flex:1;font:500 clamp(14px,1.2vw,19px) var(--lh-body);text-align:center;letter-spacing:-.01em}
  & .board-controls button:disabled{opacity:.4}
- & .gallery-stage.board-focus{overflow:clip;padding:0 0 44px;perspective:1450px}
+ & .gallery-stage.board-focus{overflow:clip;padding:0 0 18px;perspective:1450px}
  & .board-focus .board-wall{
   position:relative;display:grid;grid-template-columns:100%;grid-template-rows:auto;max-width:min(68%,960px);
-  margin:auto;transform-style:preserve-3d
+  margin:auto;transform-style:preserve-3d;touch-action:pan-y;user-select:none
  }
  & .board-focus .board-wall .board-preview{
   position:relative;grid-area:1/1;grid-template-columns:minmax(0,1fr) auto;gap:10px;
-  padding:21px 18px 28px;background:linear-gradient(150deg,color-mix(in srgb,var(--cc-ink) 5%,transparent),transparent 66%);
+  padding:16px 18px 12px;background:linear-gradient(150deg,color-mix(in srgb,var(--cc-ink) 5%,transparent),transparent 66%);
   border-color:var(--cc-edge-hi);outline-offset:-2px
  }
  & .board-focus .board-preview[data-side=current]{background-color:var(--cc-ground);z-index:2}
  & .board-focus .board-preview strong{font-size:clamp(27px,2.9vw,46px);grid-column:1/-1}
- & .board-focus .board-preview .office-trace{--trace-height:clamp(150px,29vh,430px);margin-top:10px}
+ & .board-focus .board-preview .office-trace{--trace-height:clamp(146px,26vh,430px);margin-top:5px}
+ & .board-focus .board-preview .trace-area{cursor:crosshair}
+ & .board-focus .office-trace.inspecting .trace-cursor:before{top:-430px;bottom:-430px}
+ & .board-focus .board-wall.dragging .board-preview{cursor:grabbing}
+ & .board-focus .board-preview[data-side=current] .trace-area svg{animation:none}
+ & .board-readings:not([hidden]){
+  display:flex;justify-content:center;width:100%;max-width:min(68%,960px);margin:auto;border-top:1px solid var(--cc-edge)
+ }
+ & .board-readings button,& .board-rail button{
+  display:grid;justify-items:center;align-content:center;color:var(--cc-ink2);font:500 12px/1.4 var(--lh-body);
+  min-height:48px;gap:3px;padding:8px 2px;outline-offset:-2px;font-variant-numeric:tabular-nums
+ }
+ & .board-readings button{flex:1;min-width:0;max-width:190px}
+ & .board-readings b{color:var(--cc-ink);font-size:clamp(13px,1.12vw,18px);font-weight:550}
+ & .board-readings button[aria-pressed=true],& .board-readings button:is(:hover,:focus-visible){color:var(--geo-blue)}
+ & .board-readings button[aria-pressed=true] b{color:inherit}
+ & .board-rail:not([hidden]){
+  position:relative;display:flex;margin:16px auto 0;overflow-x:auto;overscroll-behavior-inline:contain;
+  width:100%;max-width:1160px;scrollbar-width:thin;scrollbar-color:var(--cc-edge-hi) transparent
+ }
+ & .board-rail button{
+  flex:1 0 96px;max-width:210px;gap:7px;padding:12px 5px;white-space:nowrap;
+  border-top:1px solid var(--cc-edge);overflow:hidden
+ }
+ & .board-rail{justify-content:safe center}
+ & .board-rail button svg{width:min(78px,85%);height:23px;stroke-width:1.25;opacity:.75}
+ & .board-rail button:is(:hover,:focus-visible,[aria-pressed=true]){
+  color:var(--cc-ink);border-color:var(--geo-blue);background:linear-gradient(color-mix(in srgb,var(--geo-blue) 10%,transparent),transparent)
+ }
+ & .board-rail button[aria-pressed=true] svg{color:var(--geo-blue);stroke-width:1.7;opacity:1}
+ & :is(.board-rail,.board-readings) button[hidden]{display:none}
  & .board-focus .board-preview[data-side=off]{display:none}
  & .board-focus .board-preview:is([data-side=next],[data-side=previous]){opacity:.46;pointer-events:none;filter:saturate(.76)}
  & .board-focus .board-preview[data-side=next]{transform:translate3d(109%,0,-280px) rotateY(-35deg)!important}
  & .board-focus .board-preview[data-side=previous]{transform:translate3d(-109%,0,-280px) rotateY(35deg)!important}
  @media(max-width:840px){
   & .board-focus .board-wall{max-width:100%}
+  & .board-focus .board-readings{max-width:none}
   & .board-focus .board-wall .board-preview{padding-inline:3px}
   & .board-focus .board-preview:not([data-side=current]){display:none}
   & .board-focus .board-preview .office-trace{grid-row:4}
@@ -1303,9 +1360,19 @@ html:root body main#main .scene-sky{
   & .scene-sky .scene-streams path{animation:flow-stream 14s linear infinite;transition:stroke-width .3s ease-out}
   & .scene-sky .scene-streams path:nth-child(2){animation-duration:19s;animation-delay:-7s}
   & .scene-sky .scene-streams path:nth-child(3){animation-duration:25s;animation-delay:-18s}
-  & .obs .board-preview:not([data-side=previous],[data-side=next]){animation:board-show .35s cubic-bezier(.2,.74,.22,1) backwards}
-  & .board-wall .board-preview:nth-child(3n+2){animation-delay:45ms}
-  & .board-wall .board-preview:nth-child(3n){animation-delay:90ms}
+  & .obs .gallery-stage:not(.board-focus) .board-preview{animation:board-show .35s cubic-bezier(.2,.74,.22,1) backwards}
+  & .gallery-stage:not(.board-focus) .board-preview:nth-child(3n+2){animation-delay:45ms}
+  & .gallery-stage:not(.board-focus) .board-preview:nth-child(3n){animation-delay:90ms}
+  & .obs-series [data-tenor] em{animation:office-measure .35s ease-out}
+  & .obs-series button[data-tenor],& .daily-bars [data-fx]{transition:background-color .16s,color .16s}
+  & .board-focus .board-wall:not(.dragging){transition:translate .3s cubic-bezier(.18,.8,.3,1)}
+  & .board-focus .board-preview{transition:transform .42s cubic-bezier(.2,.8,.22,1),opacity .26s ease-out,border-color .18s}
+  & :is(.board-rail,.board-readings) button{transition:color .15s,border-color .18s}
+  & .board-rail button svg{transition:translate .19s,opacity .18s,color .18s}
+  & .board-rail button:is(:hover,:focus-visible) svg{translate:0 -2px;opacity:1}
+  @starting-style{
+   & .board-focus .board-preview[data-side=current]{opacity:.35;translate:0 5px}
+  }
   /* The SVG is replaced on every range update. Animate only its persistent
      parent so dragging never hides the right side of the series. */
   & .obs-chart .plot-window .obs-line,& .study-curve .obs-chart .plot-window{animation:none!important}
@@ -1749,7 +1816,7 @@ html:root[data-arrival] body:not(:has(#secure-gate))>:is(header.office-topbar,ma
 /* Chrome may lay out even a skipped SVG grid when the session opens.
    Keep the desk out of layout while only the public cover is visible.
    Its regular content-visibility and sizing resume with the page. */
-html:root[data-secure-gated=true] body main#main .cc-grid{display:none!important}
+html:root[data-secure-gated=true] body main#main :is(.cc-grid,.stories){display:none!important}
 html:root:is([data-arrival=home],[data-secure-gated=true]:has(.lh-horizon[data-initial])):not(:has(#secure-gate)) body>#office-dawn{
  --cc-ink:var(--app-ink);--cc-ground:var(--app-paper);
  position:fixed;display:block;visibility:visible!important;pointer-events:none;inset:var(--entry-top) 0 auto;

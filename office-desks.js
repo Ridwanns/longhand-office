@@ -77,18 +77,19 @@ function boardData({overview,rows,fx,crypto,world}){
   {label:coin.name,group:'FX & crypto',path:'market/crypto',stamp:dayKey(coin.t),value:'$'+num(coin.price,2),move:diff(coin.change),prefix:'$',points:coin.series.map((v,i)=>['Sample '+(i+1),v])}
  ];
 }
+const boardValue=(item,v)=>(item.prefix||'')+num(v,2)+(item.unit||'');
 function boardCharts(region,cards){
+ const plots=[];
  for(const link of region.querySelectorAll('[data-board]')){
   const item=cards[+link.dataset.board],host=link.querySelector('.office-trace');
-  const price=link.querySelector('strong'),time=link.querySelector('time');
-  const latest=price.innerHTML;
+  const price=link.querySelector('strong'),time=link.querySelector('time'),move=price.querySelector('small');
   link.dataset.change=price.querySelector('.pos,.neg')?.className||'';
-  const format=v=>(item.prefix||'')+num(v,2)+(item.unit||'');
-  trace(host,item.points,{name:item.label,format,link,stamps:item.years,initial:item.years?.indexOf(10),axis:!link.classList.contains('board-item'),
+  const format=v=>boardValue(item,v);
+  plots[+link.dataset.board]=trace(host,item.points,{name:item.label,format,link,stamps:item.years,initial:item.years?.indexOf(10),axis:!link.classList.contains('board-item'),
    read:point=>{
-    if(!point){price.innerHTML=latest;time.textContent=item.stamp;return}
-    setReading(price,point.text);
-    setReading(time,point.date);
+    setReading(price.firstElementChild,point?.text??item.value);
+    move.hidden=!!point;
+    setReading(time,point?.date??item.stamp);
    }
   });
   if(item.years){
@@ -102,15 +103,114 @@ function boardCharts(region,cards){
    axis.classList.add('tenors');
   }
  }
+ return plots;
+}
+
+// Reserve the plot itself for observation scrubbing. Only a deliberate
+// horizontal drag on the card changes instruments. Taps still open the source.
+function boardSwipe(wall,back,forward){
+ let drag=null;
+ wall.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||back.disabled||!e.target.closest('[data-side=current]')||e.target.closest('.office-trace'))return;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+ };
+ wall.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.moving){
+   if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
+   if(Math.abs(dy)>Math.abs(dx)){drag=null;return}
+   drag.moving=true;
+   wall.setPointerCapture(e.pointerId);
+   wall.classList.add('dragging');
+  }
+  wall.style.translate=Math.tanh(dx/180)*116+'px';
+ };
+ const finish=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const {moving,x}=drag;
+  drag=null;
+  wall.classList.remove('dragging');
+  wall.style.removeProperty('translate');
+  if(!moving||e.type!=='pointerup'||Math.abs(e.clientX-x)<42)return;
+  (e.clientX<x?forward:back).click();
+ };
+ wall.onpointerup=wall.onpointercancel=finish;
+ // Touch starts with implicit capture on the child under the finger.
+ // Its loss bubbles here when the wall takes over the gesture.
+ wall.onlostpointercapture=e=>{if(e.target===wall)finish(e)};
+}
+
+function boardNavigator(stage,cards,plots,select){
+ const rail=document.createElement('div'),readings=document.createElement('div');
+ rail.className='board-rail';readings.className='board-readings';
+ rail.setAttribute('role','group');rail.setAttribute('aria-label','Choose a dashboard');
+ readings.setAttribute('role','group');readings.setAttribute('aria-label','Inspect chart observations');
+ const labels=['ACWI','Baa spread','S&P 500','Claims','Treasury','USD / JPY','Jobless rate','Gold',cards[8].label];
+ const picks=cards.map((item,i)=>{
+  const button=document.createElement('button');
+  button.type='button';button.dataset.chartPick=i;button.setAttribute('aria-label',item.label);
+  const path=plots[i]?.line;
+  if(path)button.innerHTML='<svg viewBox="0 0 320 88" preserveAspectRatio="none" aria-hidden="true"><path d="'+path+'" fill="none" stroke="currentColor" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+  button.append(labels[i]);
+  button.onclick=()=>select(i);
+  rail.append(button);
+  return button;
+ });
+ stage.append(readings,rail);
+ const keys=['Low','Latest','High'];
+ const buttons=keys.map(label=>{
+  const button=document.createElement('button');
+  button.type='button';button.dataset.reading=label;
+  button.innerHTML='<span></span><b></b>';
+  readings.append(button);
+  return button;
+ });
+ let previous;
+ return (active,visible)=>{
+  if(previous!==undefined)plots[previous]?.reset();
+  previous=active;
+  rail.hidden=active===undefined||visible.length<2;
+  readings.hidden=!plots[active];
+  if(active===undefined)return;
+  picks.forEach((button,i)=>{
+   button.hidden=!visible.includes(i);
+   button.setAttribute('aria-pressed',String(i===active));
+  });
+  const item=cards[active],plot=plots[active];
+  if(plot){
+   const values=item.points.map(pair=>pair[1]);
+   const indices=[values.indexOf(Math.min(...values)),item.years?.indexOf(10)??values.length-1,values.indexOf(Math.max(...values))];
+   buttons.forEach((button,i)=>{
+    const index=indices[i],point=item.points[index];
+    button.hidden=!point;
+    if(!point)return;
+    const label=i===1&&item.years?point[0]:keys[i];
+    setReading(button.firstChild,label);
+    setReading(button.lastChild,boardValue(item,point[1]));
+    button.title=point[0];
+    button.setAttribute('aria-pressed',String(i===1));
+    button.onclick=()=>{
+     if(i===1)plot.reset();else plot.pin(index);
+     buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+    };
+   });
+  }
+  if(!rail.hidden){
+   const button=picks[active];
+   const left=button.offsetLeft-(rail.clientWidth-button.offsetWidth)/2;
+   rail.scrollLeft=left;
+  }
+ };
 }
 function dashboards(root,data,api){
  const cards=boardData(data);
  const card=(item,index,wall)=>`<a href="#${item.path}" data-board="${index}" class="${wall?'board-preview':'board-item'}"><span>${esc(item.label)}</span>
- <strong>${esc(item.value)} <small>${item.move}</small></strong><span class="office-trace"></span><time>${item.stamp}</time></a>`;
+ <strong><span>${esc(item.value)}</span><small>${item.move}</small></strong><span class="office-trace"></span><time>${item.stamp}</time></a>`;
  root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><button type="button" data-focus-board aria-pressed="false">Focus</button><button type="button" data-boards aria-pressed="true">Show list</button><small>9 dashboards</small></div>
  <div class="gallery-stage"><div class="board-wall">${cards.map((m,i)=>card(m,i,true)).join('')}</div></div><div class="board-grid"></div>`;
  const wall=root.querySelector('.board-wall'),stage=wall.parentNode;
- boardCharts(wall,cards);
+ const plots=boardCharts(wall,cards);
  const toggle=root.querySelector('[data-boards]'),table=root.querySelector('.board-grid');
  const focus=root.querySelector('[data-focus-board]');
  const navigation=document.createElement('div');
@@ -119,6 +219,8 @@ function dashboards(root,data,api){
  stage.prepend(navigation);
  const [back,forward]=navigation.querySelectorAll('button');
  let active=0;
+ const sync=boardNavigator(stage,cards,plots,i=>{active=i;renderFocus()});
+ boardSwipe(wall,back,forward);
  function renderFocus(){
   const focused=focus.getAttribute('aria-pressed')==='true';
   navigation.hidden=!focused;
@@ -144,6 +246,7 @@ function dashboards(root,data,api){
   }
   const step=n=>{active=+visible[(index+n+count)%count].dataset.board;renderFocus()};
   back.onclick=()=>step(-1);forward.onclick=()=>step(1);
+  sync(focused?active:undefined,visible.map(a=>+a.dataset.board));
  }
  const setFocus=on=>{
   focus.setAttribute('aria-pressed',String(on));
@@ -155,9 +258,12 @@ function dashboards(root,data,api){
  root.addEventListener('keydown',e=>{
   if(navigation.hidden)return;
   if(e.key==='Escape'){setFocus(false);focus.focus({preventScroll:true})}
-  if(e.target.closest('.board-controls')){
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.target.closest('.board-controls,.board-rail,.board-readings')&&['ArrowLeft','ArrowRight'].includes(e.key)){
+   e.preventDefault();
    if(e.key==='ArrowLeft')back.click();
    if(e.key==='ArrowRight')forward.click();
+   if(e.target.closest('.board-rail'))stage.querySelector('[data-chart-pick][aria-pressed=true]').focus({preventScroll:true});
   }
  });
 
@@ -289,6 +395,19 @@ function calendar(root,{rows,last:cutoff},api){
  $('input').oninput=e=>{query=e.target.value.trim().toLowerCase();findNext();};
  api.tabs($('.obs-pills'),['All','BLS','Fed'],v=>{agency=v;findNext();});
 }
+function stepRows(event){
+ if(event.ctrlKey||event.metaKey||event.altKey)return;
+ const row=event.target.closest('button');
+ if(!row)return;
+ const next={ArrowDown:row.nextElementSibling,ArrowUp:row.previousElementSibling,
+  Home:row.parentNode.firstElementChild,End:row.parentNode.lastElementChild};
+ if(!Object.hasOwn(next,event.key))return;
+ event.preventDefault();
+ if(!next[event.key])return;
+ next[event.key].focus();
+ next[event.key].click();
+}
+
 function daily(root,{rows},api){
  const currencies=Object.keys(last(rows)[1]).sort();
  root.innerHTML=`<div class="obs-filter"><div class="obs-pills"></div><div>Base <select aria-label="Ranking base">${options(currencies)}</select></div><select aria-label="Ranking date"></select></div>
@@ -308,7 +427,22 @@ function daily(root,{rows},api){
   story.innerHTML=`<div class="obs-note"><small>${from} – ${day} · ECB</small><h2>${top.name} ${diff(top.change)}<br>${bottom.name} ${diff(bottom.change)}</h2>
   <p>${moves.filter(r=>r.change>0).length} of ${moves.length} pairs rose against the previous fixing window.</p></div>
   <div class="obs-plot"></div>${action('currencies','Explore FX rates')} <button data-copy>Copy summary</button> <small role="status"></small>`;
-  api.plot(story.querySelector('.obs-plot'),rows.filter(([d,v])=>d<=day&&v[choice.code]&&v[currency.value]).map(([d,v])=>[d,v[choice.code]/v[currency.value]]),choice.name,choice.code,5);
+  // Keep the bars mounted while exploring the ranking. Changing pairs
+  // must not replay every bar animation or reset the list's scroll position.
+  function show(pair){
+   const base=currency.value,quote=pair.code;
+   const history=rows.filter(([d,v])=>d<=day&&v[quote]&&v[base]).map(([d,v])=>[d,v[quote]/v[base]]);
+   api.plot(story.querySelector('.obs-plot'),history,pair.name,quote,5);
+  }
+  show(choice);
+  bars.onclick=e=>{
+   const button=e.target.closest('[data-fx]');
+   if(!button||button.getAttribute('aria-pressed')==='true')return;
+   selected=button.dataset.fx;
+   bars.querySelector('[aria-pressed=true]').setAttribute('aria-pressed','false');
+   button.setAttribute('aria-pressed','true');
+   show(moves.find(m=>m.code===selected));
+  };
   story.querySelector('[data-copy]').onclick=async()=>{
    try{await navigator.clipboard.writeText(story.querySelector('.obs-note').innerText+' · Source: ECB');story.querySelector('[role=status]').textContent='Copied';}
    catch{story.querySelector('[role=status]').textContent='Clipboard unavailable. Select the text above.';}
@@ -322,7 +456,7 @@ function daily(root,{rows},api){
   draw();
  }
  currency.onchange=reset;date.onchange=draw;
- bars.onclick=e=>{const b=e.target.closest('button');if(b){selected=b.dataset.fx;draw();bars.querySelector('[aria-pressed=true]').focus({preventScroll:true});}};
+ bars.onkeydown=stepRows;
  api.tabs(root.querySelector('.obs-pills'),['1 session','5 sessions','20 sessions'],v=>{period=parseInt(v);reset();});
 }
 
@@ -337,14 +471,33 @@ function fed(root,{rows,overview},api){
  <div class="obs-filter"><div class="obs-pills"></div><a href="#market/predictions" data-fed>Fed meeting contracts</a>${action('calendar','Calendar')}</div>
  <div class="obs-two"><section class="obs-plot"></section><section class="obs-series"></section></div>`;
  const list=root.querySelector('.obs-series'),graph=root.querySelector('.obs-plot');
+ list.onkeydown=stepRows;
  root.querySelector('[data-fed]').onclick=e=>{if(!e.ctrlKey&&!e.metaKey)openPanel('#market/predictions','Fed meetings');};
  api.tabs(root.querySelector('.obs-pills'),['Policy rate','Treasury curve','Real yields','Inflation & jobs'],label=>{
   let metrics;
   if(label==='Treasury curve'){
-   api.plot(graph,curve.points.map(m=>[m.tenor,m.value]),'Yields · '+curve.date+' · by tenor','%');
-   list.innerHTML=curve.points.map(m=>'<div class="obs-simple">'+small(m.tenor,num(m.value,3)+'%')+'</div>').join('');
-   list.onclick=null;return;
+   const series=curve.points.map(m=>[m.tenor,m.value]);
+   const benchmark=two||curve.points[0];
+   const spreads=curve.points.map(p=>Math.round((p.value-benchmark.value)*100));
+   const limit=Math.max(1,...spreads.map(Math.abs));
+   list.innerHTML=curve.points.map((m,i)=>`<button type="button" class="obs-simple" data-tenor="${i}">
+    <span>${esc(m.tenor)}</span><i aria-hidden="true"><em class="${tone(spreads[i])}"></em></i>
+    <span>${diff(spreads[i],' bp')}<small>vs ${esc(benchmark.tenor)}</small></span><b>${num(m.value,3)}%</b></button>`).join('');
+   const buttons=[...list.children];
+   buttons.forEach((button,i)=>button.querySelector('em').style.width=50*Math.abs(spreads[i])/limit+'%');
+   const chart=api.plot(graph,series,'Yields · '+curve.date+' · by tenor','%',3,{
+    onRead:tenor=>buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(series[i][0]===tenor))),
+    extra:i=>(spreads[i]>0?'+':'')+spreads[i]+' bp vs '+benchmark.tenor
+   });
+   const inspect=e=>{
+    const button=e.target.closest('[data-tenor]');
+    if(button)chart?.select(+button.dataset.tenor,e.type==='pointerover');
+   };
+   list.onclick=list.onpointerover=inspect;
+   list.onpointerleave=()=>chart?.restore();
+   return;
   }
+  list.onpointerover=list.onpointerleave=null;
   const keys=label==='Real yields'?['DFII10','DGS10','DGS2','T10Y3M']:label==='Inflation & jobs'?['CPIAUCSL','PAYEMS','ICSA','UNRATE']:['DFF','DGS2','DGS10'];
   metrics=keys.map(id=>rows.find(m=>m.id===id)).filter(Boolean);
   list.innerHTML=metrics.map((m,i)=>`<button data-rate="${i}"><span>${esc(m.name)}<small>${last(m.series)[0]}</small></span>${spark(m.series.map(p=>p[1]),'accent')}<b>${num(last(m.series)[1],2)} ${esc(m.unit)}</b></button>`).join('');
