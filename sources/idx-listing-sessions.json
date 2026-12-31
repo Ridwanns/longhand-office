@@ -1,0 +1,148 @@
+{
+ "ANDA": {
+  "provider": "yahoo",
+  "market": "IDX",
+  "symbol": "ANDA",
+  "currency": "IDR",
+  "price": 382,
+  "name": "PT Andalan Artha Primanusa Tbk",
+  "exchange": "Jakarta",
+  "priceKind": "regular-session-snapshot",
+  "timestamp": "2026-12-30T09:14:58.000Z",
+  "retrievedAt": "2026-12-31T07:30:59.166Z",
+  "marketDate": "2026-12-30",
+  "history": [
+   {
+    "date": "2026-12-15",
+    "close": 254
+   },
+   {
+    "date": "2026-12-16",
+    "close": 274
+   },
+   {
+    "date": "2026-12-17",
+    "close": 272
+   },
+   {
+    "date": "2026-12-18",
+    "close": 272
+   },
+   {
+    "date": "2026-12-21",
+    "close": 288
+   },
+   {
+    "date": "2026-12-22",
+    "close": 294
+   },
+   {
+    "date": "2026-12-23",
+    "close": 294
+   },
+   {
+    "date": "2026-12-28",
+    "close": 308
+   },
+   {
+    "date": "2026-12-29",
+    "close": 378
+   },
+   {
+    "date": "2026-12-30",
+    "close": 382
+   }
+  ],
+  "change": {
+   "value": 4,
+   "percent": 1.0582010582010692,
+   "referenceDate": "2026-12-29",
+   "referenceClose": 378
+  },
+  "ageSeconds": 80161,
+  "delayMinutes": null,
+  "realtimeVerified": false,
+  "sourceUrl": "https://finance.yahoo.com/quote/ANDA.JK/"
+ },
+ "BUAT": {
+  "provider": "yahoo",
+  "market": "IDX",
+  "symbol": "BUAT",
+  "currency": "IDR",
+  "price": 169,
+  "name": "PT Bumi Atsiri Prima Tbk",
+  "exchange": "Jakarta",
+  "priceKind": "regular-session-snapshot",
+  "timestamp": "2026-12-30T09:14:39.000Z",
+  "retrievedAt": "2026-12-31T07:30:59.289Z",
+  "marketDate": "2026-12-30",
+  "history": [
+   {
+    "date": "2026-12-09",
+    "close": 175
+   },
+   {
+    "date": "2026-12-10",
+    "close": 169
+   },
+   {
+    "date": "2026-12-11",
+    "close": 158
+   },
+   {
+    "date": "2026-12-14",
+    "close": 147
+   },
+   {
+    "date": "2026-12-15",
+    "close": 145
+   },
+   {
+    "date": "2026-12-16",
+    "close": 142
+   },
+   {
+    "date": "2026-12-17",
+    "close": 140
+   },
+   {
+    "date": "2026-12-18",
+    "close": 139
+   },
+   {
+    "date": "2026-12-21",
+    "close": 154
+   },
+   {
+    "date": "2026-12-22",
+    "close": 148
+   },
+   {
+    "date": "2026-12-23",
+    "close": 161
+   },
+   {
+    "date": "2026-12-28",
+    "close": 164
+   },
+   {
+    "date": "2026-12-29",
+    "close": 170
+   },
+   {
+    "date": "2026-12-30",
+    "close": 169
+   }
+  ],
+  "change": {
+   "value": -1,
+   "percent": -0.588235294117645,
+   "referenceDate": "2026-12-29",
+   "referenceClose": 170
+  },
+  "ageSeconds": 80180,
+  "delayMinutes": null,
+  "realtimeVerified": false,
+  "sourceUrl": "https://finance.yahoo.com/quote/BUAT.JK/"
+ }
+}

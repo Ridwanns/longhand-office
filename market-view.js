@@ -92,6 +92,11 @@ async function readStockHistory(category,symbol,force){
  if(!e||e.file!=='history/'+market+'-'+ticker+'.json')throw Error('No published daily history for this ticker.');
  const h=await readJSON(new URL('./data/'+e.file,import.meta.url)),m=h.metadata;if(m?.provider!=='yahoo'||m.ticker!==ticker||m.market!==market||m.currency!==(market==='US'?'USD':'IDR')||m.retrievedAt!==e.retrievedAt||!Number.isFinite(Date.parse(m.retrievedAt))||!Array.isArray(h.rows)||h.rows.length>15000)throw Error('Published history identity is invalid.');
  let prior='';for(const r of h.rows){if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||new Date(r.date).toISOString().slice(0,10)!==r.date||r.date<=prior||r.date>m.retrievedAt.slice(0,10)||r.rawClose!==null&&(!Number.isFinite(r.rawClose)||r.rawClose<=0))throw Error('Invalid, duplicate or future published close.');prior=r.date;}
+ if(market==='IDX'&&h.rows.length<=1){
+  const {listingHistory}=await import('./market-directory.js');
+  const listing=await listingHistory(ticker);
+  if(listing)return listing;
+ }
  // A candle still trading at retrieval (complete:false) is an intraday price, not a close; quotes show it separately.
  const history=h.rows.filter(r=>r.complete!==false).map(r=>({date:r.date,close:r.rawClose})),last=[...history].reverse().find(r=>Number.isFinite(r.close));if(!last)throw Error('No valid supplied daily closes.');const q={provider:'yahoo',symbol:ticker,currency:m.currency,unit:m.currency+' / share',price:last.close,timestamp:last.date,retrievedAt:m.retrievedAt,history,publication:true,sourceUrl:m.sourceUrl};published.set(key,q);if(published.size>32)published.delete(published.keys().next().value);return q;
 }

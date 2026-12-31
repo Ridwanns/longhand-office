@@ -82,3 +82,12 @@ test('Sparse US charts match the issue, venue and currency and leave the publish
   assert.equal(result.series['quote:us:AACIW'],undefined);
  }
 });
+test('A one-day listing accepts a longer chart only with the same last observation',async()=>{
+ const {attachSeries}=await import('../scripts/data-coverage.mjs');
+ const {ANDA:q}=JSON.parse(await readFile(new URL('../sources/idx-listing-sessions.json',import.meta.url),'utf8'));
+ for(const price of [q.price,q.price+1]){
+  const market={quotes:{'idx:ANDA':{quote:{...q,price,history:q.history.slice(-1)}}}};
+  await attachSeries('tests',market);
+  assert.equal(market.supplement?.listings.ANDA?.history.length,price===q.price?q.history.length:undefined);
+ }
+});

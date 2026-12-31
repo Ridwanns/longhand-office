@@ -75,7 +75,17 @@ export async function attachSeries(input,market){
   if(!original?.quote&&item.quote)prices[key]={quote:item.quote,archived:!original};
   if(original||prices[key])charts[key]=item.frequency;
  }
- if(data||feed.generatedAt)market.supplement={publishedAt:feed.generatedAt,prices,charts};
+ const listings={};
+ const short=JSON.parse(await readFile(new URL('../sources/idx-listing-sessions.json',import.meta.url),'utf8'));
+ for(const [ticker,q] of Object.entries(short)){
+  const row=market.quotes['idx:'+ticker]?.quote;
+  if(!row||row.history?.length>=2||row.symbol!==ticker||row.sourceUrl!==q.sourceUrl||
+     row.exchange!==q.exchange||row.currency!=='IDR'||row.marketDate!==q.marketDate||row.price!==q.price)continue;
+  validatePublicQuote(q,'idx',ticker,q.retrievedAt);
+  listings[ticker]=q;
+  feed.generatedAt=[feed.generatedAt,q.retrievedAt].filter(Boolean).sort().at(-1);
+ }
+ if(data||feed.generatedAt)market.supplement={publishedAt:feed.generatedAt,prices,charts,listings};
  return feed;
 }
 export async function installSeries(input,dest){
