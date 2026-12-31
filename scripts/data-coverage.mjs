@@ -13,6 +13,18 @@ import {validateFxHistory} from '../fx-history-contract.js';
 import {validateMarketHistories} from '../market-history-contract.js';
 import {validateSecFeed} from '../sec-fundamentals-contract.js';
 const definitions={'macro-indicators':validateMacroIndicators,macro:validateMacroFeed,'macro-context':validateMacroContext,'macro-releases':validateMacroReleases,'macro-extended':validateMacroExtended,'official-rates':validateOfficialRates,'fx-history':validateFxHistory,'market-history':validateMarketHistories,'sec-fundamentals':validateSecFeed,manifest:x=>x,market:x=>x,fundamentals:x=>x};
+// Cocoa can arrive as one tick on the public runner. Use the independently
+// retrieved full contract history as a unit. Never splice two settlement prices.
+export async function chartHistories(input){
+ const feed=validateMarketHistories(input);
+ const entry=feed.entries.find(e=>e.category==='commodities'&&e.symbol==='CC=F');
+ if(!entry?.quote||entry.quote.history.length>1)return feed;
+ const q=JSON.parse(await readFile(new URL('../sources/cocoa-sessions.json',import.meta.url),'utf8'));
+ if(q.sourceExchange!=='NYB'||q.sourceExchange!==entry.quote.sourceExchange||q.symbol!==entry.symbol||
+    q.currency!==entry.quote.currency||q.unit!==entry.quote.unit||q.provider!=='yahoo'||q.marketDate<entry.quote.marketDate)return feed;
+ const entries=feed.entries.map(e=>e===entry?{...e,quote:q}:e);
+ return validateMarketHistories({...feed,entries,publishedAt:[feed.publishedAt,q.retrievedAt].sort().at(-1)});
+}
 // Validate a separate publication. The market and model snapshot dates stay fixed.
 export async function attachSeries(input,market){
  const data=await readFile(input+'/series-recovery.json','utf8').catch(e=>{if(e.code!=='ENOENT')throw e;});
@@ -38,6 +50,16 @@ export async function attachSeries(input,market){
   const item=verifySeries(id,s);
   feed.series[id]=existing?.points?.length>=2?verifySeries(id,{...existing,quote:item.quote}):item;
   feed.generatedAt=[feed.generatedAt,item.retrievedAt,item.quote.retrievedAt].filter(Boolean).sort().at(-1);
+ }
+ // These chart-only daily observations never change the selected price,
+ // add a listing, or take precedence over a newly published history.
+ const chartsById=JSON.parse(await readFile(new URL('../sources/us-chart-sessions.json',import.meta.url),'utf8'));
+ for(const [id,s] of Object.entries(chartsById)){
+  const row=market.quotes[id.slice(6)]?.quote;
+  if(!row||row.symbol!==id.slice(9)||row.name!==s.label||row.exchange!==s.exchange||
+     row.currency!=='USD'||row.history?.length>=2||feed.series[id]?.points?.length>=2||s.quote)continue;
+  feed.series[id]=verifySeries(id,s);
+  feed.generatedAt=[feed.generatedAt,s.retrievedAt].filter(Boolean).sort().at(-1);
  }
  const prices={},charts={};
  for(const [id,item] of Object.entries(feed.series)){

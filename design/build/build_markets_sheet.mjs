@@ -4,7 +4,7 @@ import fs from 'fs'; import path from 'path';
 const repo = process.argv[2]; const P = f => path.join(repo, '.pages-data', f);
 // LH_SHEET_OUT: the Pages build's scratch folder; otherwise the committed preview
 const OUT = process.env.LH_SHEET_OUT || path.join(repo, 'design', 'preview'); fs.mkdirSync(path.join(OUT, 'mk'), { recursive: true });
-const MH = JSON.parse(fs.readFileSync(P('market-history.json'), 'utf8'));
+const MH = JSON.parse(fs.readFileSync(process.env.LH_HISTORY_FILE || P('market-history.json'), 'utf8'));
 const QUOTES = JSON.parse(fs.readFileSync(P('market.json'), 'utf8')).quotes;
 const RATES = JSON.parse(fs.readFileSync(P('official-rates.json'), 'utf8'));
 const r4 = v => Math.round(v * 10000) / 10000;

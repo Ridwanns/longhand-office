@@ -62,3 +62,23 @@ test('Reviewed USD sessions fill listed gaps without replacing quotes or creatin
  assert.ok(feed.series['quote:us:IPVVW'].points.length>1);
  assert.equal(feed.series['quote:us:XIIIW'],undefined);
 });
+test('Sparse US charts match the issue, venue and currency and leave the published quote intact',async()=>{
+ const {attachSeries}=await import('../scripts/data-coverage.mjs');
+ const rows=JSON.parse(await readFile(new URL('../sources/us-chart-sessions.json',import.meta.url),'utf8'));
+ const {verifySeries}=await import('../scripts/refresh-series.mjs');
+ for(const [id,row] of Object.entries(rows)){
+  assert.ok(row.points.length>1&&!row.quote);
+  verifySeries(id,row);
+ }
+ const s=rows['quote:us:AACIW'];
+ const quote={name:s.label,exchange:s.exchange,currency:'USD',symbol:'AACIW',history:[]};
+ const market={quotes:{'us:AACIW':{quote}}};
+ const {series}=await attachSeries('tests',market);
+ assert.deepEqual(series['quote:us:AACIW'].points,s.points);
+ assert.deepEqual(market.supplement.prices,{});
+ assert.equal(market.quotes['us:AACIW'].quote,quote);
+ for(const delta of [{exchange:'other'},{name:'other'},{currency:'CAD'},{history:[{},{}]}]){
+  const result=await attachSeries('tests',{quotes:{'us:AACIW':{quote:{...quote,...delta}}}});
+  assert.equal(result.series['quote:us:AACIW'],undefined);
+ }
+});
