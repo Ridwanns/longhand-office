@@ -39,7 +39,7 @@ files.push(...advancedFiles,...observationAssets);
 await withSnapshotLock(root,async()=>{
 const input=path.join(root,'.pages-data'),manifest=JSON.parse(await readFile(path.join(input,'manifest.json'),'utf8'));if(manifest.format!=='longhand-public-market-data'||!Array.isArray(manifest.histories))throw Error('Generate public market data before building Pages.');
 await withVerifiedHistories(input,manifest,async staged=>{
-await mkdir(dest,{recursive:true});const allowed=new Set([...files,...generated,'data','fonts','model','sheet-data']);
+await mkdir(dest,{recursive:true});const allowed=new Set([...files,...generated,'office-entry.css','data','fonts','model','sheet-data']);
 for(const existing of await readdir(dest))if(!allowed.has(existing))throw Error('Unexpected file in Pages output: '+existing);
 for(const name of files)await copyFile(path.join(root,name),path.join(dest,name));
 // Self-hosted identity fonts (OFL); the Pages CSP allows only same-origin fonts.
