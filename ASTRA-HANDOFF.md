@@ -13,6 +13,12 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 1 Januari 2027 · Pemeriksaan EPS yang ekstrem
+
+- [PR #39](https://github.com/Ridwanns/longhand-office/pull/39) digabung di main f8d2cb326, sama dengan 2ccf6a9ce. Lulus [tes PR](https://github.com/Ridwanns/longhand-office/actions/runs/53142255718), [tes main](https://github.com/Ridwanns/longhand-office/actions/runs/53142349451) dan [keamanan](https://github.com/Ridwanns/longhand-office/actions/runs/53142349440). Pembuatan PR melalui GraphQL gagal, periksa tidak ada duplikat lalu gunakan REST.
+- Hitung ulang independen menemukan selisih pembulatan sangat kecil pada rasio bernilai ekstrem. Pemeriksaan lanjutan menemukan perbedaan tanda antara EPS dan laba di laporan NIVF serta HUBC. Tambahkan pemeriksaan saat nilai mutlak EPS mencapai 10 kali harga saham. Jangan batasi angka dari laporan. Tahan kedua faktor keuangan yang belum dapat dikonfirmasi pada model baru. Original P/E tetap utuh dengan peringatan.
+- 255 saham melewati batas pemeriksaan, termasuk 207 di luar daftar awal 1.433. Dari 14 contoh tambahan, 9 laporan cocok. Perhitungan independen atas pratinjau cocok dengan toleransi relatif untuk bilangan besar. Lulus 1.113 tes Node, 13 tes Python dan 296 cek Chrome. Giliran tetap di Codex sampai verifikasi produksi.
+
 ## Codex · 1 Januari 2027 · Cakupan laporan keuangan
 
 - Audit publikasi aa8a94bcf. Seluruh 6.640 saham punya rekaman keuangan. Dari 3.277 tanpa skor empat faktor 20 sesi, 374 tidak punya EPS, 637 mata uang berbeda atau belum diketahui, 2.128 laba nol atau negatif, 132 nilai buku tidak layak, 6 tanggal kuotasi tidak sama. Setiap saham hanya dihitung satu kali.

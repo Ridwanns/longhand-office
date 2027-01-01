@@ -24,8 +24,9 @@ function agrees(points,...factors){
 }
 function checkFinancials(c){
  const a=c.financials,counts={checked:c.rows.length,statements:0,retained:0,empty:0,pending:0,failed:0,conflict:0,yields:0,equity:0,assets:0};
+ if(a.reviewed!==undefined)counts.reviewed=0;
  const full=[0,0,0],reasons={earnings:0,currency:0,loss:0,book:0,close:0,ready:0};
- const positive=x=>finite(x)&&x>0,near=(x,y)=>finite(x)&&Math.abs(x-y)<1e-6;
+ const positive=x=>finite(x)&&x>0,near=(x,y)=>finite(x)&&Math.abs(x-y)<1e-6+Math.abs(y)*1e-14;
  if(a?.version!==1||a.full?.length!==3)throw Error('Unknown financial coverage.');
  for(const r of c.rows){
   const f=r.finance,s=f?.statement;
@@ -33,6 +34,10 @@ function checkFinancials(c){
      !score(r.yieldRank)||!score(r.profitRank)||![null,'book','equity','assets'].includes(f.basis)||
      ![f.yield,f.quality].every(x=>x===null||finite(x))||(finite(r.yieldRank)&&!finite(f.yield))||
      (finite(r.profitRank)&&!finite(f.quality))||!!s!==['collected','retained'].includes(f.status))throw Error('Invalid financial evidence.');
+  if(f.review){
+   counts.reviewed++;
+   if(!s&&(f.yield!==null||f.quality!==null))throw Error('Unconfirmed extreme value.');
+  }
   if(s){
    if(s.market!==c.market||s.symbol!==r.ticker+(c.market==='IDX'?'.JK':'')||!/^[A-Z]{3}$/.test(s.currency)||
      !/^\d{4}-\d{2}-\d{2}$/.test(s.end)||s.end>c.breadth.date||!(Date.parse(s.at)<=Date.now()+300000)||
@@ -43,7 +48,7 @@ function checkFinancials(c){
      !near(f.yield,100*(s.income*(f.fx?f.fx.to/f.fx.from:1)/f.cap))))throw Error('Invalid statement yield.');
    counts.statements++;
   }else{
-   if(f.status==='empty'&&!finite(Date.parse(f.checked))||f.basis!==(r.profit?'book':null)||f.quality!==(r.profit?.ratio??null)||
+   if(f.status==='empty'&&!finite(Date.parse(f.checked))||f.basis!==(r.profit&&!f.review?'book':null)||f.quality!==(f.review?null:r.profit?.ratio??null)||
      (f.yield!==null&&(!positive(f.price)||!finite(r.profit?.eps??f.eps)||!near(f.yield,100*((r.profit?.eps??f.eps)/f.price)))))throw Error('Invalid per-share yield.');
   }
   reasons[f.reason]++;
@@ -136,6 +141,14 @@ function dial(label,v,subtitle){
 }
 const ranking='Each factor ranks eligible stocks on the same exchange from 0 to 100. Ties share their average rank. Searches and filters leave those ranks unchanged.';
 const riskMethod='Daily volatility uses the sample standard deviation of daily adjusted returns. Downside is the square root of the mean squared negative moves, with zero for gains. Drawdown measures the loss from the highest preceding close. Risk averages the percentile ranks of volatility, downside and maximum drawdown. A completely flat window receives no risk rank.';
+function reviewNote(r,original=false){
+ const f=r.finance;
+ if(!f?.review&&!f?.signConflict)return '';
+ const warning=f.review?'Screener EPS is at least 10 times the share price in absolute terms. ':'';
+ const conflict=f.signConflict?'Statement income and screener EPS have different signs. ':'';
+ const resolution=original?'This view keeps the original screener inputs.':f.statement?'The expanded model uses statement totals.':'The expanded score is withheld until statement totals are available.';
+ return '<p class="tool-warning">'+warning+conflict+resolution+'</p>';
+}
 const reasons={
  earnings:'Trailing EPS is missing.',currency:'The reporting currency differs or is unknown.',
  loss:'Zero or negative earnings have no positive P/E.',book:'Positive book value is unavailable.',
@@ -171,7 +184,7 @@ function expandedCard(c,r,i,w){
    ${meter('Earnings yield',r.yieldRank,finite(f.yield)?pct(f.yield)+' trailing':'Yield unavailable')}
    ${meter('Profitability',r.profitRank,finite(f.quality)?pct(f.quality)+' '+basis:'Financials incomplete')}
   </div></div>
-  <div class="financial-note"><span>${source}</span><span>${status}</span></div>
+  <div class="financial-note"><span>${source}</span><span>${status}</span></div>${reviewNote(r)}
   <details class="tool-method"><summary>How the scores are calculated</summary>
    <p>Each of the four ranks contributes 25%. The price score averages momentum and stability. ${ranking} Missing ranks stay blank. Scores describe this snapshot and do not predict the probability of a gain.</p>
    <p>Momentum ranks the ${h}-session return minus the local index. Stability is 100 minus risk. ${riskMethod}</p>
@@ -183,7 +196,7 @@ function expandedCard(c,r,i,w){
 export function scoreCoverage(c,i){
  const f=c.financials,s=c.metrics.scans[i],r=f.reasons;
  return `<summary>Financial coverage · ${number(f.full[i])} of ${number(f.checked)} with earnings yield scores</summary>
- <p>${number(f.checked)} listings checked. ${number(f.statements)} matched statements, including ${number(f.retained)} retained. ${number(f.empty)} without matching periods, ${number(f.pending)} pending, ${number(f.failed)} failed requests and ${number(f.conflict)} currency conflicts. Scans recheck gaps automatically.</p>
+ <p>${number(f.checked)} listings checked. ${f.reviewed?number(f.reviewed)+' extreme per-share readings flagged for verification. ':''}${number(f.statements)} matched statements, including ${number(f.retained)} retained. ${number(f.empty)} without matching periods, ${number(f.pending)} pending, ${number(f.failed)} failed requests and ${number(f.conflict)} currency conflicts. Scans recheck gaps automatically.</p>
  <p>The original positive P/E model covers ${number(s.full)} stocks. The first financial obstacle for each remaining listing is counted once.</p>
  <dl>${[['Missing EPS',r.earnings],['Different or unknown currency',r.currency],['Zero or negative EPS',r.loss],['Missing or nonpositive book value',r.book],['Unmatched quote date',r.close],['Price history or rank unavailable',r.ready-s.full]].map(([label,n])=>`<div><dt>${label}</dt><dd>${number(n)}</dd></div>`).join('')}</dl>
  <p>The earnings yield model keeps losses, checks company statements for missing inputs and uses matched currency rates. It ranks a wider set of peers, so scores can differ between models.</p>`;
@@ -199,7 +212,7 @@ function scorecard(c,r,i,w){
    ${meter('Value',r.value,r.pe?(r.pe<.05?'&lt;0.1':val(r.pe))+'× trailing P/E':'No valid positive P/E')}
    ${meter('Quality',r.quality,profit?pct(profit.ratio)+' EPS / book':'Insufficient earnings or book data')}
   </div></div>
-  <details class="tool-method"><summary>How the scores are calculated</summary>
+  ${reviewNote(r,true)}<details class="tool-method"><summary>How the scores are calculated</summary>
    <p>${ranking} Scores are descriptive. They do not predict the probability of a gain.</p>
    <p>Price score gives equal weight to momentum and stability. Full score weights each of the four factors at 25%. ${number(s.full)} of ${number(c.rows.length)} stocks have all four. Missing factors are never scored as zero.</p>
    <p>Momentum ranks the ${s.h}-session return minus the local index return (${number(c.coverage[i])} stocks). Stability is 100 minus risk (${number(s.risk)} ranked). ${riskMethod}</p>
