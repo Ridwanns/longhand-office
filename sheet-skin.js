@@ -41,7 +41,7 @@ const RESEARCH_DETAILS={
  models:['Advanced research','Core methods include AR(1), Ridge, Mean and Zero. Advanced methods cover return forecasts, volatility, market regimes, tail risk and scenarios. Unavailable analyses explain what is missing.'],
  validation:['Validation & accountability','Eligible fresh core forecasts can be frozen and observed over five or twenty future source sessions. Pending outcomes are never scored as zero.'],
  valuation:['Valuation sensitivity','Scenario assumptions are editable and are not market facts. Fundamentals are not inferred from a ticker; enter them from a filing you trust.'],
- thesis:['Investment lab','Give an idea a clear argument, evidence and a date to reconsider. Earlier text is retained when you revise.'],
+ thesis:['Investment lab','Argument, evidence, and a review date. Earlier text stays when you revise.'],
  saved:['Saved research','Searchable archives of core analyses, advanced studies, registered forecasts, manual studies, ticker studies and valuations.'],
  intelligence:['Market coverage','Select a stock to compare its adjusted return with the local price index. The cloud scan updates with each Office publication.'],
  tools:['Advanced tools','Research toolkit · options, fixed income and portfolio risk. Inputs are yours; nothing is inferred from a stock ticker.']};

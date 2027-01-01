@@ -356,7 +356,7 @@ async function valuationRanges(main){
   if(!panel.isConnected)return;
   const rows=sheet.us.filter(r=>[r.hi52,r.lo52,r.last].every(Number.isFinite)&&r.hi52>r.lo52&&r.last>=r.lo52&&r.last<=r.hi52);
   if(!rows.length)return;
-  panel.innerHTML='<strong>52-week range</strong><small>US sample · Select a symbol to fill the ticker</small><div></div><output></output><small>Low to high · USD per share · Yahoo Finance</small>';
+  panel.innerHTML='<strong>52-week range</strong><small>US sample · tap to fill ticker</small><div></div><output></output><small>Low to high · USD per share · Yahoo Finance</small>';
   const bars=panel.querySelector('div'),readout=panel.querySelector('output');
   const money=n=>'$'+n.toFixed(2);
   const read=r=>setReading(readout,r.name+' · '+r.date+' · '+money(r.last));

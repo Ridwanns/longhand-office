@@ -74,7 +74,7 @@ export async function mountScan(el){
  const param=new URL(location.href).searchParams.get('basis');
  let basis=activity&&param==='activity'?'activity':!financials||param==='pe'?'pe':'yield';
  const mode=()=>desk==='scorecard'?({pe:'scorecard',yield:'expanded',activity:'activity'})[basis]:desk;
- const defaultSort=()=>mode()==='activity'?'points':desks[desk].sort;
+ const defaultSort=()=>mode()==='activity'?'points':mode()==='expanded'?'expanded':desks[desk].sort;
  sort=defaultSort();
  const $=s=>el.querySelector(s);
  el.innerHTML=(enabled?deskBar():'<p>Waiting for the latest stock analysis publication.</p>')+`<div class="scan-bar">
@@ -85,16 +85,16 @@ export async function mountScan(el){
   <div class="scan-stamp"><span data-coverage></span><span>${local?'Last scan':'Cloud scan'} · ${stamp(at)}${Date.now()-Date.parse(at)>86400000?' · Over 24 hours ago':''}</span></div>
   <div class="score-options" hidden>
    <div class="scan-switch" role="group" aria-label="Scorecard formula">
-    <button type="button" data-basis="yield">Earnings yield</button>
-    <button type="button" data-basis="pe">Original P/E</button>
-    ${activity?'<button type="button" data-basis="activity">Market activity</button>':''}
+    <button type="button" data-basis="yield">Earnings-yield ranks</button>
+    <button type="button" data-basis="pe">Positive P/E ranks</button>
+    ${activity?'<button type="button" data-basis="activity">Market activity ranks</button>':''}
    </div>
    <details class="financial-coverage"></details>
   </div>
   <div class="stock-filters" role="group" aria-label="Stock filters"></div>
   <section class="scan-detail" aria-label="Selected stock"></section>
   <div class="scan-list">
-   <div class="scan-meta"><strong data-matches role="status"></strong><span>Select a stock to inspect its chart</span></div>
+   <div class="scan-meta"><strong data-matches role="status"></strong></div>
    <table aria-label="Stock comparisons"><thead></thead><tbody></tbody></table>
    <div class="scan-pager"><button type="button" data-page="-1">Previous</button><span></span><button type="button" data-page="1">Next</button></div>
   </div>
@@ -158,8 +158,8 @@ export async function mountScan(el){
   $('.stock-filters').hidden=desk==='overview';
   if(desk!=='overview'){
    const s=c.metrics.scans[i];
-   const context=desk==='scorecard'?count(basis==='yield'?c.financials.full[i]:s.full)+' full scores':desk==='risk'?count(s.risk)+' risk scores':count(s.high)+' highs · '+count(s.low)+' lows';
-   if(mode()==='activity')$('[data-coverage]').textContent=date(b.date)+' · '+count(c.activity.complete)+' of '+count(c.rows.length)+' market activity scores · 3 sessions and 3-month volume';
+   const context=desk==='scorecard'?count(basis==='yield'?c.financials.full[i]:s.full)+' stocks with all four ranks':desk==='risk'?count(s.risk)+' risk ranks':count(s.high)+' highs · '+count(s.low)+' lows';
+   if(mode()==='activity')$('[data-coverage]').textContent=date(b.date)+' · '+count(c.activity.complete)+' of '+count(c.rows.length)+' stocks with market-activity ranks · 3 sessions and 3-month volume';
    else $('[data-coverage]').textContent+=' · '+context;
   }
   results=selectStocks(narrow(c.rows,mode(),filter,i),search.value,sort,ascending,i);

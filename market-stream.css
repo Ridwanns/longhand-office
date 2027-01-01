@@ -9,8 +9,8 @@
 #main .tape-head b{color:var(--cc-brass);font-size:12px;letter-spacing:.055em}
 #main .tape-head strong{font-size:clamp(18px,2vw,28px);line-height:1.2;letter-spacing:-.025em}
 #main .trade-tape button{
- margin-left:auto;padding:5px 10px;min-height:34px;font-size:12px;
- background:transparent;color:var(--cc-ink);border:1px solid color-mix(in srgb,currentColor 24%,transparent)
+ margin-left:auto;padding:5px 0;min-height:34px;font-size:12px;
+ background:transparent;color:var(--cc-ink);border:0
 }
 #main .trade-tape button:hover{color:var(--cc-brass)}
 #main .trade-tape :is(time,figcaption,.tape-caption){font-size:12px;color:var(--muted);line-height:1.5}

@@ -29,7 +29,7 @@ function publications(){
   `<div class="ruler2"><div class="axis">${ticks.map(t=>{const m=new Date(t).getUTCMinutes();return `<i class="${m%5===0?'maj':''}" style="left:${X(t)}%">${m%5===0?`<span>${new Date(t).toISOString().slice(11,16)}</span>`:''}</i>`}).join('')}</div>
    ${P.map((p,i)=>`<div class="pubrow"><span class="pl">${esc(p.label)}</span><span class="pt"><b style="left:${X(p.t)}%" title="${p.publishedAt}"></b></span><span class="pd num">${p.publishedAt.slice(11,19)}</span></div>`).join('')}
    <div class="pubrow gen"><span class="pl">Coverage report assembled</span><span class="pt"><b style="left:${X(gen)}%"></b></span><span class="pd num">${D.generatedAt.slice(11,19)}</span></div></div>
-  <p class="src" style="margin-top:8px">Times are UTC on ${D.generatedAt.slice(0,10)}. Source comparison unavailable: source comparison HTTP 404. A missing report is not a clean source check.</p>`;
+  <p class="src" style="margin-top:8px">Times are UTC on ${D.generatedAt.slice(0,10)}. Source comparison unavailable: HTTP 404.</p>`;
 }
 
 /* 3. dataset ledger */

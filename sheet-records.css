@@ -219,7 +219,7 @@ html[data-theme=dark] .lh-sheet-records .finder{background:rgba(0,0,0,.45)}
 .lh-sheet-records details.more>summary::after{content:"+";font:400 20px var(--mono);color:var(--ink2);transition:transform .25s}
 .lh-sheet-records details.more[open]>summary::after{transform:rotate(45deg)}
 .lh-sheet-records details.more>summary small{font:12px var(--cond);color:var(--ink3);margin-left:8px;letter-spacing:.02em}
-.lh-sheet-records .mtabs{position:sticky;top:56px;z-index:25;margin:0 0 12px;padding:8px max(var(--edge,28px),calc((100% - var(--maxw,1520px))/2 + var(--edge,28px)));background:var(--glass);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--rule);display:flex;gap:12px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.lh-sheet-records .mtabs{position:sticky;top:56px;z-index:25;margin:0 0 12px;padding:8px max(var(--edge,28px),calc((100% - var(--maxw,1520px))/2 + var(--edge,28px)));background:var(--glass);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px);border-bottom:0;display:flex;gap:12px;align-items:center;overflow-x:auto;scrollbar-width:none}
 .lh-sheet-records .mtabs::-webkit-scrollbar{display:none}
 .lh-sheet-records .mtabs .seg{background:transparent}
 .lh-sheet-records .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
@@ -324,8 +324,8 @@ html[data-theme=dark] .lh-sheet-records .ic{background:rgba(255,255,255,.02)}
 .lh-sheet-records .region{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .lh-sheet-records .region .ic svg{height:56px}
 .lh-sheet-records .tools{display:flex;flex-wrap:wrap;gap:8px}
-.lh-sheet-records .tools a{border:1px solid var(--rule);border-radius:999px;padding:7px 14px;font:500 12.5px var(--body);transition:background .2s,color .2s}
-.lh-sheet-records .tools a:hover{background:var(--ink);color:var(--paper)}
+.lh-sheet-records .tools a{border:0;border-bottom:2px solid transparent;border-radius:0;padding:7px 0;font:500 12.5px var(--body);transition:color .2s}
+.lh-sheet-records .tools a:hover{background:transparent;color:var(--ink)}
 .lh-sheet-records .liq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .lh-sheet-records .ledger{width:100%;border-collapse:collapse;font-size:12.5px}
 .lh-sheet-records .ledger th{font:500 10.5px var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--glass);backdrop-filter:blur(14px)}

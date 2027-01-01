@@ -22,8 +22,8 @@ export async function run(page,base){
  for(const c of groups){
   const r=c.rows.find(x=>x.finance.yield<0&&x.windows[1]?.expanded!=null&&x.windows[1].score==null);
   await input.fill(c.market+':'+r.ticker);
-  check((await detail.locator('.rating strong').allTextContents())[1]===point(r.windows[1].expanded),c.market+' signed earnings with a valid score');
-  check((await detail.locator('.factor strong').allTextContents()).join('/')===[r.windows[1].momentum,r.windows[1].stability,r.yieldRank,r.profitRank].map(point).join('/'),c.market+' expanded ranks');
+  check((await detail.locator('.rating strong').allTextContents())[0]===point(r.windows[1].expanded),c.market+' signed earnings with a valid score');
+  check((await detail.locator('.factor small').allTextContents()).join('/')===[r.windows[1].momentum,r.windows[1].stability,r.yieldRank,r.profitRank].map(v=>'Peer rank '+point(v)+' / 100').join('/'),c.market+' expanded ranks');
   const cover=pane.locator('.financial-coverage');
   if(!await cover.evaluate(el=>el.open))await cover.locator('summary').click();
   check((await cover.innerText()).includes(number(c.financials.full[1])+' of '+number(c.rows.length)),c.market+' market coverage and reasons');
@@ -55,7 +55,7 @@ export async function run(page,base){
    await detail.locator('.activity-link').click();
    check(await detail.locator('h3').innerText()===missing.ticker,c.market+' activity link keeps listing');
    check(await detail.locator('.rating strong').innerText()===point(missing.activity.points),c.market+' independent market reading');
-   check((await detail.locator('.factor strong').allTextContents()).join('/')===missing.activity.ranks.map(point).join('/'),c.market+' activity components');
+   check((await detail.locator('.factor small').allTextContents()).join('/')===missing.activity.ranks.map(v=>'Peer rank '+point(v)+' / 100').join('/'),c.market+' activity components');
    check(await detail.getByRole('slider').getAttribute('aria-valuemax')==='3',c.market+' four closing prices');
    check(!await pane.locator('[data-scan-window="1"]').isVisible(),c.market+' fixed market activity horizon');
    check((await pane.locator('[data-coverage]').innerText()).includes(number(c.activity.complete)+' of '+number(c.rows.length)),c.market+' activity coverage');
@@ -70,7 +70,7 @@ export async function run(page,base){
   const flagged=c.rows.find(x=>x.finance.review&&!x.finance.statement);
   if(flagged){
    await input.fill(c.market+':'+flagged.ticker);
-   check((await detail.innerText()).includes('10 times')&&(await detail.locator('.rating strong').allTextContents())[1]==='—',c.market+' unresolved extreme EPS withheld');
+   check((await detail.innerText()).includes('10 times')&&(await detail.locator('.rating strong').allTextContents())[0]==='—',c.market+' unresolved extreme EPS withheld');
   }
   const conflict=c.rows.find(x=>x.finance.signConflict);
   if(conflict){
@@ -84,7 +84,7 @@ export async function run(page,base){
   }
   await input.fill(c.market+':'+r.ticker);
   await basis('pe').click();
-  check((await detail.locator('.rating strong').allTextContents())[1]==='—'&&new URL(page.url()).searchParams.get('basis')==='pe',c.market+' original model still withholds a loss');
+  check((await detail.locator('.rating strong').allTextContents())[0]==='—'&&new URL(page.url()).searchParams.get('basis')==='pe',c.market+' original model still withholds a loss');
   await basis('yield').click();
   check(await detail.locator('h3').innerText()===r.ticker,c.market+' formula preserves selection');
   if(await cover.evaluate(el=>el.open))await cover.locator('summary').click();
@@ -111,8 +111,8 @@ export async function run(page,base){
    await lookback(i);
    await switchTo('scorecard');
    check(await detail.locator('h3').innerText()===ticker,label+' chosen stock');
-   check((await detail.locator('.rating strong').allTextContents()).join('/')===[point(w.price),point(w.score)].join('/'),label+' price and full scores');
-   check((await detail.locator('.factor strong').allTextContents()).join('/')===[w.momentum,w.stability,r.value,r.quality].map(point).join('/'),label+' four inputs');
+   check((await detail.locator('.rating strong').innerText())===point(w.score),label+' average peer rank');
+   check((await detail.locator('.factor small').allTextContents()).join('/')===[w.momentum,w.stability,r.value,r.quality].map(v=>'Peer rank '+point(v)+' / 100').join('/'),label+' four inputs');
    await detail.locator('.tool-method summary').click();
    check((await detail.locator('.tool-method').innerText()).includes('25%'),label+' score weights');
    await switchTo('breakouts');
@@ -120,7 +120,7 @@ export async function run(page,base){
    check((await detail.locator('.range-panel').innerText()).includes(['Turned down','No turn','Turned up'][w.turn+1]),label+' turn');
    await switchTo('risk');
    check(await detail.locator('.rating strong').innerText()===point(w.risk),label+' risk score');
-   check((await detail.locator('.risk-bars small').allTextContents()).join('/')===[w.vol,w.downside,w.maxDD].map(x=>x.toFixed(2)+'%').join('/'),label+' observed risk');
+   check((await detail.locator('.risk-bars strong').allTextContents()).join('/')===[w.vol,w.downside,w.maxDD].map(x=>x.toFixed(2)+'%').join('/'),label+' observed risk');
   }
   for(const [desk,filters] of Object.entries({
    scorecard:{full:w=>w?.score!=null,partial:w=>w?.score==null},
@@ -149,8 +149,9 @@ export async function run(page,base){
  await input.fill('US:AAPL');
  await input.fill('');
  await switchTo('scorecard');
+ await basis('pe').click();
  await pane.locator('[data-sort=score]').click();
- check(await pane.locator('[aria-sort=descending] [data-sort=score]').count()===1,'Sort full scores');
+ check(await pane.locator('[aria-sort=descending] [data-sort=score]').count()===1,'Sort average ranks');
  const second=pane.locator('tbody tr').nth(1);
  await second.locator('button').click();
  check(await detail.locator('h3').innerText()===await second.locator('b').innerText(),'Select another ranked stock');
