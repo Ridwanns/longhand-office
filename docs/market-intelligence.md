@@ -6,6 +6,28 @@ Open [Research Lab → Company → Market Intelligence](https://ridwanns.github.
 
 The stock tools use the same scan. Choose 5, 20 or 60 sessions. Each requires 6, 21 or 61 consecutive adjusted closes on the market calendar. A search selects a company. Choosing a filter clears the search and shows that market’s matching stocks. Filters and sorting never change the scores. The selected view and exchange have a shareable URL. Choose a stock to inspect its chart, sources and economic context.
 
+### Smart Stock Screener
+
+Choose **Smart Screener** for [US](https://ridwanns.github.io/longhand-office/?scan=screener#quant/view/intelligence) or [IDX](https://ridwanns.github.io/longhand-office/?scan=screener&exchange=IDX#quant/view/intelligence). Enter a minimum, a maximum or both. Each limit is inclusive. A stock must pass every active filter and match any search text. Leave a limit blank to remove it. Missing data excludes a stock only when a filter needs that value.
+
+Choose earnings yield in percent or trailing P/E as a multiple. Only the selected measure applies. The volume filter uses the three-month average number of shares traded per day. Momentum, profitability, risk and average rank use the published 0–100 scale. Higher risk means more observed risk. Use an upper limit to exclude riskier stocks. The 5, 20 or 60 session window changes momentum, risk, average rank and the associated market signals. Average rank always uses the four Earnings yield scorecard factors, including when filtering by P/E. Sorting and filtering preserve the original peer groups.
+
+Each preset replaces the current filters and clears the search. Adjust any range after choosing a preset.
+
+| Preset | Starting filters |
+| --- | --- |
+| Value & quality | Earnings yield ≥ 5% and profitability rank ≥ 70 |
+| Lower-risk momentum | Momentum rank ≥ 70 and risk rank ≤ 40 |
+| Liquid breakouts | New high and average volume ≥ 1,000,000 shares per day |
+| Sector leaders | Sector return above the local index and momentum rank ≥ 80 |
+| Watchlist alerts | Watched stocks with at least one current alert, including read alerts |
+
+Use **Screen these stocks** in Daily Changes, Sector Rotation or Watchlist to start with the current selection. Watchlist searches cover the entire exchange. Clear the search before transferring a watched-only list. You can also combine all three directly in the screener. For example, choose New highs, Beating index and Unread alerts. Score changes require two consecutive scorecards. Strengthening and weakening require matched sector returns in both windows.
+
+Switch between **Factors** and **Changes & alerts** to inspect the same matches. The bookmark beside a ticker changes the watchlist immediately. Choose a ticker to see the underlying values and open its daily changes, sector or watchlist. **Back to screen** restores the search, filters and window.
+
+**Save screen** stores one set of filters and its window per exchange in this browser workspace. **Load saved** applies it to the latest scan. Search text, results and watchlist membership are excluded. **Reset** clears the current filters and search. **Forget saved** removes the saved screen. Temporary workspaces lose local settings on close.
+
 ### Daily Changes
 
 Open [US changes](https://ridwanns.github.io/longhand-office/?scan=changes#quant/view/intelligence) or [IDX changes](https://ridwanns.github.io/longhand-office/?scan=changes&exchange=IDX#quant/view/intelligence). Select either side of a bar to list the corresponding stocks. Advancers and decliners use one-day raw returns. A new high or low breaks the preceding window of adjusted closes. A turn compares the two halves of that window as in Breakout Scanner. Each bar compares just the two named counts, excluding flat and unmatched stocks.

@@ -1,6 +1,7 @@
 // The report is computed in the cloud. Filtering never changes a stock's peers.
 export const desks={
  overview:{name:'Overview',sort:'spread',icon:'M3 18V6M3 18H21M6 14l4-4 4 2 6-7'},
+ screener:{name:'Smart Screener',sort:'expanded',icon:'M3 5h18l-7 8v6l-4 2v-8z'},
  scorecard:{name:'Stock Scorecard',sort:'score',icon:'M4 5h16v14H4zM8 9h8M8 12h5M8 15h3'},
  breakouts:{name:'Breakout Scanner',sort:'toHigh',icon:'M2 17l6-6 4 3 9-10M14 4h7v7M3 8h2m2 0h2m2 0h2'},
  risk:{name:'Risk Monitor',sort:'risk',icon:'M2 12h5l3-8 4 16 3-8h5'},

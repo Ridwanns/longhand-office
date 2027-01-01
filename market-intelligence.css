@@ -614,3 +614,90 @@ html:root body main#main :is(nav.portfolio-mode-tabs,nav.atlas-tabs)>:is(a,butto
  #main #lab-intelligence .market-scan:is([data-desk=changes],[data-desk=sectors]) .scan-list :is(td,th):first-child{width:30%}
  #main #lab-intelligence .market-scan:is([data-desk=changes],[data-desk=sectors],[data-desk=watchlist]) .scan-list td{font-size:11px;padding-inline:2px}
 }
+
+/* The screener keeps exchange-wide ranks visible as its result list narrows. */
+#main .market-scan .screen-actions,#main .market-scan .screen-feedback{
+ display:flex;align-items:center;gap:4px 20px;flex-wrap:wrap;min-width:0
+}
+#main #lab-intelligence .market-scan .screen-actions button{
+ padding:5px 0;border:0;border-bottom:2px solid transparent;border-radius:0;font-size:13px;min-height:36px
+}
+#main #lab-intelligence .screen-actions button:is([aria-pressed=true],[data-to-screen],[data-screen-save]){
+ border-bottom-color:currentColor;color:var(--cc-brass)
+}
+#main #lab-intelligence .screen-actions button:disabled{opacity:.55;cursor:default}
+#main #lab-intelligence .market-scan .screen-presets{column-gap:18px}
+#main .market-scan .screen-fields,#main .market-scan .screen-links,#main .market-scan .screen-evidence{
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px clamp(12px,2cqw,32px);margin:18px 0
+}
+#main .market-scan .screen-links{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px}
+#main .market-scan .screen-range,#main .market-scan .screen-links label,#main .market-scan .screen-evidence dt{
+ display:block;min-width:0;font:inherit;font-size:13px;color:var(--cc-ink2);font-weight:550;margin:0
+}
+#main .market-scan .screen-range>span,#main .market-scan .screen-range>label{
+ display:flex;align-items:center;margin:0;min-height:26px
+}
+#main .market-scan .screen-range>div{
+ display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px;align-items:center
+}
+#main #lab-intelligence .market-scan [data-rule]{
+ width:100%;min-width:0;margin:0;padding:4px 2px;box-sizing:border-box;background:transparent;box-shadow:none;
+ font:inherit;font-size:14px;font-variant-numeric:tabular-nums;font-weight:500;color:var(--cc-ink);
+ border:0;border-bottom:1px solid var(--cc-edge-hi);border-radius:0;height:36px
+}
+#main #lab-intelligence .market-scan select[data-rule]{appearance:auto;cursor:pointer;padding-left:0}
+html:root body main#main #lab-intelligence .market-scan .screen-range select[data-rule=valuation]{
+ height:26px!important;min-height:26px!important;padding-block:0!important;border:0!important;font-size:inherit!important;color:var(--cc-ink2)
+}
+#main .market-scan [data-rule] option{background:var(--cc-panel);color:var(--cc-ink)}
+#main .market-scan [data-rule] option:disabled{color:var(--cc-ink3)}
+#main .market-scan [data-rule]:focus-visible{outline:2px solid var(--cc-brass);outline-offset:2px}
+#main .market-scan .screen-guide{margin:0;padding:0;font-size:12px;color:var(--cc-ink2)}
+#main .market-scan .screen-guide summary{cursor:pointer;padding-block:6px}
+#main .market-scan .screen-guide p{max-width:88ch}
+#main .market-scan .screen-feedback{gap:6px 14px;font-size:13px;color:var(--cc-ink2);margin-top:12px}
+#main .market-scan .screen-feedback strong{font-size:16px;color:var(--cc-ink)}
+#main .market-scan .screen-feedback svg,#main .market-scan .screen-meter{
+ display:block;width:min(100%,80px);height:3px;margin:5px 0 0 auto;background:var(--cc-edge);fill:var(--cc-brass)
+}
+#main .market-scan .screen-meter:is(.mi-up,.mi-down){fill:currentColor}
+#main .market-scan .screen-feedback svg{margin:0;width:clamp(86px,20cqw,285px);height:5px}
+#main .market-scan .screen-evidence{grid-template-columns:repeat(4,minmax(0,1fr));margin-block:10px}
+#main .market-scan .screen-evidence dd{margin:2px 0 0;font-size:15px;font-weight:550}
+#main #lab-intelligence .market-scan[data-desk=screener] .scan-list :is(td,th):first-child{width:23%}
+#main .market-scan .screen-stock{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center}
+#main .market-scan .screen-stock button:first-child{grid-area:1/2;min-width:0;width:100%;overflow:hidden}
+#main #lab-intelligence .scan-list tbody button[data-quick-watch]{
+ display:grid;place-items:center;grid-area:1/1;width:100%;height:38px;color:var(--cc-ink2)
+}
+#main .market-scan [data-quick-watch] svg{width:14px;height:18px;stroke:currentColor;stroke-width:1.5;fill:none}
+#main .market-scan [data-quick-watch][aria-pressed=true] svg{fill:var(--cc-brass);stroke:var(--cc-brass)}
+#main .market-scan[data-desk=screener] .scan-list tbody th button span{max-width:100%}
+#main #lab-intelligence .market-scan[data-desk=screener] .scan-list tbody td:nth-child(4){font-weight:500}
+#main #lab-intelligence .market-scan[data-desk=screener][data-screen-view=factors] .scan-list tbody td:last-child{font-weight:650}
+@container mi (max-width:1110px){
+ #main .market-scan .screen-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #main #lab-intelligence .stock-desks{gap:4px 9px}
+ #main #lab-intelligence .stock-desks button{font-size:12px}
+ #main #lab-intelligence .market-scan[data-desk=screener] .scan-list :is(td,th){padding-inline:5px;font-size:12px}
+}
+@container mi (max-width:885px){
+ #main #lab-intelligence .stock-desks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #main .market-scan .screen-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #main #lab-intelligence .market-scan[data-desk=screener] .scan-list :is(td,th):first-child{width:29%}
+ #main #lab-intelligence .market-scan[data-desk=screener] .scan-list :is(td,th):nth-child(2){display:table-cell}
+ #main #lab-intelligence .market-scan[data-desk=screener] .scan-list :is(td,th):nth-child(5){display:none}
+}
+@container mi (max-width:595px){
+ #main #lab-intelligence .stock-desks{grid-template-columns:1fr 1fr}
+ #main .market-scan .screen-fields,#main .market-scan .screen-evidence{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+ #main .market-scan .screen-range,#main .market-scan .screen-links label{font-size:12px}
+ #main #lab-intelligence .market-scan [data-rule]{font-size:16px;height:38px}
+ #main .market-scan .screen-actions{gap:3px 12px}
+ #main #lab-intelligence .market-scan .screen-actions button{font-size:12px}
+ #main #lab-intelligence .market-scan[data-desk=screener] .scan-list :is(td,th):first-child{width:35%}
+ #main #lab-intelligence .market-scan[data-desk=screener] .scan-list :is(td,th):nth-child(7){display:table-cell}
+ #main #lab-intelligence .market-scan[data-desk=screener] .scan-list :is(td,th){padding-inline:3px;font-size:11px}
+ #main .market-scan .screen-stock{grid-template-columns:30px minmax(0,1fr)}
+ #main .market-scan .screen-feedback span{flex-basis:100%}
+}
