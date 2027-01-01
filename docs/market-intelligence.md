@@ -2,6 +2,12 @@
 
 Open Research Lab → Company → Instrument brief and analyse a US or IDX stock. The section below the price history combines momentum, market breadth, valuation and two macroeconomic readings. Use the session buttons to change the comparison, then drag across the chart or use the arrow keys, Home and End to inspect a date.
 
+## Scheduled market scan
+
+The [Office publication workflow](../.github/workflows/pages.yml) computes `data/market-scan.json` on every Office release, scheduled at 00:17, 06:17, 12:17 and 18:17 UTC. Publication time depends on provider and runner availability. Fast price updates retain the same dated scan. The scan uses the exact [5,798 US tickers](../sources/intelligence-us.txt) from the original cross-section and the current published IDX equity directory, independently of IDX forward-test eligibility. The forward-test registry and browser records are never opened.
+
+The scan takes the latest index date supported by at least three completed reference histories. It validates each equity's own adjusted series and uses Yahoo daily charts to supplement missing US histories. For unchanged benchmark dates the job may reuse already published indexed paths from that same window with their original retrieval times. It recomputes the comparisons and coverage. Provider access restrictions stop further requests until another run. Blank values are excluded from rankings. Completed raw close pairs set the daily change and breadth. The P/E median covers only qualifying quotes in the scanned universe on the comparison date. Macro readings retain their own periods.
+
 ## Interpretation and inputs
 
 - **Momentum** compares the study's adjusted stock closes with the S&P 500 or IDX Composite price index. Both paths start at zero. The difference is measured in percentage points. The index excludes dividends, so this is a descriptive comparison of different return bases. Each window requires all 6, 21 or 61 matched dates. Material gaps, nonpositive prices and missing matches suppress the chart. The study sets the last date, even if later index history is available.
