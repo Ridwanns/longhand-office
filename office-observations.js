@@ -175,7 +175,7 @@ function hub(root,pages,signal){
  const plate=document.createElement('canvas'),ctx=plate.getContext('2d');
  const links=[...root.querySelectorAll('.obs-scene a')];
  const tones=['#92e0e1','#f0ce9a','#afbfe6','#e2a4be','#d8c3f3','#8bd3b8','#ffe3af','#88b7ed'];
- let focus=-1,raf,last=0,clock=0;
+ let focus=-1,raf,last=0,clock=0,seen=true;
  const still=matchMedia('(prefers-reduced-motion: reduce)');
  const paths=[];
  // Each trail is a decorative link to a research page, independent of the AIS map.
@@ -201,11 +201,11 @@ function hub(root,pages,signal){
  }
  function animate(now){
   raf=0;
-  if(signal.aborted||document.hidden||still.matches||document.body.classList.contains('lh-still'))return;
+  if(signal.aborted||document.hidden||!seen||still.matches||document.body.classList.contains('lh-still')||document.querySelector('dialog[open]'))return;
   if(now-last>=1000/30-1){clock+=Math.min(.08,(now-last)/1000);last=now;render();}
   raf=requestAnimationFrame(animate);
  }
- function resume(){if(!raf&&!signal.aborted)raf=requestAnimationFrame(animate);}
+ function resume(){if(!raf&&seen&&!signal.aborted)raf=requestAnimationFrame(animate);}
  function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h||signal.aborted)return;
   plate.width=canvas.width=w*2;plate.height=canvas.height=h*2;ctx.scale(2,2);paths.length=0;
@@ -251,10 +251,17 @@ function hub(root,pages,signal){
  }
  links.forEach((a,i)=>{a.onmouseenter=a.onfocus=()=>{focus=i;draw();};a.onmouseleave=a.onblur=()=>{focus=-1;draw();};});
  const observer=new ResizeObserver(draw);observer.observe(canvas);
+ const view=new IntersectionObserver(([entry])=>{
+  seen=entry.isIntersecting&&entry.intersectionRatio>=.08;
+  if(seen)resume();
+  else{cancelAnimationFrame(raf);raf=0;}
+ },{threshold:[0,.08,.2,1]});
+ view.observe(canvas);
  img.onload=draw;img.src=new URL('office-night.webp',import.meta.url);
  const pause=new MutationObserver(resume);pause.observe(document.body,{attributes:true,attributeFilter:['class']});
  document.addEventListener('visibilitychange',resume,{signal});still.addEventListener('change',resume,{signal});
- signal.addEventListener('abort',()=>{observer.disconnect();pause.disconnect();cancelAnimationFrame(raf);},{once:true});
+ for(const type of ['toggle','close'])document.addEventListener(type,resume,{capture:true,signal});
+ signal.addEventListener('abort',()=>{observer.disconnect();view.disconnect();pause.disconnect();cancelAnimationFrame(raf);},{once:true});
  const samples={currencies:r=>[Object.keys(r.at(-1)[1]).length+' currencies','ECB'],filings:r=>[r.length+' filings','SEC'],orbit:r=>[num(r.reduce((a,x)=>a+x.n,0))+' detections','Satellite heat'],jets:r=>[r.length+' jets','ADS-B'],predictions:r=>[r.length+' contracts','Kalshi · Polymarket'],insiders:r=>[r.length+' issuers','Nasdaq'],attention:r=>[r.length+' topics','Wikimedia'],power:r=>[compact(r.at(-1)[1])+' MWh','US Lower 48'],crypto:r=>[r.length+' assets','CoinGecko'],cycle:r=>[r[0].series.at(-1)[1].toLocaleString()+' claims','Initial claims'],history:r=>['S&P 500','Peak to trough'],brief:r=>['US session','FRED']};
  const trends={
   ships:r=>[r.find(p=>p.id===5)?.series.slice(-42).map(x=>x[1]),'Malacca transits · 42d'],

@@ -28,13 +28,22 @@ function texture(kind){
   const ink=amber?[246,159,120]:[116,160,231],radius=102;
   ctx.rotate(amber?.28:-.29);
   const rings=front=>{
+   const buckets=Array.from({length:256},()=>null);
    for(let i=0;i<45400;i++){
     const r=126+random()**1.35*151,t=random()*Math.PI+(front?0:Math.PI);
     if((r>174&&r<184)||(r>222&&r<226))continue;
     const x=r*Math.cos(t),y=.24*r*Math.sin(t);
     const shade=front&&x>68&&y<48?.22:1;
-    ctx.fillStyle='rgba('+ink+','+shade*(.19+.14*Math.sin(r*.47)+.19*random())*((279-r)/165)**.63+')';
-    ctx.fillRect(x,y+random()-.5,.83,.76);
+    const alpha=Math.round(255*shade*(.19+.14*Math.sin(r*.47)+.19*random())*((279-r)/165)**.63);
+    (buckets[alpha]??=[]).push(x,y+random()-.5);
+   }
+   for(let alpha=1;alpha<256;alpha++){
+    const batch=buckets[alpha];
+    if(!batch)continue;
+    ctx.fillStyle='rgba('+ink+','+(alpha/255)+')';
+    ctx.beginPath();
+    for(let i=0;i<batch.length;i+=2)ctx.rect(batch[i],batch[i+1],.83,.76);
+    ctx.fill();
    }
    for(const r of [126,141,169,174,184,222,227,254,273]){
     ctx.beginPath();ctx.ellipse(0,0,r,.24*r,0,front?0:Math.PI,front?Math.PI:2*Math.PI);
