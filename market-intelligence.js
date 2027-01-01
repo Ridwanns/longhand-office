@@ -15,7 +15,7 @@ const fmt=date=>new Date(date+'T00:00:00Z').toLocaleDateString('en-GB',{timeZone
 // observation by selecting a more convenient pair of endpoints.
 export function relativeWindow(study,context,h){
  const {market,ticker,currency}=study.instrument,series=study.series;
- if(!windows.includes(h)||market!==context.market||currency!==context.currency||
+ if((h!==3&&!windows.includes(h))||market!==context.market||currency!==context.currency||
     context.index!==(market==='IDX'?'^JKSE':'^GSPC')||series?.basis!=='adjusted'||
     series.symbol!==ticker||series.currency!==currency||!Array.isArray(series.rows))return null;
  const stock=series.rows.slice(-h-1);

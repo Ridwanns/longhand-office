@@ -22,6 +22,38 @@ function agrees(points,...factors){
  if(!factors.every(finite))return points===null;
  return points===+(factors.reduce((a,b)=>a+b,0)/factors.length).toFixed(2);
 }
+function activityCard(c,r){
+ const a=r.activity;
+ if(!a)return '<p class="tool-warning">Four matched closes and a reported three-month average share volume are required.</p>';
+ const [relative,up,motion,volume]=a.ranks;
+ return `<div class="tool-panel score-grid activity-grid">
+  <div class="ratings">${dial('Market activity',a.points,'3 sessions · 4 factors')}<div class="activity-days"><strong>${a.up} of 3</strong><small>Sessions up</small></div></div>
+  <div class="factors">
+   ${meter('Relative return',relative,val(a.relative,' pp')+' vs index')}
+   ${meter('Up sessions',up,a.up+' of 3 above prior close')}
+   ${meter('Daily movement',motion,pct(a.motion)+' avg absolute move')}
+   ${meter('Share volume',volume,number(a.volume)+' per day · 3 months')}
+  </div></div>
+  <div class="financial-note"><span>Trading data only · ${number(c.activity.complete)} of ${number(c.rows.length)} ranked</span><span>${a.motion===0?'Flat closes · no price movement':'Higher scores reflect stronger moves or more trading.'}</span></div>
+  <details class="tool-method"><summary>How market activity is scored</summary>
+   <p>This separate score uses trading data. It does not measure profitability, valuation or expected returns. ${ranking}</p>
+   <p>Each rank contributes 25%. The first three use the latest four matched adjusted closes to calculate the three-session return minus the index return, the number of positive daily moves and the average size of daily moves in either direction. A sharp fall can raise the movement rank.</p>
+   <p>The last rank compares average daily shares traded over three months from the Yahoo screener, retrieved ${new Date(a.at).toISOString().slice(0,10)}. Share counts depend on the share price and units. A reported zero is included. Missing history or volume leaves the score blank.</p>
+  </details>`;
+}
+function checkActivity(c,publishedAt){
+ if(!c.activity)return;
+ let complete=0;
+ for(const r of c.rows){
+  const a=r.activity;if(a===null)continue;
+  if(!a||!finite(a.relative)||!Number.isInteger(a.up)||a.up<0||a.up>3||r.path.length<4||
+   !finite(a.motion)||a.motion<0||!finite(a.volume)||a.volume<0||!(Date.parse(a.at)<=Date.parse(publishedAt)+300000)||
+   !Array.isArray(a.ranks)||a.ranks.length!==4||!a.ranks.every(score)||!score(a.points)||!agrees(a.points,...a.ranks))throw Error('Invalid activity inputs.');
+  if(finite(a.points))complete++;
+ }
+ if(c.activity.version!==1||c.activity.complete!==complete)throw Error('Incorrect activity coverage.');
+}
+
 function checkFinancials(c){
  const a=c.financials,counts={checked:c.rows.length,statements:0,retained:0,empty:0,pending:0,failed:0,conflict:0,yields:0,equity:0,assets:0};
  if(a.reviewed!==undefined)counts.reviewed=0;
@@ -39,6 +71,8 @@ function checkFinancials(c){
    if(!s&&(f.yield!==null||f.quality!==null))throw Error('Unconfirmed extreme value.');
   }
   if(s){
+   if(s.origin!==undefined&&!(s.origin==='annual'||s.origin==='idx'&&c.market==='IDX'||s.origin==='sec'&&c.market==='US'&&
+    /^\d{10}$/.test(s.cik)&&/^\d{10}-\d{2}-\d{6}$/.test(s.accn)&&/^\d{4}-\d{2}-\d{2}$/.test(s.filed)))throw Error('Invalid secondary source.');
    if(s.market!==c.market||s.symbol!==r.ticker+(c.market==='IDX'?'.JK':'')||!/^[A-Z]{3}$/.test(s.currency)||
      !/^\d{4}-\d{2}-\d{2}$/.test(s.end)||s.end>c.breadth.date||!(Date.parse(s.at)<=Date.now()+300000)||
      !finite(s.equity)||!positive(s.assets)||!finite(s.income)||s.equity>s.assets||
@@ -100,11 +134,13 @@ export function checkMetrics(c,publishedAt){
  }
  if(m.quality!==quality||m.value!==value||coverage.some((a,i)=>Object.keys(a).some(k=>a[k]!==m.scans[i]?.[k])))throw Error('Incorrect metric counts.');
  if(c.financials)checkFinancials(c);
+ checkActivity(c,publishedAt);
 }
 
 const filters={
+ activity:[['active','Score ≥ 75',(_,r)=>r.activity?.points>=75],['rising','Up all 3 days',(_,r)=>r.activity?.up===3],['flat','Flat closes',(_,r)=>r.activity?.motion===0]],
  expanded:[['full','Four factors',w=>finite(w?.expanded)],['added','Newly covered',w=>finite(w?.expanded)&&!finite(w?.score)],
-  ['statements','Statements',(_,r)=>!!r.finance.statement],['partial','Missing factors',w=>!finite(w?.expanded)]],
+  ['statements','Statements',(_,r)=>!!r.finance.statement],['secondary','Other sources',(_,r)=>!!(r.finance.statement?.origin||r.finance.fx?.source)],['partial','Missing factors',w=>!finite(w?.expanded)]],
  scorecard:[['full','Four factors',w=>finite(w?.score)],['partial','Missing factors',w=>!finite(w?.score)]],
  breakouts:[['high','New highs',w=>w?.signal===1],['low','New lows',w=>w?.signal===-1],
   ['up','Turned up',w=>w?.turn===1],['down','Turned down',w=>w?.turn===-1]],
@@ -121,12 +157,17 @@ export function filterBar(c,desk,filter,i){
  return options.map(([id,name])=>`<button type="button" data-focus="${id}" aria-pressed="${filter===id}">${name} <span>${number(narrow(c.rows,desk,id,i).length)}</span></button>`).join('');
 }
 export const columns={
+ activity:[['relative','vs index'],['up','Up days'],['points','Activity'],['motion','Avg move'],['volume','Avg shares']],
  expanded:[['momentum','Momentum'],['stability','Stability'],['price','Price score'],['expanded','Full score'],['yieldRank','Yield rank'],['profitRank','Profit rank']],
  scorecard:[['momentum','Momentum'],['stability','Stability'],['price','Price score'],['score','Full score'],['value','Value'],['quality','Quality']],
  breakouts:[['turn','Turn'],['return','Return'],['signal','Breakout'],['toHigh','vs high'],['toLow','vs low']],
  risk:[['vol','Daily vol.'],['downside','Downside'],['risk','Risk score'],['dd','Off peak'],['maxDD','Max drawdown'],['worst','Worst day']]
 };
 export function cells(desk,r,i){
+ if(desk==='activity'){
+  const a=r.activity;
+  return [val(a?.relative,' pp'),a?a.up+'/3':'—',point(a?.points),pct(a?.motion),a?number(a.volume):'—'].map(x=>`<td>${x}</td>`).join('');
+ }
  const w=r.windows[i];
  if(desk==='expanded')return [w?.momentum,w?.stability,w?.price,w?.expanded,r.yieldRank,r.profitRank].map(x=>`<td>${point(x)}</td>`).join('');
  if(desk==='scorecard')return [w?.momentum,w?.stability,w?.price,w?.score,r.value,r.quality].map(x=>`<td>${point(x)}</td>`).join('');
@@ -158,7 +199,7 @@ function financialNote(r,w){
  const f=r.finance;
  if(!w)return 'A longer price history is needed.';
  if(w.flat)return 'Prices were flat throughout this window, so stability is unranked.';
- if(f.gap==='fx')return 'No matching ECB reference rate on the closing date.';
+ if(f.gap==='fx')return 'No matching exchange rate on the closing date.';
  if(f.gap==='capitalization')return 'No matching market capitalization on the closing date.';
  if(f.status==='pending')return 'The statement check is queued for a cloud scan.';
  if(f.status==='failed')return 'The statement request failed. The cloud will retry.';
@@ -170,11 +211,14 @@ function financialNote(r,w){
 function expandedCard(c,r,i,w){
  const f=r.finance,s=f.statement,m=c.financials,h=c.metrics.scans[i].h;
  const ready=finite(w?.expanded),original=finite(w?.score);
- const source=s?'Yahoo statements · '+s.end:f.history?'Yahoo historical close':'Yahoo screener';
+ const provider=({sec:'SEC EDGAR',idx:'Seoultra · IDX filing',annual:'Yahoo fiscal year'})[s?.origin]||'Yahoo statements';
+ const evidence=s?.origin==='sec'?` <a href="https://www.sec.gov/Archives/edgar/data/${Number(s.cik)}/${s.accn.replaceAll('-','')}/${s.accn}-index.html" target="_blank" rel="noopener noreferrer">SEC filing · ${s.filed}</a>.`:
+  s?.origin==='idx'?` <a href="https://github.com/seoultra/stocks-idx-data/blob/main/issuers/${r.ticker}.json" target="_blank" rel="noopener noreferrer">Issuer filing references</a>.`:'';
+ const source=s?provider+' · '+s.end:f.history?'Yahoo historical close':'Yahoo screener';
  const basis=f.basis==='assets'?'Income / assets':f.basis==='equity'?'Income / equity':'EPS / book';
  const peers=f.basis==='assets'?m.assets:m.equity;
  const status=ready?(original?'Original P/E score '+point(w.score):'Original P/E unavailable · '+reasons[f.reason]):financialNote(r,w);
- const detail=s?`<p>Yahoo Finance statements for ${s.end}, retrieved ${new Date(s.at).toISOString().slice(0,10)}. Trailing common income ${number(s.income)} ${s.currency}. ${f.basis==='assets'?'Common equity was nonpositive. The denominator is total assets of '+number(s.assets):'Common equity '+number(s.equity)} ${s.currency}.${f.cap?' Market capitalization '+number(f.cap)+' '+c.currency+'.':''}${f.fx?' ECB reference rates on '+c.breadth.date+' were '+f.fx.from+' '+s.currency+' and '+f.fx.to+' '+c.currency+' per euro. Income is converted at '+val(f.fx.to/f.fx.from,'',6)+' '+c.currency+' per '+s.currency+'.':''}</p>`:
+ const detail=s?`<p>${provider} for ${s.end}, retrieved ${new Date(s.at).toISOString().slice(0,10)}.${evidence} ${s.origin==='annual'?'Fiscal-year income':s.origin?'Twelve-month income':'Trailing common income'} ${number(s.income)} ${s.currency}. ${f.basis==='assets'?'Common equity was nonpositive. The denominator is total assets of '+number(s.assets):'Common equity '+number(s.equity)} ${s.currency}.${f.cap?' Market capitalization '+number(f.cap)+' '+c.currency+'.':''}${f.fx?.source==='frankfurter'?' Frankfurter reference rates on '+c.breadth.date+' were '+f.fx.from+' '+s.currency+' and '+f.fx.to+' '+c.currency+' per USD.':f.fx?' ECB reference rates on '+c.breadth.date+' were '+f.fx.from+' '+s.currency+' and '+f.fx.to+' '+c.currency+' per euro. Income is converted at '+val(f.fx.to/f.fx.from,'',6)+' '+c.currency+' per '+s.currency+'.':''}</p>`:
   `<p>${finite(f.price)?'Trailing EPS '+(r.profit?.eps??f.eps)+' and '+(f.history?'verified closing price ':'quote ')+f.price+' in '+c.currency+'. ':''}${r.profit?'Book value per share '+r.profit.book+' '+c.currency+'. Fundamentals retrieved '+new Date(r.profit.at).toISOString().slice(0,10)+'.':reasons[f.reason]}${f.status==='empty'?' Statements checked '+new Date(f.checked).toISOString().slice(0,10)+'.':''}</p>`;
  return `<div class="tool-panel score-grid">
   <div class="ratings">${dial('Price score',w?.price,'Momentum + stability')}${dial('Full score',w?.expanded,ready?'Earnings yield model':'Incomplete')}</div>
@@ -184,7 +228,8 @@ function expandedCard(c,r,i,w){
    ${meter('Earnings yield',r.yieldRank,finite(f.yield)?pct(f.yield)+' trailing':'Yield unavailable')}
    ${meter('Profitability',r.profitRank,finite(f.quality)?pct(f.quality)+' '+basis:'Financials incomplete')}
   </div></div>
-  <div class="financial-note"><span>${source}</span><span>${status}</span></div>${reviewNote(r)}
+  <div class="financial-note"><span>${source}</span><span>${status}</span></div>
+  ${!ready&&finite(r.activity?.points)?'<button type="button" class="activity-link" data-basis="activity">View market activity · '+point(r.activity.points)+' →</button>':''}${reviewNote(r)}
   <details class="tool-method"><summary>How the scores are calculated</summary>
    <p>Each of the four ranks contributes 25%. The price score averages momentum and stability. ${ranking} Missing ranks stay blank. Scores describe this snapshot and do not predict the probability of a gain.</p>
    <p>Momentum ranks the ${h}-session return minus the local index. Stability is 100 minus risk. ${riskMethod}</p>
@@ -197,6 +242,7 @@ export function scoreCoverage(c,i){
  const f=c.financials,s=c.metrics.scans[i],r=f.reasons;
  return `<summary>Financial coverage · ${number(f.full[i])} of ${number(f.checked)} with earnings yield scores</summary>
  <p>${number(f.checked)} listings checked. ${f.reviewed?number(f.reviewed)+' extreme per-share readings flagged for verification. ':''}${number(f.statements)} matched statements, including ${number(f.retained)} retained. ${number(f.empty)} without matching periods, ${number(f.pending)} pending, ${number(f.failed)} failed requests and ${number(f.conflict)} currency conflicts. Scans recheck gaps automatically.</p>
+ ${f.secondary?`<p>Additional sources supplied ${number(f.secondary.sec)} SEC filings, ${number(f.secondary.idx)} IDX reports via Seoultra, ${number(f.secondary.annual)} matched Yahoo fiscal years and ${number(f.secondary.fx)} Frankfurter currency conversions. Issuer data can precede the trading date.</p>`:''}
  <p>The original positive P/E model covers ${number(s.full)} stocks. The first financial obstacle for each remaining listing is counted once.</p>
  <dl>${[['Missing EPS',r.earnings],['Different or unknown currency',r.currency],['Zero or negative EPS',r.loss],['Missing or nonpositive book value',r.book],['Unmatched quote date',r.close],['Price history or rank unavailable',r.ready-s.full]].map(([label,n])=>`<div><dt>${label}</dt><dd>${number(n)}</dd></div>`).join('')}</dl>
  <p>The earnings yield model keeps losses, checks company statements for missing inputs and uses matched currency rates. It ranks a wider set of peers, so scores can differ between models.</p>`;
@@ -257,6 +303,7 @@ export function toolDetail(desk,c,r,i){
  if(desk==='overview')return '';
  const w=r.windows[i],h=c.metrics.scans[i].h;
  const warning=w?'':'<p class="tool-warning">Only '+r.path.length+' of '+(h+1)+' matched closes available. No '+h+'-session reading.</p>';
+ if(desk==='activity')return activityCard(c,r);
  if(desk==='expanded')return warning+expandedCard(c,r,i,w);
  if(desk==='scorecard')return warning+scorecard(c,r,i,w);
  if(!w)return warning;

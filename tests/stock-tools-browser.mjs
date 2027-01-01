@@ -17,7 +17,7 @@ export async function run(page,base){
  await page.goto(url.href);
  await pane.locator('.stock-desks').waitFor({timeout:90000});
  const {groups}=await (await request).json();
- const basis=key=>pane.locator('[data-basis="'+key+'"]');
+ const basis=key=>pane.locator('.score-options [data-basis="'+key+'"]');
  check(await basis('yield').getAttribute('aria-pressed')==='true','Earnings yield is the default model');
  for(const c of groups){
   const r=c.rows.find(x=>x.finance.yield<0&&x.windows[1]?.expanded!=null&&x.windows[1].score==null);
@@ -32,12 +32,40 @@ export async function run(page,base){
   check((await pane.locator('[data-matches]').innerText()).endsWith(number(added.length)+' stocks'),c.market+' additional full scores');
   await focus('statements').click();
   check((await pane.locator('[data-matches]').innerText()).endsWith(number(c.financials.statements)+' stocks'),c.market+' matched statements');
-  const foreign=c.rows.find(x=>x.finance.fx&&x.windows[1]?.expanded!=null);
+  const foreign=c.rows.find(x=>x.finance.fx&&!x.finance.fx.source&&x.windows[1]?.expanded!=null);
   if(foreign){
    await input.fill(c.market+':'+foreign.ticker);
    await detail.locator('.tool-method summary').click();
    const text=await detail.locator('.tool-method').innerText();
    check(text.includes('ECB reference rates')&&text.includes(foreign.finance.statement.end),c.market+' statement and currency provenance');
+  }
+  const sources=c.rows.filter(x=>x.finance.statement?.origin||x.finance.fx?.source);
+  await focus('secondary').click();
+  check((await pane.locator('[data-matches]').innerText()).endsWith(number(sources.length)+' stocks'),c.market+' additional data filter');
+  for(const [key,label] of [['idx','Seoultra'],['sec','SEC EDGAR'],['annual','Yahoo fiscal year'],['frankfurter','Frankfurter']]){
+   const stock=sources.find(x=>x.finance.statement?.origin===key||x.finance.fx?.source===key);
+   if(!stock)continue;
+   await input.fill(c.market+':'+stock.ticker);
+   await detail.locator('.tool-method summary').click();
+   check((await detail.locator('.tool-method').innerText()).includes(label),c.market+' evidence '+key);
+  }
+  const missing=c.rows.find(x=>x.windows[1]?.expanded==null&&x.activity?.points!=null);
+  if(missing){
+   await input.fill(c.market+':'+missing.ticker);
+   await detail.locator('.activity-link').click();
+   check(await detail.locator('h3').innerText()===missing.ticker,c.market+' activity link keeps listing');
+   check(await detail.locator('.rating strong').innerText()===point(missing.activity.points),c.market+' independent market reading');
+   check((await detail.locator('.factor strong').allTextContents()).join('/')===missing.activity.ranks.map(point).join('/'),c.market+' activity components');
+   check(await detail.getByRole('slider').getAttribute('aria-valuemax')==='3',c.market+' four closing prices');
+   check(!await pane.locator('[data-scan-window="1"]').isVisible(),c.market+' fixed market activity horizon');
+   check((await pane.locator('[data-coverage]').innerText()).includes(number(c.activity.complete)+' of '+number(c.rows.length)),c.market+' activity coverage');
+   await focus('active').click();
+   check((await pane.locator('[data-matches]').innerText()).endsWith(number(c.rows.filter(x=>x.activity?.points>=75).length)+' stocks'),c.market+' activity selection');
+   for(const width of [320,390,800,1440]){
+    await page.setViewportSize({width,height:940});
+    check(await pane.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1),c.market+' activity fits '+width);
+   }
+   await basis('yield').click();
   }
   const flagged=c.rows.find(x=>x.finance.review&&!x.finance.statement);
   if(flagged){

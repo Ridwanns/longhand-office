@@ -6,7 +6,7 @@ import {projectSecAnnual,validateSecFeed} from '../sec-fundamentals-contract.js'
 const root=fileURLToPath(new URL('../',import.meta.url));
 const defaults=['AAPL','MSFT','NVDA','AMZN','GOOGL','META','JPM','BRK-B'];
 // Keep the operator contact out of source control, public JSON and build logs.
-async function declaredAgent(){
+export async function declaredAgent(){
  if(process.env.OFFICE_SEC_USER_AGENT)return process.env.OFFICE_SEC_USER_AGENT;
  if(process.env.LOCALAPPDATA){
   try{return (await readFile(path.join(process.env.LOCALAPPDATA,'LonghandOffice','sec-user-agent.txt'),'utf8')).trim()}

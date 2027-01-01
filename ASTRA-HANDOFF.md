@@ -13,6 +13,12 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 1 Januari 2027 · Sumber tambahan untuk 509 saham
+
+- Audit ulang data publik 46717e9bd identik. Dari 509 saham, banyak kelas preferen, obligasi, unit dan waran tanpa kapitalisasi yang sesuai. Jangan gunakan kapitalisasi saham biasa untuk kelas lain. Tidak mengubah registrasi forward atau memindahkan pembaca MSN lokal ke cloud. Stock Analysis membatasi akses otomatis dan halaman bursa menolak permintaan sehingga keduanya dikeluarkan dari pengambilan data.
+- Tambahkan pemeriksaan data SEC EDGAR, laporan terbuka IDX dari Seoultra, laporan tahunan Yahoo dan kurs harian Frankfurter ketika kurs ECB tidak tersedia. Uji 14 calon menemukan 4 laporan SEC, 1 laporan MEDC dan 4 tahun fiskal. Tujuh mata uang tambahan mencakup 27 konversi. Asal dan periode ditampilkan. Kartu Market activity terpisah memakai 4 penutupan disesuaikan dan volume rata-rata 3 bulan, mencakup 6.640 saham tanpa mengisi data fundamental kosong.
+- Lulus 1.119 tes Node, 13 tes Python dan 325 cek Chrome pada pratinjau terisolasi. Uji pengambilan data awal tidak memakai catatan pengguna. Giliran tetap di Codex sampai pemeriksaan hasil lengkap di situs.
+
 ## Codex · 1 Januari 2027 · Publikasi data keuangan dan skor diperluas
 
 - [Pengumpulan pertama](https://github.com/Ridwanns/longhand-office/actions/runs/53142349401) pada f8d2cb326 berhasil. Dari 1.433 permintaan, 1.102 laporan cocok. [PR #40](https://github.com/Ridwanns/longhand-office/pull/40) menambahkan pemeriksaan EPS yang ekstrem. Main 46717e9bd identik dengan 030c6c53e, branch bersama mengikuti merge sebelum catatan ini. Lulus [PR](https://github.com/Ridwanns/longhand-office/actions/runs/53142882044), [tes main](https://github.com/Ridwanns/longhand-office/actions/runs/53143488497) dan [Pages](https://github.com/Ridwanns/longhand-office/actions/runs/53143488451). 212 permintaan berikutnya mencakup 207 simbol tambahan dan 5 konflik. Tidak ada kegagalan jaringan atau antrean tersisa.
