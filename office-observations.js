@@ -1502,23 +1502,21 @@ function exchangeEarth(root,exchanges,signal){
  const cx=380,cy=300,radius=278;
  const sphere=document.createElement('canvas');sphere.width=sphere.height=radius*2;
  const sc=sphere.getContext('2d'),target=sc.createImageData(radius*2,radius*2);
- const packed=[];
+ const pixels=[];
  for(let y=0;y<radius*2;y++)for(let x=0;x<radius*2;x++){
   const a=(x-radius)/radius,b=(radius-y)/radius,d=1-a*a-b*b;
   if(d<0)continue;
   const z=Math.sqrt(d),shine=Math.max(.12,z*.68+b*.37+a*.38);
-  packed.push(4*(y*radius*2+x),a,b,z,shine,Math.pow(1-z,3));
+  pixels.push(4*(y*radius*2+x),a,b,z,shine,Math.pow(1-z,3));
  }
- const pixels=Float32Array.from(packed),invPi=1080/Math.PI;
  function draw(){
   frame=0;if(!source||!canvas.isConnected||signal.aborted)return;
-  const c=Math.cos(tilt),s=Math.sin(tilt),dest=target.data,ox=spin*invPi;
+  const c=Math.cos(tilt),s=Math.sin(tilt),dest=target.data,ox=spin*1080/Math.PI;
   for(let i=0;i<pixels.length;i+=6){
    const j=pixels[i],a=pixels[i+1],b=pixels[i+2],z=pixels[i+3],lit=pixels[i+4],rim=pixels[i+5];
-   let col=(Math.floor(3240+Math.atan2(a,z*c-b*s)*invPi+ox)%2160+2160)%2160;
-   let lat=b*c+z*s;if(lat<-1)lat=-1;else if(lat>1)lat=1;
-   let row=Math.floor(540-Math.asin(lat)*invPi);if(row<0)row=0;else if(row>1079)row=1079;
-   const u=(row*2160+col)<<2;
+   const col=Math.floor(3240+Math.atan2(a,z*c-b*s)*1080/Math.PI+ox)%2160;
+   const row=Math.max(0,Math.min(1079,Math.floor(540-Math.asin(Math.max(-1,Math.min(1,b*c+z*s)))*1080/Math.PI)));
+   const u=(row*2160+col)*4;
    dest[j]=source[u]*lit*.86+100*rim;dest[j+1]=source[u+1]*lit*.94+158*rim;
    dest[j+2]=source[u+2]*lit+245*rim;dest[j+3]=255;
   }
