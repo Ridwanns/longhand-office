@@ -1,4 +1,5 @@
 import {mountForecastPanel} from './forecast-panel.js';
+import {combineReturns,ensembleFit} from './ensemble-forecast.js';
 import {shrinkageComparison} from './shrinkage-forecast.js';
 import {adaptiveForDisplay} from './adaptive-forecast.js';
 import {coreScenarioDisplayPaths} from './quant-math.js';
@@ -54,6 +55,24 @@ function chart(series,labels,title,options={}){const size=chartSize('#quant-run'
 const coreDisplayCache=new WeakMap();
 function coreDisplayPaths(run){if(!coreDisplayCache.has(run)){const sim=run.results.simulation,replayed=coreScenarioDisplayPaths(run.dataset.observations.map(o=>o.price),sim.horizon,sim.seed);coreDisplayCache.set(run,JSON.stringify(replayed.slice(0,sim.selectedPaths.length))===JSON.stringify(sim.selectedPaths)?replayed:sim.selectedPaths);}return coreDisplayCache.get(run);}
 const formatError=v=>Number.isFinite(v)?n(v*100)+' pp':'Unavailable';
+function ensembleSummary(run,h,m,shrink,percent){
+ if(run.config.basis!=='adjusted'||run.dataset.metadata.instrumentType!=='EQUITY'||
+    !['US','IDX'].includes(run.config.market))return '';
+ const date=run.dataset.observations.at(-1).date;
+ const fit=ensembleFit(run.config.market,h,date);
+ if(!fit)return '<p class="quiet-note">Ensemble v1 has monthly fits for 2025 and 2026 only.</p>';
+ const mix=combineReturns({ar:shrink.ar,adaptive:m.prediction,shrinkage:shrink.prediction,variance:shrink.variance},h,fit);
+ const names=['Damped AR','Adaptive','Shrinkage'];
+ return `<div class="adaptive-forecast" data-ensemble="${h}">
+  <div><strong>Ensemble v1 · Experimental</strong><strong>${pct(Math.expm1(mix.prediction))}</strong></div>
+  <div>Market weights through ${esc(researchDate(fit.last))}</div>
+  <details><summary>Weights and correction</summary>
+   <dl>${names.map((name,i)=>`<div><dt>${name}</dt><dd>${percent(mix.weights[i])}</dd></div>`).join('')}</dl>
+   <p>The volatility correction is ${(mix.correction*100).toFixed(4)} log percentage points. The fit uses ${fit.n.toLocaleString('en-US')} completed market windows. This is a retrospective estimate.</p>
+   <button type="button" class="secondary" data-lab-view-next="comparison" data-compare-group="${run.config.market}-${h}-${date.slice(0,4)}">Compare ${run.config.market} · ${h} sessions</button>
+  </details>
+ </div>`;
+}
 function adaptiveSummary(run,f){
  const m=adaptiveForDisplay(run,f);
  if(!m)return '<p class="quiet-note">Adaptive needs matched test dates.</p>';
@@ -68,7 +87,7 @@ function adaptiveSummary(run,f){
   const delta=m.rmse/base-1;
   return delta===0?'Tied with '+name:pct(Math.abs(delta))+(delta>0?' higher':' lower')+' RMSE vs '+name;
  };
- return `<div class="adaptive-forecast" data-adaptive="${f.horizon}">
+ return `${ensembleSummary(run,f.horizon,m,shrink,percent)}<div class="adaptive-forecast" data-adaptive="${f.horizon}">
   <div><strong>Adaptive v1 · Experimental</strong><strong>${pct(m.priceReturn)}</strong></div>
   <div>${range}</div>
   <div>RMSE ${formatError(m.rmse)} · Direction accuracy ${percent(m.directionAccuracy)}</div>

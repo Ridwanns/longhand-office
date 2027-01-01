@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ensembleForecaster,ensembleFit,combineReturns} from '../ensemble-forecast.js';
 import {ensembleResults as extra} from '../ensemble-results.js';
+import {matchup,ranking,comparisonData,weightsCSV} from '../model-comparison.js';
 import {shifted} from '../ensemble-shift.js';
 import {benchmark as old} from '../equity-benchmark.js';
 import {adaptiveForecaster} from '../adaptive-forecast.js';
@@ -21,7 +22,8 @@ test('Every ensemble fit uses two preceding calendar years of settled labels and
    }
    assert.equal(f.Stack[3],0);
   }
-  for(const date of ['2024-12-31','2026-12-31','2027-01-01'])assert.equal(ensembleFit(market,h,date),null);
+  assert.ok(ensembleFit(market,h,'2026-12-31').last<'2026-12-01');
+  for(const date of ['2024-12-31','2027-01-01'])assert.equal(ensembleFit(market,h,date),null);
  }
  assert.throws(()=>ensembleFit('IDX',5,'2025-02-30'));
  assert.throws(()=>ensembleFit('UK',5,'2025-02-20'));
@@ -46,6 +48,26 @@ test('Ensemble matches component math and cannot see a future shock',()=>{
   assert.throws(()=>combineReturns({adaptive:a,ar,shrinkage:s,variance:v},h,{...f,Ensemble:[1,0,0,0]}));
   near(Math.abs(combineReturns({adaptive:a,ar,shrinkage:s,variance:1},h,f).correction),Math.abs(w[3])*.5*Math.sqrt(h));
  }
+});
+
+test('The original and prior-year benchmarks never include a new model or leak a later score',()=>{
+ for(const [id,g] of Object.entries(old.cohorts)){
+  const group=id.slice(0,-5),year=id.slice(-4),all=comparisonData.cohorts[id];
+  assert.equal(g.rmse.length,13);
+  assert.equal(all.rmse.length,16);
+  assert.deepEqual(all.brier,g.brier);
+  for(const k of ['rmse','mae','direction']){
+   const head=matchup(group,year,k),prior=matchup(group,year,k,'prior');
+   assert.equal(head.base,ranking(g,k)[0].name);
+   assert.equal(prior.base,ranking(old.cohorts[group+'-2025'],k)[0].name);
+   assert.equal(prior.control,g[k][old.returns.indexOf(prior.base)]);
+   near(head.gain,k==='direction'?(head.score-head.control)*100:100*(1-head.score/head.control));
+  }
+ }
+ const csv=weightsCSV().trim().split('\r\n');
+ assert.equal(csv.length,193);
+ assert.ok(csv.every(row=>row.split(',').length===11));
+ assert.ok(csv.slice(1).every(row=>row.split(',')[5]<row.split(',')[2]+'-01'));
 });
 
 test('Ensemble scores stay paired with the frozen field. Shifted origins stay separate',()=>{

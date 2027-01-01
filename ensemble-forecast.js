@@ -10,7 +10,7 @@ export function ensembleFit(market,h,date){
     !/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||
     new Date(date).toISOString().slice(0,10)!==date)throw Error('Invalid ensemble market, date or horizon.');
  const month=date.slice(0,7),fit=schedule[market+'-'+h]?.[month];
- if(!fit||date>'2026-12-30')return null;
+ if(!fit)return null;
  if(fit.last>=month+'-01'||fit.n<=0)throw Error('Unsettled ensemble training data.');
  return fit;
 }

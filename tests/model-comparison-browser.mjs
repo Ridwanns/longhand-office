@@ -1,20 +1,52 @@
 import assert from 'node:assert/strict';
 import {chooseLab} from './choose-lab.mjs';
-import {benchmark} from '../equity-benchmark.js';
-import {ranking} from '../model-comparison.js';
+import {benchmark as original} from '../equity-benchmark.js';
+import {ranking,comparisonData as benchmark,matchup} from '../model-comparison.js';
 
 export async function run(page,base){
  const checks=[],errors=[];
  page.on('pageerror',err=>errors.push(err.message));
+ page.on('console',msg=>{
+  if(msg.type()==='error'&&msg.text().includes('Content Security Policy'))errors.push(msg.text());
+ });
  await page.goto(base+'#quant/view/comparison');
  const panel=page.locator('#lab-comparison'),track=panel.locator('.mc-track');
  await track.waitFor({timeout:30000});
  assert.equal(await page.locator('[data-lab-pane]:visible').count(),1);
  checks.push('Direct URL opens only model comparison without creating a ticker run');
+ const detail=panel.locator('.mc-detail');
+ assert.equal(await detail.locator('h3').innerText(),'Ensemble');
+ assert.equal(await detail.locator('[data-mc-reference]').inputValue(),'Adaptive');
+ assert.equal(await detail.locator('.mc-weight-keys span').count(),3);
+ assert.equal(await detail.locator('.mc-ribbon rect').count(),3);
+ assert.ok(await panel.locator('.mc-scale path:last-child').evaluateAll(paths=>paths.length===4&&paths.every(p=>p.getTotalLength()>0)));
+ assert.ok((await detail.locator('.mc-stress').innerText()).includes('Different start dates'));
+ await detail.locator('.mc-stress summary').click();
+ assert.match(await detail.locator('.mc-stress').innerText(),/7,927 shifted windows/);
+ checks.push('Default ensemble weights, original benchmark and separate start-date check');
+ for(const mode of ['prior','EqualMix','Stack','Zero','field']){
+  await panel.locator('[data-mc-mode]').selectOption(mode);
+  for(const group of ['US-5','US-20','IDX-5','IDX-20']){
+   const duel=panel.locator('[data-mc-duel="'+group+'"]');
+   await duel.click();
+   const pair=matchup(group,'2026','rmse',mode);
+   assert.equal(await duel.getAttribute('aria-pressed'),'true');
+   assert.equal(await detail.locator('[data-mc-reference]').inputValue(),pair.base);
+   assert.equal(await detail.locator('.mc-score strong').innerText(),(100*pair.score).toFixed(4));
+   assert.equal(await detail.locator('h3').innerText(),'Ensemble');
+   checks.push('Matched reference '+mode+' '+group);
+  }
+ }
+ await panel.locator('.mc-method summary').click();
+ const [weights]=await Promise.all([page.waitForEvent('download'),panel.locator('[data-mc-weights]').click()]);
+ assert.equal(weights.suggestedFilename(),'Longhand-weights-2025-2026.csv');
+ await panel.locator('.mc-method summary').click();
+ checks.push('Export fitted weights and training cutoffs');
  for(const year of ['2025','2026']){
   await panel.locator('[data-mc-year="'+year+'"]').click();
   for(const key of ['rmse','mae','direction','brier','loss']){
    await panel.locator('[data-mc-metric="'+key+'"]').click();
+   assert.equal(await panel.locator('[data-mc-duel]').count(),['brier','loss'].includes(key)?0:4);
    for(const id of ['IDX-5','IDX-20','US-5','US-20']){
     await panel.locator('[data-mc-sort="'+id+'"]').click();
     const scores=ranking(benchmark.cohorts[id+'-'+year],key);
@@ -46,7 +78,7 @@ export async function run(page,base){
  assert.match(await panel.locator('.mc-warning').innerText(),/BULL/);
  await panel.locator('[data-mc-sort=IDX-5]').click();
  checks.push('Reference selection and explicit warning for an explosive AR fit');
- const best=ranking(benchmark.cohorts['IDX-5-2025'],'rmse')[0];
+ const best=ranking(original.cohorts['IDX-5-2025'],'rmse')[0];
  await panel.locator('[data-mc-pick]').click();
  assert.equal(await panel.locator('[data-chosen=true] [data-mc-model]').getAttribute('data-mc-model'),best.name);
  const [file]=await Promise.all([page.waitForEvent('download'),panel.locator('[data-mc-download]').click()]);
@@ -57,11 +89,11 @@ export async function run(page,base){
   for(const width of [1440,1241,1024,975,768,661,390,320]){
    await page.setViewportSize({width,height:930});
    if(width<660)await panel.locator('[data-mc-group=US-20]').click();
-   for(const metric of ['rmse','brier']){
+   for(const metric of ['rmse','direction','brier']){
     await panel.locator('[data-mc-metric="'+metric+'"]').click();
     const result=await panel.evaluate(el=>({
      root:document.documentElement.scrollWidth<=innerWidth,
-     clipped:[...el.querySelectorAll('button,.mc-plot,.mc-panel,.mc-score,.mc-columns,.mc-row')].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2).map(e=>e.outerHTML.slice(0,95))
+     clipped:[...el.querySelectorAll('button,.mc-plot,.mc-panel,.mc-score,.mc-columns,.mc-row,.mc-pairs,.mc-weights,.mc-duel,.mc-ribbon')].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2).map(e=>e.outerHTML.slice(0,95))
     }));
     assert.deepEqual(result,{root:true,clipped:[]},theme+' '+width+' '+metric+' '+JSON.stringify(result));
     checks.push(theme+' '+width+' '+metric+' fits');
