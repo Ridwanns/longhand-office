@@ -27,6 +27,19 @@ async function readLocalOverview(){
  if(overviewCache?.key!==key){const destination=path.join(input,'overview.json');await writeOverviewSnapshot(input,destination);overviewCache={key,body:await readFile(destination)};}
  return overviewCache.body;
 }
+let intelligenceCache;
+async function readLocalIntelligence(){
+ const dir=path.join(root,'.pages-data');
+ const times=await Promise.all(['manifest','market','fundamentals','macro','market-history'].map(async name=>(await stat(path.join(dir,name+'.json'))).mtimeMs));
+ const key=times.join(':');
+ if(intelligenceCache?.key!==key){
+  const {intelligenceSnapshot}=await import('./intelligence-data.mjs');
+  const body=intelligenceSnapshot(dir).then(data=>JSON.stringify(data));
+  intelligenceCache={key,body};
+  body.catch(()=>{if(intelligenceCache?.body===body)intelligenceCache=null;});
+ }
+ return intelligenceCache.body;
+}
 const portIndex=process.argv.indexOf('--port'),port=portIndex<0?4173:Number(process.argv[portIndex+1]);
 if(![4173,4174].includes(port))throw Error('Only local workspace port 4173 and isolated test port 4174 are supported.');
 const files = new Set(['index.html','style.css','app.js','model.js','theme.js','market-terminal.js','market-catalogue.js','building.svg','office-sky.svg','catalogue.json']);
@@ -48,7 +61,7 @@ files.add('sec-fundamentals-contract.js');files.add('official-fundamentals.js');
 files.add('official-rates.js');files.add('official-rates-contract.js');
 files.add('quant-navigation.js');
 ['investment-context.js','investment-brief.js','investment-flow.js','workspace-health.js','stock-comparison.js','quant-mode.js','manual-archive.js','workspace-preferences.js','workspace-scope.js','continuity-store.js','data-status.js','drafts.js','complete-backup.js','prediction-math.js','prediction-ui.js','ticker-summary.js'].forEach(f=>files.add(f));
-['model-comparison.js','model-comparison.css','equity-benchmark.js','shrinkage-forecast.js','ensemble-results.js','ensemble-schedule.js','ensemble-shift.js','ensemble-forecast.js','rise-probability.js','forecast-panel.js','forecast-panel.css','adaptive-forecast.js','advanced-math.js','advanced-worker.js','advanced-storage.js','advanced-ui.js'].forEach(f=>files.add(f));
+['market-intelligence.js','market-intelligence.css','model-comparison.js','model-comparison.css','equity-benchmark.js','shrinkage-forecast.js','ensemble-results.js','ensemble-schedule.js','ensemble-shift.js','ensemble-forecast.js','rise-probability.js','forecast-panel.js','forecast-panel.css','adaptive-forecast.js','advanced-math.js','advanced-worker.js','advanced-storage.js','advanced-ui.js'].forEach(f=>files.add(f));
 files.add('research-history.js');
 ['auto-valuation-math.js','auto-valuation-ui.js','public-quote-contract.js','ticker-study.js','ticker-storage.js','ticker-ui.js','research-math.js','research-ui.js','atlas-math.js','atlas-ui.js','atlas.css','quant-math.js','quant-contract.js','quant-history.js','analysis-contract.js','quant-ui.js','office-storage.js','office-extensions.js','office-workflows.js'].forEach(f=>files.add(f));
 ['model-accountability.js','portfolio-performance.js','performance-ui.js','research-workspace.css','quarterly-regime.js','private-vault-client.js','private-vault-ui.js'].forEach(f=>files.add(f));
@@ -109,6 +122,17 @@ const server=http.createServer(async(req,res)=>{
   if(url.pathname==='/data/world-indices.json'){
     try{const body=await readFile(path.join(root,'sources','world-indices.json'));res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(body);}
     catch{res.writeHead(404);return res.end('Unavailable');}
+  }
+  if(url.pathname==='/data/ensemble-review.json'){
+    const {serveEnsembleReview}=await import('./ensemble-forward.mjs');
+    return serveEnsembleReview(req,res);
+  }
+  if(url.pathname==='/data/market-intelligence.json'){
+    try{
+      const body=await readLocalIntelligence();
+      res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+      return res.end(body);
+    }catch{res.writeHead(503);return res.end('Matching market context unavailable.');}
   }
   if(url.pathname==='/data/overview.json'){
     try{const body=await readLocalOverview();res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(body);}catch{res.writeHead(404);return res.end('Public overview snapshot unavailable.');}

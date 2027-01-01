@@ -16,6 +16,8 @@ Run `node scripts/ensemble-forward.mjs` with the project's patched Node runtime 
 
 The local directory `validation/ensemble-forward/` contains one hash-named registration per market, immutable first-settlement files, a readable `report.md` and a replaceable `review.json` with withheld reasons. Keep the directory together. A source hash detects accidental changes, without providing independent proof of time. A later publication can make a withheld window usable again only when it agrees with the retained prices. An unavailable or inconsistent publication cannot certify new results.
 
+The loopback Office preview and development server show aggregate counts and settled metrics at Research Lab → Models → Forecast review. Only these local servers read the local review. The Pages build excludes the registry and all local results. The browser's review button checks individual registrations. The market-wide check runs through the local price refresh or the command above.
+
 ## Individual research
 
 Record eligible adjusted Yahoo stock analyses separately in the browser's versioned Forecast review. Preserve existing four- and five-model records and their original probability definitions. Use the same frozen fit and score all registered forecasts on identical outcomes within each cohort. User selections and repeated origins are descriptive and never enter the primary cross-section. Market Intelligence is context only and cannot influence eligibility, weights or scoring.

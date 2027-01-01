@@ -170,6 +170,39 @@ export async function runWave(root){
  console.log(report(groups,source,at));
  return groups;
 }
+// The loopback UI gets counts and summary statistics only. Never include the
+// private registry, paths, source hashes, exclusion log or individual stocks.
+export function aggregateReview({at,groups}){
+ if(!Number.isFinite(Date.parse(at))||!Array.isArray(groups)||groups.length!==2)throw Error('Invalid local review.');
+ return {at:new Date(at).toISOString(),groups:['US','IDX'].map(market=>{
+  const g=groups.find(x=>x.market===market);
+  const cutoff=validDate(g.cutoff)?g.cutoff:null;
+  if(g.waiting)return {market,cutoff,windows:[]};
+  if(!cutoff||!Number.isFinite(Date.parse(g.registeredAt)))throw Error('Incomplete wave.');
+  const windows=horizons.map(h=>{
+   const {scored,pending,withheld,models}=g.summary[h];
+   if(![scored,pending,withheld].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error('Invalid sample counts.');
+   const scores=scored?FORWARD_MODELS.map(name=>{
+    const {rmse,mae,direction}=models.find(m=>m.name===name);
+    if(![rmse,mae,direction].every(v=>Number.isFinite(v)&&v>=0)||direction>1)throw Error('Invalid review metrics.');
+    return {name,rmse,mae,direction};
+   }):[];
+   return {h,scored,pending,withheld,scores};
+  });
+  return {market,cutoff,registeredAt:new Date(g.registeredAt).toISOString(),windows};
+ })};
+}
+export async function serveEnsembleReview(req,res){
+ if(req.headers['sec-fetch-site']==='cross-site'||req.headers.origin&&req.headers.origin!=='http://'+req.headers.host)
+  return res.writeHead(403).end();
+ res.setHeader('Cache-Control','no-store');
+ res.setHeader('X-Content-Type-Options','nosniff');
+ try{
+  const raw=await readFile(new URL('../validation/ensemble-forward/review.json',import.meta.url),'utf8');
+  const body=JSON.stringify(aggregateReview(JSON.parse(raw)));
+  return res.writeHead(200,{'Content-Type':'application/json'}).end(body);
+ }catch(e){return res.writeHead(e.code==='ENOENT'?204:503).end();}
+}
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  assertPatchedNode();
  await withSnapshotLock(process.cwd(),()=>runWave(process.cwd()));

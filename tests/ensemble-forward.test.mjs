@@ -4,7 +4,10 @@ import {fixture} from './quant-fixture.mjs';
 import {createPrediction,validatePrediction,PREDICTION_VERSION,forwardPoints} from '../prediction-math.js';
 import {frozenForecastIdentity} from '../prediction-review.js';
 import {predictionAccountability,renderAccountability} from '../model-accountability.js';
-import {freezeWave,reviewMember,summarize} from '../scripts/ensemble-forward.mjs';
+import {mkdtemp,readFile,writeFile,mkdir,readdir,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join,dirname,resolve} from 'node:path';
+import {freezeWave,reviewMember,summarize,aggregateReview,runWave,serveEnsembleReview} from '../scripts/ensemble-forward.mjs';
 import {combineReturns,ensembleFit} from '../ensemble-forecast.js';
 import {adaptiveForecaster} from '../adaptive-forecast.js';
 import {shrinkageForecast} from '../shrinkage-forecast.js';
@@ -96,4 +99,55 @@ test('Only full matched windows score. First settlements survive revisions and l
   for(const m of s.models)assert.equal(m.rmse,Math.abs(actual-member.points[h===5?0:1].values[m.name]));
   assert.deepEqual(summarize([pending]).models,[]);
  }
+});
+
+test('The local summary denies cross-site reads before accessing any file',async()=>{
+ const response={writeHead(status){assert.equal(status,403);return this;},end(){return 'denied';}};
+ for(const headers of [{'sec-fetch-site':'cross-site'},{host:'localhost:4174',origin:'http://localhost:4175'}]){
+  assert.equal(await serveEnsembleReview({headers},response),'denied');
+ }
+});
+
+test('A local review is repeatable, withholds revisions, keeps its first evidence and exposes only aggregates',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.parse(at)});
+ const parent=resolve(tmpdir()),root=await mkdtemp(join(parent,'office-ensemble-test-'));
+ t.after(async()=>{if(dirname(root)===parent)await rm(root,{recursive:true,force:true});});
+ const data=join(root,'.pages-data'),dir=join(root,'validation','ensemble-forward');
+ await mkdir(join(data,'history'),{recursive:true});
+ const {dataset:{observations:rows,metadata}}=sample();
+ const entry={market:'US',ticker:'TEST',file:'history/US-TEST.json',currency:'USD',
+  latestCompleted:cutoff,latestCompletedUsable:true,modelCutoff:cutoff,modelObservations:rows.length};
+ async function refresh(){
+  entry.rows=rows.length;
+  entry.retrievedAt=metadata.retrievedAt;
+  await writeFile(join(data,entry.file),JSON.stringify({metadata,rows}));
+  await writeFile(join(data,'manifest.json'),JSON.stringify({format:'longhand-public-market-data',version:1,publishedAt:metadata.retrievedAt,histories:[entry]}));
+  return runWave(root);
+ }
+ const initial=await refresh();
+ assert.equal(initial[0].summary[5].pending,1);
+ assert.equal((await refresh())[0].digest,initial[0].digest);
+ assert.ok(initial[1].waiting);
+ const then='2027-01-09T00:00:00Z';
+ t.mock.timers.setTime(Date.parse(then));
+ metadata.retrievedAt=then;
+ for(const d of ['04','05','06','07','08'])rows.push({date:'2027-01-'+d,complete:true,adjustedClose:150,rawClose:150});
+ const scored=await refresh();
+ assert.equal(scored[0].summary[5].scored,1);
+ assert.equal(scored[0].summary[20].pending,1);
+ const saved=(await readdir(dir)).find(f=>f.startsWith('US-settled-'));
+ const bytes=await readFile(join(dir,saved),'utf8');
+ rows.at(-1).adjustedClose=149;
+ metadata.retrievedAt='2027-01-09T00:00:01Z';
+ t.mock.timers.setTime(Date.parse(metadata.retrievedAt));
+ const revised=await refresh();
+ assert.equal(revised[0].summary[5].withheld,1);
+ assert.equal(await readFile(join(dir,saved),'utf8'),bytes);
+ assert.equal((await readdir(dir)).filter(f=>f.startsWith('US-settled-')).length,1);
+ const aggregate=aggregateReview({at:then,groups:revised});
+ assert.doesNotMatch(JSON.stringify(aggregate),/TEST|sourceHash|digest|issues|exclusions/);
+ assert.deepEqual(aggregate.groups[0].windows[0].scores,[]);
+ assert.equal(aggregateReview({at:then,groups:scored}).groups[0].windows[0].scores.length,4);
+ await writeFile(join(dir,saved),bytes+' ');
+ await assert.rejects(refresh(),/Changed forward record/);
 });

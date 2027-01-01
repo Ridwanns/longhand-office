@@ -1,3 +1,4 @@
+import {serveEnsembleReview} from './ensemble-forward.mjs';
 import {serveObservations} from './observation-assets.mjs';
 // Local Pages preview. Only published instruments may reach the existing public price adapter.
 // Keep updates in memory, separate from published histories, research runs and private storage.
@@ -66,6 +67,7 @@ http.createServer(async(req,res)=>{
   if(url.pathname==='/'||url.pathname==='/office')return res.writeHead(302,{Location:'/office/'}).end();
   if(!url.pathname.startsWith('/office/'))return fail(404);
   const name=decodeURIComponent(url.pathname.slice(8))||'index.html';
+  if(name==='data/ensemble-review.json')return serveEnsembleReview(req,res);
   if(await serveObservations(req,res,url,name))return;
   const key=url.searchParams.get('instrument');
   if(name==='data/world-indices.json'){
