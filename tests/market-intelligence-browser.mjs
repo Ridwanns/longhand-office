@@ -87,6 +87,11 @@ export async function run(page,base){
    });
    check(audit,ticker+' backup recomputes the frozen fit and rejects altered Ensemble values');
   }else check(!!result.status,ticker+' explains ineligible timing');
+  await chooseLab(page,'overview');
+  await panel.locator('.mi-browse').click();
+  const scan=page.locator('#lab-intelligence .scan-detail h3');
+  await scan.waitFor({timeout:90000});
+  check(await scan.innerText()===ticker,ticker+' passes from instrument brief to market scan');
   await page.goto('about:blank');
  }
  assert.deepEqual(errors,[]);

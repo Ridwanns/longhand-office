@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {usDirectory,commonHistory,projectSeries,measure,sameSession,scanGroup} from '../scripts/market-scan.mjs';
+import {peLabel} from '../market-intelligence.js';
+import {selectStocks} from '../market-scan.js';
+import {usDirectory,commonHistory,projectSeries,measure,sameSession,scanGroup,projectTrading,retainedSeries} from '../scripts/market-scan.mjs';
 
 const history=Array.from({length:61},(_,i)=>({date:new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10),close:100+i}));
 const date=history.at(-1).date,stamp=date+'T23:00:00.000Z';
@@ -11,6 +13,18 @@ const instruments=['AAPL','EXTRA','NONE','OUT'].map(ticker=>({ticker,market:'US'
 const stock=ticker=>({metadata:{market:'US',currency:'USD',provider:'yahoo',instrumentType:'EQUITY',ticker,retrievedAt:stamp},
  rows:history.map(({date,close},i)=>({date,rawClose:200-i,adjustedClose:close,complete:true}))});
 const pub={entries:()=>entries,history:async e=>stock(e.ticker)};
+test('Search and ranking put exact ticker matches first and keep missing metrics last in either order',()=>{
+ const rows=[{ticker:'A',name:'Example',returns:[[1,2]]},{ticker:'AA',name:'Example Two',returns:[[4,5]]},{ticker:'Z',name:'New',returns:[null]}];
+ const pick=(q,asc)=>selectStocks(rows,q,'spread',asc,0).map(r=>r.ticker);
+ assert.deepEqual(pick('',true),['A','AA','Z']);
+ assert.deepEqual(pick('',false),['AA','A','Z']);
+ assert.deepEqual(pick('US:A',false),['A','AA']);
+ assert.deepEqual(pick('example two',true),['AA']);
+ assert.deepEqual(pick('missing',false),[]);
+ assert.equal(peLabel(.00000002),'&lt;0.1×');
+ assert.equal(peLabel(null),'—');
+ assert.equal(peLabel(12.35),'12.4×');
+});
 test('Public membership is the exact fixed set of 5,798 unique US ticker symbols',async()=>{
  const list=await usDirectory();
  assert.equal(new Set(list).size,5798);
@@ -69,6 +83,39 @@ test('A retained series is bound to its market, ticker and exact dates. Return s
  assert.ok(!sameSession(cache,c).has(rows[0].ticker));
  const report=await scanGroup(c,instruments,['AAPL'],{...pub,history:async()=>null},{prior:cache});
  assert.equal(report.rows[0].returns[2][0],60);
+});
+test('Trading comparisons require validated complete tuples ending on the identical benchmark date',()=>{
+ const tuples=stock('EXTRA').rows.map(r=>[r.date,null,null,null,r.rawClose,r.adjustedClose,null]);
+ const prior=projectTrading(tuples,c,'EXTRA',stamp);
+ assert.equal(prior.source,'trading');
+ assert.equal(prior.path.length,61);
+ assert.deepEqual(measure(c,'EXTRA',prior)[2],[60,0]);
+ assert.throws(()=>projectTrading(tuples.slice(0,-1),c,'EXTRA',stamp));
+ assert.throws(()=>projectTrading([...tuples,tuples.at(-1)],c,'EXTRA',stamp));
+ assert.throws(()=>projectTrading(tuples,c,'EXTRA','2026-02-21T22:30:00.000Z'));
+ tuples.at(-2)[5]=null;
+ assert.equal(projectTrading(tuples,c,'EXTRA',stamp).path.length,1);
+});
+test('A shorter current path can only be replaced intact when its overlap agrees',async()=>{
+ const thin={...pub,history:async e=>{const h=stock(e.ticker);h.rows=h.rows.slice(-4);return h;}};
+ const longer=projectSeries(stock('AAPL'),c,'AAPL');
+ const options={retainedPath:async()=>({...longer,source:'trading'})};
+ const full=await scanGroup(c,instruments,['AAPL'],thin,options);
+ assert.deepEqual(full.coverage,[1,1,1]);
+ longer.path[58]+=1;
+ const conflict=await scanGroup(c,instruments,['AAPL'],thin,options);
+ assert.deepEqual(conflict.coverage,[0,0,0]);
+ assert.equal(conflict.rows[0].path.length,4);
+});
+test('Archived comparisons are unavailable on a different benchmark date or calendar',async t=>{
+ const fs=await import('node:fs/promises'),{tmpdir}=await import('node:os'),{join}=await import('node:path');
+ const dir=await fs.mkdtemp(join(tmpdir(),'scan-test-'));
+ t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+ await fs.writeFile(join(dir,'manifest.json'),'{"tradingHistories":[]}');
+ await fs.writeFile(join(dir,'screener.json'),'{"dates":{}}');
+ const get=await retainedSeries(dir);
+ assert.equal(await get(c,'GLOP-PA'),null);
+ assert.equal(await get({...c,history:[...history,{date:'2026-12-31',close:200}]},'GLOP-PA'),null);
 });
 test('Access restrictions stop the queue without inventing prices for subsequent symbols',async()=>{
  const names=Array.from({length:10},(_,i)=>'X'+i);

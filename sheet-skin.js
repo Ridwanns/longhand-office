@@ -16,6 +16,7 @@ const SHEETS={
 // what each view is for, in the words of the design preview where it had them
 const LINES={
  '#quant/view/overview':'The instrument brief: price, historical risk and the models available for a ticker.',
+ '#quant/view/intelligence':'Compare US and Indonesia equities with their local indexes across 5, 20 or 60 sessions.',
  '#quant/view/models':'Core model forecasts, Monte Carlo and bootstrap paths, returns, volatility, regimes, tail risk and a benchmark.',
  '#quant/view/validation':'Registered forecasts and how each one has been scored so far.',
  '#quant/view/valuation':'Valuation scenarios with every assumption in view.',
@@ -42,6 +43,7 @@ const RESEARCH_DETAILS={
  valuation:['Valuation sensitivity','Scenario assumptions are editable and are not market facts. Fundamentals are not inferred from a ticker; enter them from a filing you trust.'],
  thesis:['Investment lab','Give an idea a clear argument, evidence and a date to reconsider. Earlier text is retained when you revise.'],
  saved:['Saved research','Searchable archives of core analyses, advanced studies, registered forecasts, manual studies, ticker studies and valuations.'],
+ intelligence:['Market coverage','Select a stock to compare its adjusted return with the local price index. The cloud scan updates with each Office publication.'],
  tools:['Advanced tools','Research toolkit · options, fixed income and portfolio risk. Inputs are yours; nothing is inferred from a stock ticker.']};
 const RESEARCH_HEADLINE='Research Lab';
 function researchSheet(main){

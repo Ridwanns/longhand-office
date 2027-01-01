@@ -5,6 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const number=(x,d=2)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct=x=>(x>0?'+':'')+number(x)+'%';
 const positive=x=>Number.isFinite(x)&&x>0;
+export const peLabel=x=>!positive(x)?'—':x<.05?'&lt;0.1×':number(x,1)+'×';
 const windows=[5,20,60];
 const label=market=>market==='IDX'?'IDX Composite':'S&P 500';
 const tone=x=>x>0?'mi-up':x<0?'mi-down':'';
@@ -32,10 +33,10 @@ export function relativeWindow(study,context,h){
  return points;
 }
 
-function drawComparison(el,study,context,h){
+export function drawComparison(el,study,context,h,scan=false){
  const points=relativeWindow(study,context,h),ticker=esc(study.instrument.ticker),index=label(context.market);
  if(!points){
-  el.innerHTML='<p>Comparison unavailable. This window needs '+(h+1)+' matching stock and index closes. Try a shorter window or refresh the study.</p>';
+  el.innerHTML='<p>Comparison unavailable. This window needs '+(h+1)+' matching stock and index closes. '+(scan?'Try a shorter window or another stock.':'Try a shorter window or refresh the study.')+'</p>';
   return;
  }
  const end=points.at(-1),values=points.flatMap(p=>[p.stock,p.index]);
@@ -84,11 +85,12 @@ function drawComparison(el,study,context,h){
  inspect(h);
 }
 
-function contextMarkup(study,c){
+export function contextMarkup(study,c,computed){
  const {ticker}=study.instrument,b=c.breadth,n=b.up+b.down+b.flat;
- const q=study.quote,f=Object.hasOwn(c.multiples,ticker)?c.multiples[ticker]:null;
+ const q=study.quote,f=c.multiples&&Object.hasOwn(c.multiples,ticker)?c.multiples[ticker]:null;
  const valid=f&&q?.market===c.market&&q.symbol===ticker&&q.currency===c.currency&&q.marketDate===b.date&&
   q.price===f.price&&positive(f.eps)&&positive(f.pe)&&Math.abs(q.price/f.eps-f.pe)<1e-8;
+ const multiple=computed===undefined?(valid?f.pe:null):computed;
  const breadth=validDate(b.date)&&validDate(b.reference)&&b.reference<b.date&&n>0&&n<=b.universe&&
   [b.up,b.flat,b.down,b.universe].every(v=>Number.isSafeInteger(v)&&v>=0);
  const meter=breadth?`<div class="mi-fact"><div>Market breadth <strong class="${tone(b.up-b.down)}">${number(100*Math.max(b.up,b.down)/n,1)}% ${b.up>=b.down?'up':'down'}</strong></div>
@@ -97,8 +99,8 @@ function contextMarkup(study,c){
    <rect x="${b.up+b.flat}" width="${b.down}" height="6" class="mi-down"/></svg>
   <small>${number(b.up,0)} up · ${number(b.flat,0)} flat · ${number(b.down,0)} down · ${fmt(b.date)}</small></div>`:
   '<div class="mi-fact">Breadth unavailable. No common quote and reference dates.</div>';
- const pe=`<div class="mi-fact"><div>Trailing P/E <strong>${valid?number(f.pe,1)+'×':'Unavailable'}</strong></div>
-  <small>${valid&&positive(c.median)?'Market median '+number(c.median,1)+'× across '+number(c.count,0)+' stocks · '+fmt(b.date):'Requires a matching quote and positive earnings in '+esc(c.currency)+'.'}</small></div>`;
+ const pe=`<div class="mi-fact"><div>Trailing P/E <strong>${positive(multiple)?peLabel(multiple):'Unavailable'}</strong></div>
+  <small>${positive(multiple)&&positive(c.median)?'Market median '+number(c.median,1)+'× across '+number(c.count,0)+' stocks · '+fmt(b.date):'Requires a matching quote and positive earnings in '+esc(c.currency)+'.'}</small></div>`;
  const macro=c.indicators.map(({key,latest,prior,retained})=>{
   const title=key==='gdp'?'Real GDP growth':'CPI inflation';
   const change=Number.isFinite(prior?.value)&&Number.isFinite(latest?.value)?latest.value-prior.value:null;
@@ -145,7 +147,8 @@ export async function mountIntelligence(el,study){
   el.innerHTML=`<div class="mi-heading"><h3>Market intelligence</h3>
    <div role="group" aria-label="Momentum window">${windows.map(h=>`<button type="button" aria-pressed="${h===20}" data-mi-window="${h}">${h} sessions</button>`).join('')}</div></div>
    <div class="mi-body"><div class="mi-chart" aria-label="${esc(ticker)} relative momentum"></div>${contextMarkup(study,c)}</div>
-   ${notes(study,c,data.publishedAt)}`;
+   ${notes(study,c,data.publishedAt)}
+   <a class="mi-browse" data-scan-stock="${esc(market+':'+ticker)}" href="#quant/view/intelligence">Explore Market Intelligence across US and IDX stocks →</a>`;
   const select=h=>{
    for(const b of el.querySelectorAll('[data-mi-window]'))b.setAttribute('aria-pressed',String(+b.dataset.miWindow===h));
    drawComparison(el.querySelector('.mi-chart'),study,c,h);
