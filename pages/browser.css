@@ -151,3 +151,27 @@ html:root body main#main input[type=file]::file-selector-button{
  background:transparent!important;border:0!important;border-bottom:2px solid currentColor!important;
  border-radius:0!important;color:inherit!important;padding:6px 0!important;margin-right:10px
 }
+
+/* Remaining decorative rules: pulse grids, watchlist form, deep-analysis and map facts. */
+html:root body main#main .pulse-grid,
+html:root body main#main .macro-scorecard .pulse-grid,
+html:root body main#main .watchlist-panel #watchlist-form,
+html:root body main#main .lh-deep,
+html:root body main#main .cc-map-key,
+html:root body main#main .cc-matrix-facts{
+ border:0!important;border-block:0!important;box-shadow:none!important
+}
+html:root body main#main .macro-monitor .macro-scorecard .pulse-card:not([hidden])~.pulse-card,
+html:root body main#main .macro-monitor .macro-scorecard .scorecard-more .pulse-card:not([hidden])~.pulse-card{
+ box-shadow:none!important
+}
+html:root body main#main :is(nav.portfolio-mode-tabs,nav.atlas-tabs){
+ border:0!important;border-radius:0!important;background:transparent!important;overflow:visible
+}
+html:root body main#main :is(nav.portfolio-mode-tabs,nav.atlas-tabs)>:is(a,button){
+ background:transparent!important;border:0!important;border-right:0!important;
+ border-bottom:2px solid transparent!important;border-radius:0!important;box-shadow:none!important
+}
+html:root body main#main :is(nav.portfolio-mode-tabs,nav.atlas-tabs)>:is(a,button):is([aria-current],[aria-selected=true],.active){
+ background:transparent!important;border-bottom-color:currentColor!important;box-shadow:none!important
+}
