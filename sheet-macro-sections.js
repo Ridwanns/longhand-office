@@ -263,7 +263,7 @@ function cycle(){
   const opts=Object.keys(CY).sort((a,b)=>CY[a].name.localeCompare(CY[b].name)).map(i=>{const q=latestQuad(i);return `<option value="${i}" ${i===CYC?'selected':''}>${esc(CY[i].name)}${q?' · Quad '+q:''}</option>`}).join('');
   const missing=(t,why)=>`<div class="kicker">${t} · ${esc(K.name)}</div><div data-css="font:500 15px var(--body);margin:4px 0 2px">Not enough comparable observations</div><div class="src">${esc(why)}. The annual archive below is a separate view.</div>`;
   const bx=Lt.missing?2:Math.max(2,Math.ceil(Math.max(Math.abs(Lt.gdp.ch),Math.abs(Lt.cpi.ch))*1.8));
-  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Cycle analysis</div><h2>Growth and inflation</h2><p>Compare releases or replay annual WDI changes. Pick one to see its quarter-aligned regime, annual path and history.</p></div>
+  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Cycle analysis</div><h2>Growth and inflation</h2><p>Latest release or annual WDI path.</p></div>
     <label class="cyc-pick"><span>Economy</span><select id="cycEco">${opts}</select></label></div>
   <div class="cycle-world"></div>
   <details class="cycle-list"><summary>All economies by latest release</summary>${board()}</details>
@@ -338,16 +338,16 @@ function winds(){
   const cls=s=>/Strong tailwind|Tailwind/.test(s)?'tail':/Headwind/.test(s)?'head':'calm';
   const tape=t=>{if(!t?.length)return '';const w=300,h=46,mx=Math.max(2,...t.map(p=>Math.abs(p[1]))),bw=w/t.length,Y=v=>h/2-v/mx*(h/2-2);
     return `<svg class="tape" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><rect class="band" x="0" y="${Y(.5)}" width="${w}" height="${Y(-.5)-Y(.5)}"/>${t.map((p,i)=>`<rect class="b ${i===t.length-1?'last':''}" x="${i*bw+bw*.15}" y="${Math.min(Y(p[1]),h/2)}" width="${bw*.7}" height="${Math.max(1,Math.abs(Y(p[1])-h/2))}"><title>${p[0]}: ${p[1]}× usual swing</title></rect>`).join('')}</svg>`};
-  el.innerHTML=`<div class="sec-head"><div><div class="kicker">External winds · Indonesia</div><h2>Cross-market context</h2><p>${esc(W.summary)}</p></div><div class="score"><em>${esc(W.score.split(' tail')[0])}</em> tailwind</div></div>
+  el.innerHTML=`<div class="sec-head"><div><div class="kicker">External winds · Indonesia</div><h2>Cross-market context</h2><p>${esc(String(W.summary||'').replace(/\s*Each 30-day move is read against that series['’] own typical move over three years\.?/,''))}</p></div><div class="score"><em>${esc(W.score.split(' tail')[0])}</em> scored moves are tailwinds</div></div>
     <div class="winds">${W.cells.map(c=>`<article class="ic wind"><div class="t">${esc(c.t)}</div><div class="per">${esc(c.d||'Policy rates')}</div><div class="v"><b class="num">${esc(c.v)}</b></div><div class="state ${cls(c.state)}">${esc(c.state)}</div><div class="note">${esc(c.note)}</div>${inspectable(tape(c.tape),'wind-'+c.t,c.t+' · 30-day move',c.tape,'×')}</article>`).join('')}</div>
-    <div class="src" data-css="margin-top:10px">Tape: about a year of 30-day moves, one per week, in units of usual swing. The shaded band is calm (under 0.5×); the highlighted bar is the latest.</div>
+    <div class="src" data-css="margin-top:10px">Weekly 30-day moves · calm under 0.5×.</div>
     <details class="more"><summary>How this is read</summary><p class="src" data-css="font-size:13px;line-height:1.5;padding-bottom:12px">${esc(W.method)}</p></details>`;
 }
 
 /* ---------- 4. Rates and currency ---------- */
 function rates(){
   const el=$('#rates .panel');if(!el)return;const R=M.rates;
-  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Rates and currency · Indonesia</div><h2>Policy rate, ten-year yield and the rupiah</h2><p>Each instrument keeps its own definition, dates and frequency.</p></div></div>
+  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Rates and currency · Indonesia</div><h2>Policy rate, ten-year yield and the rupiah</h2></div></div>
     <div class="rates"><div>
       <div data-css="display:flex;justify-content:space-between;align-items:baseline"><b data-css="font-weight:500">Policy instrument rate</b><span class="src">BIS monthly since 2016 · BI decisions</span></div><svg class="lc" id="polChart"></svg><div class="ro" id="polRo"></div>
       <div data-css="display:flex;justify-content:space-between;align-items:baseline;margin-top:14px"><b data-css="font-weight:500">Rupiah per US dollar</b><span class="src">Yahoo Finance daily close, weekly points since 2016</span></div><svg class="lc" id="fxChart"></svg><div class="ro" id="fxRo"></div>
@@ -490,14 +490,14 @@ function region(){
   el.innerHTML=`<div class="sec-head"><div><div class="kicker">Regional context</div><h2>Southeast Asia, in perspective</h2><p>Annual real GDP growth · six countries · World Bank annual data. 6 of 6 countries reported · no ASEAN aggregate.</p></div></div>
     <div class="rbars">${M.region.slice().sort((a,b)=>b[3]-a[3]).map(([iso,n,y,v])=>{const mx=Math.max(...M.region.map(r=>r[3])),h=(M.regionHist[iso]||[]).map(p=>[String(p[0]),p[1]]);
       return `<div class="rbar"><span class="rn">${esc(n)}<small>${y}</small></span><span class="rtrack"><i data-css="width:${(v/mx*100).toFixed(1)}%"></i></span><b class="num">${f2(v)}%</b><span class="rs">${spark({hist:h,id:'region-'+iso,t:n+' · real GDP growth',u:'%'})}<small><span>${h[0]?.[0]||''}</span><span>${h.at(-1)?.[0]||''}</span></small></span></div>`}).join('')}</div>
-    <div class="src" data-css="margin-top:10px">World Development Indicators. Reported annual history is separate from the quarterly GDP and monthly inflation above.</div>`;
+    <div class="src" data-css="margin-top:10px">World Bank annual data.</div>`;
 }
 
 /* ---------- 7. Research tools + US liquidity ---------- */
 function tools(){
   const el=$('#tools .panel');if(!el)return;const L=M.liquidity;
   const map={'Monitor':'pulse','Economic data':'sources','Research briefing':'overview','Annual history':'cycle','Growth and inflation':'cycle','US liquidity':'tools','Release calendar':'overview'};
-  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Independent public sources</div><h2>Research desk</h2><p>Explore releases, research notes and liquidity series.</p></div></div>
+  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Independent public sources</div><h2>Research desk</h2><p>Releases, notes and liquidity.</p></div></div>
     <div class="tools">${M.researchTools.map(t=>`<a href="#${map[t]||'overview'}" data-view="${map[t]||'overview'}">${esc(t)}</a>`).join('')}</div>
     <div class="sub" id="liquidity">US liquidity · weekly since 2019</div>
     <div class="liq"><div><b data-css="font-weight:500">Federal Reserve total assets</b><div class="src">USD bn · ${esc(L.sources.fed?.id)}</div><svg class="lc" id="liqFed" data-css="height:160px"></svg><div class="ro" id="liqFedRo"></div></div>
@@ -510,7 +510,7 @@ function tools(){
 /* ---------- 8. Sources and methods ---------- */
 function sources(){
   const el=$('#sources .panel');if(!el)return;
-  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Sources and methods</div><h2>Public-data provenance</h2><p>${M.ledger.length} connected series behind this sheet. Every value keeps its source, unit, frequency and acquisition date.</p></div></div>
+  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Sources and methods</div><h2>Public-data provenance</h2><p>${M.ledger.length} connected series.</p></div></div>
     <div class="ledgerwrap"><table class="ledger"><thead><tr><th>Series</th><th>Unit</th><th>Freq.</th><th>Obs.</th><th>Coverage</th><th>Acquired</th><th>Source</th></tr></thead>
     <tbody>${M.ledger.map(s=>`<tr><td><code>${esc(s.id)}</code></td><td>${esc(s.unit||'—')}</td><td>${esc(s.freq||'—')}</td><td class="num">${s.n}</td><td class="num">${esc(s.first)} → ${esc(s.last)}</td><td class="num">${esc((s.retrieved||'').slice(0,10))}</td><td>${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">open</a>`:'—'}</td></tr>`).join('')}</tbody></table></div>
     <div class="src" data-css="margin-top:8px">${esc(M.builtFrom)}.</div>`;

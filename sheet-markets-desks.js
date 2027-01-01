@@ -319,7 +319,7 @@ function indices(){
 /* ---------- 4a. Treasury curve + yield history ---------- */
 async function treasury(){
   const host=$('#bonds .panel.ust'),U=K.ust;
-  host.innerHTML=`<div class="sec-head"><div><div class="kicker">Official data · daily observations</div><h2>US Treasury yield curve</h2><p>Par yields by maturity, ${dl(U.date)}, compared with one month and one year earlier. Separate from bond ETF prices.</p></div></div>
+  host.innerHTML=`<div class="sec-head"><div><div class="kicker">Official data · daily observations</div><h2>US Treasury yield curve</h2><p>Par yields by maturity, ${dl(U.date)}.</p></div></div>
     <div class="ustg"><div><svg class="pc" id="curve" data-css="height:300px"></svg><div class="leg"><span><i class="k0"></i>${dl(U.date)}</span><span><i class="k1"></i>${dl(U.m1.date)}</span><span><i class="k2"></i>${dl(U.y1.date)}</span><span class="src">maturity axis: square root of years</span></div></div>
       <div class="mk-maturities"><table class="obs mt"><thead><tr><th>Maturity</th><th>${U.date}</th><th>1M ago</th><th>1Y ago</th><th>Δ 1Y (bp)</th></tr></thead><tbody>${U.latest.map(([m,,v])=>{const a=U.m1.pts.find(p=>p[0]===m)?.[2],b=U.y1.pts.find(p=>p[0]===m)?.[2];return `<tr><td>${m}</td><td><b>${v.toFixed(2)}</b></td><td>${a!=null?a.toFixed(2) :'Unavailable'}</td><td>${b!=null?b.toFixed(2) :'Unavailable'}</td><td class="${b!=null&&v-b>=0?'up':'dn'}">${b!=null?(Math.round((v-b)*100)===0?'0':(Math.round((v-b)*100)>0?'+':'−')+Math.abs(Math.round((v-b)*100))) :'Unavailable'}</td></tr>`}).join('')}</tbody></table></div></div>
     <div class="sub">Yield history</div>

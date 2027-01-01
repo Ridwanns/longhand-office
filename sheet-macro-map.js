@@ -259,9 +259,9 @@ function headline(){
   if(!n){dek.textContent='Unavailable';return legend()}
   const top=R[0],low=R.at(-1);
   const readings=[
-    ['Median',f2(median(R))+'%',n+' economies'],
-    ['Highest',f2(top.v)+'%',top.name+' · '+top.per],
-    ['Lowest',f2(low.v)+'%',low.name+' · '+low.per]
+    ['Median · '+IND[K].t,f2(median(R))+'%',n+' economies'],
+    ['Highest · '+IND[K].t,f2(top.v)+'%',top.name+' · '+top.per],
+    ['Lowest · '+IND[K].t,f2(low.v)+'%',low.name+' · '+low.per]
   ];
   for(const [label,value,period] of readings){
     const item=document.createElement('div');

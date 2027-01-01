@@ -307,7 +307,7 @@ export function mountWorkbench(panel){
   const available=reset?[]:state?.names||symbols();
   drawAssets((available.length>=Math.min(count,2)?available:defaults[market.value]).slice(0,count),state?.weights||[]);
   market.dispatchEvent(new Event('wb-refresh'));
-  $('[data-hint]').textContent=portfolio()?'One market, up to six symbols. Daily hypothetical rebalancing. Raw close excludes dividends.':(hints[id]||'Enter your own assumptions. All currency inputs must use the same unit.');
+  $('[data-hint]').textContent=portfolio()?'One market, up to six symbols.':(hints[id]||'Enter your own assumptions. All currency inputs must use the same unit.');
   calculate();
  }
  async function calculate(apply=false){

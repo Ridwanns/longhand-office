@@ -62,7 +62,7 @@ html:root .desk .desk-range-col{width:118px}
 html:root .desk .desk-rbar{position:relative;height:4px;background:var(--desk-rule);border-radius:2px}
 html:root .desk .desk-rbar i{position:absolute;top:-4px;left:50%;width:2px;height:12px;background:var(--app-ink)}
 html:root .desk .desk-rlab{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font:400 9.5px/1.2 var(--lh-mono)!important;color:var(--desk-ink3)}
-html:root .desk .desk-asof{margin:0;padding:10px 16px 9px;border-top:1px solid var(--desk-rule);font-size:11px;line-height:1.5;color:var(--desk-ink3)}
+html:root .desk .desk-asof{margin:0;padding:10px 16px 9px;border-top:0;font-size:11px;line-height:1.5;color:var(--desk-ink3)}
 html:root .desk .desk-unavailable td{color:var(--desk-ink3)}
 
 /* model */
@@ -163,7 +163,7 @@ html:root .desk :is(.command-panel,.command-portfolio){background:var(--desk-gla
 html:root .desk .command-panel{padding:18px 20px 16px}
 html:root .desk .command-section-head h2,html:root .desk .desk-vault-title h2{font:400 24px/1.15 var(--lh-display)!important;letter-spacing:-.01em;margin:4px 0 0}
 html:root .desk .command-section-head .eyebrow{font:500 11px/1.4 var(--lh-body);letter-spacing:.13em;color:var(--desk-ink3);margin:0}
-html:root .desk .command-portfolio>header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:16px 20px 12px;border-bottom:1px solid var(--desk-rule);min-height:0}
+html:root .desk .command-portfolio>header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:16px 20px 12px;border-bottom:0;min-height:0}
 html:root .desk .desk-vault-title{margin-right:auto}
 html:root .desk .command-footer{border-top:1px solid var(--desk-rule);padding-top:14px}
 

@@ -1,7 +1,7 @@
 // The report is computed in the cloud. Filtering never changes a stock's peers.
 export const desks={
  overview:{name:'Overview',sort:'spread',icon:'M3 18V6M3 18H21M6 14l4-4 4 2 6-7'},
- scorecard:{name:'Stock Scorecard',sort:'price',icon:'M4 5h16v14H4zM8 9h8M8 12h5M8 15h3'},
+ scorecard:{name:'Stock Scorecard',sort:'score',icon:'M4 5h16v14H4zM8 9h8M8 12h5M8 15h3'},
  breakouts:{name:'Breakout Scanner',sort:'toHigh',icon:'M2 17l6-6 4 3 9-10M14 4h7v7M3 8h2m2 0h2m2 0h2'},
  risk:{name:'Risk Monitor',sort:'risk',icon:'M2 12h5l3-8 4 16 3-8h5'}
 };
@@ -27,18 +27,18 @@ function activityCard(c,r){
  if(!a)return '<p class="tool-warning">Four matched closes and a reported three-month average share volume are required.</p>';
  const [relative,up,motion,volume]=a.ranks;
  return `<div class="tool-panel score-grid activity-grid">
-  <div class="ratings">${dial('Market activity',a.points,'3 sessions · 4 factors')}<div class="activity-days"><strong>${a.up} of 3</strong><small>Sessions up</small></div></div>
+  <div class="ratings">${dial('Activity rank',a.points,'0–100 · 3 sessions · 4 factors')}<div class="activity-days"><strong>${a.up} of 3</strong><small>Sessions up</small></div></div>
   <div class="factors">
    ${meter('Relative return',relative,val(a.relative,' pp')+' vs index')}
    ${meter('Up sessions',up,a.up+' of 3 above prior close')}
    ${meter('Daily movement',motion,pct(a.motion)+' avg absolute move')}
    ${meter('Share volume',volume,number(a.volume)+' per day · 3 months')}
   </div></div>
-  <div class="financial-note"><span>Trading data only · ${number(c.activity.complete)} of ${number(c.rows.length)} ranked</span><span>${a.motion===0?'Flat closes · no price movement':'Higher scores reflect stronger moves or more trading.'}</span></div>
-  <details class="tool-method"><summary>How market activity is scored</summary>
-   <p>This separate score uses trading data. It does not measure profitability, valuation or expected returns. ${ranking}</p>
+  <div class="financial-note"><span>Trading data only · ${number(c.activity.complete)} of ${number(c.rows.length)} ranked</span><span>${a.motion===0?'Flat closes · no price movement':'Higher ranks reflect stronger moves or more trading.'}</span></div>
+  <details class="tool-method"><summary>How market activity is ranked</summary>
+   <p>This separate rank uses trading data. It does not measure profitability, valuation or expected returns. ${ranking}</p>
    <p>Each rank contributes 25%. The first three use the latest four matched adjusted closes to calculate the three-session return minus the index return, the number of positive daily moves and the average size of daily moves in either direction. A sharp fall can raise the movement rank.</p>
-   <p>The last rank compares average daily shares traded over three months from the Yahoo screener, retrieved ${new Date(a.at).toISOString().slice(0,10)}. Share counts depend on the share price and units. A reported zero is included. Missing history or volume leaves the score blank.</p>
+   <p>The last rank compares average daily shares traded over three months from the Yahoo screener, retrieved ${new Date(a.at).toISOString().slice(0,10)}. Share counts depend on the share price and units. A reported zero is included. Missing history or volume leaves the rank blank.</p>
   </details>`;
 }
 function checkActivity(c,publishedAt){
@@ -138,14 +138,14 @@ export function checkMetrics(c,publishedAt){
 }
 
 const filters={
- activity:[['active','Score ≥ 75',(_,r)=>r.activity?.points>=75],['rising','Up all 3 days',(_,r)=>r.activity?.up===3],['flat','Flat closes',(_,r)=>r.activity?.motion===0]],
+ activity:[['active','Activity rank ≥ 75',(_,r)=>r.activity?.points>=75],['rising','Up all 3 days',(_,r)=>r.activity?.up===3],['flat','Flat closes',(_,r)=>r.activity?.motion===0]],
  expanded:[['full','Four factors',w=>finite(w?.expanded)],['added','Newly covered',w=>finite(w?.expanded)&&!finite(w?.score)],
   ['statements','Statements',(_,r)=>!!r.finance.statement],['secondary','Other sources',(_,r)=>!!(r.finance.statement?.origin||r.finance.fx?.source)],['partial','Missing factors',w=>!finite(w?.expanded)]],
  scorecard:[['full','Four factors',w=>finite(w?.score)],['partial','Missing factors',w=>!finite(w?.score)]],
  breakouts:[['high','New highs',w=>w?.signal===1],['low','New lows',w=>w?.signal===-1],
   ['up','Turned up',w=>w?.turn===1],['down','Turned down',w=>w?.turn===-1]],
- risk:[['elevated','Risk ≥ 75',w=>w?.risk>=75],['drawdown','Off peak ≥ 10%',w=>w?.dd>=10],
-  ['quiet','Risk ≤ 25',w=>finite(w?.risk)&&w.risk<=25],['missing','Unranked',w=>!finite(w?.risk)]]
+ risk:[['elevated','Risk rank ≥ 75',w=>w?.risk>=75],['drawdown','Off peak ≥ 10%',w=>w?.dd>=10],
+  ['quiet','Risk rank ≤ 25',w=>finite(w?.risk)&&w.risk<=25],['missing','Unranked',w=>!finite(w?.risk)]]
 };
 export function narrow(rows,desk,filter,i){
  const choice=filters[desk]?.find(([id])=>id===filter);
@@ -157,28 +157,34 @@ export function filterBar(c,desk,filter,i){
  return options.map(([id,name])=>`<button type="button" data-focus="${id}" aria-pressed="${filter===id}">${name} <span>${number(narrow(c.rows,desk,id,i).length)}</span></button>`).join('');
 }
 export const columns={
- activity:[['relative','vs index'],['up','Up days'],['points','Activity'],['motion','Avg move'],['volume','Avg shares']],
- expanded:[['momentum','Momentum'],['stability','Stability'],['price','Price score'],['expanded','Full score'],['yieldRank','Yield rank'],['profitRank','Profit rank']],
- scorecard:[['momentum','Momentum'],['stability','Stability'],['price','Price score'],['score','Full score'],['value','Value'],['quality','Quality']],
+ activity:[['relative','Vs index'],['up','Up days'],['points','Average rank'],['motion','Avg move'],['volume','Avg shares']],
+ expanded:[['momentum','Vs index'],['stability','Daily vol.'],['expanded','Average rank'],['yieldRank','Earnings yield'],['profitRank','Profitability']],
+ scorecard:[['momentum','Vs index'],['stability','Daily vol.'],['score','Average rank'],['value','Trailing P/E'],['quality','EPS / book']],
  breakouts:[['turn','Turn'],['return','Return'],['signal','Breakout'],['toHigh','vs high'],['toLow','vs low']],
- risk:[['vol','Daily vol.'],['downside','Downside'],['risk','Risk score'],['dd','Off peak'],['maxDD','Max drawdown'],['worst','Worst day']]
+ risk:[['vol','Daily vol.'],['downside','Downside'],['risk','Risk rank'],['dd','Off peak'],['maxDD','Max drawdown'],['worst','Worst day']]
 };
+const rankLabel=v=>finite(v)?'Peer rank '+point(v)+' / 100':'Peer rank unavailable';
+const day=iso=>iso?new Date(iso+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'date unavailable';
+const observed=(value,fallback='Unavailable')=>value||fallback;
 export function cells(desk,r,i){
  if(desk==='activity'){
   const a=r.activity;
-  return [val(a?.relative,' pp'),a?a.up+'/3':'—',point(a?.points),pct(a?.motion),a?number(a.volume):'—'].map(x=>`<td>${x}</td>`).join('');
+  return `<td>${val(a?.relative,' pp')}<small>${rankLabel(a?.ranks?.[0])}</small></td><td>${a?a.up+'/3':'—'}<small>${rankLabel(a?.ranks?.[1])}</small></td><td>${point(a?.points)}<small>0–100 average</small></td><td>${pct(a?.motion)}<small>${rankLabel(a?.ranks?.[2])}</small></td><td>${a?number(a.volume):'—'}<small>${rankLabel(a?.ranks?.[3])}</small></td>`;
  }
- const w=r.windows[i];
- if(desk==='expanded')return [w?.momentum,w?.stability,w?.price,w?.expanded,r.yieldRank,r.profitRank].map(x=>`<td>${point(x)}</td>`).join('');
- if(desk==='scorecard')return [w?.momentum,w?.stability,w?.price,w?.score,r.value,r.quality].map(x=>`<td>${point(x)}</td>`).join('');
- if(desk==='risk')return [pct(w?.vol),pct(w?.downside),point(w?.risk),pct(w?.dd),pct(w?.maxDD),signed(w?.worst)].map(x=>`<td>${x}</td>`).join('');
+ const w=r.windows[i],spread=r.returns[i]?.[1];
+ if(desk==='expanded')return `<td>${finite(spread)?val(spread,' pp'):'—'}<small>${rankLabel(w?.momentum)}</small></td><td>${pct(w?.vol)}<small>${rankLabel(w?.stability)}</small></td><td>${point(w?.expanded)}<small>0–100 average</small></td><td>${finite(r.finance?.yield)?pct(r.finance.yield):'—'}<small>${rankLabel(r.yieldRank)}</small></td><td>${finite(r.finance?.quality)?pct(r.finance.quality):'—'}<small>${rankLabel(r.profitRank)}</small></td>`;
+ if(desk==='scorecard')return `<td>${finite(spread)?val(spread,' pp'):'—'}<small>${rankLabel(w?.momentum)}</small></td><td>${pct(w?.vol)}<small>${rankLabel(w?.stability)}</small></td><td>${point(w?.score)}<small>0–100 average</small></td><td>${r.pe?(r.pe<.05?'&lt;0.1':val(r.pe))+'×':'—'}<small>${rankLabel(r.value)}</small></td><td>${r.profit?pct(r.profit.ratio):'—'}<small>${rankLabel(r.quality)}</small></td>`;
+ if(desk==='risk')return `<td>${pct(w?.vol)}</td><td>${pct(w?.downside)}</td><td>${point(w?.risk)}<small>0–100 rank</small></td><td>${pct(w?.dd)}</td><td>${pct(w?.maxDD)}</td><td>${signed(w?.worst)}</td>`;
  return `<td>${turn(w)}</td><td>${signed(r.returns[i]?.[0])}</td><td class="${tone(w?.signal)}">${signal(w)}</td><td>${signed(w?.toHigh)}</td><td>${signed(w?.toLow)}</td>`;
 }
-function meter(label,v,small){
- return `<div class="factor"><span>${label}</span><strong>${point(v)}</strong><svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">${finite(v)?`<rect width="${v}" height="4"/>`:''}</svg><small>${small}</small></div>`;
+function meter(label,rank,observedValue){
+ return `<div class="factor"><span>${label}</span><strong>${observedValue}</strong><svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">${finite(rank)?`<rect width="${rank}" height="4"/>`:''}</svg><small>${rankLabel(rank)}</small></div>`;
 }
 function dial(label,v,subtitle){
  return `<div class="rating"><div class="ring"><svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="47"/>${finite(v)?`<circle cx="52" cy="52" r="47" pathLength="100" stroke-dasharray="${v} 100" transform="rotate(-90 52 52)"/>`:''}</svg><strong>${point(v)}</strong></div><div>${label}<small>${subtitle}</small></div></div>`;
+}
+function averageRank(v,subtitle){
+ return `<div class="ratings"><div class="rating score-average"><div><span>Average peer rank</span><strong>${point(v)}</strong><small>0–100 · ${subtitle}</small></div></div></div>`;
 }
 const ranking='Each factor ranks eligible stocks on the same exchange from 0 to 100. Ties share their average rank. Searches and filters leave those ranks unchanged.';
 const riskMethod='Daily volatility uses the sample standard deviation of daily adjusted returns. Downside is the square root of the mean squared negative moves, with zero for gains. Drawdown measures the loss from the highest preceding close. Risk averages the percentile ranks of volatility, downside and maximum drawdown. A completely flat window receives no risk rank.';
@@ -217,21 +223,22 @@ function expandedCard(c,r,i,w){
  const source=s?provider+' · '+s.end:f.history?'Yahoo historical close':'Yahoo screener';
  const basis=f.basis==='assets'?'Income / assets':f.basis==='equity'?'Income / equity':'EPS / book';
  const peers=f.basis==='assets'?m.assets:m.equity;
- const status=ready?(original?'Original P/E score '+point(w.score):'Original P/E unavailable · '+reasons[f.reason]):financialNote(r,w);
+ const status=ready?(original?'Original P/E average rank '+point(w.score)+' / 100':'Original P/E rank unavailable · '+reasons[f.reason]):financialNote(r,w);
  const detail=s?`<p>${provider} for ${s.end}, retrieved ${new Date(s.at).toISOString().slice(0,10)}.${evidence} ${s.origin==='annual'?'Fiscal-year income':s.origin?'Twelve-month income':'Trailing common income'} ${number(s.income)} ${s.currency}. ${f.basis==='assets'?'Common equity was nonpositive. The denominator is total assets of '+number(s.assets):'Common equity '+number(s.equity)} ${s.currency}.${f.cap?' Market capitalization '+number(f.cap)+' '+c.currency+'.':''}${f.fx?.source==='frankfurter'?' Frankfurter reference rates on '+c.breadth.date+' were '+f.fx.from+' '+s.currency+' and '+f.fx.to+' '+c.currency+' per USD.':f.fx?' ECB reference rates on '+c.breadth.date+' were '+f.fx.from+' '+s.currency+' and '+f.fx.to+' '+c.currency+' per euro. Income is converted at '+val(f.fx.to/f.fx.from,'',6)+' '+c.currency+' per '+s.currency+'.':''}</p>`:
   `<p>${finite(f.price)?'Trailing EPS '+(r.profit?.eps??f.eps)+' and '+(f.history?'verified closing price ':'quote ')+f.price+' in '+c.currency+'. ':''}${r.profit?'Book value per share '+r.profit.book+' '+c.currency+'. Fundamentals retrieved '+new Date(r.profit.at).toISOString().slice(0,10)+'.':reasons[f.reason]}${f.status==='empty'?' Statements checked '+new Date(f.checked).toISOString().slice(0,10)+'.':''}</p>`;
  return `<div class="tool-panel score-grid">
-  <div class="ratings">${dial('Price score',w?.price,'Momentum + stability')}${dial('Full score',w?.expanded,ready?'Earnings yield model':'Incomplete')}</div>
+  ${averageRank(w?.expanded,ready?'Earnings-yield model · '+h+' sessions · '+day(c.breadth.date):'Incomplete · missing ranks stay blank')}
   <div class="factors">
-   ${meter('Momentum',w?.momentum,w?val(r.returns[i][1],' pp')+' vs index':'No matched return')}
-   ${meter('Stability',w?.stability,finite(w?.risk)?'Risk score '+val(w.risk):w?.flat?'Flat price history':'Risk unavailable')}
+   ${meter('Vs local index',w?.momentum,w?observed(val(r.returns[i][1],' pp')+' vs index'):'No matched return')}
+   ${meter('Stability',w?.stability,finite(w?.vol)?pct(w.vol)+' daily volatility':'Risk unavailable')}
    ${meter('Earnings yield',r.yieldRank,finite(f.yield)?pct(f.yield)+' trailing':'Yield unavailable')}
    ${meter('Profitability',r.profitRank,finite(f.quality)?pct(f.quality)+' '+basis:'Financials incomplete')}
   </div></div>
+  <p class="score-help">Not a forecast.</p>
   <div class="financial-note"><span>${source}</span><span>${status}</span></div>
-  ${!ready&&finite(r.activity?.points)?'<button type="button" class="activity-link" data-basis="activity">View market activity · '+point(r.activity.points)+' →</button>':''}${reviewNote(r)}
-  <details class="tool-method"><summary>How the scores are calculated</summary>
-   <p>Each of the four ranks contributes 25%. The price score averages momentum and stability. ${ranking} Missing ranks stay blank. Scores describe this snapshot and do not predict the probability of a gain.</p>
+  ${!ready&&finite(r.activity?.points)?'<button type="button" class="activity-link" data-basis="activity">View market activity rank · '+point(r.activity.points)+' / 100 →</button>':''}${reviewNote(r)}
+  <details class="tool-method"><summary>How the ranks are calculated</summary>
+   <p>Not a forecast. Each of the four ranks contributes 25% to the average peer rank. ${ranking} Missing ranks stay blank.</p>
    <p>Momentum ranks the ${h}-session return minus the local index. Stability is 100 minus risk. ${riskMethod}</p>
    <p>Earnings yield ranks trailing EPS divided by price, including zero and negative earnings (${number(m.yields)} stocks). For statement data it uses trailing common income divided by market capitalization in the same currency.</p>
    <p>Profitability ranks EPS divided by positive book value or common income divided by positive common equity. Companies with nonpositive common equity use income divided by assets and rank only against that separate group. ${f.basis?'This stock uses '+basis+' among '+number(peers)+' stocks.':''}</p>
@@ -240,27 +247,28 @@ function expandedCard(c,r,i,w){
 }
 export function scoreCoverage(c,i){
  const f=c.financials,s=c.metrics.scans[i],r=f.reasons;
- return `<summary>Financial coverage · ${number(f.full[i])} of ${number(f.checked)} with earnings yield scores</summary>
+ return `<summary>Financial coverage · ${number(f.full[i])} of ${number(f.checked)} with earnings-yield ranks</summary>
  <p>${number(f.checked)} listings checked. ${f.reviewed?number(f.reviewed)+' extreme per-share readings flagged for verification. ':''}${number(f.statements)} matched statements, including ${number(f.retained)} retained. ${number(f.empty)} without matching periods, ${number(f.pending)} pending, ${number(f.failed)} failed requests and ${number(f.conflict)} currency conflicts. Scans recheck gaps automatically.</p>
  ${f.secondary?`<p>Additional sources supplied ${number(f.secondary.sec)} SEC filings, ${number(f.secondary.idx)} IDX reports via Seoultra, ${number(f.secondary.annual)} matched Yahoo fiscal years and ${number(f.secondary.fx)} Frankfurter currency conversions. Issuer data can precede the trading date.</p>`:''}
  <p>The original positive P/E model covers ${number(s.full)} stocks. The first financial obstacle for each remaining listing is counted once.</p>
  <dl>${[['Missing EPS',r.earnings],['Different or unknown currency',r.currency],['Zero or negative EPS',r.loss],['Missing or nonpositive book value',r.book],['Unmatched quote date',r.close],['Price history or rank unavailable',r.ready-s.full]].map(([label,n])=>`<div><dt>${label}</dt><dd>${number(n)}</dd></div>`).join('')}</dl>
- <p>The earnings yield model keeps losses, checks company statements for missing inputs and uses matched currency rates. It ranks a wider set of peers, so scores can differ between models.</p>`;
+ <p>The earnings yield model keeps losses, checks company statements for missing inputs and uses matched currency rates. It ranks a wider set of peers, so ranks can differ between models.</p>`;
 }
 
 function scorecard(c,r,i,w){
  const m=c.metrics,s=m.scans[i],profit=r.profit;
  return `<div class="tool-panel score-grid">
-  <div class="ratings">${dial('Price score',w?.price,'Momentum + stability')}${dial('Full score',w?.score,finite(w?.score)?'Four factors':'Needs all four factors')}</div>
+  ${averageRank(w?.score,finite(w?.score)?'Positive P/E model · '+s.h+' sessions · '+day(c.breadth.date):'Needs all four factors')}
   <div class="factors">
-   ${meter('Momentum',w?.momentum, w?val(r.returns[i][1],' pp')+' vs index':'No matched return')}
-   ${meter('Stability',w?.stability,finite(w?.risk)?'Risk score '+val(w.risk):w?.flat?'Flat price history':'Risk unavailable')}
+   ${meter('Vs local index',w?.momentum,w?observed(val(r.returns[i][1],' pp')+' vs index'):'No matched return')}
+   ${meter('Stability',w?.stability,finite(w?.vol)?pct(w.vol)+' daily volatility':w?.flat?'Flat price history':'Risk unavailable')}
    ${meter('Value',r.value,r.pe?(r.pe<.05?'&lt;0.1':val(r.pe))+'× trailing P/E':'No valid positive P/E')}
    ${meter('Quality',r.quality,profit?pct(profit.ratio)+' EPS / book':'Insufficient earnings or book data')}
   </div></div>
-  ${reviewNote(r,true)}<details class="tool-method"><summary>How the scores are calculated</summary>
-   <p>${ranking} Scores are descriptive. They do not predict the probability of a gain.</p>
-   <p>Price score gives equal weight to momentum and stability. Full score weights each of the four factors at 25%. ${number(s.full)} of ${number(c.rows.length)} stocks have all four. Missing factors are never scored as zero.</p>
+  <p class="score-help">Not a forecast.</p>
+  ${reviewNote(r,true)}<details class="tool-method"><summary>How the ranks are calculated</summary>
+   <p>Not a forecast. ${ranking}</p>
+   <p>The average peer rank weights each of the four factors at 25%. ${number(s.full)} of ${number(c.rows.length)} stocks have all four. Missing factors are never scored as zero.</p>
    <p>Momentum ranks the ${s.h}-session return minus the local index return (${number(c.coverage[i])} stocks). Stability is 100 minus risk (${number(s.risk)} ranked). ${riskMethod}</p>
    <p>Value ranks lower positive P/E higher (${number(m.value)} stocks). Quality ranks trailing earnings per share divided by positive book value per share (${number(m.quality)} stocks). It is a profitability proxy across industries. ${profit?'EPS '+profit.eps+' ÷ book '+profit.book+' in '+c.currency+' = '+pct(profit.ratio)+'. Fundamentals retrieved '+new Date(profit.at).toISOString().slice(0,10)+'.':'Requires matching currencies and a positive book value.'}</p>
   </details>`;
@@ -292,12 +300,12 @@ function risk(c,r,i,w){
  const loss=p.map(v=>{peak=Math.max(peak,v);return 100*(1-v/peak);});
  const path=loss.map((v,j)=>(j?'L':'M')+(300*j/h).toFixed(2)+' '+(2+62*v/(w.maxDD||1)).toFixed(2)).join(' ');
  return `<div class="tool-panel risk-grid">
-  ${dial('Risk score',w.risk,w.flat?'Flat prices · unranked':'Higher means more risk')}
+  ${dial('Risk rank',w.risk,w.flat?'Flat prices · unranked':'0–100 · higher means more risk')}
   <div class="loss-plot"><div><span>Off peak <strong>${pct(w.dd)}</strong></span><span>Worst day <strong>${signed(w.worst)}</strong></span></div>
     <svg viewBox="0 0 300 68" preserveAspectRatio="none" role="img" aria-label="Drawdown over ${h} sessions. Deepest loss ${pct(w.maxDD)}"><path d="${path}L300 2H0Z"/><path d="${path}"/></svg></div>
   <div class="risk-bars">${meter('Daily volatility',w.ranks[0],pct(w.vol))}${meter('Downside',w.ranks[1],pct(w.downside))}${meter('Max drawdown',w.ranks[2],pct(w.maxDD))}</div>
  </div>
- <details class="tool-method"><summary>How to read risk</summary><p>${ranking} ${number(n)} stocks have a risk score. The bars show peer ranks and the percentages show observed values. ${riskMethod} The chart starts at zero and tracks the decline from each running peak. Values cover ${h} sessions without annualization.</p></details>`;
+ <details class="tool-method"><summary>How to read risk</summary><p>${ranking} ${number(n)} stocks have a risk rank. The percentages are observed values; the bars are peer ranks. ${riskMethod} The chart starts at zero and tracks the decline from each running peak. Values cover ${h} sessions without annualization.</p></details>`;
 }
 export function toolDetail(desk,c,r,i){
  if(desk==='overview')return '';

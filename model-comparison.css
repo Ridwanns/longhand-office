@@ -44,7 +44,7 @@ html:root body main#main.cc .research-lab #lab-comparison{
  & [data-mc-expand]{margin-bottom:12px;font-size:13px!important}
  & button:hover{color:var(--mc-gold)!important}
  & .mc-panel{background:transparent!important;border:0;--mc-pad:clamp(14px,2vw,30px);color:var(--mc-ink)!important}
- & .mc-toolbar{padding:4px 0;border-block:1px solid var(--mc-rule);gap:4px 14px}
+ & .mc-toolbar{padding:4px 0;border-block:0;gap:4px 14px}
  & .mc-toolbar .mc-options{gap:clamp(13px,2vw,30px)}
  & .mc-toolbar button{padding:10px 0!important}
  & .mc-duel{padding:12px 0 0}
@@ -101,7 +101,7 @@ html:root body main#main.cc .research-lab #lab-comparison{
  & .mc-row[data-chosen=true]{background:var(--field-hot);box-shadow:inset 2px 0 var(--mc-gold)}
  & .mc-row[data-chosen=true] [role=cell][data-active=true] button{font-weight:700!important}
  & .mc-row:not(.mc-labels,[data-chosen=true]):hover{background:var(--mc-wash)}
- & :is(.mc-comparisons,.mc-analysis){border-top:1px solid var(--mc-rule);padding-top:12px!important}
+ & :is(.mc-comparisons,.mc-analysis){border-top:0;padding-top:12px!important}
  & :is(.mc-comparisons,.mc-analysis)>summary{cursor:pointer;font:510 14px/1.4 var(--lh-body)!important;color:var(--mc-ink)!important}
  & .mc-description{margin-block:12px!important}
  & .mc-track .mc-gap{stroke:var(--mc-muted);stroke-width:1.7}
@@ -141,7 +141,7 @@ html:root body main#main.cc .research-lab #lab-comparison{
  & .mc-stability b{color:var(--mc-ink)!important}
  & button.mc-transfer{margin:11px 0!important;padding:10px 12px!important;border-radius:5px!important;background:var(--mc-bg)!important;width:100%;flex-wrap:wrap;justify-content:space-between}
  & .mc-transfer b{color:var(--mc-gold)!important}
- & .mc-method{border-top:1px solid var(--mc-rule);padding-top:14px}
+ & .mc-method{border-top:0;padding-top:14px}
  @media(max-width:1130px){& .mc-pairs{gap:8px}& .mc-pair-head b{font-size:12px}}
  @media(max-width:660px){
   & .mc-pairs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}
@@ -173,7 +173,7 @@ html:root body main#main.cc .research-lab #lab-comparison{
  @media(max-width:974px){
   & .mc-columns{display:block}
   & button.mc-back{display:block!important;margin:10px 0 0!important;padding:8px 0!important;color:var(--mc-gold)!important}
-  & .mc-detail{border-left:0!important;border-top:1px solid var(--mc-rule)!important}
+  & .mc-detail{border-left:0!important;border-top:0!important}
   & .mc-detail .mc-track .mc-point{rx:.42}
   & .mc-total{display:none}
   & .mc-row button{padding-block:9px!important;font-size:14px!important}

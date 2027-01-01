@@ -219,7 +219,7 @@ html[data-theme=dark] .lh-sheet-markets .finder{background:rgba(0,0,0,.45)}
 .lh-sheet-markets details.more>summary::after{content:"+";font:400 20px var(--mono);color:var(--ink2);transition:transform .25s}
 .lh-sheet-markets details.more[open]>summary::after{transform:rotate(45deg)}
 .lh-sheet-markets details.more>summary small{font:12px var(--cond);color:var(--ink3);margin-left:8px;letter-spacing:.02em}
-.lh-sheet-markets .mtabs{position:sticky;top:56px;z-index:25;margin:0 0 12px;padding:8px max(var(--edge,28px),calc((100% - var(--maxw,1520px))/2 + var(--edge,28px)));background:var(--glass);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--rule);display:flex;gap:12px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.lh-sheet-markets .mtabs{position:sticky;top:56px;z-index:25;margin:0 0 12px;padding:8px max(var(--edge,28px),calc((100% - var(--maxw,1520px))/2 + var(--edge,28px)));background:var(--glass);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px);border-bottom:0;display:flex;gap:12px;align-items:center;overflow-x:auto;scrollbar-width:none}
 .lh-sheet-markets .mtabs::-webkit-scrollbar{display:none}
 .lh-sheet-markets .mtabs .seg{background:transparent}
 .lh-sheet-markets .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
@@ -324,8 +324,8 @@ html[data-theme=dark] .lh-sheet-markets .ic{background:rgba(255,255,255,.02)}
 .lh-sheet-markets .region{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .lh-sheet-markets .region .ic svg{height:56px}
 .lh-sheet-markets .tools{display:flex;flex-wrap:wrap;gap:8px}
-.lh-sheet-markets .tools a{border:1px solid var(--rule);border-radius:999px;padding:7px 14px;font:500 12.5px var(--body);transition:background .2s,color .2s}
-.lh-sheet-markets .tools a:hover{background:var(--ink);color:var(--paper)}
+.lh-sheet-markets .tools a{border:0;border-bottom:2px solid transparent;border-radius:0;padding:7px 0;font:500 12.5px var(--body);transition:color .2s}
+.lh-sheet-markets .tools a:hover{background:transparent;color:var(--ink)}
 .lh-sheet-markets .liq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .lh-sheet-markets .ledger{width:100%;border-collapse:collapse;font-size:12.5px}
 .lh-sheet-markets .ledger th{font:500 10.5px var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--glass);backdrop-filter:blur(14px)}
@@ -493,7 +493,7 @@ html[data-theme=dark] .lh-sheet-markets .ic{background:rgba(255,255,255,.02)}
 .lh-sheet-markets .r52 .trk i{position:absolute;top:-4px;width:2px;height:12px;background:var(--ink)}
 .lh-sheet-markets .r52 small{display:flex;justify-content:space-between;font:10px var(--mono);color:var(--ink3);margin-top:4px}
 .lh-sheet-markets .desk{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:var(--col,24px);align-items:start}
-.lh-sheet-markets .wl{border-right:1px solid var(--rule);padding-right:var(--col,24px);position:sticky;top:120px}
+.lh-sheet-markets .wl{border-right:0;padding-right:var(--col,24px);position:sticky;top:120px}
 .lh-sheet-markets .wl-head{display:flex;flex-direction:column;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--ink3)}
 .lh-sheet-markets .add{display:flex;gap:6px}
 .lh-sheet-markets .add input{flex:1;height:32px;border:1px solid var(--rule);border-radius:4px;background:transparent;padding:0 10px;font:13px var(--body);color:var(--ink)}

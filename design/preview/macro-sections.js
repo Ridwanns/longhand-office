@@ -213,14 +213,14 @@ function winds(){
     return `<svg class="tape" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><rect class="band" x="0" y="${Y(.5)}" width="${w}" height="${Y(-.5)-Y(.5)}"/>${t.map((p,i)=>`<rect class="b ${i===t.length-1?'last':''}" x="${i*bw+bw*.15}" y="${Math.min(Y(p[1]),h/2)}" width="${bw*.7}" height="${Math.max(1,Math.abs(Y(p[1])-h/2))}"><title>${p[0]}: ${p[1]}× usual swing</title></rect>`).join('')}</svg>`};
   el.innerHTML=`<div class="sec-head"><div><div class="kicker">External winds · Indonesia</div><h2>Cross-market context</h2><p>${esc(W.summary)}</p></div><div class="score"><em>${esc(W.score.split(' tail')[0])}</em> tailwind</div></div>
     <div class="winds">${W.cells.map(c=>`<article class="ic wind"><div class="t">${esc(c.t)}</div><div class="per">${esc(c.d||'Policy rates')}</div><div class="v"><b class="num">${esc(c.v)}</b></div><div class="state ${cls(c.state)}">${esc(c.state)}</div><div class="note">${esc(c.note)}</div>${tape(c.tape)}</article>`).join('')}</div>
-    <div class="src" style="margin-top:10px">Tape: about a year of 30-day moves, one per week, in units of usual swing. The shaded band is calm (under 0.5×); the highlighted bar is the latest.</div>
+    <div class="src" style="margin-top:10px">Weekly 30-day moves · calm under 0.5×.</div>
     <details class="more"><summary>How this is read</summary><p class="src" style="font-size:13px;line-height:1.5;padding-bottom:12px">${esc(W.method)}</p></details>`;
 }
 
 /* ---------- 4. Rates and currency ---------- */
 function rates(){
   const el=$('#rates .panel');if(!el)return;const R=M.rates;
-  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Rates and currency · Indonesia</div><h2>Policy rate, ten-year yield and the rupiah</h2><p>Each instrument keeps its own definition, dates and frequency.</p></div></div>
+  el.innerHTML=`<div class="sec-head"><div><div class="kicker">Rates and currency · Indonesia</div><h2>Policy rate, ten-year yield and the rupiah</h2></div></div>
     <div class="rates"><div>
       <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-weight:500">Policy instrument rate</b><span class="src">BIS monthly since 2016 · BI decisions</span></div><svg class="lc" id="polChart"></svg><div class="ro" id="polRo"></div>
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:14px"><b style="font-weight:500">Rupiah per US dollar</b><span class="src">Yahoo Finance daily close, weekly points since 2016</span></div><svg class="lc" id="fxChart"></svg><div class="ro" id="fxRo"></div>

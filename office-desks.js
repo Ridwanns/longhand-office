@@ -673,7 +673,7 @@ export function introduce(root,key,data,signal){
   fed:['US monetary policy, Treasury yields and the next scheduled meeting.',-89,-5,-.86],
   currencies:['Daily reference rates and currency crosses from the European Central Bank.',12,32,.03],
   companies:['US and Indonesian listings, ranked by market value and session moves.',120,10,-.42],
-  crypto:['Prices, market structure, exchanges and the Bitcoin network.',-42,12,-.6]
+  crypto:['Prices, exchanges and the Bitcoin network.',-42,12,-.6]
  }[key];
  if(!settings)return;
  const box=document.createElement('section');
