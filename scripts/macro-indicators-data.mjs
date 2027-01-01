@@ -15,10 +15,18 @@ export function transformIndicatorRows(rows,transform,other=[]){
  return rows.map(o=>{let value=null;if(transform==='yoy'){const prior=map.get((Number(o.date.slice(0,4))-1)+o.date.slice(4));if(Number.isFinite(o.value)&&Number.isFinite(prior)&&prior>0)value=100*(o.value/prior-1);}else if(transform==='balance'){const imports=second.get(o.date);if(Number.isFinite(o.value)&&Number.isFinite(imports))value=(o.value-imports)/1000;}else if(transform==='billions')value=o.value===null?null:o.value/1000;else throw Error('Unknown macro indicator transformation.');return {date:o.date,value,status:value===null?'missing':'derived'};});
 }
 async function fetchText(url){const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error('Official indicator source HTTP '+r.status);const text=await r.text();if(text.length>2000000)throw Error('Indicator response too large.');return text;}
+export async function requestGem(fetchSource,code){
+ const url=indicatorGemUrl(code);
+ try{return await fetchSource(url);}
+ catch(error){
+  if(!['AbortError','TimeoutError'].includes(error?.name)&&!/^Official indicator source HTTP 5\d\d$/.test(error?.message))throw error;
+  return fetchSource(url);
+ }
+}
 export async function collectMacroIndicators({fetchSource=fetchText,now=()=>new Date().toISOString(),reviewed}={}){
  const record=reviewed||JSON.parse(await readFile(new URL('../sources/macro-indicators-reviewed.json',import.meta.url),'utf8'));
  if(record.reviewedAt!==INDICATOR_REVIEWED_AT)throw Error('Supplementary release review vintage changed.');const codes=[...new Set(Object.values(MACRO_INDICATORS).filter(s=>s.provider==='gem'&&s.transform!=='balance').map(s=>s.code))],responses=new Map();
- await Promise.all(codes.map(async code=>{try{const text=await fetchSource(indicatorGemUrl(code));responses.set(code,{rows:parseIndicatorGem(JSON.parse(text),code),hash:hash(text),retrievedAt:now()});}catch(e){responses.set(code,{error:String(e.message).slice(0,240),retrievedAt:now()});}}));
+ await Promise.all(codes.map(async code=>{try{const text=await requestGem(fetchSource,code);responses.set(code,{rows:parseIndicatorGem(JSON.parse(text),code),hash:hash(text),retrievedAt:now()});}catch(e){responses.set(code,{error:String(e.message).slice(0,240),retrievedAt:now()});}}));
  const series=Object.entries(MACRO_INDICATORS).map(([id,spec])=>{const base={id,sourceUrl:spec.sourceUrl,unit:spec.unit,frequency:spec.frequency,retrievedAt:spec.provider==='reviewed'?(record.series.find(s=>s.id===id)?.reviewedAt||record.reviewedAt):responses.get(spec.transform==='balance'?'DXGSRMRCHNSCD':spec.code).retrievedAt};
   try{if(spec.provider==='reviewed'){const entry=record.series.find(s=>s.id===id);if(!entry)throw Error('Reviewed indicator missing.');return {...base,sourceHash:hash(JSON.stringify(entry)),observations:entry.observations};}
    const r=responses.get(spec.transform==='balance'?'DXGSRMRCHNSCD':spec.code),other=spec.transform==='balance'?responses.get('DMGSRMRCHNSCD'):null;if(r.error||other?.error)throw Error(r.error||other.error);

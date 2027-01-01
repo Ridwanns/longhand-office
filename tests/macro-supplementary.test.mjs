@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {parseIndicatorGem,transformIndicatorRows} from '../scripts/macro-indicators-data.mjs';
+import {parseIndicatorGem,transformIndicatorRows,requestGem} from '../scripts/macro-indicators-data.mjs';
 import {MACRO_INDICATORS,INDICATOR_REVIEWED_AT,validateMacroIndicators} from '../macro-indicators-contract.js';
 import {indicatorRange,macroFocusEntries,supplementaryIndicatorEntries,renderMacroScorecard,renderSurveyOutlook,scorecardHistory,scorecardTrend} from '../macro-indicators-ui.js';
+import {retainMacroSeries} from '../scripts/retain-macro-data.mjs';
 const feed=()=>({format:'longhand-macro-indicators',version:1,generatedAt:INDICATOR_REVIEWED_AT,series:Object.entries(MACRO_INDICATORS).map(([id,s])=>({id,sourceUrl:s.sourceUrl,frequency:s.frequency,unit:s.unit,retrievedAt:INDICATOR_REVIEWED_AT,error:'TEST ONLY unavailable',observations:[]}))});
 
 test('Mini-charts never splice source providers or bridge missing economic periods',()=>{const e={title:'TEST ONLY rates',unit:'% YoY',frequency:'M',sourceId:'new',historyId:'old',latest:{date:'2026-04-01',value:7},observations:[{date:'2020-01-01',value:999}],readingObservations:[{date:'2026-01-01',value:1},{date:'2026-02-01',value:null},{date:'2026-04-01',value:7}]},before=JSON.stringify(e),html=scorecardTrend(e);assert.equal(scorecardHistory(e).length,3);assert.equal((html.match(/<circle /g)||[]).length,2);assert.ok(!html.includes('999'));assert.ok(!/d="M8\.00.* L/.test(html));assert.equal(JSON.stringify(e),before);});
@@ -35,4 +36,34 @@ test('Official reported monthly balance is not recomputed from rounded exports a
 test('Newer official trade gets the focus card without splicing or deleting GEM history',()=>{
  const entries=[{id:'id-trade-official',latest:{date:'2026-08-01',value:3.55},observations:[{date:'2026-07-01',value:.12},{date:'2026-08-01',value:3.55}]},{id:'id-trade-balance',latest:{date:'2026-06-01',value:-.45},observations:[{date:'2026-06-01',value:-.45}]}],before=JSON.stringify(entries);
  assert.equal(macroFocusEntries(entries,'IDN')[0].id,'id-trade-official');assert.equal(JSON.stringify(entries),before);assert.equal(macroFocusEntries([{...entries[0],latest:null},entries[1]],'IDN')[0].id,'id-trade-balance');
+});
+
+test('A failed GEM refresh keeps only verified history and exposes the failure and original dates',()=>{
+ const prior=feed(),current=feed(),lookup=f=>f.series.find(s=>s.id==='id-industrial');
+ const old=lookup(prior),retry=lookup(current);
+ delete old.error;
+ Object.assign(old,{sourceHash:'a'.repeat(64),observations:[{date:'2026-01-01',value:2,status:'derived'}]});
+ current.generatedAt=retry.retrievedAt='2026-11-28T12:55:00.000Z';
+ const kept=retainMacroSeries(current,prior,validateMacroIndicators),row=lookup(kept);
+ assert.equal(row.retrievedAt,old.retrievedAt);
+ assert.equal(row.refreshAttemptAt,retry.retrievedAt);
+ assert.equal(row.refreshError,retry.error);
+ assert.equal(row.sourceHash,old.sourceHash);
+ assert.match(renderMacroScorecard(supplementaryIndicatorEntries(kept,'IDN'),{country:'IDN'}),/Saved reading/);
+ row.refreshAttemptAt='2026-11-29T12:55:00.000Z';
+ assert.throws(()=>validateMacroIndicators(kept),/retained source dates/);
+ delete retry.error;
+ Object.assign(retry,{sourceHash:'b'.repeat(64),observations:[{date:'2026-01-01',value:4,status:'derived'}]});
+ assert.deepEqual(lookup(retainMacroSeries(current,prior,validateMacroIndicators)),retry);
+});
+
+test('GEM retries transient failures once and does not retry a rejected series',async()=>{
+ for(const [failure,count] of [[new DOMException('test','TimeoutError'),2],[Error('Official indicator source HTTP 503'),2],[Error('Official indicator source HTTP 404'),1]]){
+  const calls=[];
+  await assert.rejects(requestGem(async url=>{calls.push(url);throw failure;},'IPTOTSAKD'),failure);
+  assert.equal(calls.length,count);
+  assert.equal(new Set(calls).size,1);
+ }
+ let attempts=0;
+ assert.equal(await requestGem(async()=>{if(!attempts++)throw new DOMException('test','AbortError');return 'second response';},'IPTOTSAKD'),'second response');
 });

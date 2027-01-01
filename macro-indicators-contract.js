@@ -33,6 +33,11 @@ export function validateMacroIndicators(feed,now=Date.now()){
  const fail=m=>{throw Error('Invalid supplementary macro indicators: '+m);};
  if(feed?.format!=='longhand-macro-indicators'||feed.version!==1||!stamp(feed.generatedAt)||Date.parse(feed.generatedAt)>now+300000||!Array.isArray(feed.series)||feed.series.length!==Object.keys(MACRO_INDICATORS).length)fail('header');const seen=new Set();
  for(const s of feed.series){const spec=MACRO_INDICATORS[s?.id];if(!spec||seen.has(s.id))fail('identity');seen.add(s.id);if(s.sourceUrl!==spec.sourceUrl||s.frequency!==spec.frequency||s.unit!==spec.unit||!stamp(s.retrievedAt)||s.retrievedAt>feed.generatedAt||!Array.isArray(s.observations)||s.observations.length>1000)fail('metadata');
+  if(['refreshError','refreshAttemptAt','retainedFromGeneratedAt'].some(k=>k in s)){
+   if(spec.provider!=='gem'||s.error||typeof s.refreshError!=='string'||!s.refreshError||s.refreshError.length>240||
+     !stamp(s.refreshAttemptAt)||!stamp(s.retainedFromGeneratedAt)||s.refreshAttemptAt>feed.generatedAt||
+     s.retrievedAt>s.retainedFromGeneratedAt||s.retainedFromGeneratedAt>s.refreshAttemptAt)fail('retained source dates');
+  }
   if(s.error){if(typeof s.error!=='string'||s.error.length>240||s.observations.length)fail('unavailable');continue;}
   if(!/^[a-f0-9]{64}$/.test(s.sourceHash||'')||!s.observations.length||spec.provider==='reviewed'&&s.retrievedAt!==(spec.reviewedAt||INDICATOR_REVIEWED_AT))fail('provenance');let prior='';
   for(const o of s.observations){if(!isContextDay(o.date)||!o.date.endsWith('-01')||spec.frequency==='Q'&&!/^\d{4}-(01|04|07|10)-01$/.test(o.date)||o.date<=prior||o.date>s.retrievedAt.slice(0,10)||o.value!==null&&(!Number.isFinite(o.value)||Math.abs(o.value)>1e12)||!['reported','derived','missing'].includes(o.status)||(o.value===null)!==(o.status==='missing'))fail('observation');prior=o.date;

@@ -9,7 +9,7 @@ def capture(archive,destination):
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     files,manifest=module.retained_snapshot(Path(archive))
     with tarfile.open(archive,'r:*') as package:
-        formats={'market-history.json':'longhand-market-histories','macro.json':'longhand-macro','macro-context.json':'longhand-macro-context','macro-releases.json':'longhand-macro-releases','macro-extended.json':'longhand-macro-extended'}
+        formats={'market-history.json':'longhand-market-histories','macro.json':'longhand-macro','macro-context.json':'longhand-macro-context','macro-releases.json':'longhand-macro-releases','macro-extended.json':'longhand-macro-extended','macro-indicators.json':'longhand-macro-indicators'}
         for member in package:
             name=member.name.removeprefix('./')
             if name not in {'data/'+key for key in formats}:continue
