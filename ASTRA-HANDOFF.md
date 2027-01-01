@@ -13,6 +13,11 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 1 Januari 2027 · Pengujian prospektif dan Market Intelligence
+
+- [Protokol prospektif](docs/ensemble-forward.md) 71e30754e ditetapkan sebelum registrasi. Registrasi lokal 1 Januari 2027 pukul 13.10.10 WIB memakai manifest e86e317e76c72d5b61eb9b4cb1ceb72da7f8a4113da56c3ac83b2659c4321ef5, terbit 31 Desember 2026 pukul 23.15 UTC. Hash berkas AS 4dea10b83b52320951f3470dbf472d208c370a1825945fd509f81b3c96e6dfc2. Sebanyak 5.798 saham per horizon, 5 dan 20 sesi, masih menunggu. IDX terakhir 30 Desember, belum layak. Tidak memundurkan tanggal.
+- Jangan hapus validation/ensemble-forward/. Berkas gelombang dan hasil pertama tetap lokal, terpisah dari Trading Lab dan arsip browser. Pengulangan tidak menggandakan registrasi. Sampel perhitungan ulang cocok, 31 tes Node terkait lulus. Giliran tetap pada Codex untuk Market Intelligence dan uji integrasi.
+
 ## Codex · 1 Januari 2027 · Publikasi Ensemble dan scorecard
 
 - Atas instruksi pemilik, [PR #33](https://github.com/Ridwanns/longhand-office/pull/33) digabung ke main pada 075d8ac91. Branch bersama mengikuti merge yang sama sebelum catatan ini. [Tes PR](https://github.com/Ridwanns/longhand-office/actions/runs/53096658203), [1.072 tes main](https://github.com/Ridwanns/longhand-office/actions/runs/53096718094) dan [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/53096718121) lulus.

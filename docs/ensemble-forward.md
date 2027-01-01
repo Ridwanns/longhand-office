@@ -10,6 +10,12 @@ Compare the Ensemble with Damped AR, Adaptive and Shrinkage on the same stocks a
 
 This is a first prospective wave. Common shocks, overlapping horizons, coverage and unresolved price revisions limit inference. A single wave cannot establish persistent superiority or trading profitability. Local timestamps depend on the device clock. The registry is research data and contains no orders.
 
+## Local operation
+
+Run `node scripts/ensemble-forward.mjs` with the project's patched Node runtime to initialize or review from the current local publication. It holds the shared snapshot lock. Once initialized, successful verified price refreshes in `scripts/refresh-local-data.mjs` run this check under their existing lock. No new scheduler or external upload is involved.
+
+The local directory `validation/ensemble-forward/` contains one hash-named registration per market, immutable first-settlement files, a readable `report.md` and a replaceable `review.json` with withheld reasons. Keep the directory together. A source hash detects accidental changes, without providing independent proof of time. A later publication can make a withheld window usable again only when it agrees with the retained prices. An unavailable or inconsistent publication cannot certify new results.
+
 ## Individual research
 
 Record eligible adjusted Yahoo stock analyses separately in the browser's versioned Forecast review. Preserve existing four- and five-model records and their original probability definitions. Use the same frozen fit and score all registered forecasts on identical outcomes within each cohort. User selections and repeated origins are descriptive and never enter the primary cross-section. Market Intelligence is context only and cannot influence eligibility, weights or scoring.
