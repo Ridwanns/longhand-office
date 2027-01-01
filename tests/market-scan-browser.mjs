@@ -14,6 +14,15 @@ export async function run(page,base){
  check(await page.locator('#lab-intelligence:visible .market-scan').count()===1,'Scan opens directly');
  check((await pane.locator('.scan-identity h3').innerText())==='AAPL','AAPL is the initial chart');
  const detail=pane.locator('.scan-detail');
+ const initialTheme=await page.evaluate(()=>document.documentElement.dataset.theme);
+ for(const theme of ['light','dark']){
+  await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+  check(await detail.evaluate(el=>{
+   const s=getComputedStyle(el);
+   return s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.backgroundImage==='none'&&s.opacity==='1';
+  }),'Transparent stock card with opaque readings in '+theme);
+ }
+ await page.evaluate(t=>{if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;},initialTheme);
  for(const [g,ticker] of [[0,'AACG'],[1,'BBCA']]){
   const market=scan.groups[g],r=market.rows.find(x=>x.ticker===ticker);
   await pane.locator('[data-scan-market="'+g+'"]').click();
@@ -54,8 +63,8 @@ export async function run(page,base){
  check(await pane.locator('tbody b').first().innerText()===top,'Page backward');
  await input.fill('BBCA.JK');
  check(await detail.locator('h3').innerText()==='BBCA','Suffix selects IDX automatically');
- await pane.locator('summary').click();
- check((await pane.locator('details').innerText()).includes('Yahoo Finance'),'Data source and definitions');
+ await pane.locator('.scan-notes summary').click();
+ check((await pane.locator('.scan-notes').innerText()).includes('Yahoo Finance'),'Data source and definitions');
  for(const width of [1440,850,768,390,320]){
   await page.setViewportSize({width,height:920});
   check(await pane.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1),'Market view fits '+width);
