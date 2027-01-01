@@ -10,13 +10,19 @@ Compare the Ensemble with Damped AR, Adaptive and Shrinkage on the same stocks a
 
 This is a first prospective wave. Common shocks, overlapping horizons, coverage and unresolved price revisions limit inference. A single wave cannot establish persistent superiority or trading profitability. Local timestamps depend on the device clock. The registry is research data and contains no orders.
 
-## Local operation
+## Cloud operation from 1 January 2027
 
-Run `node scripts/ensemble-forward.mjs` with the project's patched Node runtime to initialize or review from the current local publication. It holds the shared snapshot lock. Once initialized, successful verified price refreshes in `scripts/refresh-local-data.mjs` run this check under their existing lock. No new scheduler or external upload is involved.
+The original US registration at 06:10:10.506 UTC uses the 31 December close. During migration the original file hash and the compact projection of 5,798 tickers, base prices and both sets of four forecasts were pinned in `scripts/ensemble-state.mjs`. This preserves the original sample even though the live charts cover a smaller universe. The original protocol above predates migration. For the outstanding IDX registration, the publication of record is now the latest verified main Pages release. The cloud job checks the original eligibility rules at the start and end of registration. A late or stale publication must wait for another eligible close.
 
-The local directory `validation/ensemble-forward/` contains one hash-named registration per market, immutable first-settlement files, a readable `report.md` and a replaceable `review.json` with withheld reasons. Keep the directory together. A source hash detects accidental changes, without providing independent proof of time. A later publication can make a withheld window usable again only when it agrees with the retained prices. An unavailable or inconsistent publication cannot certify new results.
+[Score market-wide forecasts](../.github/workflows/ensemble.yml) runs after successful main Office publications and is scheduled for 00:41, 11:41, 17:41 and 22:41 UTC. GitHub may delay scheduled runs. To retry, use `gh workflow run ensemble.yml --ref main`. No local computer needs to be running.
 
-The loopback Office preview and development server show aggregate counts and settled metrics at Research Lab → Models → Forecast review. Only these local servers read the local review. The Pages build excludes the registry and all local results. The browser's review button checks individual registrations. The market-wide check runs through the local price refresh or the command above.
+- At least three reference listings must confirm a completed session before it advances market progress. Each stock settles on its own adjusted closes. After five sessions, the job uses verified public histories and requests missing US histories from the same Yahoo daily provider. Unavailable data is retried. A changed base price or settlement window withholds the affected score until the source agrees with the original.
+- The dedicated branch `codex/ensemble-data` contains encrypted registrations, first settlements and scan checkpoints, plus the aggregate report. Keep the GitHub Actions secret `ENSEMBLE_WAVE_KEY` intact. Losing or replacing it prevents decryption. A failed run leaves the remote checkpoint in place. Never regenerate the US wave or commit local validation files.
+- Pages and native price refreshes read only the validated aggregate report. The next successful publication shows progress, sample sizes and available scores in [Forecast review](https://ridwanns.github.io/longhand-office/#quant/view/validation). Check the report time and each market's latest close when assessing freshness. Browser registrations stay separate.
+
+## Local archive
+
+Keep `validation/ensemble-forward/` together for audit. The local development server can still read its own historical review. Local price refreshes no longer register or settle this study. Running `node scripts/ensemble-forward.mjs` manually creates or updates a separate local study and cannot update the public report.
 
 ## Individual research
 

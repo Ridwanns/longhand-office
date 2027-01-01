@@ -50,14 +50,8 @@ if(pricesOK&&!checks.length&&existsSync(path.join(root,'.forward-test'))){
   });
  }catch(error){checks.push('forward-test');console.error('Forward test paused',error.message)}
 }
-// An initialized Ensemble wave is local research only. Its review must never
-// change the locked Trading Lab ledger or prevent publication of price data.
-if(pricesOK&&!checks.length&&existsSync(path.join(root,'validation','ensemble-forward'))){
- try{
-  const {runWave}=await import('./ensemble-forward.mjs');
-  await runWave(root);
- }catch(error){failed.push('ensemble-forward');console.error('Ensemble review paused',error.message)}
-}
+// The cloud job owns prospective registration and settlement. Preserve local
+// archives for audit without independently freezing a second IDX cohort.
 if(pricesOK&&!checks.length&&existsSync(path.join(root,'.forward-test','seed.gz'))){
  run('historical leaderboard',node,['scripts/backtest-trading.mjs','validation/trading','.pages-data','--parallel','--publish']);
 }

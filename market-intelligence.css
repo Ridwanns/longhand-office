@@ -8,7 +8,14 @@
 #main #lab-validation .wave-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px 44px;margin:20px 0}
 #main #lab-validation .wave-groups section{min-width:0}
 #main #lab-validation .wave-horizon{display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px 14px;padding:10px 0;border-top:1px solid var(--cc-edge)}
-#main #lab-validation .local-wave .table-wrap{max-width:100%;overflow:auto}
+#main #lab-validation .local-wave .table-wrap{max-width:100%;overflow:auto;margin:0 0 12px}
+#main #lab-validation .local-wave table{width:100%;min-width:0;font-variant-numeric:tabular-nums}
+#main #lab-validation .local-wave :is(th,td){padding:8px 4px;text-align:right;font-size:clamp(11px,1vw,13px);white-space:normal}
+#main #lab-validation .local-wave th:first-child{text-align:left}
+#main #lab-validation .wave-horizon progress{width:100%;height:5px;accent-color:var(--cc-brass);border:0;appearance:none;border-radius:4px;overflow:hidden;background:var(--cc-edge)}
+#main #lab-validation .wave-horizon progress::-webkit-progress-bar{background:var(--cc-edge)}
+#main #lab-validation .wave-horizon progress::-webkit-progress-value{background:var(--cc-brass)}
+#main #lab-validation .wave-groups p{color:var(--cc-ink2);margin:0 0 12px}
 #main #lab-overview .market-intelligence{
  color:var(--cc-ink);margin:16px 0 26px;padding:20px 0 12px;
  border-block:1px solid var(--cc-edge-hi);font-variant-numeric:tabular-nums;

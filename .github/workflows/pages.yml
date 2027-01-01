@@ -92,6 +92,10 @@ jobs:
           path: .tools/trading-feed
           persist-credentials: false
       - run: node scripts/trading-public.mjs
+      - name: Install verified aggregate forward scores
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ensemble-report.mjs
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist/office
@@ -214,6 +218,10 @@ jobs:
           path: .tools/trading-feed
           persist-credentials: false
       - run: node scripts/trading-public.mjs
+      - name: Install verified aggregate forward scores
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ensemble-report.mjs
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist/office
