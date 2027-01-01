@@ -115,12 +115,12 @@ export function openGlobe(root,nodes,initial,prices,onSelect){
   light.addColorStop(0,'#fff9');light.addColorStop(.14,'#b4e1ff4a');light.addColorStop(1,'#8fceff00');
   ctx.fillStyle=light;ctx.fillRect(-cx,-cy,width,height);
   ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.clip();
-  const size=Math.max(1,r*.0068);
+  const size=Math.max(1.9,r*.0114);
   for(const point of land){
    const [x,y,z]=project(point.pos);
    if(z<=0)continue;
    const active=point.country===selected.id;
-   ctx.globalAlpha=active?1:Math.min(.9,(point.edge?.58:.32)+.23*z-.23*y-.15*x);
+   ctx.globalAlpha=active?1:Math.min(.94,(point.edge?.64:.4)+.24*z-.2*y-.12*x);
    ctx.fillStyle=active?'#ffda8c':'#c1e1ff';
    ctx.fillRect(x*r-size/2,y*r-size/2,size,size);
   }
@@ -141,12 +141,20 @@ export function openGlobe(root,nodes,initial,prices,onSelect){
    }
   }
   ctx.restore();
+  ctx.save();
+  ctx.beginPath();ctx.arc(cx,cy,r,0,tau);
+  ctx.strokeStyle='#9ec4ffcc';ctx.lineWidth=1.35;ctx.stroke();
+  ctx.restore();
   const pin=visible.find(p=>p.node===selected);
   if(pin){
    ctx.font='560 14px "Hanken Grotesk",sans-serif';
    const length=ctx.measureText(selected.name).width;
    const x=Math.max(10,Math.min(width-length-10,pin.x+18));
-   ctx.fillStyle='#050912e0';ctx.fillRect(x-6,pin.y-13,length+12,26);
+   ctx.fillStyle='#050912e6';
+   ctx.beginPath();
+   if(ctx.roundRect)ctx.roundRect(x-8,pin.y-14,length+16,28,5);
+   else ctx.rect(x-8,pin.y-14,length+16,28);
+   ctx.fill();
    ctx.fillStyle='#ffde9e';ctx.fillText(selected.name,x,pin.y+5);
   }
  }

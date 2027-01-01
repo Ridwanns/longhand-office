@@ -130,7 +130,15 @@ export async function mountObservations(host,key,signal){
    }catch(error){
     if(job.aborted)return;
     notify('Update unavailable · ');
-    if(!data)surface.innerHTML='<p role="alert">No observations available. Retry with the button above.</p>';
+    if(!data){
+     surface.innerHTML='<p role="alert">No observations available. Retry with the button above.</p>';
+     try{
+      if(id==='map'){
+       showRoom(surface,id,{rows:[],policy:[]},{plot,tabs,stats,signal:job});
+       surface.insertAdjacentHTML('afterbegin','<p role="alert">No observations available. Retry with the button above.</p>');
+      }else if(['fed','currencies','crypto','companies'].includes(id))introduce(surface,id,{rows:[]},job);
+     }catch(error){console.warn(error);}
+    }
     else if(!(error instanceof TypeError||error.message==='Source unavailable'))console.warn(error);
    }finally{checking=false;if(!job.aborted)reload.disabled=false;}
   }
@@ -1514,7 +1522,8 @@ function exchangeEarth(root,exchanges,signal){
    dest[j+2]=source[u+2]*lit+245*rim;dest[j+3]=255;
   }
   sc.putImageData(target,0,0);ctx.clearRect(0,0,760,610);
-  ctx.shadowColor='#7eb5ff';ctx.shadowBlur=24;ctx.drawImage(sphere,cx-radius,cy-radius);ctx.shadowBlur=0;
+  ctx.shadowColor='#7eb5ff';ctx.shadowBlur=18;ctx.drawImage(sphere,cx-radius,cy-radius);ctx.shadowBlur=0;
+  ctx.beginPath();ctx.arc(cx,cy,radius,0,7);ctx.strokeStyle='#9ec4ffaa';ctx.lineWidth=1.4;ctx.stroke();
   pins=[];
   for(const g of groups)if(g.point){
    const lam=g.point[0]*radian-spin,phi=g.point[1]*radian,depth=Math.cos(phi)*Math.cos(lam);
@@ -1528,7 +1537,7 @@ function exchangeEarth(root,exchanges,signal){
   if(mark){
    const {x,y,g}=mark,h=y>135?-74:75;
    ctx.strokeStyle='#ffe2ad';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+h);ctx.stroke();
-   ctx.font='bold 21px sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#08111d';ctx.fillStyle='#fff4d4';
+   ctx.font='560 20px "Hanken Grotesk",sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#08111d';ctx.fillStyle='#fff4d4';
    ctx.strokeText(g.name,x,y+h+(h<0?-8:24));ctx.fillText(g.name,x,y+h+(h<0?-8:24));
   }
  }
