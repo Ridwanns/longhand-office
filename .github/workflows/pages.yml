@@ -92,8 +92,8 @@ jobs:
           path: .tools/trading-feed
           persist-credentials: false
       - run: node scripts/trading-public.mjs
-      - name: Compute Market Intelligence, stock scorecards, breakouts and risk for US and IDX
-        run: node scripts/market-scan.mjs
+      - name: Collect missing financial statements and compute stock scorecards, breakouts and risk for US and IDX
+        run: node scripts/market-scan.mjs --financials
       - name: Install verified aggregate forward scores
         env:
           GH_TOKEN: ${{ github.token }}
@@ -220,8 +220,8 @@ jobs:
           path: .tools/trading-feed
           persist-credentials: false
       - run: node scripts/trading-public.mjs
-      - name: Compute Market Intelligence, stock scorecards, breakouts and risk for US and IDX
-        run: node scripts/market-scan.mjs
+      - name: Collect missing financial statements and compute stock scorecards, breakouts and risk for US and IDX
+        run: node scripts/market-scan.mjs --financials
       - name: Install verified aggregate forward scores
         env:
           GH_TOKEN: ${{ github.token }}

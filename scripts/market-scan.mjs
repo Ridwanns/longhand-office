@@ -11,6 +11,8 @@ import {relativeWindow} from '../market-intelligence.js';
 import {validDate} from '../quant-contract.js';
 import {addMetrics} from './stock-metrics.mjs';
 import {checkMetrics} from '../stock-tools.js';
+import {collectStatements,fetchRates} from './scorecard-statements.mjs';
+import {addFinancialScores} from './scorecard-finance.mjs';
 
 const horizon=[5,20,60],positive=x=>Number.isFinite(x)&&x>0;
 const round=x=>Number.isFinite(x)?+x.toFixed(7):null;
@@ -47,7 +49,7 @@ export function projectSeries(data,context,ticker){
   if(p.date!==history.at(-i).date||!positive(p.adjustedClose))break;
   path.unshift(+(100*p.adjustedClose/last.adjustedClose).toPrecision(11));
  }
- return {day,path,retrievedAt:m.retrievedAt};
+ return {day,path,retrievedAt:m.retrievedAt,close:last.rawClose};
 }
 
 export function measure(c,ticker,series){
@@ -122,7 +124,7 @@ export async function retainedSeries(dir){
  };
 }
 
-export async function scanGroup(c,instruments,tickers,pub,{prior,getUS,retainedPath,delay=210,budget=24*60000}={}){
+export async function scanGroup(c,instruments,tickers,pub,{prior,getUS,retainedPath,closes,delay=210,budget=24*60000}={}){
  const {market,index,currency,indicators,indexRetrievedAt,retained}=c;
  const entries=pub.entries(market),history=commonHistory(c,entries);
  const context={market,index,currency,history},date=history.at(-1).date;
@@ -152,6 +154,7 @@ export async function scanGroup(c,instruments,tickers,pub,{prior,getUS,retainedP
    if(priorPath&&(!data||priorPath.path.length>data.path.length&&
       data.path.every((v,j)=>Math.abs(v-priorPath.path.at(j-data.path.length))<=1e-6)))data=priorPath;
   }
+  if(positive(data?.close))closes?.set(market+':'+ticker,data.close);
   const f=eligible&&c.breadth.date===date&&Object.hasOwn(c.multiples,ticker)?c.multiples[ticker]:null;
   const pe=positive(f?.pe)?f.pe:null;
   rows[i]={ticker,name:eligible?String(info.name||ticker).slice(0,150):ticker,
@@ -177,14 +180,27 @@ export async function buildScan(dir,options={}){
   facts.format==='longhand-public-fundamentals'&&facts.version===1&&Array.isArray(facts.records),'Mismatched financial data.');
  const ids=manifest.instruments.filter(x=>x.market==='IDX'&&x.instrumentType==='EQUITY'&&x.currency==='IDR').map(x=>x.ticker).sort();
  requireState(ids.length>0&&new Set(ids).size===ids.length&&ids.every(t=>/^[A-Z]{4}$/.test(t)),'Invalid IDX universe.');
- const groups=[];
+ const quotes=JSON.parse(await readFile(join(dir,'market.json'),'utf8'));
+ requireState(quotes.publishedAt===snapshot.publishedAt&&quotes.quotes,'Mismatched financial quotes.');
+ const groups=[],closes=new Map();
  for(const [market,tickers] of [['US',us],['IDX',ids]]){
-  const group=await scanGroup(snapshot[market],manifest.instruments,tickers,pub,options);
+  const group=await scanGroup(snapshot[market],manifest.instruments,tickers,pub,{...options,closes});
   requireState(group.coverage[0]>0,'No matching '+market+' histories.');
   addMetrics(group,facts.records,snapshot.publishedAt);
   checkMetrics(group,snapshot.publishedAt);
   console.log('Stock scorecard, breakout and risk coverage',market,JSON.stringify(group.metrics));
   groups.push(group);
+ }
+ let rates=options.rates||new Map(),statements=options.statements||new Map();
+ if(options.collect){
+  const fx=fetchRates().catch(()=>{console.warn('No ECB rates. Foreign totals remain unconverted.');return new Map();});
+  statements=await collectStatements(groups,options.previous);
+  rates=await fx;
+ }
+ for(const g of groups){
+  addFinancialScores(g,facts.records,quotes.quotes,snapshot.publishedAt,closes,statements,rates);
+  checkMetrics(g,snapshot.publishedAt);
+  console.log('Financial coverage',g.market,JSON.stringify(g.financials));
  }
  requireState(sha(await readFile(join(dir,'manifest.json')))===pub.source.manifestHash,'Publication changed during scan.');
  return {version:1,publishedAt:snapshot.publishedAt,at:clock(),groups};
@@ -201,13 +217,13 @@ async function priorScan(){
    parts.push(chunk);
   }
   const cache=JSON.parse(Buffer.concat(parts).toString('utf8'));
-  if(cache.version===1)return cache.groups.find(g=>g.market==='US');
+  if(cache.version===1&&Array.isArray(cache.groups)&&cache.groups.length===2&&cache.groups.every(g=>g?.market))return cache.groups;
  }catch{console.warn('Previous public scan unavailable. Refreshing from source.');}
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const prior=await priorScan();
+ const previous=await priorScan(),prior=previous?.find(g=>g.market==='US');
  const retainedPath=await retainedSeries('dist/office/data');
- const data=await buildScan('.pages-data',{prior,getUS:acquireUS,retainedPath});
+ const data=await buildScan('.pages-data',{prior,getUS:acquireUS,retainedPath,previous,collect:process.argv.includes('--financials')});
  await writeFile('dist/office/data/market-scan.json',JSON.stringify(data));
 }

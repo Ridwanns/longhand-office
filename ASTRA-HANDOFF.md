@@ -13,6 +13,12 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 1 Januari 2027 · Cakupan laporan keuangan
+
+- Audit publikasi aa8a94bcf. Seluruh 6.640 saham punya rekaman keuangan. Dari 3.277 tanpa skor empat faktor 20 sesi, 374 tidak punya EPS, 637 mata uang berbeda atau belum diketahui, 2.128 laba nol atau negatif, 132 nilai buku tidak layak, 6 tanggal kuotasi tidak sama. Setiap saham hanya dihitung satu kali.
+- Pertahankan Original P/E. Model Earnings yield memakai laba bertanda, pemeriksaan laporan Yahoo saat data per saham kurang, kurs ECB pada tanggal sama untuk nilai total dan kelompok profitabilitas atas aset terpisah bila ekuitas tidak positif. Saat uji ditemukan perbedaan tanda EPS dan laba pada STKH. Untuk laporan tambahan, gunakan satu angka laba yang sama untuk kedua faktor. Jangan gabungkan laba per saham dari screener dengan laba perusahaan dari laporan berbeda.
+- Dari 37 contoh permintaan, 25 laporan cocok. Pratinjau 5.229 skor diperluas untuk 20 sesi. Lulus 1.112 tes Node, 13 tes Python dan 293 cek Chrome. Giliran tetap di Codex untuk pengumpulan cloud dan pemeriksaan situs langsung.
+
 ## Codex · 1 Januari 2027 · Rilis alat saham
 
 - [PR #38](https://github.com/Ridwanns/longhand-office/pull/38) digabung ke main aa8a94bcf atas instruksi pemilik. Isi sama dengan c58fc53a9 termasuk kartu transparan 34c29a329. Branch bersama mengikuti merge sebelum catatan ini. Lulus [PR](https://github.com/Ridwanns/longhand-office/actions/runs/53134559932), [main](https://github.com/Ridwanns/longhand-office/actions/runs/53134647253), [keamanan](https://github.com/Ridwanns/longhand-office/actions/runs/53134647273) dan [Pages](https://github.com/Ridwanns/longhand-office/actions/runs/53134647322).
