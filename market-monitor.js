@@ -16,6 +16,7 @@ const filters={
  high:d=>d.high,low:d=>d.low,entered:d=>d.entered,exited:d=>d.exited,
  leaders:d=>d.rank>=90,up:d=>d.turnedUp,down:d=>d.turnedDown
 };
+export {filters as dailyFilters};
 const pairs=[['gain','Advancers','loss','Decliners'],['high','New highs','low','New lows'],
  ['better','Score up','worse','Score down'],['entered','Into top 10%','exited','Out of top 10%']];
 export const monitorColumns={
@@ -32,7 +33,8 @@ export function createMonitor(groups,watch=createWatchlist()){
    const changes=dailyChanges(c,i),totals={};
    const readings=[...changes.values()];
    for(const [k,test] of Object.entries(filters))totals[k]=readings.filter(test).length;
-   cache.set(key,{changes,totals,prior:previousDate(c),sectors:sectorRotation(c,i)});
+   const sectors=sectorRotation(c,i);
+   cache.set(key,{changes,totals,prior:previousDate(c),sectors,sectorMap:new Map(sectors.map(s=>[s.sector,s]))});
   }
   const data=cache.get(key);
   const entries=watch.review(c,i,data.changes);
@@ -117,6 +119,9 @@ export function monitorRows(desk,state,c,filter,search){
  return c.rows.filter(r=>filters[filter](state.changes.get(r.ticker)));
 }
 export function monitorMetric(state,r,k){
+ if(k==='yield')return r.finance?.yield;
+ if(k==='sectorSpread')return state.sectorMap.get(r.sector)?.spread;
+ if(k==='sectorDelta')return state.sectorMap.get(r.sector)?.delta;
  const e=state.byTicker.get(r.ticker);
  if(k==='notices')return e?Number(e.unread)*10+e.alerts.length:null;
  if(k==='sinceDelta')return e?.sinceDelta??null;

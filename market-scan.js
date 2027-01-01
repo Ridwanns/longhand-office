@@ -4,6 +4,7 @@ import {desks,deskBar,checkMetrics,narrow,filterBar,columns,cells,toolDetail,sco
 import {checkSectors} from './sector-rotation.js';
 import {savedMarketTickers} from './market-watchlist.js';
 import {createMonitor,monitorPanel,monitorRows,monitorMetric,monitorColumns,monitorCells,monitorDetail,watchButton} from './market-monitor.js';
+import {screenDefaults,screenFromView,screenRows,screenPanel,screenSummary,screenColumns,screenCells,screenDetail,screenStore} from './smart-screener.js';
 
 const windows=[5,20,60],pageSize=15;
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -78,14 +79,21 @@ export async function mountScan(el){
  const params=new URL(location.href).searchParams,initial=params.get('scan');
  let desk=enabled&&Object.hasOwn(desks,initial)?initial:'overview',filter='all';
  let monitor=createMonitor(groups);
- const special=()=>Object.hasOwn(monitorColumns,desk);
+ const special=()=>desk==='screener'||Object.hasOwn(monitorColumns,desk);
+ const screens=groups.map(()=>screenDefaults()),storage=screenStore();
+ let screenView='factors',back;
  let market=params.get('exchange')==='IDX'?1:0,i=1,sort,ascending=false,page=0,stock,results,state,order='spread';
  const financials=groups.every(g=>g.financials?.version===1);
  const activity=groups.every(g=>g.activity?.version===1);
  const param=new URL(location.href).searchParams.get('basis');
  let basis=activity&&param==='activity'?'activity':!financials||param==='pe'?'pe':'yield';
  const mode=()=>desk==='scorecard'?({pe:'scorecard',yield:'expanded',activity:'activity'})[basis]:desk;
- const defaultSort=()=>mode()==='activity'?'points':mode()==='expanded'?'expanded':desk==='changes'&&!groups[market].previous?'day':desks[desk].sort;
+ const defaultSort=()=>{
+  if(mode()==='activity')return 'points';
+  if(mode()==='expanded')return 'expanded';
+  if(desk==='changes'&&!groups[market].previous||desk==='screener'&&screenView==='changes')return 'day';
+  return desks[desk].sort;
+ };
  sort=defaultSort();
  const $=s=>el.querySelector(s);
  el.innerHTML=(enabled?deskBar():'<p>Waiting for the latest stock analysis publication.</p>')+`<div class="scan-bar">
@@ -107,7 +115,16 @@ export async function mountScan(el){
   <div class="watch-message" role="status"></div>
   <section class="scan-detail" aria-label="Selected stock"></section>
   <div class="scan-list">
-   <div class="scan-meta"><strong data-matches role="status"></strong><span></span></div>
+   <div class="scan-meta"><strong data-matches role="status"></strong><span></span>
+    <div class="screen-actions" data-screen-tools hidden>
+     <button type="button" data-screen-view="factors">Factors</button>
+     <button type="button" data-screen-view="changes">Changes &amp; alerts</button>
+    </div>
+    <div class="screen-actions" data-screen-transfer hidden>
+     <button type="button" data-screen-back>Back to screen</button>
+     <button type="button" data-to-screen>Screen these stocks</button>
+    </div>
+   </div>
    <table aria-label="Stock comparisons"><thead></thead><tbody></tbody></table>
    <div class="scan-pager"><button type="button" data-page="-1">Previous</button><span></span><button type="button" data-page="1">Next</button></div>
   </div>
@@ -158,6 +175,7 @@ export async function mountScan(el){
    ${enabled?watchButton(state,c,ticker):''}
    ${special()?'<button type="button" data-close-stock aria-label="Close stock details">×</button>':''}</div>
    ${special()?monitorDetail(desk,state,stock,i):toolDetail(mode(),c,stock,i)}
+   ${desk==='screener'?screenDetail(stock,i,state):''}
    <div class="mi-body"><div class="mi-chart" aria-label="${esc(ticker)} relative momentum"></div>${contextMarkup(study,c,pe)}</div>
    <div class="scan-source">${retrievedAt?(stock.source==='trading'?'Trading Lab history published ':stock.source==='archive'?'Archived Yahoo history retrieved ':'History retrieved ')+stamp(retrievedAt):'No matching completed history'}${earningsAt?' · Earnings retrieved '+stamp(earningsAt):''}</div>`;
   if(mode()==='activity')drawComparison($('.mi-chart'),study,c,3,true);
@@ -167,16 +185,20 @@ export async function mountScan(el){
  function showTable(){
   const first=page*pageSize,visible=results.slice(first,first+pageSize),h=windows[i];
   $('[data-matches]').textContent=special()&&results.length===1?'1 stock':results.length?count(first+1)+'–'+count(first+visible.length)+' of '+count(results.length)+' stocks':'0 stocks';
-  const cols=desk!=='overview'?[['ticker','Stock'],...(monitorColumns[desk]||columns[mode()])]:[['ticker','Stock'],['','Trend'],['day','1 day'],['return',h+' sessions'],['spread','vs '+benchmark()],['pe','P/E']];
+  const extra=desk==='screener'?screenColumns(screens[market],screenView):monitorColumns[desk]||columns[mode()];
+  const cols=desk!=='overview'?[['ticker','Stock'],...extra]:[['ticker','Stock'],['','Trend'],['day','1 day'],['return',h+' sessions'],['spread','vs '+benchmark()],['pe','P/E']];
   if(desk==='changes'&&!state.prior)cols.splice(2,2,['return',h+' sessions'],['spread','vs index']);
   $('thead').innerHTML='<tr>'+cols.map(([k,title])=>`<th scope="col" ${k===sort?'aria-sort="'+(ascending?'ascending':'descending')+'"':''}>${k?`<button type="button" data-sort="${k}">${title}${k===sort?(ascending?' ↑':' ↓'):''}</button>`:title}</th>`).join('')+'</tr>';
   $('tbody').innerHTML=visible.map((r,j)=>{
    const [change,gap]=r.returns[i]||[];
+   const watched=state.byTicker.has(r.ticker);
+   const quick=desk==='screener'?`<button type="button" data-quick-watch="${r.ticker}" aria-pressed="${watched}" aria-label="${watched?'Remove':'Watch'} ${r.ticker}${watched?' from watchlist':''}" title="${watched?'Remove from watchlist':'Add to watchlist'}"><svg viewBox="0 0 18 20" aria-hidden="true"><path d="M3 2h12v16l-6-4-6 4z"/></svg></button>`:'';
+   const name=`<button type="button" aria-pressed="${stock===r}" title="${esc(r.name)}"><b>${esc(r.ticker)}</b><span>${esc(desk==='screener'?r.sector||'Unclassified':r.name)}</span></button>`;
    return `<tr data-rank="${j+first}" ${stock===r?'data-selected':''}>
-    <th scope="row"><button type="button" aria-pressed="${stock===r}" title="${esc(r.name)}"><b>${esc(r.ticker)}</b><span>${esc(r.name)}</span></button></th>
+    <th scope="row">${quick?`<div class="screen-stock">${name}${quick}</div>`:name}</th>
     ${desk==='overview'?`<td>${spark(r,i)}</td><td class="${tone(r.day)}">${pct(r.day)}</td>
     <td class="${tone(change)}">${pct(change)}</td><td class="${tone(gap)}">${pct(gap,' pp')}</td>
-    <td>${peLabel(r.pe)}</td>`:special()?monitorCells(desk,state,r,i):cells(mode(),r,i)}</tr>`;
+    <td>${peLabel(r.pe)}</td>`:desk==='screener'?screenCells(r,i,state,screens[market],screenView):special()?monitorCells(desk,state,r,i):cells(mode(),r,i)}</tr>`;
   }).join('');
   $('table').hidden=!results.length;
   $('.scan-pager').hidden=results.length<=pageSize;
@@ -184,7 +206,7 @@ export async function mountScan(el){
   $('[data-page="-1"]').disabled=!page;
   $('[data-page="1"]').disabled=first+pageSize>=results.length;
  }
- function refresh(reset=false){
+ function refresh(reset=false,keepFields=false,requestedPage=0){
   const c=group(),b=c.breadth;
   $('.watch-message').textContent='';
   state=monitor.state(c,i);
@@ -220,16 +242,25 @@ export async function mountScan(el){
   $('[data-stock-filters]').hidden=desk==='overview'||special();
   const panel=$('.monitor-panel');
   panel.hidden=!special();
-  panel.innerHTML=special()?monitorPanel(desk,state,c,filter,order):'';
+  const screening=desk==='screener';
+  $('[data-screen-tools]').hidden=!screening;
+  $('[data-screen-transfer]').hidden=!special()||screening;
+  $('[data-screen-back]').hidden=!back;
+  for(const btn of el.querySelectorAll('[data-screen-view]'))btn.setAttribute('aria-pressed',btn.dataset.screenView===screenView);
+  el.dataset.screenView=screenView;
+  if(screening){
+   if(!keepFields)panel.innerHTML=screenPanel(c,state,screens[market],storage.load(c.market));
+  }else panel.innerHTML=special()?monitorPanel(desk,state,c,filter,order):'';
   if(!special()&&desk!=='overview'){
    const s=c.metrics.scans[i];
    const context=desk==='scorecard'?count(basis==='yield'?c.financials.full[i]:s.full)+' stocks with all four ranks':desk==='risk'?count(s.risk)+' risk ranks':count(s.high)+' highs · '+count(s.low)+' lows';
    if(mode()==='activity')$('[data-coverage]').textContent=date(b.date)+' · '+count(c.activity.complete)+' of '+count(c.rows.length)+' stocks with market-activity ranks · 3 sessions and 3-month volume';
    else $('[data-coverage]').textContent+=' · '+context;
   }
-  const universe=special()?monitorRows(desk,state,c,filter,search.value):narrow(c.rows,mode(),filter,i);
+  const universe=screening?screenRows(c.rows,state,screens[market],i):special()?monitorRows(desk,state,c,filter,search.value):narrow(c.rows,mode(),filter,i);
   results=selectStocks(universe,search.value,sort,ascending,i,special()?state:null);
-  page=0;
+  if(screening)screenSummary(panel,state,screens[market],results,c.rows.length);
+  page=Math.max(0,Math.min(requestedPage,Math.ceil(results.length/pageSize)-1));
   if(reset||!results.includes(stock)){
    if(special())stock=search.value.trim()?results[0]:undefined;
    else stock=search.value.trim()||filter!=='all'?results[0]:results.find(r=>r.ticker===(market?'BBCA':'AAPL'))||results[0];
@@ -245,6 +276,7 @@ export async function mountScan(el){
  }
  function setMarket(next){
   if(next===market)return;
+  back=null;
   market=next;
   const url=new URL(location.href);
   if(market)url.searchParams.set('exchange','IDX');else url.searchParams.delete('exchange');
@@ -252,10 +284,33 @@ export async function mountScan(el){
   if(special()){filter='all';sort=defaultSort();ascending=false;}
  }
  search.oninput=()=>{
+  const before=market;
   const value=search.value.trim().toUpperCase();
   if(value.startsWith('IDX:')||value.endsWith('.JK'))setMarket(1);
   else if(value.startsWith('US:'))setMarket(0);
-  filter='all';refresh(true);
+  filter='all';refresh(true,before===market);
+ };
+ function chooseDesk(next){
+  desk=next;filter='all';sort=defaultSort();ascending=false;
+  const url=new URL(location.href);
+  if(desk==='overview')url.searchParams.delete('scan');else url.searchParams.set('scan',desk);
+  if(desk==='scorecard'&&basis!=='yield')url.searchParams.set('basis',basis);else url.searchParams.delete('basis');
+  history.replaceState(history.state,'',url);
+ }
+ function resetScreen(next,keepSearch=false){
+  screens[market]=next;sort='expanded';ascending=false;screenView='factors';
+  if(!keepSearch)search.value='';
+  refresh(true);
+ }
+ $('.monitor-panel').oninput=e=>{
+  const control=e.target,k=control.dataset.rule;
+  if(desk!=='screener'||!Object.hasOwn(screens[market],k))return;
+  screens[market][k]=control.value;
+  if(k==='valuation'){
+   if(['yield','pe'].includes(sort)){sort=control.value;ascending=sort==='pe';}
+   refresh(true);
+   $('[data-rule=valuation]').focus({preventScroll:true});
+  }else refresh(true,true);
  };
  el.onsubmit=e=>{
   if(!e.target.matches('[data-watch-settings]'))return;
@@ -268,7 +323,44 @@ export async function mountScan(el){
  };
  el.onclick=e=>{
   const btn=e.target.closest('button'),r=e.target.closest('[data-rank]');
-  if(r){
+  if(btn?.dataset.quickWatch){
+   const ticker=btn.dataset.quickWatch,c=group();
+   const added=monitor.watch.toggle(c.market,ticker);
+   if(added)monitor.watch.visit(c);
+   refresh(false,true,page);
+   $('.watch-message').textContent=ticker+(added?' added to ':' removed from ')+c.market+' watchlist.'+(monitor.watch.persistent?'':' Changes apply to this tab only.');
+   ($('[data-quick-watch="'+ticker+'"]')||$('tbody button')||search).focus({preventScroll:true});
+  }else if(btn?.hasAttribute('data-to-screen')){
+   const next=screenFromView(desk,filter,search.value);
+   back=null;chooseDesk('screener');resetScreen(next,true);
+   $('.monitor-panel').scrollIntoView({block:'nearest'});
+  }else if(btn?.dataset.screenOpen){
+   back={search:search.value,ticker:stock.ticker,i,screenView,sort,ascending,page};
+   chooseDesk(btn.dataset.screenOpen);
+   if(desk==='sectors'){filter=stock.sector||'missing';search.value='';}
+   else search.value=desk==='changes'?stock.ticker:'';
+   refresh();
+   $('.monitor-panel').scrollIntoView({block:'nearest'});
+  }else if(btn?.hasAttribute('data-screen-back')&&back){
+   chooseDesk('screener');
+   ({i,screenView,sort,ascending,page}=back);search.value=back.search;
+   stock=group().rows.find(row=>row.ticker===back.ticker);back=null;refresh(false,false,page);
+   $('.monitor-panel').scrollIntoView({block:'nearest'});
+  }else if(btn?.dataset.screenView){
+   screenView=btn.dataset.screenView;
+   sort=defaultSort();ascending=false;refresh(false,true);
+  }else if(btn?.dataset.preset||btn?.hasAttribute('data-screen-reset')){
+   resetScreen(screenDefaults(btn.dataset.preset));
+   $(btn.dataset.preset?'[data-preset="'+btn.dataset.preset+'"]':'[data-screen-reset]').focus({preventScroll:true});
+  }else if(btn?.hasAttribute('data-screen-save')||btn?.hasAttribute('data-screen-forget')){
+   const save=btn.hasAttribute('data-screen-save'),m=group().market;
+   const ok=save?storage.save(m,screens[market],i):storage.remove(m);
+   refresh(false,false,page);
+   $('.watch-message').textContent=ok?m+(save?' filters and window saved in this workspace.':' saved screen removed.'):'Browser storage is unavailable. Your current filters still work.';
+  }else if(btn?.hasAttribute('data-screen-load')){
+   const saved=storage.load(group().market);
+   if(saved){i=saved.i;resetScreen(saved.rules);}
+  }else if(r){
    stock=results[+r.dataset.rank];showStock();
    for(const row of el.querySelectorAll('[data-rank]')){
     row.toggleAttribute('data-selected',row===r);
@@ -287,7 +379,7 @@ export async function mountScan(el){
    const ticker=btn.dataset.scanWatch,c=group();
    const added=monitor.watch.toggle(c.market,ticker);
    if(added)monitor.watch.visit(c);
-   refresh();
+   refresh(false,false,desk==='screener'?page:0);
    $('.watch-message').textContent=ticker+(added?' added to ':' removed from ')+c.market+' watchlist.'+(monitor.watch.persistent?'':' Changes apply to this tab only.');
    ($('.scan-detail [data-scan-watch]')||search).focus({preventScroll:true});
   }else if(btn?.dataset.mark){
@@ -317,12 +409,8 @@ export async function mountScan(el){
    history.replaceState(history.state,'',url);
    refresh();
   }else if(btn?.dataset.desk){
-   desk=btn.dataset.desk;filter='all';sort=defaultSort();ascending=false;
-   const url=new URL(location.href);
-   if(desk==='overview')url.searchParams.delete('scan');else url.searchParams.set('scan',desk);
-   if(desk==='scorecard'&&basis!=='yield')url.searchParams.set('basis',basis);else url.searchParams.delete('basis');
-   history.replaceState(history.state,'',url);
-   if(desk==='watchlist')search.value='';
+   back=null;chooseDesk(btn.dataset.desk);
+   if(desk==='watchlist'||desk==='screener')search.value='';
    refresh(special());
   }else if(btn?.dataset.focus){
    filter=btn.dataset.focus;
@@ -336,8 +424,8 @@ export async function mountScan(el){
    i=+btn.dataset.scanWindow;refresh();
   }else if(btn?.dataset.sort){
    const key=btn.dataset.sort;
-   ascending=sort===key?!ascending:['ticker','pe','worst'].includes(key);
-   sort=key;refresh();
+   ascending=sort===key?!ascending:['ticker','pe','worst'].includes(key)||desk==='screener'&&key==='risk';
+   sort=key;refresh(false,true);
    $('[data-sort="'+key+'"]').focus({preventScroll:true});
   }else if(btn?.dataset.page){
    page+=+btn.dataset.page;showTable();
