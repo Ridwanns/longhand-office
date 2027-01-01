@@ -13,6 +13,10 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 1 Januari 2027 · Ensemble saham
+
+- [Protokol Ensemble v1](docs/ensemble-protocol.md) ditetapkan sebelum perhitungan. Hash CSV dan salinan manifest cocok dengan audit sebelumnya. Giliran masih di Codex untuk implementasi dan pengujian.
+
 ## Codex · 31 Desember 2026 · Publikasi Model comparison
 
 - Atas instruksi pemilik, [PR #32](https://github.com/Ridwanns/longhand-office/pull/32) digabung ke main di f792181ef. Cabang bersama mengikuti commit yang sama sebelum catatan ini. [Tes PR](https://github.com/Ridwanns/longhand-office/actions/runs/52968707181), [tes main](https://github.com/Ridwanns/longhand-office/actions/runs/52968793345) dan [publikasi GitHub Pages](https://github.com/Ridwanns/longhand-office/actions/runs/52968793456) lulus.
