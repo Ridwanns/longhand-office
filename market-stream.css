@@ -47,33 +47,72 @@
 #main .wind-gauge .wind-tape{height:36px;margin:0}
 #main .wind-gauge .wind-gap{padding:12px 0}
 #main .wind-tag{background:transparent;padding:0}
-#main .macro-focus .pulse-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
-#main .macro-focus .pulse-card:not([hidden]){
- display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto;
- gap:6px 16px;align-items:center;padding:12px 0;min-height:0
+/* Keep primary readings aligned and use a single row per secondary series. */
+html:root body main#main .macro-monitor .macro-scorecard{
+ &>header{align-items:center;padding:14px 0 16px!important}
+ &>header .eyebrow{font:440 13px/1.5 var(--lh-body)!important;letter-spacing:0!important;text-transform:none!important;color:var(--pulse-muted)!important;margin:0!important}
+ & .focus-group .pulse-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(18px,4vw,64px)}
+ & .pulse-grid{border-block:1px solid var(--pulse-rule)}
+ & .pulse-card:not([hidden]){display:grid;align-items:center;gap:8px 20px;grid-template-columns:1.18fr .84fr 1fr 1fr;padding:12px 0!important}
+ & .focus-group .pulse-card:not([hidden]){
+  grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 4;row-gap:5px;padding:16px 0!important
+ }
+ & .pulse-change{margin:0!important}
+ & .focus-group .pulse-reading{margin:6px 0 0!important}
+ & .scorecard-more .pulse-card:not([hidden])~.pulse-card{box-shadow:inset 0 1px var(--pulse-rule)!important}
+ & .scorecard-more .pulse-reading strong{font-size:21px}
+ & .scorecard-more .pulse-trend svg{height:40px}
+ & .scorecard-more .pulse-unavailable .pulse-reading strong{font:500 15px/1.4 var(--lh-body);letter-spacing:0}
+ & .scorecard-more>summary{font:510 14px/1.5 var(--lh-body)!important;padding:12px 0!important}
+ & .pulse-detail{grid-column:1/-1}
+ & .pulse-trend{margin:0!important}
+ @container(max-width:760px){
+  &>header{display:grid;grid-template-columns:1fr;gap:8px}
+  &>header>label{margin:0}
+  & .focus-group .pulse-grid{grid-template-columns:minmax(0,1fr);gap:0}
+  & :is(.focus-group,.scorecard-more) .pulse-card:not([hidden]){
+   grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:auto auto;grid-row:auto;gap:8px 12px;padding:14px 0!important
+  }
+  & .pulse-card:not([hidden])~.pulse-card{box-shadow:inset 0 1px var(--pulse-rule)!important}
+  & .pulse-reading{text-align:right;justify-content:flex-end}
+  & .pulse-reading strong{font-size:24px}
+  & .pulse-trend svg{height:36px}
+  & .pulse-trend figcaption{font-size:10px;flex-wrap:wrap}
+  & .pulse-card-heading button{font-size:15px!important}
+ }
 }
-#main .macro-focus .pulse-card>*{min-width:0;margin:0;align-self:center}
-#main .macro-focus .pulse-card .pulse-reading strong{font-size:21px}
-#main .macro-focus .pulse-card:not([hidden])>:is(.pulse-card-heading,.pulse-reading,.pulse-change,.pulse-no-history,.pulse-trend){
- grid-area:auto;height:auto;min-height:0;max-height:none
+html:root body main#main #macro-context .context-country-scorecard{
+ & summary{font:510 14px/1.45 var(--lh-body)!important}
+ & :is(.context-ledger,table,thead,th,tr,td){background:transparent!important;box-shadow:none!important;border-radius:0!important}
+ & .context-ledger{border:none!important}
+ & caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ & .context-ledger :is(td,th){font:480 14px/1.4 var(--lh-body)!important;border:0!important;border-bottom:1px solid var(--cc-edge)!important}
+ & .context-ledger thead th{font-size:13px!important;letter-spacing:0!important;text-transform:none!important;color:var(--field-muted)!important}
+ & .context-ledger small{font:440 12px/1.5 var(--lh-body)!important;color:var(--field-muted)}
+ & .context-ledger tbody th small{display:none}
+ & summary span{margin-left:10px;color:var(--field-muted);font:440 13px/1.5 var(--lh-body)}
+ & .context-ledger{margin:12px 0;container-type:inline-size;font-variant-numeric:tabular-nums}
+ & .context-ledger table{width:100%;min-width:0!important;table-layout:fixed}
+ & .context-ledger :is(td,th){white-space:normal;overflow-wrap:anywhere;text-align:left;vertical-align:top;padding:13px 10px 13px 0}
+ & .context-ledger small{display:block;margin-top:3px}
+ & .context-ledger tbody strong{font-size:18px;line-height:1.2}
+ @container(max-width:740px){
+  & .context-ledger :is(table,tbody,caption){display:block}
+  & .context-ledger thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  & .context-ledger tbody tr{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:6px 12px;padding:14px 0;border-top:1px solid var(--cc-edge)}
+  & .context-ledger tbody :is(td,th){
+   width:auto!important;min-width:0!important;max-width:none!important;position:static;
+   padding:0!important;border:none!important
+  }
+  & .context-ledger tbody td:nth-child(even){text-align:right!important}
+ }
 }
-#main .macro-focus .pulse-trend svg{display:block;width:100%;height:45px}
-#main .macro-focus .pulse-trend figcaption{display:flex;justify-content:space-between;gap:4px;font-size:10px}
 #main .market-console .atlas-key-figures,#main .market-console .atlas-key-figures>section{
  border:0;background:none;box-shadow:none;padding:4px 0
 }
 #main #lab-overview [data-summary-body]>.data-state{justify-self:start;border:0;padding:0}
 #main #lab-overview #brief-valuation table{min-width:0;width:100%;table-layout:fixed}
 #main #lab-overview #brief-valuation :is(th,td){white-space:normal;overflow-wrap:anywhere;padding:7px 4px;font-size:clamp(11px,1vw,14px)}
-#main .macro-focus .pulse-provenance{grid-column:1/-1;padding:0;border:0;flex-wrap:wrap}
-#main .macro-focus .pulse-detail{padding:0;border:0}
-#main .macro-focus .pulse-detail[open]{grid-column:1/-1}
-#main .macro-focus .pulse-detail summary{font-size:12px}
-#main .macro-focus .pulse-detail .pulse-context{max-width:440px}
-#main .macro-focus .pulse-source-name{font-size:11px}
-#main .macro-focus .pulse-period{margin:3px 0}
-#main .macro-focus .focus-group{padding:0}
-
 /* One continuous brief, with the chart and the studies using the same baseline. */
 #main #lab-overview :is(.cc-panel,.brief-section,.scientific-plot,.summary-values>div,.ticker-desk){
  border:0;box-shadow:none;background:transparent;border-radius:0
@@ -95,13 +134,13 @@
  #main #lab-overview [data-summary-body]>#brief-actions{grid-column:2}
 }
 @media(max-width:920px){
- #main .market-console .wind-cell,#main .macro-focus .pulse-card:not([hidden]){
+ #main .market-console .wind-cell{
   grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:12px 0
  }
- #main .macro-focus .pulse-reading,#main .wind-cell-value{text-align:right;justify-content:flex-end}
+ #main .wind-cell-value{text-align:right;justify-content:flex-end}
  #main .wind-cell-note{order:0}
- #main .macro-focus .pulse-detail{grid-column:1/-1}
- #main .macro-focus .pulse-detail summary{min-height:28px}
+
+
  #main .wind-cell-head{display:flex;align-items:flex-start;flex-direction:column;gap:3px}
 }
 @media(max-width:540px){
@@ -111,7 +150,7 @@
  #main .trade-tape time{order:4}
  #main .trade-tape canvas{height:84px}
  #main .wind-cell-value{flex-direction:column;align-items:flex-end}
- #main .macro-focus .pulse-reading{flex-wrap:wrap}
+
 }
 
 /* Keep the source, chart and risk measures together when a study is open. */

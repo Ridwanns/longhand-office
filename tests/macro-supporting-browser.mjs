@@ -3,6 +3,19 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
  const c=await original.context().browser().newContext({viewport:{width:1440,height:1050},reducedMotion:'reduce'}),p=await c.newPage(),checks=[],errors=[];p.on('pageerror',e=>errors.push(e.message));const check=(n,v)=>{if(!v)throw Error(n);checks.push(n);};
  try{await p.goto(base+'#market/macro/id/economy');await p.locator('#macro-context[data-ready=true]').waitFor();const before=await p.evaluate(()=>{const e=document.querySelector('#macro-content');return JSON.stringify([e._macroContext,e._macroReleases,e._macroExtended,e._macroFeed]);});
  check('Only three priority cards are visible and source records are not duplicated',await p.locator('.pulse-card:visible').count()===3&&await p.locator('.pulse-source-name:visible').count()===0&&await p.locator('[data-scorecard-indicator]').evaluateAll(ns=>new Set(ns.map(n=>n.dataset.scorecardIndicator)).size===ns.length));
+ const search=p.locator('[data-scorecard-search]');
+ await search.fill('id-imports');
+ await p.setViewportSize({width:390,height:910});await p.waitForTimeout(320);
+ check('Changing screen width preserves the exact indicator filter',await search.inputValue()==='id-imports'&&await p.locator('[data-scorecard-indicator=id-imports]').isVisible()&&await p.locator('.pulse-card:visible').count()===1);
+ await search.fill('');
+ check('Clearing search restores the compact view',await p.locator('.pulse-card:visible').count()===3);
+ await p.setViewportSize({width:1440,height:1050});await p.waitForTimeout(320);
+ await p.evaluate(()=>scrollTo(0,520));
+ check('The desktop macro navigation clears the masthead',await p.waitForFunction(()=>{
+  const head=document.querySelector('header.office-topbar'),nav=document.querySelector('.macro-section-nav');
+  return Math.abs(nav.getBoundingClientRect().top-head.getBoundingClientRect().bottom)<1;
+ },null,{timeout:2500}).then(()=>true));
+ await p.evaluate(()=>scrollTo(0,0));
  const expected=await p.evaluate(()=>document.querySelector('#macro-content')._macroContext.series.filter(s=>['wdi-IDN-unemployment','wdi-IDN-currentAccount','wdi-IDN-fdi','wdi-IDN-reserves','id-jisdor'].includes(s.id)));
  for(const item of expected){await p.locator('[data-scorecard-search]').fill(item.id==='id-jisdor'?'JISDOR':item.id.endsWith('unemployment')?'Unemployment':item.id.endsWith('currentAccount')?'Current account':item.id.endsWith('fdi')?'Foreign direct investment':'Total reserves including gold');const button=p.locator('[data-scorecard-indicator="'+item.id+'"]'),card=button.locator('xpath=ancestor::article[1]'),latest=item.observations.findLast(o=>Number.isFinite(o.value)),fmt=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2,minimumFractionDigits:1}).format(latest.value);
  check(item.id+' retains its original number and reporting frequency',await card.locator('.pulse-reading').innerText().then(t=>t.startsWith(fmt))&&await card.locator('.pulse-period').innerText().then(t=>t.includes(item.id==='id-jisdor'?'Daily':'Annual')));await button.click();const explorer=p.locator('.indicator-investigation');check(item.id+' retains exact history values and last source date',await explorer.locator('[data-macro-chart]').getAttribute('data-macro-points').then(JSON.parse).then(rows=>rows.every(([d,v])=>item.observations.some(o=>o.date===d&&o.value===v))&&rows.at(-1)[0]===latest.date));await explorer.locator('.indicator-method>summary').click();check(item.id+' retains acquisition evidence and official source link',await explorer.innerText().then(t=>t.includes(item.retrievedAt))&&await explorer.locator('header>a').getAttribute('href').then(u=>u.startsWith('https://')));

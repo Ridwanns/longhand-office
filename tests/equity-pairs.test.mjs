@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {shrinkageForecast,shrinkageComparison} from '../shrinkage-forecast.js';
 import {origins,pairedRows,returns,probabilities} from '../scripts/equity-pairs.mjs';
 import {benchmark} from '../equity-benchmark.js';
-import {ranking,stability,comparisonCSV} from '../model-comparison.js';
+import {comparisonData,ranking,stability,comparisonCSV} from '../model-comparison.js';
 
 const near=(a,b,t=2e-10)=>assert.ok(Math.abs(a-b)<=t*Math.max(1,Math.abs(b)),a+' vs '+b);
 const rows=Array.from({length:532},(_,i)=>({
@@ -79,7 +79,7 @@ test('Annual errors are weighted by matched windows and ranks follow the metric 
   }
  }
  const csv=comparisonCSV().trim().split('\r\n');
- assert.equal(csv.length,1+cohorts.reduce((s,g)=>s+(g.monthly.length+1)*(3*returns.length+2*probabilities.length),0));
+ assert.equal(csv.length,1+cohorts.reduce((s,g)=>s+(g.monthly.length+1)*(3*comparisonData.returns.length+2*probabilities.length),0));
  assert.ok(csv.every(line=>line.split(',').length===14));
  assert.equal(csv.some(line=>/NaN|undefined|Infinity/.test(line)),false);
 });

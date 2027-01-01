@@ -49,7 +49,7 @@ function mountChapters(head,route){
 function closeChapters(){
  root?.querySelectorAll('.lab-chapter[open]').forEach(chapter=>chapter.open=false);
 }
-export function showResearchView(view,{push=false,focus=false}={}){
+export function showResearchView(view,{push=false,focus=false,comparison}={}){
  if(!root?.isConnected||!Object.hasOwn(RESEARCH_VIEWS,view))return;
  const previous=root.dataset.labView;
  if(push){root._missingStudy=null;const route=researchRoute(location.hash.slice(1),view);if(location.hash!=='#'+route){history.replaceState({...history.state,researchView:root.dataset.labView},'',location.href);history.pushState({researchView:view},'',location.pathname+location.search+'#'+route);}syncWorkspaceShell(route);}
@@ -84,25 +84,30 @@ export function showResearchView(view,{push=false,focus=false}={}){
   }
  }
  if(view==='saved')readSavedResearch();
- if(view==='comparison')loadComparison(panel(view));
+ if(view==='comparison')loadComparison(panel(view),comparison);
  if(focus){const title=view==='overview'?root.querySelector('#automatic-ticker'):panel(view).querySelector(simulate?'.sim h2':'.wb h2,.lab-section-title');title.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
  drawContext();
  if(previous!==view&&view==='models')root.querySelector('#advanced-view')?.dispatchEvent(new Event('change',{bubbles:true}));
 }
-async function loadComparison(pane){
- if(pane.querySelector('.model-comparison'))return;
+async function loadComparison(pane,comparison){
+ const existing=pane.querySelector('.model-comparison');
+ if(existing){
+  if(!comparison)return;
+  // An explicit ticker link starts a new selection. Ordinary navigation keeps the chart.
+  existing.remove();
+ }
  const host=document.createElement('div');
  host.className='model-comparison';
  host.textContent='Loading equity backtests…';
  pane.append(host);
  try{
   const {mountComparison}=await import('./model-comparison.js');
-  if(host.isConnected)mountComparison(host);
+  if(host.isConnected)mountComparison(host,comparison);
  }catch{
   const retry=document.createElement('button');
   retry.type='button';
   retry.textContent='Retry';
-  retry.onclick=()=>{host.remove();loadComparison(pane);};
+  retry.onclick=()=>{host.remove();loadComparison(pane,comparison);};
   host.replaceChildren('Model comparison could not load. ',retry);
  }
 }
@@ -252,7 +257,11 @@ document.addEventListener('office:quant-navigation',e=>{if(root?.isConnected){sh
 document.addEventListener('click',e=>{
  if(!e.target.closest('.lab-chapter'))closeChapters();
  const a=e.target.closest('a[data-lab-view]');if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();showResearchView(a.dataset.labView,{push:true,focus:true});return;}
- const step=e.target.closest('[data-lab-view-next]');if(step){showResearchView(step.dataset.labViewNext,{push:true,focus:true});return;}
+ const step=e.target.closest('[data-lab-view-next]');
+ if(step){
+  showResearchView(step.dataset.labViewNext,{push:true,focus:true,comparison:step.dataset.compareGroup});
+  return;
+ }
  const evidence=e.target.closest('[data-lab-use-kind],[data-lab-use-current]');if(evidence){useResearchEvidence(evidence);return;}
  const method=e.target.closest('[data-study-method]');
  if(method){
