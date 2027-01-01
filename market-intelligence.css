@@ -249,3 +249,28 @@
 @container mi (max-width:330px){
  #main .stock-desks svg{display:none}
 }
+
+#main .market-scan .score-options:not([hidden]){
+ display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px 22px;margin-top:14px
+}
+#main .market-scan .financial-coverage{flex:1 1 290px;margin:0;min-width:0;max-width:76ch}
+#main #lab-intelligence .financial-coverage summary{
+ cursor:pointer;color:var(--cc-ink2);font-size:13px;padding:10px 0;line-height:1.6
+}
+#main .market-scan .financial-coverage :is(p,dl){
+ margin:6px 0 10px;font-size:13px;color:var(--cc-ink2);line-height:1.55
+}
+#main .market-scan .financial-coverage dl div{
+ display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--cc-edge);padding:5px 0
+}
+#main .market-scan .financial-coverage dd{margin:0;color:var(--cc-ink);font-variant-numeric:tabular-nums}
+#main .market-scan .financial-note{
+ display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px 18px;margin:12px 0 4px;
+ font-size:13px;line-height:1.55;color:var(--cc-ink2)
+}
+#main .market-scan .financial-note span:last-child{color:var(--cc-ink)}
+@container mi (max-width:650px){
+ #main .market-scan .score-options:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+ #main .market-scan .score-options .scan-switch{display:grid;grid-template-columns:1fr 1fr}
+ #main #lab-intelligence .financial-coverage summary{font-size:12px;padding:8px 0 0}
+}

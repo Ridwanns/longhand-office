@@ -12,10 +12,21 @@ Each factor uses eligible stocks in the same market. The lowest observation rece
 
 - **Momentum** ranks the adjusted return minus the local index return.
 - **Stability** equals 100 minus the risk score below.
-- **Value** ranks lower positive trailing P/E multiples higher. It uses the same eligibility rules as the scan median.
-- **Quality** ranks trailing EPS divided by positive book value per share, a simple profitability proxy. Both must use the listing currency. The latest published fundamentals can have a different date from the market close.
+- **Value** in [Original P/E](https://ridwanns.github.io/longhand-office/?scan=scorecard&basis=pe#quant/view/intelligence) ranks lower positive trailing P/E multiples higher. It uses the same eligibility rules as the scan median.
+- **Quality** in Original P/E ranks trailing EPS divided by positive book value per share, a simple profitability proxy. Both must use the listing currency. The latest published fundamentals can have a different date from the market close.
 
 The price score averages momentum and stability. The full score weights all four factors at 25% each. A missing factor leaves the corresponding score blank. These are cross-industry comparisons. They do not measure the likelihood of a gain.
+
+#### Earnings yield and financial coverage
+
+The default **Earnings yield** model preserves the first two factors and their weights. It uses signed trailing earnings divided by price for value. A loss can have a negative yield, and reported zero earnings give zero yield. A missing observation stays blank. The profitability factor uses trailing EPS divided by positive book value. Choose **Original P/E** to see the original peer ranks. The expanded model has different peers and its scores can change even for companies covered by both models.
+
+Each cloud scan checks every listing against the published Yahoo Finance screener. The price must match the market date. If the quote does not match, a verified raw close from that exact date can supply the price. The scanner checks [Yahoo Finance](https://finance.yahoo.com/) statements when currency, earnings or book value prevent the per-share calculation. Trailing common income, quarter-end common equity and total assets must refer to one issuer, period end and currency. The period must end on or before the market date and be no more than 400 days old. This is a current snapshot, not a historical backtest.
+
+- For statements, both factors use the same trailing common income. Yield divides that income by verified same-session market capitalization. If currencies differ, the conversion uses the closing date’s [ECB reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) for both currencies. No exchange rate or depositary-share ratio is guessed.
+- Profitability uses common income divided by positive ending common equity, ranked alongside the per-share profitability proxy. With nonpositive common equity, profitability uses income over ending assets and ranks **only within that separate group** in the market. These are period-end proxies. The denominator and peer count are shown on the card.
+- **Financial coverage** identifies one primary obstacle per listing in the original model, in order of missing EPS, incompatible currency, nonpositive earnings, unusable book value, unmatched quote date and missing price ranks. **Newly covered** selects complete scores added by the expanded model. **Statements** shows matched statement records, including partial cards.
+- The cloud refreshes gap statements weekly. Empty results are checked daily. Temporary failures are retried in later runs, with US and IDX requests interleaved. Restrictions stop further requests. A verified statement can be retained for at most 30 days with its original retrieval date. Each new scan recalculates currency conversion and eligibility. Refreshing the separate live prices panel preserves the dated analysis.
 
 ### [Breakout Scanner](https://ridwanns.github.io/longhand-office/?scan=breakouts#quant/view/intelligence)
 

@@ -1,6 +1,6 @@
 import {contextMarkup,drawComparison,peLabel} from './market-intelligence.js';
 import {validDate} from './quant-contract.js';
-import {desks,deskBar,checkMetrics,narrow,filterBar,columns,cells,toolDetail} from './stock-tools.js';
+import {desks,deskBar,checkMetrics,narrow,filterBar,columns,cells,toolDetail,scoreCoverage} from './stock-tools.js';
 
 const windows=[5,20,60],pageSize=15;
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -69,6 +69,9 @@ export async function mountScan(el){
  const initial=new URL(location.href).searchParams.get('scan');
  let desk=enabled&&Object.hasOwn(desks,initial)?initial:'overview',filter='all';
  let market=0,i=1,sort=desks[desk].sort,ascending=false,page=0,stock,results;
+ const financials=groups.every(g=>g.financials?.version===1);
+ let expanded=financials&&new URL(location.href).searchParams.get('basis')!=='pe';
+ const mode=()=>desk==='scorecard'&&expanded?'expanded':desk;
  const $=s=>el.querySelector(s);
  el.innerHTML=(enabled?deskBar():'<p>Waiting for the latest stock analysis publication.</p>')+`<div class="scan-bar">
    <div class="scan-switch" role="group" aria-label="Equity market">${groups.map((g,j)=>`<button type="button" data-scan-market="${j}">${g.market} <span>${count(g.rows.length)}</span></button>`).join('')}</div>
@@ -76,6 +79,13 @@ export async function mountScan(el){
    <div class="scan-switch" role="group" aria-label="Momentum window">${windows.map((h,j)=>`<button type="button" data-scan-window="${j}">${h}<span> sessions</span></button>`).join('')}</div>
   </div>
   <div class="scan-stamp"><span data-coverage></span><span>${local?'Last scan':'Cloud scan'} · ${stamp(at)}${Date.now()-Date.parse(at)>86400000?' · Over 24 hours ago':''}</span></div>
+  <div class="score-options" hidden>
+   <div class="scan-switch" role="group" aria-label="Scorecard formula">
+    <button type="button" data-basis="yield">Earnings yield</button>
+    <button type="button" data-basis="pe">Original P/E</button>
+   </div>
+   <details class="financial-coverage"></details>
+  </div>
   <div class="stock-filters" role="group" aria-label="Stock filters"></div>
   <section class="scan-detail" aria-label="Selected stock"></section>
   <div class="scan-list">
@@ -98,7 +108,7 @@ export async function mountScan(el){
   const study={instrument,series:{basis:'adjusted',symbol:ticker,currency:c.currency,rows}};
   detail.innerHTML=`<div class="scan-identity"><h3>${esc(ticker)}</h3><span>${esc(name)}</span>
    <strong class="${tone(day)}">${pct(day)} <small>1 day</small></strong></div>
-   ${toolDetail(desk,c,stock,i)}
+   ${toolDetail(mode(),c,stock,i)}
    <div class="mi-body"><div class="mi-chart" aria-label="${esc(ticker)} relative momentum"></div>${contextMarkup(study,c,pe)}</div>
    <div class="scan-source">${retrievedAt?(stock.source==='trading'?'Trading Lab history published ':stock.source==='archive'?'Archived Yahoo history retrieved ':'History retrieved ')+stamp(retrievedAt):'No matching completed history'}${earningsAt?' · Earnings retrieved '+stamp(earningsAt):''}</div>`;
   if(desk==='overview'||stock.returns[i])drawComparison($('.mi-chart'),study,c,windows[i],true);
@@ -107,7 +117,7 @@ export async function mountScan(el){
  function showTable(){
   const first=page*pageSize,visible=results.slice(first,first+pageSize),h=windows[i];
   $('[data-matches]').textContent=results.length?count(first+1)+'–'+count(first+visible.length)+' of '+count(results.length)+' stocks':'0 stocks';
-  const cols=desk!=='overview'?[['ticker','Stock'],...columns[desk]]:[['ticker','Stock'],['','Trend'],['day','1 day'],['return',h+' sessions'],['spread','vs '+benchmark()],['pe','P/E']];
+  const cols=desk!=='overview'?[['ticker','Stock'],...columns[mode()]]:[['ticker','Stock'],['','Trend'],['day','1 day'],['return',h+' sessions'],['spread','vs '+benchmark()],['pe','P/E']];
   $('thead').innerHTML='<tr>'+cols.map(([k,title])=>`<th scope="col" ${k===sort?'aria-sort="'+(ascending?'ascending':'descending')+'"':''}>${k?`<button type="button" data-sort="${k}">${title}${k===sort?(ascending?' ↑':' ↓'):''}</button>`:title}</th>`).join('')+'</tr>';
   $('tbody').innerHTML=visible.map((r,j)=>{
    const [change,gap]=r.returns[i]||[];
@@ -115,7 +125,7 @@ export async function mountScan(el){
     <th scope="row"><button type="button" aria-pressed="${stock===r}" title="${esc(r.name)}"><b>${esc(r.ticker)}</b><span>${esc(r.name)}</span></button></th>
     ${desk==='overview'?`<td>${spark(r,i)}</td><td class="${tone(r.day)}">${pct(r.day)}</td>
     <td class="${tone(change)}">${pct(change)}</td><td class="${tone(gap)}">${pct(gap,' pp')}</td>
-    <td>${peLabel(r.pe)}</td>`:cells(desk,r,i)}</tr>`;
+    <td>${peLabel(r.pe)}</td>`:cells(mode(),r,i)}</tr>`;
   }).join('');
   $('table').hidden=!results.length;
   $('.scan-pager').hidden=results.length<=pageSize;
@@ -130,14 +140,20 @@ export async function mountScan(el){
   $('[data-coverage]').textContent=date(b.date)+' · '+count(c.coverage[i])+' of '+count(c.rows.length)+' matched over '+windows[i]+' sessions';
   el.dataset.desk=desk;
   for(const btn of el.querySelectorAll('button[data-desk]'))btn.setAttribute('aria-pressed',String(desk===btn.dataset.desk));
-  $('.stock-filters').innerHTML=filterBar(c,desk,filter,i);
+  const options=$('.score-options');
+  options.hidden=!financials||desk!=='scorecard';
+  if(!options.hidden){
+   $('.financial-coverage').innerHTML=scoreCoverage(c,i);
+   for(const b of options.querySelectorAll('[data-basis]'))b.setAttribute('aria-pressed',(b.dataset.basis==='yield')===expanded);
+  }
+  $('.stock-filters').innerHTML=filterBar(c,mode(),filter,i);
   $('.stock-filters').hidden=desk==='overview';
   if(desk!=='overview'){
    const s=c.metrics.scans[i];
-   const context=desk==='scorecard'?count(s.full)+' full scores':desk==='risk'?count(s.risk)+' risk scores':count(s.high)+' highs · '+count(s.low)+' lows';
+   const context=desk==='scorecard'?count(expanded?c.financials.full[i]:s.full)+' full scores':desk==='risk'?count(s.risk)+' risk scores':count(s.high)+' highs · '+count(s.low)+' lows';
    $('[data-coverage]').textContent+=' · '+context;
   }
-  results=selectStocks(narrow(c.rows,desk,filter,i),search.value,sort,ascending,i);
+  results=selectStocks(narrow(c.rows,mode(),filter,i),search.value,sort,ascending,i);
   page=0;
   if(reset||!results.includes(stock))stock=search.value.trim()||filter!=='all'?results[0]:results.find(r=>r.ticker===(market?'BBCA':'AAPL'))||results[0];
   showStock();showTable();
@@ -161,15 +177,22 @@ export async function mountScan(el){
     row.querySelector('button').setAttribute('aria-pressed',row===r);
    }
    detail.scrollIntoView({block:'nearest'});
+  }else if(btn?.dataset.basis){
+   expanded=btn.dataset.basis==='yield';filter='all';sort=expanded?'expanded':'score';ascending=false;
+   const url=new URL(location.href);
+   if(expanded)url.searchParams.delete('basis');else url.searchParams.set('basis','pe');
+   history.replaceState(history.state,'',url);
+   refresh();
   }else if(btn?.dataset.desk){
    desk=btn.dataset.desk;filter='all';sort=desks[desk].sort;ascending=false;
    const url=new URL(location.href);
    if(desk==='overview')url.searchParams.delete('scan');else url.searchParams.set('scan',desk);
+   if(desk==='scorecard'&&!expanded)url.searchParams.set('basis','pe');else url.searchParams.delete('basis');
    history.replaceState(history.state,'',url);
    refresh();
   }else if(btn?.dataset.focus){
    filter=btn.dataset.focus;
-   sort=({high:'toHigh',low:'toLow',up:'return',down:'return',full:'score',drawdown:'dd'})[filter]||desks[desk].sort;
+   sort=({high:'toHigh',low:'toLow',up:'return',down:'return',full:mode()==='expanded'?'expanded':'score',added:'expanded',statements:'expanded',drawdown:'dd'})[filter]||desks[desk].sort;
    ascending=['low','down','quiet'].includes(filter);
    search.value='';refresh(true);
    $('.stock-filters [aria-pressed=true]').focus({preventScroll:true});

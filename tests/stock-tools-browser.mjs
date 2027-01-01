@@ -17,6 +17,46 @@ export async function run(page,base){
  await page.goto(url.href);
  await pane.locator('.stock-desks').waitFor({timeout:90000});
  const {groups}=await (await request).json();
+ const basis=key=>pane.locator('[data-basis="'+key+'"]');
+ check(await basis('yield').getAttribute('aria-pressed')==='true','Earnings yield is the default model');
+ for(const c of groups){
+  const r=c.rows.find(x=>x.finance.yield<0&&x.windows[1]?.expanded!=null);
+  await input.fill(c.market+':'+r.ticker);
+  check((await detail.locator('.rating strong').allTextContents())[1]===point(r.windows[1].expanded),c.market+' signed earnings with a valid score');
+  check((await detail.locator('.factor strong').allTextContents()).join('/')===[r.windows[1].momentum,r.windows[1].stability,r.yieldRank,r.profitRank].map(point).join('/'),c.market+' expanded ranks');
+  const cover=pane.locator('.financial-coverage');
+  if(!await cover.evaluate(el=>el.open))await cover.locator('summary').click();
+  check((await cover.innerText()).includes(number(c.financials.full[1])+' of '+number(c.rows.length)),c.market+' market coverage and reasons');
+  const added=c.rows.filter(x=>x.windows[1]?.expanded!=null&&x.windows[1].score==null);
+  await focus('added').click();
+  check((await pane.locator('[data-matches]').innerText()).endsWith(number(added.length)+' stocks'),c.market+' additional full scores');
+  await focus('statements').click();
+  check((await pane.locator('[data-matches]').innerText()).endsWith(number(c.financials.statements)+' stocks'),c.market+' matched statements');
+  const foreign=c.rows.find(x=>x.finance.fx&&x.windows[1]?.expanded!=null);
+  if(foreign){
+   await input.fill(c.market+':'+foreign.ticker);
+   await detail.locator('.tool-method summary').click();
+   const text=await detail.locator('.tool-method').innerText();
+   check(text.includes('ECB reference rates')&&text.includes(foreign.finance.statement.end),c.market+' statement and currency provenance');
+  }
+  const absent=c.rows.find(x=>x.finance.status==='empty'&&x.windows[1]?.price!=null);
+  if(absent){
+   await input.fill(c.market+':'+absent.ticker);
+   check((await detail.locator('.financial-note').innerText()).includes('No matching income'),c.market+' missing statement reason');
+  }
+  await input.fill(c.market+':'+r.ticker);
+  await basis('pe').click();
+  check((await detail.locator('.rating strong').allTextContents())[1]==='—'&&new URL(page.url()).searchParams.get('basis')==='pe',c.market+' original model still withholds a loss');
+  await basis('yield').click();
+  check(await detail.locator('h3').innerText()===r.ticker,c.market+' formula preserves selection');
+  if(await cover.evaluate(el=>el.open))await cover.locator('summary').click();
+ }
+ await input.fill('US:AAPL');
+ for(const width of [320,390,800,1440]){
+  await page.setViewportSize({width,height:940});
+  check(await pane.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1),'Expanded card fits '+width);
+ }
+ await basis('pe').click();
  check(await pane.getAttribute('data-desk')==='scorecard','Direct scorecard URL');
  for(const theme of ['light','dark']){
   await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
