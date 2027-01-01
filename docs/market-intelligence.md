@@ -2,6 +2,29 @@
 
 Open [Research Lab → Company → Market Intelligence](https://ridwanns.github.io/longhand-office/#quant/view/intelligence) to browse the full scan without creating a study. Choose US or IDX, then type a ticker or company. Entering `BBCA.JK` switches to Indonesia and `US:AAPL` selects the US. Click a column heading to sort, then choose a stock to inspect its relative return. Each market shows its own completed date, the count of matched stocks and the scan time. A missing observation removes that comparison from the coverage count. Shorter comparisons can remain available.
 
+## Stock tools
+
+The cloud calculates all three views during the same scan. Choose 5, 20 or 60 sessions. Each requires 6, 21 or 61 consecutive adjusted closes on the market calendar. A search selects a company. Choosing a filter clears the search and shows that market’s matching stocks. Filters and sorting never change the scores. The selected view has a shareable URL. Each view keeps the stock chart, sources and economic context on a transparent card.
+
+### [Stock Scorecard](https://ridwanns.github.io/longhand-office/?scan=scorecard#quant/view/intelligence)
+
+Each factor uses eligible stocks in the same market. The lowest observation receives 0 and the highest 100, with tied values sharing their average position. A factor needs at least two eligible observations. Open **How the scores are calculated** to see the inputs, dates and peer counts.
+
+- **Momentum** ranks the adjusted return minus the local index return.
+- **Stability** equals 100 minus the risk score below.
+- **Value** ranks lower positive trailing P/E multiples higher. It uses the same eligibility rules as the scan median.
+- **Quality** ranks trailing EPS divided by positive book value per share, a simple profitability proxy. Both must use the listing currency. The latest published fundamentals can have a different date from the market close.
+
+The price score averages momentum and stability. The full score weights all four factors at 25% each. A missing factor leaves the corresponding score blank. These are cross-industry comparisons. They do not measure the likelihood of a gain.
+
+### [Breakout Scanner](https://ridwanns.github.io/longhand-office/?scan=breakouts#quant/view/intelligence)
+
+New highs and lows require the last adjusted close to be strictly outside the range of the preceding 5, 20 or 60 closes. The distances are percentage changes from the previous high and low. A turn requires opposite signs for the returns over the first and second parts of the window, split into 2 and 3, 10 and 10, or 30 and 30 sessions. A turn and a breakout can occur together.
+
+### [Risk Monitor](https://ridwanns.github.io/longhand-office/?scan=risk#quant/view/intelligence)
+
+Daily volatility is the sample standard deviation of simple daily returns. Downside is the root mean square of negative returns, counting positive days as zero in the full window. Drawdown is the percentage below the running peak. The chart shows that path, and the table separates the latest decline from the maximum decline. The risk score equally weights the market percentile ranks of volatility, downside and maximum drawdown. Larger scores mean more observed risk. No annualization is applied. A completely flat series receives no risk or stability score because the prices could be stale. Risk filters at 25 and 75 refer to score points. The off-peak filter uses an observed 10% decline.
+
 ## Instrument brief
 
 Open Research Lab → Company → Instrument brief and analyse a US or IDX stock. The section below the price history combines momentum, market breadth, valuation and two macroeconomic readings. Use the session buttons to change the comparison, then drag across the chart or use the arrow keys, Home and End to inspect a date.

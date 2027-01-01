@@ -63,8 +63,8 @@ export async function run(page,base){
  check(await pane.locator('tbody b').first().innerText()===top,'Page backward');
  await input.fill('BBCA.JK');
  check(await detail.locator('h3').innerText()==='BBCA','Suffix selects IDX automatically');
- await pane.locator('summary').click();
- check((await pane.locator('details').innerText()).includes('Yahoo Finance'),'Data source and definitions');
+ await pane.locator('.scan-notes summary').click();
+ check((await pane.locator('.scan-notes').innerText()).includes('Yahoo Finance'),'Data source and definitions');
  for(const width of [1440,850,768,390,320]){
   await page.setViewportSize({width,height:920});
   check(await pane.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1),'Market view fits '+width);

@@ -92,7 +92,7 @@ jobs:
           path: .tools/trading-feed
           persist-credentials: false
       - run: node scripts/trading-public.mjs
-      - name: Compute Market Intelligence for the complete US study and IDX
+      - name: Compute Market Intelligence, stock scorecards, breakouts and risk for US and IDX
         run: node scripts/market-scan.mjs
       - name: Install verified aggregate forward scores
         env:
@@ -220,7 +220,7 @@ jobs:
           path: .tools/trading-feed
           persist-credentials: false
       - run: node scripts/trading-public.mjs
-      - name: Compute Market Intelligence for the complete US study and IDX
+      - name: Compute Market Intelligence, stock scorecards, breakouts and risk for US and IDX
         run: node scripts/market-scan.mjs
       - name: Install verified aggregate forward scores
         env:

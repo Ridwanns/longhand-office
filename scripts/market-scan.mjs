@@ -9,6 +9,8 @@ import {requireState,sha} from './ensemble-state.mjs';
 import {intelligenceSnapshot} from './intelligence-data.mjs';
 import {relativeWindow} from '../market-intelligence.js';
 import {validDate} from '../quant-contract.js';
+import {addMetrics} from './stock-metrics.mjs';
+import {checkMetrics} from '../stock-tools.js';
 
 const horizon=[5,20,60],positive=x=>Number.isFinite(x)&&x>0;
 const round=x=>Number.isFinite(x)?+x.toFixed(7):null;
@@ -170,13 +172,18 @@ export async function buildScan(dir,options={}){
  const [pub,raw,snapshot,us]=await Promise.all([publication(dir),readFile(join(dir,'manifest.json'),'utf8'),intelligenceSnapshot(dir),usDirectory()]);
  requireState(sha(raw)===pub.source.manifestHash,'Publication changed during scan.');
  const manifest=JSON.parse(raw);
- requireState(snapshot.publishedAt===pub.source.publishedAt);
+ const facts=JSON.parse(await readFile(join(dir,'fundamentals.json'),'utf8'));
+ requireState(snapshot.publishedAt===pub.source.publishedAt&&facts.publishedAt===snapshot.publishedAt&&
+  facts.format==='longhand-public-fundamentals'&&facts.version===1&&Array.isArray(facts.records),'Mismatched financial data.');
  const ids=manifest.instruments.filter(x=>x.market==='IDX'&&x.instrumentType==='EQUITY'&&x.currency==='IDR').map(x=>x.ticker).sort();
  requireState(ids.length>0&&new Set(ids).size===ids.length&&ids.every(t=>/^[A-Z]{4}$/.test(t)),'Invalid IDX universe.');
  const groups=[];
  for(const [market,tickers] of [['US',us],['IDX',ids]]){
   const group=await scanGroup(snapshot[market],manifest.instruments,tickers,pub,options);
   requireState(group.coverage[0]>0,'No matching '+market+' histories.');
+  addMetrics(group,facts.records,snapshot.publishedAt);
+  checkMetrics(group,snapshot.publishedAt);
+  console.log('Stock scorecard, breakout and risk coverage',market,JSON.stringify(group.metrics));
   groups.push(group);
  }
  requireState(sha(await readFile(join(dir,'manifest.json')))===pub.source.manifestHash,'Publication changed during scan.');
@@ -190,7 +197,7 @@ async function priorScan(){
   const parts=[];let size=0;
   for await(const chunk of r.body){
    size+=chunk.length;
-   if(size>16000000)return;
+   if(size>26000000)return;
    parts.push(chunk);
   }
   const cache=JSON.parse(Buffer.concat(parts).toString('utf8'));
