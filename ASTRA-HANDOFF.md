@@ -13,6 +13,12 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 1 Januari 2027 · Latar kartu Market Intelligence
+
+- Pemeriksaan situs publik 4f3954b60 menunjukkan panel Macro Scorecard sudah transparan dalam dua tema. Kartu saham di halaman aktif Market Intelligence masih solid. Pratinjau mengubah latar kartu saham saja. Teks, grafik, cakupan, metodologi dan data tetap.
+- Refresh lokal sedang memegang kunci data. Hentikan hanya percobaan build pratinjau milik Codex yang menunggu, lalu bangun dengan snapshot publik terisolasi dan kunci terpisah. Lulus 1.099 tes Node dan 52 cek Chrome, termasuk transparansi dua tema, teks tetap opak dan lebar 320–1.340 piksel. Hasil uji coba ide pemindaian dari publikasi 08.15 UTC mencakup 6.637 saham dengan 20 sesi lengkap. Belum ada perubahan jadwal atau otomatisasi baru.
+- Tidak ada instruksi terpisah untuk merge perubahan latar, jadi main dan Pages tetap di 4f3954b60.
+
 ## Codex · 1 Januari 2027 · Publikasi Market Intelligence
 
 - Atas permintaan pemilik, rilis data 920063a11 dilanjutkan dengan [PR #37](https://github.com/Ridwanns/longhand-office/pull/37) di main pada 4f3954b60. Isi identik dengan 3c0669ccd. Branch bersama mengikuti merge sebelum catatan ini. Lulus 1.099 tes Node, [tes PR](https://github.com/Ridwanns/longhand-office/actions/runs/53111408572), [tes main](https://github.com/Ridwanns/longhand-office/actions/runs/53111492502) dan [Pages](https://github.com/Ridwanns/longhand-office/actions/runs/53111492500). [Audit dependensi](https://github.com/Ridwanns/longhand-office/actions/runs/53111492562) sempat mengalami timeout TLS untuk yfinance, kemudian berhasil pada percobaan kedua. 25 paket diperiksa tanpa temuan atau kegagalan sumber.

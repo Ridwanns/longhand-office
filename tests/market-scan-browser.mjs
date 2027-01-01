@@ -14,6 +14,15 @@ export async function run(page,base){
  check(await page.locator('#lab-intelligence:visible .market-scan').count()===1,'Scan opens directly');
  check((await pane.locator('.scan-identity h3').innerText())==='AAPL','AAPL is the initial chart');
  const detail=pane.locator('.scan-detail');
+ const initialTheme=await page.evaluate(()=>document.documentElement.dataset.theme);
+ for(const theme of ['light','dark']){
+  await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+  check(await detail.evaluate(el=>{
+   const s=getComputedStyle(el);
+   return s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.backgroundImage==='none'&&s.opacity==='1';
+  }),'Transparent stock card with opaque readings in '+theme);
+ }
+ await page.evaluate(t=>{if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;},initialTheme);
  for(const [g,ticker] of [[0,'AACG'],[1,'BBCA']]){
   const market=scan.groups[g],r=market.rows.find(x=>x.ticker===ticker);
   await pane.locator('[data-scan-market="'+g+'"]').click();

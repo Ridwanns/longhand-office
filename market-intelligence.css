@@ -111,7 +111,7 @@
 }
 #main .market-scan .scan-stamp span:first-child{color:var(--cc-ink);font-weight:550}
 #main .market-scan .scan-detail{
- scroll-margin-top:100px;background:var(--cc-panel);border:1px solid var(--cc-edge);
+ scroll-margin-top:100px;background:transparent;border:1px solid var(--cc-edge);
  padding:18px clamp(12px,2cqw,26px) 14px;border-radius:12px;margin:14px 0 24px
 }
 #main .market-scan .scan-identity{justify-content:flex-start;gap:6px 12px;margin:0 0 8px}
