@@ -188,7 +188,7 @@ function ledger(prepareOnly=false){
   clearTimeout(searchTimer);
   const el=$('#ledger .panel');const areas=['All areas',...Object.keys(D.areas).sort()];
   if(prepareOnly){
-   el.innerHTML=head('Dataset ledger','Dataset ledger','Filter by metric, country or provider. Each series keeps its original source.');
+   el.innerHTML=head('Dataset ledger','Dataset ledger','Filter by metric, country or provider.');
    return;
   }
   const value=n=>n.toLocaleString('en-US',{maximumSignificantDigits:7});

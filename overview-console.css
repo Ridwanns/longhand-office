@@ -134,11 +134,11 @@ html:root .cc .desk-feature{padding:0}
 html:root .cc .desk-feature-head{padding:16px 18px 6px}
 html:root .cc .desk-readout{padding:0 18px 14px}
 html:root .cc .desk-schedule{padding:4px 0 0}
-html:root .cc .desk-asof{padding:10px 16px 14px;margin:0;border-top:1px solid var(--cc-edge)}
+html:root .cc .desk-asof{padding:10px 16px 14px;margin:0;border-top:0}
 html:root .cc .desk-table tbody tr.is-featured{background:var(--cc-brass-soft);box-shadow:inset 3px 0 0 var(--cc-brass)}
 html:root .cc .desk-card{padding:18px}
 html:root .cc .cc-rooms{display:flex;flex-direction:column;padding:10px 10px 0}
-html:root .cc .cc-rooms .desk-titleblock{margin:auto -10px 0;border:0;border-top:1px solid var(--cc-edge);border-radius:0;background:transparent;box-shadow:none}
+html:root .cc .cc-rooms .desk-titleblock{margin:auto -10px 0;border:0;border-radius:0;background:transparent;box-shadow:none}
 html:root .cc .command-panel.cc-panel{padding:18px}
 html:root .cc .command-portfolio.cc-panel{padding:16px 18px}
 html:root .cc .desk-quad>div.on{background:var(--cc-ink);color:var(--cc-panel)}

@@ -34,7 +34,7 @@ html:root body :is(dialog#editor,main#main :is(.lh-sheet-records,.lh-sheet-portf
   &::placeholder{color:var(--field-muted);opacity:.83;font-weight:400}
  }
  & :is(input[type=file],textarea):not(#automatic-ticker){
-  padding:11px 13px!important;background:var(--field-wash)!important;border-radius:6px 6px 0 0!important
+  padding:9px 4px!important;background:transparent!important;border-radius:0!important
  }
  & textarea{line-height:1.55!important;resize:vertical;min-height:82px}
  & input::file-selector-button{background:none;border:0;font:550 14px var(--lh-body);color:var(--field-accent);cursor:pointer;padding:4px 10px 4px 0}
@@ -43,11 +43,13 @@ html:root body :is(dialog#editor,main#main :is(.lh-sheet-records,.lh-sheet-portf
  & :is(button,a):is(.primary,.secondary,.btn-line):not(.ticker-entry button,.lab-tool-links a,[data-comparison-refresh]){
   display:inline-flex;justify-content:center;align-items:center;min-height:43px;height:auto;
   padding:10px 16px!important;font:540 14px/1.35 var(--lh-body)!important;letter-spacing:0!important;
-  border:0!important;box-shadow:none!important;border-radius:6px!important;
-  background:var(--field-wash)!important;color:var(--field-ink)!important;
-  &:is(.primary){background:var(--field-ink)!important;color:var(--field-paper)!important}
-  &:not(:disabled):hover{background:var(--field-hot)!important;color:var(--field-accent)!important}
-  &.primary:not(:disabled):hover{background:var(--field-accent)!important;color:var(--field-paper)!important}
+  border:0!important;box-shadow:none!important;border-radius:0!important;
+  background:transparent!important;color:var(--field-ink)!important;
+  &:is(.primary){background:transparent!important;color:var(--field-ink)!important;border-bottom:2px solid currentColor!important;padding-inline:0!important}
+  &:is(.secondary,.btn-line){background:transparent!important;border-radius:0!important;padding-inline:0!important}
+  &:not(:disabled):hover{background:transparent!important;color:var(--field-accent)!important}
+  &:is(.secondary,.btn-line):not(:disabled):hover{background:transparent!important}
+  &.primary:not(:disabled):hover{background:transparent!important;color:var(--field-accent)!important}
   &:disabled{opacity:.48;cursor:not-allowed}
   &[hidden]{display:none!important}
  }

@@ -234,11 +234,11 @@ function expandedCard(c,r,i,w){
    ${meter('Earnings yield',r.yieldRank,finite(f.yield)?pct(f.yield)+' trailing':'Yield unavailable')}
    ${meter('Profitability',r.profitRank,finite(f.quality)?pct(f.quality)+' '+basis:'Financials incomplete')}
   </div></div>
-  <p class="score-help">Observed values come first. Peer ranks compare this stock with others on the same exchange. The average uses the four ranks equally and is not a forecast.</p>
+  <p class="score-help">Not a forecast.</p>
   <div class="financial-note"><span>${source}</span><span>${status}</span></div>
   ${!ready&&finite(r.activity?.points)?'<button type="button" class="activity-link" data-basis="activity">View market activity rank · '+point(r.activity.points)+' / 100 →</button>':''}${reviewNote(r)}
   <details class="tool-method"><summary>How the ranks are calculated</summary>
-   <p>Each of the four ranks contributes 25% to the average peer rank. ${ranking} Missing ranks stay blank. Ranks describe this snapshot and do not predict the probability of a gain.</p>
+   <p>Not a forecast. Each of the four ranks contributes 25% to the average peer rank. ${ranking} Missing ranks stay blank.</p>
    <p>Momentum ranks the ${h}-session return minus the local index. Stability is 100 minus risk. ${riskMethod}</p>
    <p>Earnings yield ranks trailing EPS divided by price, including zero and negative earnings (${number(m.yields)} stocks). For statement data it uses trailing common income divided by market capitalization in the same currency.</p>
    <p>Profitability ranks EPS divided by positive book value or common income divided by positive common equity. Companies with nonpositive common equity use income divided by assets and rank only against that separate group. ${f.basis?'This stock uses '+basis+' among '+number(peers)+' stocks.':''}</p>
@@ -265,9 +265,9 @@ function scorecard(c,r,i,w){
    ${meter('Value',r.value,r.pe?(r.pe<.05?'&lt;0.1':val(r.pe))+'× trailing P/E':'No valid positive P/E')}
    ${meter('Quality',r.quality,profit?pct(profit.ratio)+' EPS / book':'Insufficient earnings or book data')}
   </div></div>
-  <p class="score-help">Observed values come first. Peer ranks compare this stock with others on the same exchange. The average uses the four ranks equally and is not a forecast.</p>
+  <p class="score-help">Not a forecast.</p>
   ${reviewNote(r,true)}<details class="tool-method"><summary>How the ranks are calculated</summary>
-   <p>${ranking} Ranks are descriptive. They do not predict the probability of a gain.</p>
+   <p>Not a forecast. ${ranking}</p>
    <p>The average peer rank weights each of the four factors at 25%. ${number(s.full)} of ${number(c.rows.length)} stocks have all four. Missing factors are never scored as zero.</p>
    <p>Momentum ranks the ${s.h}-session return minus the local index return (${number(c.coverage[i])} stocks). Stability is 100 minus risk (${number(s.risk)} ranked). ${riskMethod}</p>
    <p>Value ranks lower positive P/E higher (${number(m.value)} stocks). Quality ranks trailing earnings per share divided by positive book value per share (${number(m.quality)} stocks). It is a profitability proxy across industries. ${profit?'EPS '+profit.eps+' ÷ book '+profit.book+' in '+c.currency+' = '+pct(profit.ratio)+'. Fundamentals retrieved '+new Date(profit.at).toISOString().slice(0,10)+'.':'Requires matching currencies and a positive book value.'}</p>

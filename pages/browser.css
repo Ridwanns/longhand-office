@@ -1,5 +1,153 @@
-.browser-notice{padding:16px 5%;font-size:11px;line-height:1.8;color:var(--muted);border-bottom:1px solid var(--line)}.browser-notice strong{color:var(--ink)}.published-history{padding:20px 0;margin-bottom:20px;border-top:1px solid #52645a;border-bottom:1px solid #52645a}.published-history .eyebrow{color:#d3c3a7}.published-history .quiet-note{color:#c5cdc3}.history-choices{display:flex;gap:10px;flex-wrap:wrap}.history-choices button{color:#e9e7dd;border-color:#637264;padding:11px 14px}.published-history a{text-decoration:underline}.market-publication{padding:15px 0;font-size:11px;line-height:1.8;color:var(--muted)}@media(max-width:760px){header nav a{display:block!important}.browser-notice{font-size:10px}.history-choices{gap:8px}.history-choices button{font-size:10px}}
-.simple-stock-picker{margin-bottom:20px;padding:18px 0}.simple-stock-picker .eyebrow{font-size:9px;margin-bottom:14px}.history-choices button[aria-pressed=true]{background:#344d3c;border-color:#afbb9f}.stock-coverage{margin-top:15px;color:#c5cdc3;font-size:11px}.stock-coverage summary{cursor:pointer;padding:10px 0}.stock-coverage p{line-height:1.8;max-width:850px}.coverage-filter{margin:20px 0}.coverage-filter label{display:block;color:#c5cdc3;font-size:11px;max-width:500px}.coverage-filter input{display:block;width:100%;margin-top:10px}.coverage-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 25px;max-height:340px;overflow:auto;border-top:1px solid #4b6252}.coverage-list button{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px;text-align:left;border:0;border-bottom:1px solid #4b6252;background:transparent;color:#e9e7dd;padding:17px 5px;min-height:58px;font-size:11px}.coverage-list button:hover{background:#2b4433}.coverage-list button span{line-height:1.6}.coverage-list button small{grid-column:2;color:#aebfae}.coverage-list button[hidden]{display:none}.liquidity-note{font-size:10px;color:#afbeae}@media(max-width:760px){.coverage-list{grid-template-columns:1fr}.coverage-list button{grid-template-columns:60px minmax(0,1fr)}.simple-stock-picker .history-choices button{padding:10px 14px;min-height:42px}}
-#market-coverage{padding:8px 0 22px;border-bottom:1px solid var(--line);margin-bottom:24px}#market-coverage .stock-coverage,#market-coverage .coverage-filter label,#market-coverage .coverage-list button{color:var(--ink)}#market-coverage .coverage-list,#market-coverage .coverage-list button{border-color:var(--line)}#market-coverage .coverage-list button:hover{background:var(--white)}#market-coverage .coverage-filter input{background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:12px}#market-coverage .coverage-list button:focus-visible{outline:2px solid var(--bronze);outline-offset:-2px}
+.browser-notice{padding:16px 5%;font-size:11px;line-height:1.8;color:var(--muted);border-bottom:0}.browser-notice strong{color:var(--ink)}.published-history{padding:20px 0;margin-bottom:20px;border:0}.published-history .eyebrow{color:#d3c3a7}.published-history .quiet-note{color:#c5cdc3}.history-choices{display:flex;gap:10px;flex-wrap:wrap}.history-choices button{color:#e9e7dd;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:8px 0}.published-history a{text-decoration:underline}.market-publication{padding:15px 0;font-size:11px;line-height:1.8;color:var(--muted)}@media(max-width:760px){header nav a{display:block!important}.browser-notice{font-size:10px}.history-choices{gap:8px}.history-choices button{font-size:10px}}
+.simple-stock-picker{margin-bottom:20px;padding:18px 0}.simple-stock-picker .eyebrow{font-size:9px;margin-bottom:14px}.history-choices button[aria-pressed=true]{background:transparent;border-bottom-color:#afbb9f}.stock-coverage{margin-top:15px;color:#c5cdc3;font-size:11px}.stock-coverage summary{cursor:pointer;padding:10px 0}.stock-coverage p{line-height:1.8;max-width:850px}.coverage-filter{margin:20px 0}.coverage-filter label{display:block;color:#c5cdc3;font-size:11px;max-width:500px}.coverage-filter input{display:block;width:100%;margin-top:10px}.coverage-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 25px;max-height:340px;overflow:auto;border-top:0}.coverage-list button{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px;text-align:left;border:0;border-bottom:1px solid #4b6252;background:transparent;color:#e9e7dd;padding:17px 5px;min-height:58px;font-size:11px}.coverage-list button:hover{background:#2b4433}.coverage-list button span{line-height:1.6}.coverage-list button small{grid-column:2;color:#aebfae}.coverage-list button[hidden]{display:none}.liquidity-note{font-size:10px;color:#afbeae}@media(max-width:760px){.coverage-list{grid-template-columns:1fr}.coverage-list button{grid-template-columns:60px minmax(0,1fr)}.simple-stock-picker .history-choices button{padding:10px 0;min-height:42px}}
+#market-coverage{padding:8px 0 22px;border-bottom:0;margin-bottom:24px}#market-coverage .stock-coverage,#market-coverage .coverage-filter label,#market-coverage .coverage-list button{color:var(--ink)}#market-coverage .coverage-list,#market-coverage .coverage-list button{border-color:var(--line)}#market-coverage .coverage-list button:hover{background:var(--white)}#market-coverage .coverage-filter input{background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--line);padding:12px 4px}#market-coverage .coverage-list button:focus-visible{outline:2px solid var(--bronze);outline-offset:-2px}
 #watchlist-form [type=submit]:disabled{cursor:not-allowed}
 #market-coverage{clear:both;min-width:0}#market-coverage>label{display:block;max-width:380px;font-size:12px}#market-coverage>label select{display:block;width:100%;margin-top:8px}#market-coverage .coverage-list button small{color:var(--muted)}
+/* Pages loads this sheet last. Keep the same plain controls and open rules as the local office. */
+html:root body main#main :is(button,a).secondary,
+html:root body main#main .chart-info-button,
+html:root body main#main .quote-strip button,
+html:root body main#main .data-state,
+html:root body main#main .history-choices button{
+ background:transparent!important;border:0!important;border-radius:0!important;
+ box-shadow:none!important
+}
+html:root body main#main .history-choices button{border-bottom:2px solid transparent!important;padding-inline:0!important}
+html:root body main#main .history-choices button[aria-pressed=true]{border-bottom-color:#afbb9f!important}
+html:root body main#main .lh-sheet.cc #mtabs,
+html:root body main#main .lh-sheet.cc #mtabs .seg,
+html:root body[data-sheet=research] main#main.cc nav.research-views,
+html:root body main#main .obs .obs-nav,
+html:root body main#main .obs .obs-venue-bar{border-bottom:0!important}
+html:root body>footer{border-top:0}
+html:root body main#main .command-center .command-kpis>article+article{border-left:0!important}
+html:root body main#main .msn-desk{border:0!important;background:transparent!important;border-radius:0!important}
+html:root body main#main .obs :is(.geo-layer,.geo-tools,.geo-detail){border:0!important}
+html:root body main#main :is(.atlas-indicators,.atlas-view-switch,.atlas-range,.context-tabs){
+ border:0!important;background:transparent!important;border-radius:0!important
+}
+html:root body main#main :is(.atlas-indicators,.atlas-view-switch,.atlas-range,.context-tabs) button{
+ background:transparent!important;border:0!important;border-left:0!important;
+ border-bottom:2px solid transparent!important;border-radius:0!important
+}
+html:root body main#main :is(.atlas-indicators,.atlas-view-switch,.atlas-range,.context-tabs) button[aria-pressed=true]{
+ background:transparent!important;border-bottom-color:currentColor!important
+}
+html:root body main#main :is(.atlas-expand,.atlas-zoom,.atlas-map-key,.atlas-country-code,.atlas-detail,.context-history-chart,.monitor-readings,.monitor-cycle,.monitor-history,.outlook-chart,.wind-gauge,.accountability-start li,.evidence-label,.table-wrap){
+ border:0!important;box-shadow:none!important;border-radius:0!important
+}
+html:root body main#main .trade-tape button,
+html:root body main#main .macro-map-shortcut,
+html:root body main#main .atlas-expand{background:transparent!important;border:0!important;border-radius:0!important;padding-inline:0!important}
+html:root body main#main .lh-sheet .tools a{
+ background:transparent!important;border:0!important;border-bottom:2px solid transparent!important;
+ border-radius:0!important;padding-inline:0!important
+}
+html:root body main#main :is(.macro-geographic-exploration,.macro-map-history,.atlas-comparison,.quant-archive-section,.lesson-head,.rbar,.rbars){
+ border-top:0!important;border-bottom:0!important;border-block:0!important
+}
+html:root body main#main :is(button,a).primary,
+html:root body main#main .btn-primary{
+ background:transparent!important;color:var(--cc-ink,var(--ink))!important;
+ border:0!important;border-bottom:2px solid currentColor!important;border-radius:0!important;
+ box-shadow:none!important;padding-inline:0!important
+}
+html:root body main#main input[type=file]{
+ background:transparent!important;border:0!important;border-bottom:1px solid var(--room-rule,var(--cc-edge))!important;
+ border-radius:0!important
+}
+html:root body main#main .obs :is(.geo-layer,.geo-tools,.geo-detail,.geo-tip),
+html:root body main#main :is(.atlas-zoom,.atlas-map-selection,.atlas-map-key){
+ background:transparent!important;border:0!important
+}
+html:root body main#main :is(button,a).primary:hover,
+html:root body main#main .btn-primary:hover{
+ background:transparent!important;color:var(--cc-brass,var(--cc-ink))!important
+}
+html:root body main#main .lh-sheet-markets .seg,
+html:root body main#main .desk .desk-seg{
+ border:0!important;border-radius:0!important;overflow:visible;background:transparent!important
+}
+html:root body main#main .lh-sheet-markets .seg button,
+html:root body main#main .desk .desk-seg button,
+html:root body main#main .bar-tools button{
+ background:transparent!important;border:0!important;border-bottom:2px solid transparent!important;
+ border-radius:0!important;box-shadow:none!important;padding-inline:0!important
+}
+html:root body main#main .lh-sheet-markets .seg button+button,
+html:root body main#main .desk .desk-seg button+button{border-left:0!important}
+html:root body main#main .lh-sheet-markets .seg button.on,
+html:root body main#main .desk .desk-seg button[aria-pressed=true],
+html:root body main#main .bar-tools button[aria-pressed=true],
+html:root body main#main .obs .geo-view button[data-lanes][aria-pressed=true]{
+ background:transparent!important;color:var(--cc-ink,var(--ink))!important;
+ border-bottom-color:currentColor!important;box-shadow:none!important
+}
+html:root body main#main :is(.disc-controls,.disc-caption,.context-empty-chart,.market-feed-label,.market-detail){
+ background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important
+}
+html:root body header,
+html:root body header.office-topbar{border-bottom:0!important}
+html:root body :is(.theme-toggle,.local-badge){
+ border:0!important;border-radius:0!important;background:transparent!important;padding-inline:0!important
+}
+html:root body main#main :is(.lh-sheet-portfolio,.lh-sheet-records) .drop,
+html:root body main#main #inspect .drop{
+ border:0!important;background:transparent!important;border-radius:0!important;padding-inline:0!important
+}
+html:root body main#main :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=file],[type=color])),
+html:root body main#main .obs :is(input[type=search],select),
+html:root body main#main input[type=range],
+html:root body main#main .ticker-entry input,
+html:root body main#main .command-center select{
+ border:0!important;border-bottom:1px solid var(--room-rule,var(--cc-edge))!important;
+ border-radius:0!important;background:transparent!important;box-shadow:none!important
+}
+html:root body main#main .cc-map-tools select{
+ border:0!important;background:transparent!important
+}
+html:root body main#main .obs-decks a{border-top:0!important}
+html:root body main#main .lh-sheet-macro.cc #cycle :is(.box,.qb,.states>div){background:transparent!important}
+html:root body main#main .mc-row[data-chosen=true]{background:transparent!important}
+html:root body main#main #lab-intelligence .stock-desks{border-bottom:0!important}
+html:root body main#main .pgroups button.primary{padding-inline:0!important;border-radius:0!important}
+html:root body main#main .quote-strip button{border-bottom:0!important}
+html:root body main#main .command-center .command-portfolio>header{border-bottom:0!important}
+html:root body main#main .lh-sheet-markets.cc .wl{border-right:0!important}
+html:root body main#main .lh-sheet-markets.cc .mk-facts>span+span{border-left:0!important}
+html:root body main#main .bar-tools>div+div{border-left:0!important}
+html:root body main#main .lh-sheet .seg button+button,
+html:root body main#main .lh-sheet .pg+.pg{border-left:0!important}
+html:root body main#main :is(.market-terminal,.market-workbench,.watchlist-panel,.obs-orders,.obs-book,.obs-moves,.macro-rates,.rates-workbench){
+ border-left:0!important;border-right:0!important
+}
+html:root body main#main :is(.briefing-readings>div+div,.wind-cell+.wind-cell,.release-metric-strip button+button,.atlas-economy-strip button,.context-indicator-strip button,.cycle-inspector,.desk .desk-titleblock>div,.valuation-summary>div+div,.ledger-summary>div,.lh-sheet .wl,.lh-sheet .bgrid,.lh-sheet .bgrid>div,.lh-sheet .settings,.lh-sheet .settings>div,.lh-sheet .tally,.lh-sheet .tally>div,.quant-sidebar,.lh-sheet-portfolio.cc .mtabs button,.lh-sheet.cc .mtabs button){
+ border-left:0!important;border-right:0!important;border-top:0!important
+}
+html:root body #page-finder .office-map-key{border-right:0!important}
+html:root body main#main .cc-map-tools :is(label,button,[data-map-close]){
+ background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important
+}
+html:root body main#main .cc-chip{
+ background:transparent!important;border:0!important;border-radius:0!important;padding-inline:0!important
+}
+html:root body main#main .cal-head .nav button{
+ background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important
+}
+html:root body main#main .cal-grid .d.today,
+html:root body main#main .cal-grid .d.sel{
+ background:transparent!important;border:0!important;border-bottom:2px solid currentColor!important;
+ border-radius:0!important;color:var(--cc-ink,var(--ink))!important
+}
+html:root body main#main .scene-create{
+ background:transparent!important;color:var(--cc-ink,var(--ink))!important;
+ border:0!important;border-bottom:2px solid currentColor!important;border-radius:0!important;
+ box-shadow:none!important;padding-inline:0!important;display:inline-block!important;
+ width:auto!important;max-width:max-content;justify-self:start;align-self:start
+}
+html:root body main#main.cc .wb .wb-header h2:focus,
+html:root body main#main.cc .wb .wb-header h2:focus-visible{outline:none}
+html:root body main#main input[type=file]::file-selector-button{
+ background:transparent!important;border:0!important;border-bottom:2px solid currentColor!important;
+ border-radius:0!important;color:inherit!important;padding:6px 0!important;margin-right:10px
+}

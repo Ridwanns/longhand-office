@@ -94,7 +94,7 @@ export async function mountScan(el){
   <div class="stock-filters" role="group" aria-label="Stock filters"></div>
   <section class="scan-detail" aria-label="Selected stock"></section>
   <div class="scan-list">
-   <div class="scan-meta"><strong data-matches role="status"></strong><span>Select a stock to inspect its chart</span></div>
+   <div class="scan-meta"><strong data-matches role="status"></strong></div>
    <table aria-label="Stock comparisons"><thead></thead><tbody></tbody></table>
    <div class="scan-pager"><button type="button" data-page="-1">Previous</button><span></span><button type="button" data-page="1">Next</button></div>
   </div>

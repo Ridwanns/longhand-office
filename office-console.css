@@ -91,7 +91,7 @@ html:root body main#main.cc .quant-head.lh-skin-head{margin:0 0 12px;padding:0}
 html:root body main#main.cc .lh-skin-kicker{color:var(--cc-brass)}
 html:root body main#main.cc .research-lab :is(.lab-context,.quant-layout,.quant-content,[data-lab-pane]){min-width:0;max-width:100%}
 html:root body main#main.cc .research-lab :is(button.primary,.btn-primary),html:root body main#main .lh-sheet.cc button.primary{
- background:var(--cc-ink)!important;color:var(--cc-panel)!important;border-color:var(--cc-ink)!important;border-radius:7px
+ background:transparent!important;color:var(--cc-ink)!important;border:0!important;border-bottom:2px solid currentColor!important;border-radius:0!important;padding-inline:0!important
 }
 html:root body main#main.cc .ticker-desk.lh-detail{padding:20px;overflow:visible}
 html:root body main#main.cc .research-lab #lab-overview:not([hidden]){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--cc-gap);align-items:start}
@@ -103,7 +103,7 @@ html:root body main#main.cc .ticker-entry{max-width:100%;align-items:center;gap:
 html:root body main#main.cc #automatic-ticker{margin:0;min-width:0;font-size:16px;min-height:44px;border-radius:7px}
 html:root body main#main.cc .ticker-entry button{min-height:44px}
 html:root body main#main.cc .research-lab .eyebrow{color:var(--cc-brass);margin:0;font:500 11px/1.4 var(--lh-body)!important;letter-spacing:.085em}
-html:root body main#main.cc .research-lab .lab-scope{margin-top:12px;padding-top:12px;border-top:1px solid var(--cc-edge);font:400 13px/1.5 var(--lh-body)}
+html:root body main#main.cc .research-lab .lab-scope{margin-top:12px;padding-top:4px;font:400 13px/1.5 var(--lh-body)}
 html:root body main#main.cc .research-lab summary{cursor:pointer}
 html:root body main#main.cc .research-lab :is(.quiet-note,#ticker-status){font:400 13px/1.5 var(--lh-body);color:var(--cc-ink2)}
 html:root body main#main.cc #stock-comparison>p:not(.eyebrow){margin:6px 0 14px;font-size:14px;color:var(--cc-ink2)}
@@ -204,7 +204,7 @@ html:root .cc .cc-tile-meta{font-size:12px}
 html:root .lh-sheet-markets.cc .mk-facts{grid-template-columns:repeat(4,minmax(0,1fr))}
 html:root .lh-sheet-markets.cc .mk-range-note{margin:4px 0 0;font:400 11.5px/1.55 var(--lh-mono);color:var(--cc-ink2)}
 html:root .lh-sheet-markets.cc .mk-facts>span{min-width:0}
-html:root .lh-sheet-markets.cc .mk-facts>span+span{border-left:1px solid var(--cc-edge);padding-left:14px}
+html:root .lh-sheet-markets.cc .mk-facts>span+span{border-left:0;padding-left:14px}
 html:root .lh-sheet-markets.cc .mk-facts b{font-size:clamp(19px,1.65vw,26px)}
 html:root .lh-sheet-markets.cc .mk-facts time{margin-top:auto}
 html:root body main#main.cc .research-lab #ticker-status:empty{display:none}
@@ -248,7 +248,7 @@ html:root .lh-sheet-markets.cc :is(#us,#idx,#commodities,#bondetf,#bonds) .sec-h
  font:500 clamp(30px,3vw,48px)/1.12 var(--lh-title)!important;letter-spacing:-.035em;margin:5px 0;color:var(--cc-ink)
 }
 html:root .market-console :is(.watchlist-panel,.market-workbench,.official-rates,.atlas-detail,.atlas-map-stage,.context-history-chart){
- min-width:0;background:var(--cc-panel);border:1px solid var(--cc-edge-hi);border-radius:var(--cc-r);box-shadow:var(--cc-shadow);padding:clamp(10px,1.3vw,22px)
+ min-width:0;background:transparent;border:0;border-radius:0;box-shadow:none;padding:clamp(10px,1.3vw,22px)
 }
 html:root .market-console :is(.macro-desk-header,.macro-section-nav,.market-terminal,.market-workspace,.market-inline-snapshot,.market-detail,.market-chart-desk,.atlas-layout,.atlas-primary){background:transparent;min-width:0}
 html:root .market-console .atlas-map-stage{padding:0}
@@ -261,7 +261,7 @@ html:root .market-console .atlas-country.atlas-selected{stroke:var(--cc-ink);fil
 html:root .market-console .atlas-country-heading h2{font:500 30px/1.15 var(--lh-title)}
 html:root .market-console :is(.atlas-key-figures strong,.watch-price,.detail-price,.treasury-tenors dd,.native-last-close strong){font-family:var(--lh-mono);letter-spacing:-.045em}
 html:root .market-console .watchlist-table tr.selected{background:var(--cc-brass-soft);box-shadow:inset 2px 0 var(--cc-brass)}
-html:root .market-console :is(.atlas-controls button[aria-pressed=true],.primary){background:var(--cc-ink);border-color:var(--cc-ink);color:var(--cc-panel)}
+html:root .market-console :is(.atlas-controls button[aria-pressed=true],.primary){background:transparent;border-color:transparent;color:var(--cc-ink)}
 html:root .market-console :is(.macro-line,.context-history-line,.market-inline-snapshot .plot-series){stroke:var(--cc-brass)}
 html:root .market-console :is(.macro-dot,.context-history-dot){stroke:var(--cc-brass);fill:var(--cc-panel)}
 html:root .market-console .plot-key-0{background:var(--cc-brass)}
@@ -294,7 +294,7 @@ html:root .market-console .market-inline-snapshot .plot-key-0::before{background
  html:root .market-console .market-tabs{display:flex;flex-wrap:nowrap;max-width:100%;overflow:auto;margin-bottom:12px}
  html:root .market-console .market-tabs a{white-space:nowrap}
 }
-html:root .source-strip{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:5px 12px;padding:10px 0;margin:6px 0;border-block:1px solid var(--cc-edge,var(--line));font:400 12px/1.5 var(--lh-body);color:var(--cc-ink2,var(--muted));overflow-wrap:anywhere}
+html:root .source-strip{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:5px 12px;padding:10px 0;margin:6px 0;font:400 12px/1.5 var(--lh-body);color:var(--cc-ink2,var(--muted));overflow-wrap:anywhere}
 html:root .source-strip strong{font:500 13px/1.4 var(--lh-mono);color:var(--cc-brass,var(--ink))}
 html:root .cc .cc-tile-meta{flex-wrap:wrap}
 html:root .cc .cc-map{aspect-ratio:1000/382;mask-image:none;-webkit-mask-image:none}
@@ -403,7 +403,7 @@ html:root .cc .cc-map-tools :is(label,button):is(:hover,:focus-within){color:var
 .cc-map-tools [aria-pressed=false] path:last-child,.cc-map-tools [aria-pressed=true] path:first-child{display:none}
 html:root .cc .cc-map-key strong{font:500 16px var(--lh-body);color:var(--cc-ink)}
 html:root .cc .cc-map-key [data-map-close]{font:20px var(--lh-body)}
-html:root .cc .cc-feature-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;border-bottom:1px solid var(--cc-edge);padding-bottom:8px;margin-bottom:12px}
+html:root .cc .cc-feature-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding-bottom:8px;margin-bottom:12px}
 html:root .cc .cc-feature-tools .desk-dek{margin:0}
 @media(min-width:701px){
  html:root .cc .cc-tiles{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -963,7 +963,7 @@ html:root body header.office-topbar #office-navigation .office-context>[aria-cur
 }
 html:root body main#main .lh-sheet.cc #mtabs .seg,
 html:root body[data-sheet=research] main#main.cc nav.research-views{
- gap:clamp(6px,1vw,20px);padding:0;border-bottom:1px solid var(--room-rule,var(--cc-edge))!important
+ gap:clamp(6px,1vw,20px);padding:0;border-bottom:0!important
 }
 html:root body main#main .lh-sheet.cc #mtabs .seg [role=tab],
 html:root body[data-sheet=research] main#main.cc nav.research-views>a{

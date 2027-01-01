@@ -18,8 +18,8 @@ html:root body main#main.cc .wb :is(.wb-inputs,.wb-assets){display:grid;grid-tem
 html:root body main#main.cc .wb [hidden]{display:none!important}
 html:root body main#main.cc .wb label{display:grid;gap:6px;min-width:0;font:500 13px/1.4 var(--lh-body);color:var(--cc-ink2);letter-spacing:0;text-transform:none}
 html:root body main#main.cc .wb :is(select,input:not([type=range]),button){
- background:var(--cc-panel-2);border:1px solid var(--cc-edge);border-radius:8px;
- color:var(--cc-ink);font:500 14px/1.25 var(--lh-body);height:auto;min-height:40px;padding:8px 11px;min-width:0;max-width:100%;letter-spacing:0;text-transform:none
+ background:transparent;border:0;border-bottom:1px solid var(--cc-edge);border-radius:0;
+ color:var(--cc-ink);font:500 14px/1.25 var(--lh-body);height:auto;min-height:40px;padding:8px 0;min-width:0;max-width:100%;letter-spacing:0;text-transform:none
 }
 html:root body main#main.cc .wb label :is(select,input){width:100%}
 html:root body main#main.cc .wb button{cursor:pointer}
@@ -108,7 +108,7 @@ html:root body main#main .cycle-world button{
  background:none;border:none;color:var(--cc-ink2);padding:9px 12px;
  font:500 13px var(--lh-body);text-align:left;cursor:pointer;border-radius:8px
 }
-html:root body main#main .cycle-world button:is(:hover,[aria-pressed=true]){background:var(--cc-brass-soft);color:var(--cc-ink)}
+html:root body main#main .cycle-world button:is(:hover,[aria-pressed=true]){background:transparent;color:var(--cc-ink);box-shadow:inset 0 -2px var(--cc-brass)}
 .cycle-world [data-quad]{--q:var(--cc-edge-hi);fill:var(--q)}
 .cycle-world [data-quad="1"],.qb.q1{--q:var(--geo-mint)}
 .cycle-world [data-quad="2"],.qb.q2{--q:var(--geo-blue)}

@@ -67,7 +67,7 @@ html:root body main#main {
   & .pgroups .pg {display:flex;flex-direction:row;align-items:baseline;gap:6px;color:var(--cc-ink2);font:470 14px var(--lh-body);padding:0!important;border:0;min-height:auto}
   & .pgroups .pg .num{font:490 19px/1 var(--lh-body)!important;color:inherit;margin:0}
   & .pgroups :is(.pg.on,.pg:hover){color:var(--cc-brass)}
-  & .pgroups button.primary{min-height:46px;padding:0 19px;font:550 15px var(--lh-body);border-radius:7px}
+  & .pgroups button.primary{min-height:46px;padding:0;font:550 15px var(--lh-body);border-radius:0}
   & .lh-record-links{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
   & .lh-record-links button{color:var(--cc-brass);background:none;padding:0;border:0;min-height:44px;font:540 15px var(--lh-body);cursor:pointer}
   & .lh-record-links button:hover{color:var(--cc-ink)}

@@ -5,7 +5,7 @@ import {dataBadge} from './data-status.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>Number.isFinite(n)?new Intl.NumberFormat('en-GB',{maximumFractionDigits:3}).format(n):'Unavailable',pct=n=>Number.isFinite(n)?num(n*100)+'%':'Unavailable';
 let rows=[],valuations=[],ticket=0;
-export function comparisonSection(){return '<section id="stock-comparison" class="brief-section"><p class="eyebrow">SAVED STUDIES</p><h2>Compare stocks</h2><p>Compare 2–4 studies on shared dates within each market and currency. Missing values stay blank.</p><button type="button" class="secondary" data-comparison-refresh>Load studies</button><form id="comparison-form"><fieldset><legend>Stocks</legend><div data-comparison-choices>Reading saved studies…</div></fieldset><button type="submit" class="primary" disabled>Compare</button><p role="status" data-comparison-status></p></form><div data-comparison-output></div></section>';}
+export function comparisonSection(){return '<section id="stock-comparison" class="brief-section"><p class="eyebrow">SAVED STUDIES</p><h2>Compare stocks</h2><p>2–4 studies · same market and currency.</p><button type="button" class="secondary" data-comparison-refresh>Load studies</button><form id="comparison-form"><fieldset><legend>Stocks</legend><div data-comparison-choices>Reading saved studies…</div></fieldset><button type="submit" class="primary" disabled>Compare</button><p role="status" data-comparison-status></p></form><div data-comparison-output></div></section>';}
 function updateComparison(form){
  const count=form.querySelectorAll('[name=study]:checked').length;
  form.querySelector('[type=submit]').disabled=count<2||count>4;

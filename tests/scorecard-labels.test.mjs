@@ -20,6 +20,7 @@ test('Scorecard cards lead with observed values and one labelled average rank',(
  const html=toolDetail('scorecard',group,row,1);
  assert.match(html,/Average peer rank/);
  assert.match(html,/0–100/);
+ assert.match(html,/Not a forecast/);
  assert.match(html,/-2.05 pp vs index/);
  assert.match(html,/1.42% daily volatility/);
  assert.match(html,/37.60× trailing P\/E/);
