@@ -6,6 +6,7 @@ async function texture(name){
  const image=new Image();
  image.src=new URL('office-'+name+'.webp',import.meta.url);
  await image.decode();
+ await new Promise(resolve=>requestAnimationFrame(resolve));
  const scratch=document.createElement('canvas');scratch.width=W;scratch.height=H;
  const ctx=scratch.getContext('2d',{willReadFrequently:true});
  ctx.drawImage(image,0,0,W,H);
@@ -14,7 +15,7 @@ async function texture(name){
 function pixels(size,latitude,phase){
  const count=size*size,lat=latitude*tau/360,c=Math.cos(lat),s=Math.sin(lat);
  const col=new Int16Array(count),row=new Int32Array(count),day=new Uint8Array(count);
- const rim=new Uint8Array(count),edge=new Uint8Array(count);
+ const rim=new Uint8Array(count),edge=new Uint8Array(count),live=[];
  for(let j=0;j<size;j++){
   const y=1-2*(j+.5)/size;
   for(let i=0;i<size;i++){
@@ -27,9 +28,10 @@ function pixels(size,latitude,phase){
    day[k]=Math.min(255,Math.max(0,Math.round(255*(facing+.1)/.78)));
    rim[k]=Math.round(255*Math.min(1,(.23+.85*Math.max(0,facing))*(.62*Math.pow(1-z,3)+.75*Math.pow(1-z,13))));
    edge[k]=Math.min(255,Math.ceil(60*size*z2));
+   live.push(k);
   }
  }
- return {col,row,day,rim,edge};
+ return {col,row,day,rim,edge,live:Uint32Array.from(live)};
 }
 export function mountPlanet(root,options,signal){
  const {longitude=112,latitude=14,phase=-.25,speed=2.1}=options;
@@ -38,7 +40,11 @@ export function mountPlanet(root,options,signal){
  if(!ctx)return;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const portal=document.getElementById('office-portal');
- const quiet=()=>portal?.open&&!portal.contains(root)||reduce.matches||document.body.classList.contains('lh-still');
+ const covered=()=>{
+  const modal=document.querySelector('dialog[open]');
+  return Boolean(modal&&!modal.contains(root));
+ };
+ const quiet=()=>covered()||portal?.open&&!portal.contains(root)||reduce.matches||document.body.classList.contains('lh-still');
  let nightView=Boolean(options.nightView),velocity=0;
  let maps,projection,frame,size=0,spin=longitude,offset=0,target=0,last=0,raf=0,visible=false,drag,prev=-1;
  function paint(){
@@ -46,9 +52,9 @@ export function mountPlanet(root,options,signal){
   const angle=Math.floor((spin+offset)*W/360)&(W-1);
   if(prev===angle)return;
   prev=angle;
-  const {col,row,day,rim,edge}=projection,[land,night]=maps,data=frame.data;
-  for(let k=0;k<edge.length;k++){
-   if(!edge[k])continue;
+  const {col,row,day,rim,edge,live}=projection,[land,night]=maps,data=frame.data;
+  for(let n=0;n<live.length;n++){
+   const k=live[n];
    const p=4*k,q=4*(row[k]+((col[k]+angle)&(W-1))),a=day[k]/255,d=1-a,b=rim[k];
    if(nightView){
     const city=Math.max(0,(night[q]+night[q+1]*.86-42)*1.12);
@@ -106,6 +112,7 @@ export function mountPlanet(root,options,signal){
  if(portal&&!portal.contains(root))motion.observe(portal,{attributes:true,attributeFilter:['open']});
  observer.observe(canvas);view.observe(canvas);motion.observe(document.body,{attributes:true,attributeFilter:['class']});
  document.addEventListener('visibilitychange',sync,{signal});reduce.addEventListener('change',sync,{signal});
+ for(const type of ['toggle','close'])document.addEventListener(type,sync,{capture:true,signal});
  if(options.interactive){
   canvas.tabIndex=0;canvas.setAttribute('aria-label','Rotate Earth using the left and right arrow keys or drag horizontally.');
   canvas.onpointerdown=e=>{

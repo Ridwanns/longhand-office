@@ -167,7 +167,7 @@ function hub(root,pages,signal){
  const plate=document.createElement('canvas'),ctx=plate.getContext('2d');
  const links=[...root.querySelectorAll('.obs-scene a')];
  const tones=['#92e0e1','#f0ce9a','#afbfe6','#e2a4be','#d8c3f3','#8bd3b8','#ffe3af','#88b7ed'];
- let focus=-1,raf,last=0,clock=0;
+ let focus=-1,raf,last=0,clock=0,seen=true;
  const still=matchMedia('(prefers-reduced-motion: reduce)');
  const paths=[];
  // Each trail is a decorative link to a research page, independent of the AIS map.
@@ -193,11 +193,11 @@ function hub(root,pages,signal){
  }
  function animate(now){
   raf=0;
-  if(signal.aborted||document.hidden||still.matches||document.body.classList.contains('lh-still'))return;
+  if(signal.aborted||document.hidden||!seen||still.matches||document.body.classList.contains('lh-still')||document.querySelector('dialog[open]'))return;
   if(now-last>=1000/30-1){clock+=Math.min(.08,(now-last)/1000);last=now;render();}
   raf=requestAnimationFrame(animate);
  }
- function resume(){if(!raf&&!signal.aborted)raf=requestAnimationFrame(animate);}
+ function resume(){if(!raf&&seen&&!signal.aborted)raf=requestAnimationFrame(animate);}
  function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h||signal.aborted)return;
   plate.width=canvas.width=w*2;plate.height=canvas.height=h*2;ctx.scale(2,2);paths.length=0;
@@ -243,10 +243,17 @@ function hub(root,pages,signal){
  }
  links.forEach((a,i)=>{a.onmouseenter=a.onfocus=()=>{focus=i;draw();};a.onmouseleave=a.onblur=()=>{focus=-1;draw();};});
  const observer=new ResizeObserver(draw);observer.observe(canvas);
+ const view=new IntersectionObserver(([entry])=>{
+  seen=entry.isIntersecting&&entry.intersectionRatio>=.08;
+  if(seen)resume();
+  else{cancelAnimationFrame(raf);raf=0;}
+ },{threshold:[0,.08,.2,1]});
+ view.observe(canvas);
  img.onload=draw;img.src=new URL('office-night.webp',import.meta.url);
  const pause=new MutationObserver(resume);pause.observe(document.body,{attributes:true,attributeFilter:['class']});
  document.addEventListener('visibilitychange',resume,{signal});still.addEventListener('change',resume,{signal});
- signal.addEventListener('abort',()=>{observer.disconnect();pause.disconnect();cancelAnimationFrame(raf);},{once:true});
+ for(const type of ['toggle','close'])document.addEventListener(type,resume,{capture:true,signal});
+ signal.addEventListener('abort',()=>{observer.disconnect();view.disconnect();pause.disconnect();cancelAnimationFrame(raf);},{once:true});
  const samples={currencies:r=>[Object.keys(r.at(-1)[1]).length+' currencies','ECB'],filings:r=>[r.length+' filings','SEC'],orbit:r=>[num(r.reduce((a,x)=>a+x.n,0))+' detections','Satellite heat'],jets:r=>[r.length+' jets','ADS-B'],predictions:r=>[r.length+' contracts','Kalshi · Polymarket'],insiders:r=>[r.length+' issuers','Nasdaq'],attention:r=>[r.length+' topics','Wikimedia'],power:r=>[compact(r.at(-1)[1])+' MWh','US Lower 48'],crypto:r=>[r.length+' assets','CoinGecko'],cycle:r=>[r[0].series.at(-1)[1].toLocaleString()+' claims','Initial claims'],history:r=>['S&P 500','Peak to trough'],brief:r=>['US session','FRED']};
  const trends={
   ships:r=>[r.find(p=>p.id===5)?.series.slice(-42).map(x=>x[1]),'Malacca transits · 42d'],
@@ -1495,21 +1502,23 @@ function exchangeEarth(root,exchanges,signal){
  const cx=380,cy=300,radius=278;
  const sphere=document.createElement('canvas');sphere.width=sphere.height=radius*2;
  const sc=sphere.getContext('2d'),target=sc.createImageData(radius*2,radius*2);
- const pixels=[];
+ const packed=[];
  for(let y=0;y<radius*2;y++)for(let x=0;x<radius*2;x++){
   const a=(x-radius)/radius,b=(radius-y)/radius,d=1-a*a-b*b;
   if(d<0)continue;
   const z=Math.sqrt(d),shine=Math.max(.12,z*.68+b*.37+a*.38);
-  pixels.push(4*(y*radius*2+x),a,b,z,shine,Math.pow(1-z,3));
+  packed.push(4*(y*radius*2+x),a,b,z,shine,Math.pow(1-z,3));
  }
+ const pixels=Float32Array.from(packed),invPi=1080/Math.PI;
  function draw(){
   frame=0;if(!source||!canvas.isConnected||signal.aborted)return;
-  const c=Math.cos(tilt),s=Math.sin(tilt),dest=target.data,ox=spin*1080/Math.PI;
+  const c=Math.cos(tilt),s=Math.sin(tilt),dest=target.data,ox=spin*invPi;
   for(let i=0;i<pixels.length;i+=6){
    const j=pixels[i],a=pixels[i+1],b=pixels[i+2],z=pixels[i+3],lit=pixels[i+4],rim=pixels[i+5];
-   const col=Math.floor(3240+Math.atan2(a,z*c-b*s)*1080/Math.PI+ox)%2160;
-   const row=Math.max(0,Math.min(1079,Math.floor(540-Math.asin(Math.max(-1,Math.min(1,b*c+z*s)))*1080/Math.PI)));
-   const u=(row*2160+col)*4;
+   let col=(Math.floor(3240+Math.atan2(a,z*c-b*s)*invPi+ox)%2160+2160)%2160;
+   let lat=b*c+z*s;if(lat<-1)lat=-1;else if(lat>1)lat=1;
+   let row=Math.floor(540-Math.asin(lat)*invPi);if(row<0)row=0;else if(row>1079)row=1079;
+   const u=(row*2160+col)<<2;
    dest[j]=source[u]*lit*.86+100*rim;dest[j+1]=source[u+1]*lit*.94+158*rim;
    dest[j+2]=source[u+2]*lit+245*rim;dest[j+3]=255;
   }

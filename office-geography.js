@@ -59,15 +59,49 @@ export function geography(root,key,data,signal,controls){
  const $=s=>root.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d'),list=$('.geo-results'),detail=$('.geo-detail'),tip=$('.geo-tip');
  const geo=coord;
  let raf=0,width,height,px,py,coasts,loadingCoast=false,requestArea=()=>{},limit=120;
+ const plate=document.createElement('canvas'),plateCtx=plate.getContext('2d');
+ let plateKey='',plateLon=0,plateLat=0,platePy=0;
  let trail,trailJob,player,index=0,refreshArea=()=>{};
  function clearTrail(){
   clearInterval(player);player=null;trailJob?.abort();trailJob=trail=null;
  }
  function request(){
-  if(!raf&&!signal.aborted)raf=requestAnimationFrame(()=>{raf=0;if(root.isConnected)draw();});
+  if(!raf&&!signal.aborted)raf=requestAnimationFrame(()=>{raf=0;if(root.isConnected&&!document.hidden)draw();});
  }
  const shoreline=new Path2D(coast);
  const polygons=MAP_COUNTRIES.map(c=>new Path2D(c.d));
+ const bounds=MAP_COUNTRIES.map(({d})=>{
+  const nums=d.match(/-?\d+(?:\.\d+)?/g)||[],box=[Infinity,Infinity,-Infinity,-Infinity];
+  for(let i=0;i<nums.length;i+=2){
+   const x=+nums[i],y=+nums[i+1];
+   if(x<box[0])box[0]=x;if(y<box[1])box[1]=y;if(x>box[2])box[2]=x;if(y>box[3])box[3]=y;
+  }
+  return box;
+ });
+ const rasters={};
+ function raster(layer){
+  const img=texture(layer);
+  if(!img.naturalWidth)return img;
+  const want=Math.min(img.naturalWidth,Math.max(2048,Math.ceil(360*px)));
+  if(want>=img.naturalWidth)return img;
+  const hit=rasters[layer];
+  if(hit&&hit.width===want)return hit;
+  const canvas=document.createElement('canvas');
+  canvas.width=want;canvas.height=Math.round(want*img.naturalHeight/img.naturalWidth);
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+  return rasters[layer]=canvas;
+ }
+ function blit(img,dx,dy,dw,dh){
+  if(!img?.width&&!img?.naturalWidth)return;
+  const x0=Math.max(0,dx),y0=Math.max(0,dy),x1=Math.min(width,dx+dw),y1=Math.min(height,dy+dh);
+  if(x1<=x0||y1<=y0)return;
+  const sw=img.naturalWidth||img.width,sh=img.naturalHeight||img.height;
+  ctx.drawImage(img,(x0-dx)/dw*sw,(y0-dy)/dh*sh,(x1-x0)/dw*sw,(y1-y0)/dh*sh,x0,y0,x1-x0,y1-y0);
+ }
+ function fillVisible(dx,dy,dw,dh){
+  const x0=Math.max(0,dx),y0=Math.max(0,dy),x1=Math.min(width,dx+dw),y1=Math.min(height,dy+dh);
+  if(x1>x0&&y1>y0)ctx.fillRect(x0,y0,x1-x0,y1-y0);
+ }
  for(const mode of world?['earth','night','lanes']:['earth','night'])texture(mode).addEventListener('load',request,{signal});
  function draw(){
   const scale=Math.min(2,devicePixelRatio||1);
@@ -80,25 +114,43 @@ export function geography(root,key,data,signal,controls){
   py=px/Math.max(.41,Math.cos(lat*Math.PI/180));
   if(world)py=Math.max(py,height/180);
   const X=v=>width/2+wrap(v-lon)*px,Y=v=>height/2+(lat-v)*py;
+  const key=[width,height,scale,zoom,layer,lanes,world,texture('earth').naturalWidth,texture('night').naturalWidth,texture('lanes').naturalWidth,coasts?.length||0].join();
+  const span=Math.round(360*px*scale);
+  const yShift=(plateLat-lat)*py;
+  if(plateKey===key&&plate.width===canvas.width&&plate.height===canvas.height&&span>0&&Math.abs(yShift)<36&&Math.abs(py-platePy)<=Math.max(.02,platePy*.004)){
+   const shift=Math.round(wrap(plateLon-lon)*px*scale),rise=Math.round(yShift*scale);
+   ctx.setTransform(1,0,0,1,0,0);
+   ctx.fillStyle='#071320';ctx.fillRect(0,0,canvas.width,canvas.height);
+   ctx.drawImage(plate,shift,rise);
+   if(shift>0)ctx.drawImage(plate,shift-span,rise);
+   else if(shift<0)ctx.drawImage(plate,shift+span,rise);
+   ctx.setTransform(scale,0,0,scale,0,0);
+  }else{
   ctx.fillStyle='#071320';ctx.fillRect(0,0,width,height);
   for(const offset of [-360,0,360]){
    const x=width/2+(offset-180-lon)*px;
    if(x>width||x+360*px<0)continue;
-   const img=layer!=='chart'&&texture(layer);
-   if(img?.naturalWidth){
+   const img=layer!=='chart'&&raster(layer);
+   if(img?.naturalWidth||img?.width){
     ctx.save();ctx.globalAlpha=layer==='earth'?(world?.49:.78):1;
-    ctx.drawImage(img,x,Y(90),360*px,180*py);ctx.restore();
+    blit(img,x,Y(90),360*px,180*py);ctx.restore();
     if(layer==='earth'){
-     ctx.fillStyle=world?'rgba(1,17,20,.5)':'rgba(3,19,32,.43)';ctx.fillRect(x,Y(90),360*px,180*py);
+     ctx.fillStyle=world?'rgba(1,17,20,.5)':'rgba(3,19,32,.43)';fillVisible(x,Y(90),360*px,180*py);
     }
    }
    ctx.save();ctx.translate(x,Y(90));ctx.scale(.36*px,.36*py);
    ctx.lineWidth=.65/(.36*py);ctx.strokeStyle=layer==='earth'?'#f6fdff45':'#a3c8eb4c';ctx.fillStyle='#183347';
-   for(const path of polygons){if(!img?.naturalWidth)ctx.fill(path,'evenodd');if(zoom<6||(layer==='chart'&&!fleet))ctx.stroke(path);}
+   const sx=.36*px,sy=.36*py,left=(-x)/sx,top=(-Y(90))/sy,right=(width-x)/sx,bottom=(height-Y(90))/sy;
+   for(let i=0;i<polygons.length;i++){
+    const box=bounds[i];
+    if(box[2]<left||box[0]>right||box[3]<top||box[1]>bottom)continue;
+    if(!img?.naturalWidth&&!img?.width)ctx.fill(polygons[i],'evenodd');
+    if(zoom<6||(layer==='chart'&&!fleet))ctx.stroke(polygons[i]);
+   }
    ctx.restore();
    if(lanes&&texture('lanes').naturalWidth&&zoom<70){
     ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.82*clamp((70-zoom)/55,0,1);
-    ctx.drawImage(texture('lanes'),x,Y(90),360*px,180*py);ctx.restore();
+    blit(raster('lanes'),x,Y(90),360*px,180*py);ctx.restore();
    }
    if(world&&zoom>=5){
     if(!loadingCoast){
@@ -122,6 +174,10 @@ export function geography(root,key,data,signal,controls){
   for(let x=Math.floor((lon-width/2/px)/step)*step;x<=lon+width/2/px;x+=step){ctx.moveTo(X(x),0);ctx.lineTo(X(x),height);}
   for(let y=Math.floor((lat-height/2/py)/step)*step;y<=lat+height/2/py;y+=step){ctx.moveTo(0,Y(y));ctx.lineTo(width,Y(y));}
   ctx.stroke();
+  if(plate.width!==canvas.width||plate.height!==canvas.height){plate.width=canvas.width;plate.height=canvas.height;}
+  plateCtx.setTransform(1,0,0,1,0,0);plateCtx.drawImage(canvas,0,0);
+  plateKey=key;plateLon=lon;plateLat=lat;platePy=py;
+  }
   points=[];
   const labels=[];
   function label(name,x,y,color,priority=false){
@@ -149,21 +205,31 @@ export function geography(root,key,data,signal,controls){
    if(x<0||x>width||y<0||y>height)continue;
    points.push({p,x,y});
    const color=heat?'#ffb552':inks[p.type]||'#9ce7ec',r=heat?clamp(.35+Math.log10(1+p.power)*.67,.7,4):gates?4.5:world&&zoom<20?2.7:4;
-   ctx.save();ctx.translate(x,y);ctx.fillStyle=color;ctx.strokeStyle='#05121c';ctx.lineWidth=1;
+   ctx.fillStyle=color;ctx.strokeStyle='#05121c';ctx.lineWidth=1;
    if(heat||gates){
-    const glow=ctx.createRadialGradient(0,0,0,0,0,r*3.5);
+    const glow=ctx.createRadialGradient(x,y,0,x,y,r*3.5);
     glow.addColorStop(0,heat?'#ff9b3899':'#69defb88');glow.addColorStop(1,'#ffb35000');
-    ctx.fillStyle=glow;ctx.fillRect(-r*4,-r*4,r*8,r*8);ctx.fillStyle=color;
+    ctx.fillStyle=glow;ctx.fillRect(x-r*4,y-r*4,r*8,r*8);ctx.fillStyle=color;
    }
    ctx.beginPath();
-   if(gates){ctx.rotate(.7854);ctx.rect(-r,-r,r*2,r*2);}
-   else if(heat||!Number.isFinite(p.course)||p.speed<1)ctx.arc(0,0,heat?r:r*.8,0,2*Math.PI);
+   if(gates){
+    const cs=Math.cos(.7854),sn=Math.sin(.7854);
+    [[-r,-r],[r,-r],[r,r],[-r,r]].forEach(([a,b],n)=>{
+     const px=x+a*cs-b*sn,py=y+a*sn+b*cs;
+     if(n)ctx.lineTo(px,py);else ctx.moveTo(px,py);
+    });
+    ctx.closePath();
+   }else if(heat||!Number.isFinite(p.course)||p.speed<1)ctx.arc(x,y,heat?r:r*.8,0,2*Math.PI);
    else{
-    ctx.rotate(p.course*Math.PI/180);if(world&&zoom<20)ctx.scale(.56,.56);
+    const rad=p.course*Math.PI/180,cs=Math.cos(rad),sn=Math.sin(rad),sc=world&&zoom<20?.56:1;
     const shape=flight?[[0,-8],[2,-2],[7,2],[2,2],[2,5],[4,7],[-4,7],[-2,5],[-2,2],[-7,2],[-2,-2]]:[[0,-7],[4,5],[0,3],[-4,5]];
-    shape.forEach(([a,b])=>ctx.lineTo(a,b));ctx.closePath();
+    shape.forEach(([a,b],n)=>{
+     const px=x+(a*cs-b*sn)*sc,py=y+(a*sn+b*cs)*sc;
+     if(n)ctx.lineTo(px,py);else ctx.moveTo(px,py);
+    });
+    ctx.closePath();
    }
-   ctx.fill();if(!heat)ctx.stroke();ctx.restore();
+   ctx.fill();if(!heat)ctx.stroke();
   }
   if(selected){
    const x=X(selected.lon),y=Y(selected.lat);
@@ -340,6 +406,7 @@ export function geography(root,key,data,signal,controls){
   root.querySelectorAll('[data-layer]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.layer===layer)));request();
  }
  const observer=new ResizeObserver(request);observer.observe(canvas);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)request();},{signal});
  signal.addEventListener('abort',()=>{observer.disconnect();cancelAnimationFrame(raf);root.onclick=null;},{once:true});
  if(world){
   const feed=waterFeed(),{status,reload}=controls,region=$('.sea-zones select'),lookup=$('[data-lookup]');
@@ -401,7 +468,7 @@ export function geography(root,key,data,signal,controls){
   refreshArea=()=>{desired='';request();};
   reload.onclick=()=>{if(trail||trailJob){clearTrail();reset();refreshArea();}else update(true);};
   const timer=setInterval(()=>update(true),60000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)update(true);},{signal});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){request();update(true);}},{signal});
   signal.addEventListener('abort',()=>{clearInterval(timer);clearTimeout(timeout);pending?.abort();clearTrail();},{once:true});
   chooseArea(0);
  }

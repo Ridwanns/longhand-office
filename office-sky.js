@@ -151,7 +151,7 @@ function startSky(canvas){
  // update. The first resize delivery already runs after that layout.
  let offset=0;
  window.addEventListener('scroll',()=>{offset=window.scrollY;wake()},{passive:true});
- const paused=()=>document.body.classList.contains('lh-still');
+ const paused=()=>document.body.classList.contains('lh-still')||Boolean(document.querySelector('dialog[open]'));
 
  // Coalesce pointer and resize updates. At most one bitmap can be in flight.
  let worker,output,render,pending=false,dirty=false,cloudReady=false,revision=0,sent=0;
@@ -265,6 +265,7 @@ function startSky(canvas){
  },{passive:true});
  document.documentElement.addEventListener('pointerleave',()=>{aimX=aimY=0});
  document.addEventListener('visibilitychange',sync);
+ for(const type of ['toggle','close'])document.addEventListener(type,sync,true);
  window.addEventListener('pageshow',sync);
  window.addEventListener('pagehide',()=>cancelAnimationFrame(raf));
  reduce.addEventListener('change',sync);opaque.addEventListener('change',sync);

@@ -77,6 +77,8 @@ export function openGlobe(root,nodes,initial,prices,onSelect){
  let selected=markers.find(n=>n.id===initial)||markers.find(n=>n.id==='USA')||markers[0];
  let lon=selected.lon,lat=selected.lat,width=0,height=0,drag,frame;
  let visible=[];
+ const landPlate=document.createElement('canvas'),landCtx=landPlate.getContext('2d');
+ let landFrame;
  function renderDetails(){
   select.value=selected.id;
   const {gdp}=selected;
@@ -115,16 +117,32 @@ export function openGlobe(root,nodes,initial,prices,onSelect){
   light.addColorStop(0,'#fff9');light.addColorStop(.14,'#b4e1ff4a');light.addColorStop(1,'#8fceff00');
   ctx.fillStyle=light;ctx.fillRect(-cx,-cy,width,height);
   ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.clip();
-  const size=Math.max(1,r*.0068);
+  const size=Math.max(1,r*.0068),half=size/2,ratio=canvas.width/width||1;
+  if(landPlate.width!==canvas.width||landPlate.height!==canvas.height){
+   landPlate.width=canvas.width;landPlate.height=canvas.height;
+   landFrame=landCtx.createImageData(canvas.width,canvas.height);
+  }else landFrame.data.fill(0);
+  const pixels=landFrame.data,pw=landPlate.width,ph=landPlate.height,pix=Math.max(1,Math.round(size*ratio));
+  const stamp=(x,y,red,green,blue,alpha)=>{
+   const x0=Math.round((cx+x)*ratio),y0=Math.round((cy+y)*ratio),a=alpha/255,ia=1-a;
+   for(let j=0;j<pix;j++){
+    const yy=y0+j;if(yy<0||yy>=ph)continue;
+    for(let i=0;i<pix;i++){
+     const xx=x0+i;if(xx<0||xx>=pw)continue;
+     const p=4*(yy*pw+xx);
+     pixels[p]=red*a+pixels[p]*ia;pixels[p+1]=green*a+pixels[p+1]*ia;pixels[p+2]=blue*a+pixels[p+2]*ia;
+     pixels[p+3]=alpha+pixels[p+3]*ia;
+    }
+   }
+  };
   for(const point of land){
    const [x,y,z]=project(point.pos);
    if(z<=0)continue;
-   const active=point.country===selected.id;
-   ctx.globalAlpha=active?1:Math.min(.9,(point.edge?.58:.32)+.23*z-.23*y-.15*x);
-   ctx.fillStyle=active?'#ffda8c':'#c1e1ff';
-   ctx.fillRect(x*r-size/2,y*r-size/2,size,size);
+   if(point.country===selected.id)stamp(x*r-half,y*r-half,255,218,140,255);
+   else stamp(x*r-half,y*r-half,193,225,255,Math.round(255*Math.min(.9,(point.edge?.58:.32)+.23*z-.23*y-.15*x)));
   }
-  ctx.globalAlpha=1;
+  landCtx.putImageData(landFrame,0,0);
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(landPlate,0,0);ctx.restore();
   visible=[];
   for(const node of markers){
    const [x,y,z]=project(node.pos);
