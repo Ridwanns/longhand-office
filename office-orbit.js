@@ -79,18 +79,18 @@ export function mountOrbit(host,signal){
   model.makeRotationZ(-.34).multiply(tilt);
   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   const scale=radius*Math.sqrt(35)/2;
-  ctx.fillStyle=dark?'#ffe6ae':'#74532c';
+  ctx.fillStyle=dark?'#ffe6ae':'#4e3518';
   for(const point of land){
    v.copy(point).applyMatrix4(model);
    if(v.z<1/6||cy-v.y*radius*1.18>h+3)continue;
    const lightLevel=Math.max(0,-v.x*.48+v.y*.73-v.z*.12);
-   const size=Math.max(.65,radius*.0054)*(.55+v.z*.58);
+   const size=Math.max(.92,radius*.0071)*(.58+v.z*.56);
    v.applyMatrix4(view);
-   ctx.globalAlpha=(dark?.25:.12)+.73*lightLevel;
+   ctx.globalAlpha=(dark?.34:.48)+.58*lightLevel;
    ctx.fillRect(cx+v.x*scale,cy-v.y*scale,size,size);
   }
   ctx.restore();
-  ctx.strokeStyle=light;ctx.globalAlpha=.8;ctx.lineWidth=.85;
+  ctx.strokeStyle=light;ctx.globalAlpha=dark?.88:.72;ctx.lineWidth=dark?1.05:.95;
   ctx.beginPath();ctx.arc(cx,cy,radius,Math.PI,2*Math.PI);ctx.stroke();
   // A shallow inclined orbit passes behind the Moon.
   ctx.globalAlpha=.26;ctx.lineWidth=.65;ctx.beginPath();

@@ -76,6 +76,10 @@ body .overview .review-queue h2{font-size:24px}
 body .entrance{min-height:300px;border-radius:4px;padding:18px 24px;background:var(--white);border-color:var(--line);order:1}
 body .intro{padding-block:20px}body .intro h2{font-size:30px;line-height:1.15;letter-spacing:-.9px}body .intro h2 em{color:var(--olive)}
 body .architecture{width:100%;max-width:650px;margin-inline:auto}body .architecture svg{max-height:360px;filter:drop-shadow(0 12px 10px #28392e12)}
+html:root[data-theme=dark] body .architecture .room-label text{fill:#ece7da}
+html:root[data-theme=dark] body .architecture .room-label text+text{fill:#c2bba8}
+html:root[data-theme=dark] body .architecture .room-label path{stroke:#cbbd9a}
+html:root[data-theme=dark] body .architecture .room-label circle{fill:#d4c39a}
 body .office-strip{order:2;border-radius:4px;margin-bottom:22px}body .overview .workspace-health{order:3}
 body .macro-page-title{display:block;margin-bottom:17px}body .macro-page-title .eyebrow{display:none}
 body .macro-heading{display:none}body .macro-regions{margin-bottom:12px;justify-content:flex-start;width:fit-content;max-width:100%;background:transparent;border:0;border-radius:0;gap:6px}

@@ -41,7 +41,7 @@ function land(){
 export function consoleMapMarkup(){
  const a=MAP_NODES.IDN,b=MAP_NODES.USA,peak=arcPeak(a,b),{x,y,w,h}=MAP_VIEW;
  return `<svg class="cc-map-plot" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid meet" role="group" aria-labelledby="cc-map-title"><title id="cc-map-title">World equity indices · select a country or dot</title>
-<defs><pattern id="cc-dot" width="4.4" height="4.4" patternUnits="userSpaceOnUse"><circle cx="2.2" cy="2.2" r="1.25" class="cc-dot"/></pattern><pattern id="cc-dot-hi" width="4.4" height="4.4" patternUnits="userSpaceOnUse"><circle cx="2.2" cy="2.2" r="1.45" class="cc-dot-hi"/></pattern>
+<defs><pattern id="cc-dot" width="4.4" height="4.4" patternUnits="userSpaceOnUse"><circle cx="2.2" cy="2.2" r="1.62" class="cc-dot"/></pattern><pattern id="cc-dot-hi" width="4.4" height="4.4" patternUnits="userSpaceOnUse"><circle cx="2.2" cy="2.2" r="1.82" class="cc-dot-hi"/></pattern>
 <linearGradient id="cc-arc-ink" x1="${a.x}" y1="0" x2="${b.x}" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" class="cc-arc-stop-a"/><stop offset=".5" class="cc-arc-stop-b"/><stop offset="1" class="cc-arc-stop-a"/></linearGradient>
 <radialGradient id="cc-glow"><stop offset="0" class="cc-glow-in"/><stop offset="1" class="cc-glow-out"/></radialGradient>
 <g id="cc-world">${land()}</g></defs>

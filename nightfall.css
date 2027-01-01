@@ -286,7 +286,7 @@ html:root body :is(main#main:has(.stories),#office-dawn){
   & .feature-links{margin-top:15px}
  }
 }
-html:root[data-theme=light] body :is(main#main .lh-horizon,#office-dawn) .lh-sunrise{filter:invert(1);opacity:.66}
+html:root[data-theme=light] body :is(main#main .lh-horizon,#office-dawn) .lh-sunrise{filter:invert(1);opacity:.96}
 @media(prefers-reduced-motion:no-preference){
  html:root body:not(.lh-still) main#main:has(.stories){
   & .lh-sections button::after{transition:transform .22s,opacity .22s}
