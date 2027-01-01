@@ -353,3 +353,27 @@ export function chapterArt(host,topic,signal){
  if(!caps.has(key)){limb(body,key);caps.set(key,body);}
  else host.replaceChild(caps.get(key),body);
 }
+
+// About Longhand uses the same linked star points as the Research galaxy:
+// pale cores, blue haze, and thin rgba(176,205,255) traces.
+const ABOUT_FIELD=[[42,38],[96,72],[148,28],[210,54],[268,22],[332,48],[398,18],[456,62],[518,34],[574,78],[612,46],[28,128],[78,168],[124,214],[62,268],[118,318],[176,292],[188,348],[246,332],[304,356],[368,318],[424,348],[486,312],[542,338],[598,286],[622,214],[548,188],[492,142],[438,168],[372,128],[318,156],[256,118],[198,146],[154,98],[86,108],[36,198],[48,332],[132,42],[560,128],[600,352]];
+const ABOUT_FIGURE=[
+ {id:'meissa',x:248,y:46,r:2.1},
+ {id:'bellatrix',x:292,y:92,r:2.6},
+ {id:'betelgeuse',x:188,y:108,r:3.1},
+ {id:'mintaka',x:268,y:168,r:2.3},
+ {id:'alnilam',x:246,y:186,r:2.5},
+ {id:'alnitak',x:224,y:204,r:2.4},
+ {id:'saiph',x:198,y:292,r:2.7},
+ {id:'rigel',x:304,y:308,r:3.2},
+ {id:'hatysa',x:238,y:236,r:1.8},
+ {id:'nair',x:232,y:258,r:1.6}
+];
+const ABOUT_LINKS=[['meissa','bellatrix'],['meissa','betelgeuse'],['bellatrix','mintaka'],['betelgeuse','alnitak'],['mintaka','alnilam'],['alnilam','alnitak'],['alnitak','saiph'],['mintaka','rigel'],['saiph','rigel'],['alnilam','hatysa'],['hatysa','nair']];
+export function aboutConstellation(){
+ const stars=Object.fromEntries(ABOUT_FIGURE.map(star=>[star.id,star]));
+ const field=ABOUT_FIELD.map(([x,y],i)=>`<circle class="about-field-star" cx="${x}" cy="${y}" r="${i%7===0?1.15:.7}"/>`).join('');
+ const links=ABOUT_LINKS.map(([a,b])=>`<line class="about-constellation-link" x1="${stars[a].x}" y1="${stars[a].y}" x2="${stars[b].x}" y2="${stars[b].y}"/>`).join('');
+ const figure=ABOUT_FIGURE.map(star=>`<g class="about-constellation-star"><circle class="about-star-haze" cx="${star.x}" cy="${star.y}" r="${star.r*6.2}"/><circle class="about-star-core" cx="${star.x}" cy="${star.y}" r="${star.r}"/></g>`).join('');
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" role="img" aria-labelledby="about-constellation-title"><title id="about-constellation-title">A constellation of linked stars</title><defs><radialGradient id="about-star-haze" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#8cbaff" stop-opacity=".78"/><stop offset=".3" stop-color="#8cbaff" stop-opacity=".18"/><stop offset="1" stop-color="#8cbaff" stop-opacity="0"/></radialGradient></defs>${field}${links}${figure}</svg>`;
+}
