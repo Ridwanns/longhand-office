@@ -1,6 +1,6 @@
 // A satellite vista drawn with the same Three.js camera as the Office sky.
 // Natural Earth coordinates become a rotating sphere, never a flat map transform.
-import {Vector3,Matrix4} from './three-camera.js';
+import {Matrix4} from './three-camera.js';
 import {skyCamera} from './office-sky.js';
 import {MAP_COUNTRIES} from './macro-map-data.js';
 
@@ -18,9 +18,15 @@ function geography(){
   const y=1-(i+.5)*2/n,t=i*2.399963229728653%(Math.PI*2)-Math.PI;
   const lat=Math.asin(y),r=Math.sqrt(1-y*y);
   const u=Math.floor(500+t*500/Math.PI),v=Math.floor(250-lat*500/Math.PI);
-  if(rgba[4*(u+1000*v)+3]>110)land.push(new Vector3(Math.sin(t)*r,y,Math.cos(t)*r));
+  if(rgba[4*(u+1000*v)+3]>110)land.push(Math.sin(t)*r,y,Math.cos(t)*r);
  }
- return earth=land;
+ return earth=Float32Array.from(land);
+}
+function apply(m,x,y,z,out){
+ const w=m[3]*x+m[7]*y+m[11]*z+m[15]||1;
+ out[0]=(m[0]*x+m[4]*y+m[8]*z+m[12])/w;
+ out[1]=(m[1]*x+m[5]*y+m[9]*z+m[13])/w;
+ out[2]=(m[2]*x+m[6]*y+m[10]*z+m[14])/w;
 }
 function halo(ctx,x,y,r,color,opacity){
  const light=ctx.createRadialGradient(x,y,0,x,y,r);
@@ -47,11 +53,11 @@ export function mountOrbit(host,signal){
   pigment.putImageData(frame,0,0);sync();
  },{once:true,signal});
  relief.src=new URL('./lunar-relief.webp',import.meta.url).href;
- const camera=skyCamera(1),model=new Matrix4(),view=new Matrix4(),tilt=new Matrix4(),v=new Vector3();
+ const camera=skyCamera(1),model=new Matrix4(),view=new Matrix4(),tilt=new Matrix4();
  camera.position.z=6;camera.updateMatrixWorld();
  const land=geography();
  const moving=matchMedia('(prefers-reduced-motion: reduce)');
- const still=()=>moving.matches||document.body.classList.contains('lh-still');
+ const still=()=>moving.matches||document.body.classList.contains('lh-still')||Boolean(document.querySelector('dialog[open]')&&!document.querySelector('dialog[open]').contains(canvas));
  let frame=0,last=0,time=0,inside=false,w=0,h=0,aim=0,sway=0;
  const stars=Array.from({length:425},(_,i)=>[(i*.7548776662)%1,(i*.569840296)%1,.4+.6*Math.sin(i*136.211)**2]);
  function draw(){
@@ -80,14 +86,23 @@ export function mountOrbit(host,signal){
   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   const scale=radius*Math.sqrt(35)/2;
   ctx.fillStyle=dark?'#ffe6ae':'#4e3518';
-  for(const point of land){
-   v.copy(point).applyMatrix4(model);
-   if(v.z<1/6||cy-v.y*radius*1.18>h+3)continue;
-   const lightLevel=Math.max(0,-v.x*.48+v.y*.73-v.z*.12);
-   const size=Math.max(.92,radius*.0071)*(.58+v.z*.56);
-   v.applyMatrix4(view);
-   ctx.globalAlpha=(dark?.34:.48)+.58*lightLevel;
-   ctx.fillRect(cx+v.x*scale,cy-v.y*scale,size,size);
+  const buckets=Array.from({length:256},()=>null),m=model.elements,p=view.elements,modelPt=[0,0,0],viewPt=[0,0,0];
+  for(let i=0;i<land.length;i+=3){
+   apply(m,land[i],land[i+1],land[i+2],modelPt);
+   const vx=modelPt[0],vy=modelPt[1],vz=modelPt[2];
+   if(vz<1/6||cy-vy*radius*1.18>h+3)continue;
+   const lightLevel=Math.max(0,-vx*.48+vy*.73-vz*.12);
+   const size=Math.max(.92,radius*.0071)*(.58+vz*.56);
+   apply(p,vx,vy,vz,viewPt);
+   const alpha=Math.round(255*((dark?.34:.48)+.58*lightLevel));
+   (buckets[alpha]??=[]).push(cx+viewPt[0]*scale,cy-viewPt[1]*scale,size);
+  }
+  for(let alpha=1;alpha<256;alpha++){
+   const batch=buckets[alpha];
+   if(!batch)continue;
+   ctx.globalAlpha=alpha/255;ctx.beginPath();
+   for(let i=0;i<batch.length;i+=3)ctx.rect(batch[i],batch[i+1],batch[i+2],batch[i+2]);
+   ctx.fill();
   }
   ctx.restore();
   ctx.strokeStyle=light;ctx.globalAlpha=dark?.88:.72;ctx.lineWidth=dark?1.05:.95;
@@ -113,6 +128,7 @@ export function mountOrbit(host,signal){
   ctx.globalAlpha=1;
  }
  function animate(now){
+  if(still()||!inside||document.hidden||signal.aborted){frame=0;return}
   if(now-last>=1000/24){
    const dt=Math.min(.1,(now-last)/1000);
    last=now;time+=dt;sway+=(aim-sway)*(1-Math.exp(-dt*3.5));draw();
@@ -138,6 +154,7 @@ export function mountOrbit(host,signal){
  style.observe(document.body,{attributes:true,attributeFilter:['class']});
  document.addEventListener('visibilitychange',sync,{signal});
  moving.addEventListener('change',sync,{signal});
+ for(const type of ['toggle','close'])document.addEventListener(type,sync,{capture:true,signal});
  host.addEventListener('pointermove',e=>{aim=e.clientX/innerWidth-.5},{passive:true,signal});
  signal.addEventListener('abort',()=>{cancelAnimationFrame(frame);size.disconnect();visible.disconnect();style.disconnect();canvas.remove()},{once:true});
 }

@@ -1371,6 +1371,7 @@ html:root body main#main .scene-sky{
   & .scene-sky .scene-streams path{animation:flow-stream 14s linear infinite;transition:stroke-width .3s ease-out}
   & .scene-sky .scene-streams path:nth-child(2){animation-duration:19s;animation-delay:-7s}
   & .scene-sky .scene-streams path:nth-child(3){animation-duration:25s;animation-delay:-18s}
+  & :is(.view-off,[hidden],[inert]) .scene-streams path{animation-play-state:paused}
   & .obs .gallery-stage:not(.board-focus) .board-preview{animation:board-show .35s cubic-bezier(.2,.74,.22,1) backwards}
   & .gallery-stage:not(.board-focus) .board-preview:nth-child(3n+2){animation-delay:45ms}
   & .gallery-stage:not(.board-focus) .board-preview:nth-child(3n){animation-delay:90ms}
