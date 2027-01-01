@@ -1,4 +1,5 @@
 import {mountForecastPanel} from './forecast-panel.js';
+import {forwardFit,supportsForward} from './prediction-math.js';
 import {combineReturns,ensembleFit} from './ensemble-forecast.js';
 import {shrinkageComparison} from './shrinkage-forecast.js';
 import {adaptiveForDisplay} from './adaptive-forecast.js';
@@ -59,7 +60,8 @@ function ensembleSummary(run,h,m,shrink,percent){
  if(run.config.basis!=='adjusted'||run.dataset.metadata.instrumentType!=='EQUITY'||
     !['US','IDX'].includes(run.config.market))return '';
  const date=run.dataset.observations.at(-1).date;
- const fit=ensembleFit(run.config.market,h,date);
+ const forward=supportsForward(run);
+ const fit=forward?forwardFit(run.config.market,h):ensembleFit(run.config.market,h,date);
  if(!fit)return '<p class="quiet-note">Ensemble v1 has monthly fits for 2025 and 2026 only.</p>';
  const mix=combineReturns({ar:shrink.ar,adaptive:m.prediction,shrinkage:shrink.prediction,variance:shrink.variance},h,fit);
  const names=['Damped AR','Adaptive','Shrinkage'];
@@ -68,8 +70,8 @@ function ensembleSummary(run,h,m,shrink,percent){
   <div>Market weights through ${esc(researchDate(fit.last))}</div>
   <details><summary>Weights and correction</summary>
    <dl>${names.map((name,i)=>`<div><dt>${name}</dt><dd>${percent(mix.weights[i])}</dd></div>`).join('')}</dl>
-   <p>The volatility correction is ${(mix.correction*100).toFixed(4)} log percentage points. The fit uses ${fit.n.toLocaleString('en-US')} completed market windows. This is a retrospective estimate.</p>
-   <button type="button" class="secondary" data-lab-view-next="comparison" data-compare-group="${run.config.market}-${h}-${date.slice(0,4)}">Compare ${run.config.market} · ${h} sessions</button>
+   <p>The volatility correction is ${(mix.correction*100).toFixed(4)} log percentage points. The fit uses ${fit.n.toLocaleString('en-US')} completed market windows. ${forward?'The forward test holds December 2026 weights fixed.':'This is a retrospective estimate.'}</p>
+   <button type="button" class="secondary" data-lab-view-next="comparison" data-compare-group="${run.config.market}-${h}-${forward?'2026':date.slice(0,4)}">Compare ${run.config.market} · ${h} sessions</button>
   </details>
  </div>`;
 }
