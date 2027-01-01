@@ -592,12 +592,13 @@ html:root body main#main .publication-points a{
 }
 .publication-points a:is(:hover,:focus-visible)::before{box-shadow:0 0 0 8px var(--cc-glow),0 0 22px var(--cc-brass)}
 .publication-atlas output{grid-column:1/-1;min-height:2.8em;font:500 16px/1.4 var(--lh-body);color:var(--cc-ink)}
-html:root body main#main.cc .lh-methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;margin:10px 0 24px}
+html:root body main#main.cc .lh-methods{display:flex;flex-wrap:wrap;gap:4px 22px;margin:10px 0 24px}
 html:root body main#main.cc .lh-methods button{
- display:flex;align-items:center;justify-content:space-between;gap:8px;padding:15px;
- font:500 16px/1.35 var(--lh-body);text-align:left;background:var(--lh-frost);color:var(--cc-ink);border:0;border-radius:10px;cursor:pointer
+ display:inline-flex;align-items:center;gap:8px;padding:8px 0 10px;
+ font:500 15px/1.35 var(--lh-body);text-align:left;background:transparent;color:var(--cc-ink2);
+ border:0;border-bottom:2px solid transparent;border-radius:0;cursor:pointer
 }
-html:root body main#main.cc .lh-methods button:hover{background:var(--cc-brass-soft)}
+html:root body main#main.cc .lh-methods button:hover{background:transparent;color:var(--cc-brass)}
 @media(max-width:700px){
  html:root body main#main .publication-atlas{grid-template-columns:repeat(2,minmax(0,1fr))}
  html:root body main#main .lh-sheet-markets .lead-sec.lh-illustrated>.lh-engraving{opacity:.27}

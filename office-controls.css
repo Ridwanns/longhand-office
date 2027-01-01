@@ -342,7 +342,7 @@ html:root body[data-sheet=research] main#main.cc .research-lab {
   & .valuation-unit-summary dd{margin:0;text-align:right}
  }
 
- & :is(.atlas-actions,.lab-tool-links){gap:10px;align-items:end;flex-wrap:wrap}
+ & :is(.atlas-actions,.lab-tool-links){gap:10px 22px;align-items:end;flex-wrap:wrap}
  & #lab-thesis [data-lab-thesis]{max-width:69ch;padding:12px 0}
  & #lab-thesis [data-lab-thesis] h3{font:var(--field-heading);margin:0 0 8px}
  & #lab-thesis .lab-tool-links{align-items:center;gap:20px;padding:0}

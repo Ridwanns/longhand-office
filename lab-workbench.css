@@ -23,7 +23,14 @@ html:root body main#main.cc .wb :is(select,input:not([type=range]),button){
 }
 html:root body main#main.cc .wb label :is(select,input){width:100%}
 html:root body main#main.cc .wb button{cursor:pointer}
-html:root body main#main.cc .wb button:is([aria-pressed=true],:hover){background:var(--cc-brass-soft);border-color:var(--cc-brass)}
+html:root body main#main.cc .wb button:not(.wb-heat button){
+ background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;
+ box-shadow:none;padding:6px 0;color:var(--cc-ink2)
+}
+html:root body main#main.cc .wb button:not(.wb-heat button):is([aria-pressed=true],:hover){
+ background:transparent;border-color:transparent;color:var(--cc-brass)
+}
+html:root body main#main.cc .wb button[aria-pressed=true]:not(.wb-heat button){border-bottom-color:currentColor}
 html:root body main#main.cc .wb :focus-visible{outline:2px solid var(--cc-brass);outline-offset:2px}
 .wb [data-symbols],.wb [data-apply],.wb-inputs label:has([name=strategy]){grid-column:1/-1}
 .wb-asset{flex-wrap:nowrap;margin:4px 0}
@@ -68,8 +75,9 @@ html:root body main#main.cc .wb h2{scroll-margin-top:120px}
 .wb [data-sweep] output{font:500 13px var(--lh-mono);color:var(--cc-ink)}
 .wb-l2{stroke:var(--cc-ink);stroke-width:1;stroke-dasharray:2 4}
 .wb-topics{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-html:root body main#main.cc .wb-topics button{border:0;color:var(--cc-ink2);font:500 14px var(--lh-body);padding:8px 12px;background:none;cursor:pointer}
-html:root body main#main.cc .wb-topics button:is(:hover,[aria-pressed=true]){color:var(--cc-ink);background:var(--cc-brass-soft);border-radius:7px}
+html:root body main#main.cc .wb-topics button{border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--cc-ink2);font:500 14px var(--lh-body);padding:8px 0;background:none;cursor:pointer}
+html:root body main#main.cc .wb-topics button:is(:hover,[aria-pressed=true]){color:var(--cc-brass);background:transparent}
+html:root body main#main.cc .wb-topics button[aria-pressed=true]{border-bottom-color:currentColor}
 @media(max-width:560px){
  html:root body main#main.cc .wb .wb-header>select{flex:1;width:0}
 }
