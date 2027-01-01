@@ -1164,11 +1164,13 @@ html:root body main#main .lh-sheet.cc #mtabs[data-switcher] .seg button.on{
  html:root body main#main .quant-head.lh-illustrated[data-artwork] .desk-mode{gap:6px}
 }
 
+/* Only the desktop shell keeps its masthead pinned while scrolling. */
+html:root body[data-sheet=research] main#main.cc nav.research-views{top:0}
+@media(min-width:1001px){
+ html:root body[data-sheet=research] main#main.cc nav.research-views{top:var(--lh-masthead-height,64px)}
+}
 @media(min-width:961px){
- html:root body main#main .lh-sheet.cc #mtabs[data-switcher],
- html:root body[data-sheet=research] main#main.cc nav.research-views{
-  top:var(--lh-masthead-height,58px)
- }
+ html:root body main#main .lh-sheet.cc #mtabs[data-switcher]{top:var(--lh-masthead-height,58px)}
  html:root body[data-office-scrolled] main#main .lh-sheet.cc #mtabs[data-switcher]{
   background:color-mix(in srgb,var(--cc-ground) 85%,transparent)!important
  }

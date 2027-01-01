@@ -2,7 +2,9 @@
 
 **Pertahankan pemenang lama sebagai pembanding RMSE.** Di empat kelompok 2026, belum ada bukti untuk menggantinya dengan satu ensemble. Hasil terbaik model gabungan ada pada galat absolut AS 20 sesi. Pada horizon itu MAE Ensemble 12,1396 mengungguli Shrinkage 12,1545. RMSE masih lebih tinggi, sehingga keunggulan MAE tidak cukup untuk menyimpulkan bahwa kesalahan besar lebih terkendali.
 
-Buka **Research Lab → Models → Model comparison** atau `#quant/view/comparison`. Baris atas menunjukkan perbaikan Ensemble terhadap pemenang masing-masing kelompok dari 13 model lama. Pilih tahun pemenang, Equal mix, Stack atau Zero. Pada RMSE dan MAE, angka positif berarti galat lebih rendah. Pada Direction, selisih dalam poin persentase. Klik kelompok untuk melihat grafik bulanan, bobot rata-rata, koreksi dan hasil uji tanggal alternatif terhadap pemenang RMSE lama. Buka **Method, sample and limits** untuk mengunduh 192 set koefisien Ensemble dan Stack. CSV utama memuat 5.184 baris skor.
+Buka **Research Lab → Models → Model comparison** atau `#quant/view/comparison`. Tabel ringkas memuat empat peringkat teratas, pemenang tiap kolom, Ensemble, model yang dipilih dan pembandingnya. **Show all 16 models** membuka seluruh peringkat return. Bulan tanpa pasangan uji ditandai sebagai kosong.
+
+Buka **Compare Ensemble across markets** untuk memilih pemenang dari 13 model awal, Equal mix, Stack atau Zero. Pada RMSE dan MAE, angka positif berarti galat lebih rendah. Pada Direction, selisih dalam poin persentase. Pilih kelompok untuk melihat grafik bulanan. **Weights and stability** memuat bobot, koreksi dan uji tanggal alternatif terhadap pemenang RMSE lama. **Method, sample and limits** menyediakan 192 set koefisien Ensemble dan Stack. CSV utama memuat 5.184 baris skor.
 
 ## Evaluasi utama
 

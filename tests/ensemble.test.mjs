@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ensembleForecaster,ensembleFit,combineReturns} from '../ensemble-forecast.js';
 import {ensembleResults as extra} from '../ensemble-results.js';
-import {matchup,ranking,comparisonData,weightsCSV} from '../model-comparison.js';
+import {matchup,ranking,comparisonData,weightsCSV,calendarMonths} from '../model-comparison.js';
 import {shifted} from '../ensemble-shift.js';
 import {benchmark as old} from '../equity-benchmark.js';
 import {adaptiveForecaster} from '../adaptive-forecast.js';
@@ -95,4 +95,15 @@ test('Ensemble scores stay paired with the frozen field. Shifted origins stay se
  }
  assert.equal(n,289978);
  assert.equal(shiftN,567513);
+});
+
+test('Calendar gaps preserve month positions and matched sample counts in all eight cohorts',()=>{
+ for(const row of Object.values(comparisonData.cohorts)){
+  const months=calendarMonths(row);
+  assert.equal(months.length,12);
+  assert.deepEqual(months.filter(Boolean),row.monthly);
+  assert.equal(months.reduce((n,m)=>n+(m?.n??0),0),row.n);
+  months.forEach((m,i)=>{if(m)assert.equal(Number(m.end.slice(5,7)),i+1);});
+ }
+ assert.equal(calendarMonths(comparisonData.cohorts['IDX-20-2025'])[3],null);
 });

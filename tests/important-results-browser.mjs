@@ -33,6 +33,13 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   check('First '+h+'-session result is inspectable with a keyboard',await surface.getAttribute('aria-valuenow')==='1'&&!await readout.innerText().then(t=>t.includes('Pending')));
   await surface.press('ArrowRight');
   check('One window per cursor step for '+h+' sessions',await surface.getAttribute('aria-valuenow')==='2');
+  const selected=await readout.innerText();
+  await forecastPanel.locator('[data-fp-range]').check();
+  await forecastPanel.locator('[data-fp-view=probability]').click();
+  check('Probability preserves the '+h+'-session date and hides the return range control',await readout.innerText()===selected&&!await forecastPanel.locator('[data-fp-range]').count());
+  await forecastPanel.locator('[data-fp-view=return]').click();
+  check('Returning to returns preserves the interval and window for '+h+' sessions',await readout.innerText()===selected&&await forecastPanel.locator('[data-fp-range]').isChecked());
+  await forecastPanel.locator('[data-fp-range]').uncheck();
   await surface.press('End');
   check('Return and probability comparisons share the same '+h+'-session selection',await readout.innerText().then(t=>t.includes('Pending')&&t.includes('P(rise)'))&&await forecastPanel.locator('.fp-score').count()===3);
   await surface.click({position:{x:15,y:30}});

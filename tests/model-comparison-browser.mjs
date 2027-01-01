@@ -19,6 +19,19 @@ export async function run(page,base){
  assert.equal(await detail.locator('[data-mc-reference]').inputValue(),'Adaptive');
  assert.equal(await detail.locator('.mc-weight-keys span').count(),3);
  assert.equal(await detail.locator('.mc-ribbon rect').count(),3);
+ const expand=panel.locator('[data-mc-expand]');
+ assert.equal(await expand.getAttribute('aria-expanded'),'false');
+ assert.deepEqual(await panel.locator('[data-mc-model]:visible').evaluateAll(bs=>bs.map(b=>b.dataset.mcModel)),
+  ranking(benchmark.cohorts['IDX-20-2026'],'rmse').filter(r=>r.rank<=4||r.name==='Ensemble'||r.name==='Shrinkage').map(r=>r.name));
+ assert.equal(await panel.locator('[data-heat=best]:visible').count(),4);
+ await track.press('Home');
+ assert.match(await panel.locator('.mc-readout').innerText(),/No matched windows/);
+ assert.equal(await panel.locator('.mc-months>span').count(),12);
+ await track.press('End');
+ assert.equal(await detail.locator('.mc-stress').isVisible(),false);
+ await detail.locator('.mc-analysis>summary').click();
+ await panel.locator('.mc-comparisons>summary').click();
+ checks.push('Compact ranking and correct gaps on the twelve-month axis');
  assert.ok(await panel.locator('.mc-scale path:last-child').evaluateAll(paths=>paths.length===4&&paths.every(p=>p.getTotalLength()>0)));
  assert.ok((await detail.locator('.mc-stress').innerText()).includes('Different start dates'));
  await detail.locator('.mc-stress summary').click();
@@ -58,6 +71,8 @@ export async function run(page,base){
   }
  }
  await panel.locator('[data-mc-metric=rmse]').click();
+ await expand.click();
+ assert.equal(await panel.locator('[data-mc-model]:visible').count(),16);
  await panel.locator('[data-column=IDX-5][data-mc-cell=Shrinkage]').click();
  assert.equal(await panel.locator('.mc-detail h3').innerText(),'Shrinkage');
  assert.ok((await panel.locator('.mc-split').innerText()).includes('IDX · 5 sessions'));
@@ -102,6 +117,8 @@ export async function run(page,base){
  }
  await panel.locator('[data-mc-cell=Logistic][data-column=US-20]').click();
  assert.equal(await page.evaluate(()=>document.activeElement.matches('[data-mc-reference]')),true);
+ await page.waitForFunction(()=>Math.abs(document.querySelector('.research-views').getBoundingClientRect().top)<1,null,{timeout:3500});
+ checks.push('Mobile Research tabs sit at the top after the masthead scrolls away');
  await panel.locator('.mc-back').click();
  assert.equal(await page.evaluate(()=>document.activeElement.matches('[data-mc-model=Logistic]')),true);
  checks.push('Mobile scores move to the chart and return to the selected model');

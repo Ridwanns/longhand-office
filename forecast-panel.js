@@ -8,86 +8,87 @@ const ret=x=>Number.isFinite(x)&&Number.isFinite(Math.expm1(x))?signed.format(Ma
 const dates=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const date=s=>dates.format(new Date(s));
 const range=i=>i?ret(i.lower)+' to '+ret(i.upper):'Unavailable';
-const tick=v=>Math.round(v*100)+'%';
 const number=v=>Number.isFinite(v)?v.toFixed(4):'—';
 const path=(points,css)=>`<path class="${css}" d="M${points.join(' L')}" vector-effect="non-scaling-stroke"/>`;
 const breached=r=>r.interval&&r.actual!=null&&(r.actual>r.interval.upper||r.actual<r.interval.lower);
 
-// Each column represents a whole non-overlapping test window. The open column
-// at the right represents the current forecast, with no fabricated observation.
-function geometry(rows){
+// Display one quantity at a time. Omit the interval from the return domain when hidden.
+function geometry(rows,probability,band){
  const step=1000/rows.length,x=i=>(i+.5)*step;
- const largest=Math.max(.001,...rows.flatMap(r=>[r.actual,r.prediction,r.interval?.lower,r.interval?.upper])
-  .filter(Number.isFinite).map(v=>Math.abs(Math.expm1(v))));
+ const values=rows.flatMap(r=>probability?[r.odds?.up,r.odds?.frequency]:
+  [r.actual,r.prediction,...(band&&r.interval?[r.interval.lower,r.interval.upper]:[])]).filter(Number.isFinite);
+ const center=probability ? .5 : 0;
+ const deviations=values.map(v=>probability?v-center:Math.expm1(v)).filter(Number.isFinite);
+ const largest=Math.max(probability ? .05 : .001,...deviations.map(Math.abs));
  const unit=10**Math.floor(Math.log10(largest));
- const extent=unit*Math.ceil(largest/unit*2)/2;
- const y=v=>107-98*Math.expm1(v)/extent;
- const spread=Math.min(.5,Math.ceil(10*Math.max(.1,...rows.flatMap(r=>r.odds?[Math.abs(r.odds.up-.5),Math.abs(r.odds.frequency-.5)]:[])))/10);
- const py=p=>260-35*(p-.5)/spread;
- const lines=[9,58,107,156,205,225,260,295].map(v=>path(['0 '+v,'1000 '+v],v===107||v===260?'fp-zero':'fp-rule')).join('');
- const bands=[],bars=[],odds=[],reference=[],misses=[];
- let previous=null;
- for(const [i,r] of rows.entries()){
-  const cx=x(i),w=step*.56;
-  if(r.interval){
+ const extent=Math.min(probability ? .5 : Infinity,Math.ceil(largest/unit*2)*unit/2);
+ const y=v=>110-98*(probability?v-center:Math.expm1(v))/extent;
+ const lines=[12,61,110,159,208].map(v=>path(['0 '+v,'1000 '+v],v===110?'fp-zero':'fp-rule')).join('');
+ const bands=[],bars=[],traces=[],dots=[];
+ const curves=probability?[['fp-reference',r=>r.odds?.frequency],['fp-odds',r=>r.odds?.up]]:[['fp-estimate',r=>r.prediction]];
+ for(const [css,read] of curves){
+  let run=[];
+  function flush(){
+   if(run.length>1)traces.push(path(run,css));
+   run=[];
+  }
+  rows.forEach((row,i)=>{
+   const v=read(row);
+   if(!Number.isFinite(v)){flush();return;}
+   run.push(x(i)+' '+y(v));
+   if(css!=='fp-reference'&&(i===rows.length-1||rows.length<=30))
+    dots.push(`<path d="M${x(i)} ${y(v)}h.01" vector-effect="non-scaling-stroke" class="${css} fp-dot"/>`);
+  });
+  flush();
+ }
+ if(!probability)for(const [i,r] of rows.entries()){
+  const cx=x(i),w=step*.5;
+  if(band&&r.interval){
    const high=y(r.interval.upper),low=y(r.interval.lower);
-   bands.push(`<rect x="${cx-step/2}" y="${high}" width="${step+.1}" height="${low-high}" class="fp-band"/>`);
-   for(const [v,key] of [[high,'upper'],[low,'lower']]){
-    const start=previous?y(previous[key]):v;
-    bands.push(path([(cx-step/2)+' '+start,(cx-step/2)+' '+v,(cx+step/2)+' '+v],'fp-bound'));
+   bands.push(`<rect x="${i*step}" y="${high}" width="${step+.05}" height="${low-high}" class="fp-band"/>`);
+   for(const key of ['upper','lower']){
+    const prev=rows[i-1]?.interval||r.interval,v=y(r.interval[key]);
+    bands.push(path([i*step+' '+y(prev[key]),i*step+' '+v,(i+1)*step+' '+v],'fp-bound'));
    }
   }
-  previous=r.interval;
-  if(r.actual!=null){
-   const end=y(r.actual);
-   bars.push(`<rect class="${r.actual>0?'fp-rise':r.actual<0?'fp-fall':'fp-flat'}" x="${cx-w/2}" width="${w}" y="${Math.min(107,end)}" height="${Math.max(1,Math.abs(107-end))}"/>`);
-   if(breached(r))misses.push(path([(cx-w/2)+' '+end,(cx+w/2)+' '+end],'fp-miss'));
-  }
-  if(r.odds){
-   odds.push(cx+' '+py(r.odds.up));
-   reference.push(cx+' '+py(r.odds.frequency));
-  }
+  if(r.actual==null)continue;
+  const end=y(r.actual);
+  bars.push(`<rect class="${r.actual>0?'fp-rise':r.actual<0?'fp-fall':'fp-flat'}" x="${cx-w/2}" width="${w}" y="${Math.min(110,end)}" height="${Math.max(.8,Math.abs(110-end))}"/>`);
+  if(band&&breached(r))bars.push(path([(cx-w/2)+' '+end,(cx+w/2)+' '+end],'fp-miss'));
  }
- const forecasts=rows.map((r,i)=>x(i)+' '+y(r.prediction));
- const last=rows.at(-1),lastX=x(rows.length-1);
- const axis=[pct(extent),'0%',pct(-extent),tick(.5+spread),'50%',tick(.5-spread)];
+ const axis=[center+extent,center,center-extent].map(v=>v===0?'0%':pct(v));
+ const middle=rows.length>3?date(rows[Math.floor((rows.length-1)/2)].end):'';
  return `<div class="fp-axis" aria-hidden="true">${axis.map(s=>'<span>'+s+'</span>').join('')}</div>
- <div class="fp-surface" data-spread="${spread}" data-extent="${extent}" tabindex="0" role="slider" aria-label="Inspect forecast windows" aria-valuemin="1" aria-valuemax="${rows.length}">
-  <svg viewBox="0 0 1000 304" preserveAspectRatio="none" aria-hidden="true">
-   <rect x="${1000-step}" width="${step}" height="304" class="fp-open"/>
-   ${lines}${bands.join('')}${bars.join('')}${misses.join('')}
-   ${path(forecasts,'fp-estimate')}${reference.length?path(reference,'fp-reference'):''}${odds.length?path(odds,'fp-odds'):''}
-   <g data-fp-cursor><line y1="0" y2="304" vector-effect="non-scaling-stroke"/>
-    <rect class="fp-cursor-point" x="-5" width="10" height="6"/>
-    <rect class="fp-cursor-odds" x="-5" width="10" height="6"/>
-   </g>
-   <path d="M${lastX-6} ${y(last.prediction)}h12" class="fp-estimate" vector-effect="non-scaling-stroke"/>
+ <div class="fp-surface" tabindex="0" role="slider" aria-label="Inspect ${probability?'rise probability':'return'} windows" aria-valuemin="1" aria-valuemax="${rows.length}">
+  <svg viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">
+   <rect x="${1000-step}" width="${step}" height="220" class="fp-open"/>
+   ${lines}${bands.join('')}${bars.join('')}${traces.join('')}${dots.join('')}
+   <line data-fp-cursor y1="0" y2="220" vector-effect="non-scaling-stroke"/>
   </svg>
-  <div class="fp-dates"><span>${date(rows[0].end)}</span><span>${date(rows[Math.floor(rows.length/2)].end)}</span><span>Next</span></div>
+  <div class="fp-dates"><span>${date(rows[0].end)}</span><span>${middle}</span><span>Next</span></div>
  </div>`;
 }
 
-function inspect(el,rows){
+// Both modes, pointer and keyboard use the same selected window. Never mix
+// the open forecast with an observed return from a different target date.
+function inspect(el,rows,state){
  const surface=el.querySelector('.fp-surface'),cursor=surface.querySelector('[data-fp-cursor]');
  const output=el.querySelector('.fp-readout');
- const extent=Number(surface.dataset.extent),spread=Number(surface.dataset.spread);
  let index=-1;
  function select(value){
   const i=Math.min(rows.length-1,Math.max(0,value));
   if(index===i)return;
   index=i;
+  state.offset=rows.length-1-i;
   const r=rows[i],future=r.actual==null;
-  const label=future?'Next '+r.horizon+' sessions':date(r.end);
-  const values=[[future?'Horizon':'Window ending',label],['Estimate',ret(r.prediction)],['Actual',future?'Pending':ret(r.actual)],
-   ['90% range',range(r.interval)],['P(rise)',pct(r.odds?.up)],['Base rate',pct(r.odds?.frequency)]];
+  const values=[[future?'From '+date(state.cutoff):'Window ending',future?'Next '+r.horizon+' sessions':date(r.end)],
+   ['Estimate',ret(r.prediction)],['Actual',future?'Pending':ret(r.actual)],['P(rise)',pct(r.odds?.up)],
+   ['Base rate',pct(r.odds?.frequency)],['90% range',range(r.interval)]];
   output.innerHTML=values.map(([key,v])=>`<div><dt>${key}</dt><dd>${v}</dd></div>`).join('');
   surface.setAttribute('aria-valuenow',String(i+1));
   surface.setAttribute('aria-valuetext',values.map(pair=>pair.join(' ')).join(', '));
   cursor.setAttribute('transform','translate('+((i+.5)*1000/rows.length)+' 0)');
-  cursor.querySelector('.fp-cursor-point').setAttribute('y',104-98*Math.expm1(r.prediction)/extent);
-  const dot=cursor.querySelector('.fp-cursor-odds');
-  dot.setAttribute('visibility',r.odds?'visible':'hidden');
-  if(r.odds)dot.setAttribute('y',257-35*(r.odds.up-.5)/spread);
+  el.querySelector('[data-fp-latest]').hidden=future;
  }
  const point=e=>{
   const box=surface.getBoundingClientRect();
@@ -95,23 +96,22 @@ function inspect(el,rows){
  };
  surface.onpointerdown=point;
  surface.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)point(e);};
- surface.onpointerleave=e=>{if(e.pointerType==='mouse'&&!surface.matches(':focus'))select(rows.length-1);};
  surface.onkeydown=e=>{
   const keys={ArrowLeft:index-1,ArrowDown:index-1,ArrowRight:index+1,ArrowUp:index+1,Home:0,End:rows.length-1};
   if(Object.hasOwn(keys,e.key)){e.preventDefault();select(keys[e.key]);}
  };
- select(rows.length-1);
+ el.querySelector('[data-fp-latest]').onclick=()=>{select(rows.length-1);surface.focus({preventScroll:true});};
+ select(rows.length-1-state.offset);
 }
 
 function evidence(m){
  const s=m.probabilityScores;
- if(!s)return '<p>Needs 12 completed training windows before probability scoring.</p>';
- const result=s.brier<Math.min(.25,s.frequencyBrier)?'Lower error than both references':s.brier>=Math.max(.25,s.frequencyBrier)?'No improvement over either reference':'Mixed results against references';
+ if(!s)return '<p>At least 12 completed training windows are needed to score probabilities.</p>';
  const scores=[['Logistic blend',s.brier],['Historical frequency',s.frequencyBrier],['Even odds',.25]];
- const max=Math.max(...scores.map(([,v])=>v));
- return `<div class="fp-evidence"><div><b>Brier score</b><span>Lower is better</span></div>
- ${scores.map(([label,v])=>`<div class="fp-score"><span>${label}</span><svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="${v/max*100}" height="6"/></svg><b>${number(v)}</b></div>`).join('')}
- <p>${result} across ${s.count} test windows.${s.count<30?' Limited sample.':''}</p></div>`;
+ return `<div class="fp-evidence">
+  <div><b>Brier score</b><span>Lower is better</span></div>
+  ${scores.map(([name,v])=>`<div class="fp-score"><span>${name}</span><b>${number(v)}</b></div>`).join('')}
+  <p>${s.count} scored windows${s.count<30?' · Limited sample':''}</p></div>`;
 }
 
 // Numeric decimals and validated ISO source dates. Never infer the next exchange date.
@@ -127,49 +127,60 @@ export function forecastCSV(model,cutoff){
 }
 
 export function mountForecastPanel(el,run){
- const source=run.dataset.observations.at(-1);
+ const cutoff=run.dataset.observations.at(-1).date;
+ const state={cutoff,offset:0,probability:false,band:false,all:false};
  let horizon=run.config.horizon===20?20:5;
  el.innerHTML=`<div class="fp-head"><h3>Forecast history <span>${esc(run.config.market)} · ${esc(run.config.ticker)}</span></h3>
   <div role="group" aria-label="Forecast horizon">${[5,20].map(h=>`<button type="button" data-fp-h="${h}">${h} sessions</button>`).join('')}</div></div>
   <div class="fp-body"></div>`;
- function draw(){
+ function draw(focus){
   for(const button of el.querySelectorAll('[data-fp-h]'))button.setAttribute('aria-pressed',String(Number(button.dataset.fpH)===horizon));
   const f=run.results.forecasts.find(item=>item.horizon===horizon);
   const m=f&&adaptiveForDisplay(run,f),body=el.querySelector('.fp-body');
   if(!m?.trail.length){body.textContent='No matched forecast windows in this history.';return;}
-  const rows=[...m.trail.slice(-48),m],scores=m.probabilityScores;
-  const count=rows.length-1,missed=rows.filter(breached).length,intervals=rows.slice(0,-1).filter(r=>r.interval).length;
-  const odds=m.odds?.up;
-  body.innerHTML=`<div class="fp-main">
-   <div class="fp-legend"><span>Actual return</span><span>Adaptive</span><span>90% range</span><span>Rise probability</span><span>Base rate</span></div>
-   <div class="fp-plot">${geometry(rows)}</div>
-   <dl class="fp-readout"></dl>
-   <div class="fp-caption"><span>${count} completed windows · ${intervals?missed+' of '+intervals+' outcomes outside the range':'No ranges to score yet'}. Use arrow keys to inspect.</span><button type="button" data-fp-export>Export history ↓</button></div>
-  </div>
-  <div class="fp-side">
-   <div class="fp-asof">Next ${horizon} sessions from ${date(source.date)} · Experimental</div>
-   <div class="fp-pair"><div><span>Return estimate</span><strong>${ret(m.prediction)}</strong></div><div><span>Chance of rise</span><strong>${pct(odds)}</strong></div></div>
-   <div class="fp-limits"><span>Empirical 90% range</span><b>${range(m.interval)}</b></div>
-   ${evidence(m)}
-   <details><summary>Method and calibration</summary>
-    <p>Experimental estimates from ${esc(run.config.basis)} closes. Adaptive models the return size. A separate ridge logistic model estimates a strictly higher close. An unchanged close counts as no rise.</p>
-    <p>${m.odds?'The current estimate uses '+m.odds.count+' completed windows. '+pct(m.odds.frequency)+' ended higher. ':''}${scores?'Across all '+scores.count+' tests the average estimate was '+pct(scores.meanUp)+'. The observed rise rate was '+pct(scores.observed)+'.':''}</p>
-    <p>Bars show realized returns. Contrasting tips mark observations outside the forecast range. The dashed line shows the historical rise rate in each training sample. The last column has no realized return. Historical scores cannot establish future accuracy.</p>
-   </details>
-  </div>`;
-  inspect(el,rows);
+  const {probability,band,all}=state;
+  const rows=[...(all?m.trail:m.trail.slice(-48)),m],s=m.probabilityScores;
+  const n=rows.length-1,intervals=m.trail.filter(r=>r.interval).length;
+  const open=body.querySelector('details')?.open;
+  body.innerHTML=`<dl class="fp-readout"></dl>
+   <div class="fp-controls">
+    <div role="group" aria-label="Chart measure">
+     <button type="button" data-fp-view="return" aria-pressed="${!probability}">Returns</button>
+     <button type="button" data-fp-view="probability" aria-pressed="${probability}">Rise probability</button>
+    </div>
+    <div class="fp-legend">${probability?'<span>Forecast</span><span>Base rate</span>':'<span>Actual</span><span>Adaptive</span>'}</div>
+    ${probability?'':`<label><input type="checkbox" data-fp-range ${band?'checked':''} ${intervals||m.interval?'':'disabled'}>90% range</label>`}
+   </div>
+   <div class="fp-plot" data-measure="${probability?'probability':'return'}">${geometry(rows,probability,band)}</div>
+   <div class="fp-caption"><span>${n===m.count?n:n+' of '+m.count} completed windows · Experimental</span>
+    <button type="button" data-fp-latest>Back to next forecast</button>
+    ${m.count>48?`<button type="button" data-fp-all>${all?'Latest 48':'Show all '+m.count}</button>`:''}
+    <button type="button" data-fp-export>Export history ↓</button>
+   </div>
+   <details ${open?'open':''}><summary>Method and calibration</summary>
+    <div class="fp-notes">${evidence(m)}
+     <div><p>Adaptive estimates returns from ${esc(run.config.basis)} closes. Logistic blend estimates the chance of a strictly higher close. Flat closes count as no rise. The next forecast is unscored.</p>
+     <p>${s?'Mean probability '+pct(s.meanUp)+' across '+s.count+' tests. Observed rise rate '+pct(s.observed)+'. ':''}${intervals?m.trail.filter(breached).length+' of '+intervals+' outcomes fell outside the empirical 90% range.':'At least 20 scaled errors are needed to estimate the range.'}</p>
+     <p>Use the arrow keys to inspect windows. Gaps mean a forecast was unavailable. Historical accuracy can change.</p></div>
+    </div>
+   </details>`;
+  inspect(el,rows,state);
+  for(const b of body.querySelectorAll('[data-fp-view]'))b.onclick=()=>{state.probability=b.dataset.fpView==='probability';draw('[data-fp-view="'+b.dataset.fpView+'"]');};
+  const toggle=body.querySelector('[data-fp-range]'),more=body.querySelector('[data-fp-all]');
+  if(toggle)toggle.onchange=()=>{state.band=toggle.checked;draw('[data-fp-range]');};
+  if(more)more.onclick=()=>{state.all=!state.all;draw('[data-fp-all]');};
+  if(focus)body.querySelector(focus)?.focus({preventScroll:true});
   body.querySelector('[data-fp-export]').onclick=()=>{
-   const blob=new Blob([forecastCSV(m,source.date)],{type:'text/csv;charset=utf-8'});
+   const blob=new Blob([forecastCSV(m,cutoff)],{type:'text/csv;charset=utf-8'});
    const a=document.createElement('a');
    a.href=URL.createObjectURL(blob);
-   a.download=['forecast',run.config.market,run.config.ticker,run.config.basis,horizon,source.date].join('-')+'.csv';
+   a.download=['forecast',run.config.market,run.config.ticker,run.config.basis,horizon,cutoff].join('-')+'.csv';
    a.click();
    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
  }
  for(const button of el.querySelectorAll('[data-fp-h]'))button.onclick=()=>{
-  horizon=Number(button.dataset.fpH);
-  draw();
+  horizon=Number(button.dataset.fpH);state.offset=0;draw();
  };
  draw();
 }
