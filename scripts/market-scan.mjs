@@ -13,6 +13,8 @@ import {addMetrics} from './stock-metrics.mjs';
 import {checkMetrics} from '../stock-tools.js';
 import {collectStatements,fetchRates} from './scorecard-statements.mjs';
 import {addFinancialScores,reviewTargets} from './scorecard-finance.mjs';
+import {fillExchangeRates,supplementStatements} from './scorecard-sources.mjs';
+import {addActivity} from './stock-metrics.mjs';
 
 const horizon=[5,20,60],positive=x=>Number.isFinite(x)&&x>0;
 const round=x=>Number.isFinite(x)?+x.toFixed(7):null;
@@ -191,15 +193,21 @@ export async function buildScan(dir,options={}){
   console.log('Stock scorecard, breakout and risk coverage',market,JSON.stringify(group.metrics));
   groups.push(group);
  }
+ let extra=options.extra||new Map();
  let rates=options.rates||new Map(),statements=options.statements||new Map();
  if(options.collect){
   const fx=fetchRates().catch(()=>{console.warn('No ECB rates. Foreign totals remain unconverted.');return new Map();});
   const review=reviewTargets(groups,quotes.quotes,snapshot.publishedAt,closes);
-  statements=await collectStatements(groups,options.previous,{review});
+  let stopYahoo=false;
+  statements=await collectStatements(groups,options.previous,{review,onStop:()=>{stopYahoo=true;}});
+  await supplementStatements(groups,facts.records,statements,options.previous,{stopYahoo});
   rates=await fx;
+  extra=await fillExchangeRates(groups,statements,rates);
  }
  for(const g of groups){
-  addFinancialScores(g,facts.records,quotes.quotes,snapshot.publishedAt,closes,statements,rates);
+  addFinancialScores(g,facts.records,quotes.quotes,snapshot.publishedAt,closes,statements,rates,Date.now(),extra.get(g.market));
+  addActivity(g,facts.records,snapshot.publishedAt);
+  console.log('Market activity cards',g.market,g.activity.complete,'of',g.rows.length);
   checkMetrics(g,snapshot.publishedAt);
   console.log('Financial coverage',g.market,JSON.stringify(g.financials));
  }

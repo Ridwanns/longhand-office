@@ -9,7 +9,7 @@ const stamp=t=>new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC';
 const date=t=>new Date(t+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const tone=x=>x>0?'mi-up':x<0?'mi-down':'';
 const pct=(v,unit='%')=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(2)+unit:'—';
-const metric=(row,key,i)=>key==='return'?row.returns[i]?.[0]:key==='spread'?row.returns[i]?.[1]:row.windows?.[i]?.[key]??row[key];
+const metric=(row,key,i)=>key==='return'?row.returns[i]?.[0]:key==='spread'?row.returns[i]?.[1]:row.windows?.[i]?.[key]??row[key]??row.activity?.[key];
 export function selectStocks(rows,search,key,ascending,i){
  const term=search.trim().toUpperCase().replace(/^(US|IDX):/,'').replace(/\.JK$/,'').replace(/^([A-Z]{1,6})\.([A-Z])$/,'$1-$2');
  const filtered=rows.filter(r=>!term||r.ticker.includes(term)||r.name.toUpperCase().includes(term));
@@ -68,11 +68,14 @@ export async function mountScan(el){
  const enabled=groups.every(g=>g.metrics?.version===1);
  const initial=new URL(location.href).searchParams.get('scan');
  let desk=enabled&&Object.hasOwn(desks,initial)?initial:'overview',filter='all';
- let market=0,i=1,ascending=false,page=0,stock,results;
+ let market=0,i=1,sort=desks[desk].sort,ascending=false,page=0,stock,results;
  const financials=groups.every(g=>g.financials?.version===1);
- let expanded=financials&&new URL(location.href).searchParams.get('basis')!=='pe';
- let sort=desk==='scorecard'?(expanded?'expanded':'score'):desks[desk].sort;
- const mode=()=>desk==='scorecard'&&expanded?'expanded':desk;
+ const activity=groups.every(g=>g.activity?.version===1);
+ const param=new URL(location.href).searchParams.get('basis');
+ let basis=activity&&param==='activity'?'activity':!financials||param==='pe'?'pe':'yield';
+ const mode=()=>desk==='scorecard'?({pe:'scorecard',yield:'expanded',activity:'activity'})[basis]:desk;
+ const defaultSort=()=>mode()==='activity'?'points':mode()==='expanded'?'expanded':desks[desk].sort;
+ sort=defaultSort();
  const $=s=>el.querySelector(s);
  el.innerHTML=(enabled?deskBar():'<p>Waiting for the latest stock analysis publication.</p>')+`<div class="scan-bar">
    <div class="scan-switch" role="group" aria-label="Equity market">${groups.map((g,j)=>`<button type="button" data-scan-market="${j}">${g.market} <span>${count(g.rows.length)}</span></button>`).join('')}</div>
@@ -84,6 +87,7 @@ export async function mountScan(el){
    <div class="scan-switch" role="group" aria-label="Scorecard formula">
     <button type="button" data-basis="yield">Earnings-yield ranks</button>
     <button type="button" data-basis="pe">Positive P/E ranks</button>
+    ${activity?'<button type="button" data-basis="activity">Market activity ranks</button>':''}
    </div>
    <details class="financial-coverage"></details>
   </div>
@@ -112,7 +116,8 @@ export async function mountScan(el){
    ${toolDetail(mode(),c,stock,i)}
    <div class="mi-body"><div class="mi-chart" aria-label="${esc(ticker)} relative momentum"></div>${contextMarkup(study,c,pe)}</div>
    <div class="scan-source">${retrievedAt?(stock.source==='trading'?'Trading Lab history published ':stock.source==='archive'?'Archived Yahoo history retrieved ':'History retrieved ')+stamp(retrievedAt):'No matching completed history'}${earningsAt?' · Earnings retrieved '+stamp(earningsAt):''}</div>`;
-  if(desk==='overview'||stock.returns[i])drawComparison($('.mi-chart'),study,c,windows[i],true);
+  if(mode()==='activity')drawComparison($('.mi-chart'),study,c,3,true);
+  else if(desk==='overview'||stock.returns[i])drawComparison($('.mi-chart'),study,c,windows[i],true);
   else $('.mi-chart').append($('.tool-warning'));
  }
  function showTable(){
@@ -140,19 +145,22 @@ export async function mountScan(el){
   for(const btn of el.querySelectorAll('[data-scan-window]'))btn.setAttribute('aria-pressed',+btn.dataset.scanWindow===i);
   $('[data-coverage]').textContent=date(b.date)+' · '+count(c.coverage[i])+' of '+count(c.rows.length)+' matched over '+windows[i]+' sessions';
   el.dataset.desk=desk;
+  el.dataset.formula=mode();
   for(const btn of el.querySelectorAll('button[data-desk]'))btn.setAttribute('aria-pressed',String(desk===btn.dataset.desk));
   const options=$('.score-options');
   options.hidden=!financials||desk!=='scorecard';
   if(!options.hidden){
-   $('.financial-coverage').innerHTML=scoreCoverage(c,i);
-   for(const b of options.querySelectorAll('[data-basis]'))b.setAttribute('aria-pressed',(b.dataset.basis==='yield')===expanded);
+   $('.financial-coverage').hidden=mode()==='activity';
+   $('.financial-coverage').innerHTML=mode()==='activity'?'':scoreCoverage(c,i);
+   for(const b of options.querySelectorAll('[data-basis]'))b.setAttribute('aria-pressed',b.dataset.basis===basis);
   }
   $('.stock-filters').innerHTML=filterBar(c,mode(),filter,i);
   $('.stock-filters').hidden=desk==='overview';
   if(desk!=='overview'){
    const s=c.metrics.scans[i];
-   const context=desk==='scorecard'?count(expanded?c.financials.full[i]:s.full)+' stocks with all four ranks':desk==='risk'?count(s.risk)+' risk ranks':count(s.high)+' highs · '+count(s.low)+' lows';
-   $('[data-coverage]').textContent+=' · '+context;
+   const context=desk==='scorecard'?count(basis==='yield'?c.financials.full[i]:s.full)+' stocks with all four ranks':desk==='risk'?count(s.risk)+' risk ranks':count(s.high)+' highs · '+count(s.low)+' lows';
+   if(mode()==='activity')$('[data-coverage]').textContent=date(b.date)+' · '+count(c.activity.complete)+' of '+count(c.rows.length)+' stocks with market-activity ranks · 3 sessions and 3-month volume';
+   else $('[data-coverage]').textContent+=' · '+context;
   }
   results=selectStocks(narrow(c.rows,mode(),filter,i),search.value,sort,ascending,i);
   page=0;
@@ -179,21 +187,21 @@ export async function mountScan(el){
    }
    detail.scrollIntoView({block:'nearest'});
   }else if(btn?.dataset.basis){
-   expanded=btn.dataset.basis==='yield';filter='all';sort=expanded?'expanded':'score';ascending=false;
+   basis=btn.dataset.basis;filter='all';sort=basis==='yield'?'expanded':basis==='activity'?'points':'score';ascending=false;
    const url=new URL(location.href);
-   if(expanded)url.searchParams.delete('basis');else url.searchParams.set('basis','pe');
+   if(basis==='yield')url.searchParams.delete('basis');else url.searchParams.set('basis',basis);
    history.replaceState(history.state,'',url);
    refresh();
   }else if(btn?.dataset.desk){
-   desk=btn.dataset.desk;filter='all';sort=desk==='scorecard'?(expanded?'expanded':'score'):desks[desk].sort;ascending=false;
+   desk=btn.dataset.desk;filter='all';sort=defaultSort();ascending=false;
    const url=new URL(location.href);
    if(desk==='overview')url.searchParams.delete('scan');else url.searchParams.set('scan',desk);
-   if(desk==='scorecard'&&!expanded)url.searchParams.set('basis','pe');else url.searchParams.delete('basis');
+   if(desk==='scorecard'&&basis!=='yield')url.searchParams.set('basis',basis);else url.searchParams.delete('basis');
    history.replaceState(history.state,'',url);
    refresh();
   }else if(btn?.dataset.focus){
    filter=btn.dataset.focus;
-   sort=({high:'toHigh',low:'toLow',up:'return',down:'return',full:mode()==='expanded'?'expanded':'score',added:'expanded',statements:'expanded',drawdown:'dd'})[filter]||(desk==='scorecard'?(expanded?'expanded':'score'):desks[desk].sort);
+   sort=({high:'toHigh',low:'toLow',up:'return',down:'return',full:mode()==='expanded'?'expanded':'score',added:'expanded',statements:'expanded',secondary:'expanded',drawdown:'dd'})[filter]||defaultSort();
    ascending=['low','down','quiet'].includes(filter);
    search.value='';refresh(true);
    $('.stock-filters [aria-pressed=true]').focus({preventScroll:true});

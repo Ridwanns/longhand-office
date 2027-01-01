@@ -92,7 +92,9 @@ jobs:
           path: .tools/trading-feed
           persist-credentials: false
       - run: node scripts/trading-public.mjs
-      - name: Collect missing financial statements and compute stock scorecards, breakouts and risk for US and IDX
+      - name: Check SEC, IDX and currency sources and publish financial and activity scores
+        env:
+          OFFICE_SEC_USER_AGENT: ${{ secrets.OFFICE_SEC_USER_AGENT || vars.OFFICE_SEC_USER_AGENT }}
         run: node scripts/market-scan.mjs --financials
       - name: Install verified aggregate forward scores
         env:
@@ -220,7 +222,9 @@ jobs:
           path: .tools/trading-feed
           persist-credentials: false
       - run: node scripts/trading-public.mjs
-      - name: Collect missing financial statements and compute stock scorecards, breakouts and risk for US and IDX
+      - name: Check SEC, IDX and currency sources and publish financial and activity scores
+        env:
+          OFFICE_SEC_USER_AGENT: ${{ secrets.OFFICE_SEC_USER_AGENT || vars.OFFICE_SEC_USER_AGENT }}
         run: node scripts/market-scan.mjs --financials
       - name: Install verified aggregate forward scores
         env:

@@ -95,3 +95,30 @@ export function addMetrics(group,records,publishedAt){
  group.metrics={version:1,quality:quality.filter(finite).length,value:value.filter(finite).length,scans};
  return group;
 }
+
+// An independent short-window market view. No income, equity or capital inputs
+// and no replacement of the financial model's missing values.
+export function addActivity(group,records,publishedAt){
+ const {rows,history,currency,market}=group;
+ const facts=new Map(records.filter(f=>f.market===market&&f.instrumentType==='EQUITY'&&f.provider==='yahoo'&&
+  f.currency===currency&&Date.parse(f.retrievedAt)<=Date.parse(publishedAt)+300000).map(f=>[f.ticker,f]));
+ const benchmark=history.length>=4?100*(history.at(-1).close/history.at(-4).close-1):null;
+ for(const r of rows){
+  const f=facts.get(r.ticker),v=f?.averageDailyVolume3Month,p=r.path.slice(-4);
+  r.activity=null;
+  if(!finite(benchmark)||p.length!==4||!p.every(x=>finite(x)&&x>0)||!finite(v)||v<0)continue;
+  const moves=p.slice(1).map((x,i)=>100*(x/p[i]-1));
+  const change=100*(p[3]/p[0]-1);
+  r.activity={relative:round(change-benchmark),up:moves.filter(x=>x>0).length,
+   motion:round(mean(moves.map(Math.abs))),volume:v,at:f.retrievedAt};
+ }
+ const factors=['relative','up','motion','volume'].map(k=>percentiles(rows,r=>r.activity?.[k]));
+ let complete=0;
+ rows.forEach((r,i)=>{
+  if(!r.activity)return;
+  r.activity.ranks=factors.map(a=>a[i]);
+  r.activity.points=averageScore(...r.activity.ranks);
+  if(finite(r.activity.points))complete++;
+ });
+ group.activity={version:1,complete,benchmark:round(benchmark)};
+}

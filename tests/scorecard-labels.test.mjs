@@ -50,3 +50,16 @@ test('Risk table labels the composite as a 0–100 rank',()=>{
  assert.match(html,/24.2/);
  assert.match(html,/0–100 rank/);
 });
+
+test('Market activity cards lead with observed values and a labelled average rank',()=>{
+ const activityRow={...row,activity:{relative:2.05,up:3,motion:1.42,volume:1200000,points:87.5,ranks:[90.1,80.2,70.3,60.4],at:'2026-12-31T00:00:00Z'}};
+ const html=toolDetail('activity',{...group,activity:{complete:1}},activityRow,1);
+ assert.match(html,/Activity rank/);
+ assert.match(html,/0–100/);
+ assert.match(html,/2.05 pp vs index/);
+ assert.match(html,/3 of 3 above prior close/);
+ assert.match(html,/Peer rank 90.1 \/ 100/);
+ assert.doesNotMatch(html,/Market activity<\/div>/);
+ assert.deepEqual(columns.activity.map(([,label])=>label),['Vs index','Up days','Average rank','Avg move','Avg shares']);
+ assert.match(cells('activity',activityRow,1),/0–100 average/);
+});

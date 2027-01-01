@@ -35,7 +35,7 @@ export function readStatement(payload,market,ticker,date,at=stamp()){
  return validStatement(s,market,ticker,date,Date.parse(at))?s:null;
 }
 
-async function request(url,max,fetcher){
+export async function request(url,max,fetcher){
  const r=await fetcher(url,{redirect:'error',signal:AbortSignal.timeout(12000),
   headers:{'User-Agent':'LonghandOffice-public-market-snapshots/1.0'}});
  if(!r.ok)throw Object.assign(Error('Public source unavailable.'),{status:r.status});
@@ -87,8 +87,8 @@ export async function collectStatements(groups,previous=[],options={}){
   for(const {ticker,profit} of rows){
    const key=market+':'+ticker,old=records.get(ticker),date=breadth.date;
    if(profit&&!review.has(key))continue;
-   const s=old?.statement,ok=validStatement(s,market,ticker,date,start);
-   const checked=ok?s.at:!s&&old?.status==='empty'&&issued(old.checked,start)?old.checked:null;
+   const s=old?.statement,ok=!s?.origin&&validStatement(s,market,ticker,date,start);
+   const checked=ok?s.at:(!s||s.origin)&&issued(old?.checked,start)?old.checked:null;
    if(ok){
     const {symbol,end,at,currency,income,equity,assets}=s;
     result.set(key,{statement:{market,symbol,end,at,currency,income,equity,assets},status:'retained'});
@@ -114,7 +114,7 @@ export async function collectStatements(groups,previous=[],options={}){
    }catch(error){
     failed++;consecutive++;
     if(!result.has(key))result.set(key,{status:'failed'});
-    if([401,403,429].includes(error.status)||consecutive>=6)halt=true;
+    if([401,403,429].includes(error.status)||consecutive>=6){halt=true;options.onStop?.();}
    }
    if(interval&&!halt&&next<tasks.length)await pause(interval*3);
   }
