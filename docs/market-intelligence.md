@@ -4,7 +4,31 @@ Open [Research Lab → Company → Market Intelligence](https://ridwanns.github.
 
 ## Stock tools
 
-The cloud calculates all three views during the same scan. Choose 5, 20 or 60 sessions. Each requires 6, 21 or 61 consecutive adjusted closes on the market calendar. A search selects a company. Choosing a filter clears the search and shows that market’s matching stocks. Filters and sorting never change the scores. The selected view has a shareable URL. Each view keeps the stock chart, sources and economic context on a transparent card.
+The stock tools use the same scan. Choose 5, 20 or 60 sessions. Each requires 6, 21 or 61 consecutive adjusted closes on the market calendar. A search selects a company. Choosing a filter clears the search and shows that market’s matching stocks. Filters and sorting never change the scores. The selected view and exchange have a shareable URL. Choose a stock to inspect its chart, sources and economic context.
+
+### Daily Changes
+
+Open [US changes](https://ridwanns.github.io/longhand-office/?scan=changes#quant/view/intelligence) or [IDX changes](https://ridwanns.github.io/longhand-office/?scan=changes&exchange=IDX#quant/view/intelligence). Select either side of a bar to list the corresponding stocks. Advancers and decliners use one-day raw returns. A new high or low breaks the preceding window of adjusted closes. A turn compares the two halves of that window as in Breakout Scanner. Each bar compares just the two named counts, excluding flat and unmatched stocks.
+
+Score changes use the difference in the Stock Scorecard's four-factor earnings-yield average peer rank, in points. Percentiles rank that average among all stocks with complete scores on the same exchange for the same horizon. Ties share their average position. Top 10% entry and exit require a crossing of the 90th percentile, with valid ranks on both dates. A change in peer coverage or reported fundamentals can affect a rank even if price is unchanged.
+
+The scanner keeps one compact prior scorecard per market. It checks the previous closing date against that exchange's benchmark calendar. Repeated updates for the same close keep the earlier comparison. A skipped session, missing score or failed check leaves the affected comparison blank. Before the first consecutive pair the table shows current returns and relative performance. The local server keeps its own last public-data scan in the ignored `.tools/local-market-scan/` directory.
+
+### Sector Rotation
+
+Open [US sectors](https://ridwanns.github.io/longhand-office/?scan=sectors#quant/view/intelligence) or [IDX sectors](https://ridwanns.github.io/longhand-office/?scan=sectors&exchange=IDX#quant/view/intelligence). Rank sectors by relative return or its change since the previous close. Select a sector for constituents, breadth and paired coverage. An individual stock's comparison to its sector includes the stock in the sector average.
+
+Each classified stock with a matched window has equal weight. **vs index** subtracts the S&P 500 or IDX Composite price return from the mean adjusted stock return. **Change** compares rolling relative returns for the same members at consecutive closes, in percentage points. The 5- and 20-session comparisons use an extra matched close in the chart history. For 60 sessions the scanner needs the preceding scan and matching calendars. A dash indicates insufficient data.
+
+The [sector directory](../sources/market-sectors.json) records Yahoo Finance equity screener membership and its collection date. It uses current sector membership for both windows. Exchange, currency, source symbol and issuer name must match, ignoring case, punctuation and spacing in names. Unclassified listings stay searchable and do not contribute to sector averages. The directory is a dated snapshot. To refresh, run `python -I scripts/refresh-sector-directory.py` from the repository root with the existing data environment, review the directory diff and run `python tests/sector-directory.py` and `node --test tests/sector-rotation.test.mjs`.
+
+### Watchlist
+
+Open the [US watchlist](https://ridwanns.github.io/longhand-office/?scan=watchlist#quant/view/intelligence) or [IDX watchlist](https://ridwanns.github.io/longhand-office/?scan=watchlist&exchange=IDX#quant/view/intelligence). Search across the selected market, choose **Watch** on a stock and clear the search to see watched stocks. **Copy from Markets** adds matching saved symbols once and leaves the original list unchanged. Select **Watching** to remove a stock.
+
+The default alert rules flag moves of at least 3% in a day or 5 score points in either direction, new highs and lows, and entries into or exits from the top 10%. Adjust both thresholds in **Alert rules**. An unread count represents stocks, so multiple events on one ticker count once. Marking an alert read applies only to that stock, exchange, close, window and alert reasons. **Since visit** compares scores with the previous distinct closing date observed here for that watched stock. It can span multiple sessions.
+
+The watchlist, rules and read status stay in this browser's workspace. Temporary sessions discard them on close. Watchlist alerts run on load, on **Check for updates**, and hourly while Market Intelligence is visible with watched stocks. Checks use the same public scan for everyone. Alerts appear in the app only and depend on completed market data. They do not send external messages, submit orders or run while the app is closed.
 
 ### [Stock Scorecard](https://ridwanns.github.io/longhand-office/?scan=scorecard#quant/view/intelligence)
 

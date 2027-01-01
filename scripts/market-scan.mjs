@@ -1,5 +1,5 @@
 // Public research only. The ticker directory contains no predictions, portfolios or prices.
-import {readFile,writeFile} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,rename,stat} from 'node:fs/promises';
 import {join} from 'node:path';
 import {setTimeout as pause} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
@@ -11,6 +11,8 @@ import {relativeWindow} from '../market-intelligence.js';
 import {validDate} from '../quant-contract.js';
 import {addMetrics} from './stock-metrics.mjs';
 import {checkMetrics} from '../stock-tools.js';
+import {attachPrevious} from '../daily-changes.js';
+import {addSectors} from './market-sectors.mjs';
 import {collectStatements,fetchRates} from './scorecard-statements.mjs';
 import {addFinancialScores,reviewTargets} from './scorecard-finance.mjs';
 import {fillExchangeRates,supplementStatements} from './scorecard-sources.mjs';
@@ -209,10 +211,37 @@ export async function buildScan(dir,options={}){
   addActivity(g,facts.records,snapshot.publishedAt);
   console.log('Market activity cards',g.market,g.activity.complete,'of',g.rows.length);
   checkMetrics(g,snapshot.publishedAt);
+  const prior=options.previous?.find(p=>p?.market===g.market);
+  attachPrevious(g,prior);
+  addSectors(g,manifest.instruments,prior);
+  console.log('Sector coverage and previous scorecard',g.market,g.sectors?.covered,g.previous?.date??'pending');
   console.log('Financial coverage',g.market,JSON.stringify(g.financials));
  }
  requireState(sha(await readFile(join(dir,'manifest.json')))===pub.source.manifestHash,'Publication changed during scan.');
  return {version:1,publishedAt:snapshot.publishedAt,at:clock(),groups};
+}
+
+// Keep one local, public-data-only scan across server restarts. Local and
+// published scans have different coverage and must never share a baseline.
+export async function localScan(dir,cacheDir,build=buildScan){
+ const file=join(cacheDir,'latest.json');
+ let previous;
+ try{
+  if((await stat(file)).size<=26000000){
+   const old=JSON.parse(await readFile(file,'utf8'));
+   if(old?.version===1&&Array.isArray(old.groups)&&old.groups.length===2)previous=old.groups;
+  }
+ }catch{ /* First local visit, or an unreadable cache. */ }
+ const scan=await build(dir,{previous}),body=JSON.stringify(scan);
+ if(!scan.groups.some(g=>previous?.find(p=>p?.market===g.market)?.breadth?.date>g.breadth.date)){
+  try{
+   await mkdir(cacheDir,{recursive:true});
+   const temp=join(cacheDir,'pending-'+process.pid+'.json');
+   await writeFile(temp,body);
+   await rename(temp,file);
+  }catch{console.warn('Previous local market scan could not be saved.');}
+ }
+ return body;
 }
 
 async function priorScan(){

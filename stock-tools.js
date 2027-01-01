@@ -3,7 +3,10 @@ export const desks={
  overview:{name:'Overview',sort:'spread',icon:'M3 18V6M3 18H21M6 14l4-4 4 2 6-7'},
  scorecard:{name:'Stock Scorecard',sort:'score',icon:'M4 5h16v14H4zM8 9h8M8 12h5M8 15h3'},
  breakouts:{name:'Breakout Scanner',sort:'toHigh',icon:'M2 17l6-6 4 3 9-10M14 4h7v7M3 8h2m2 0h2m2 0h2'},
- risk:{name:'Risk Monitor',sort:'risk',icon:'M2 12h5l3-8 4 16 3-8h5'}
+ risk:{name:'Risk Monitor',sort:'risk',icon:'M2 12h5l3-8 4 16 3-8h5'},
+ changes:{name:'Daily Changes',sort:'delta',icon:'M6 20V4m-4 4 4-4 4 4m8-4v16m-4-4 4 4 4-4'},
+ sectors:{name:'Sector Rotation',sort:'spread',icon:'M12 3a9 9 0 1 0 9 9h-9zM15 3v6h6a9 9 0 0 0-6-6Z'},
+ watchlist:{name:'Watchlist',sort:'notices',icon:'M6 3h12v18l-6-4-6 4z'}
 };
 export const deskBar=()=>`<div class="stock-desks" role="group" aria-label="Market Intelligence views">${Object.entries(desks).map(([key,d])=>`<button type="button" data-desk="${key}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d.icon}"/></svg>${d.name}</button>`).join('')}</div>`;
 const finite=Number.isFinite;

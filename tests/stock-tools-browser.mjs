@@ -150,8 +150,14 @@ export async function run(page,base){
  await input.fill('');
  await switchTo('scorecard');
  await basis('pe').click();
- await pane.locator('[data-sort=score]').click();
- check(await pane.locator('[aria-sort=descending] [data-sort=score]').count()===1,'Sort average ranks');
+ const ranked=groups[0].rows.filter(r=>Number.isFinite(r.windows[1]?.score));
+ for(const [step,direction] of ['descending','ascending','descending'].entries()){
+  if(step)await pane.locator('[data-sort=score]').click();
+  const sign=direction==='ascending'?1:-1;
+  const expected=ranked.sort((a,b)=>sign*(a.windows[1].score-b.windows[1].score)||a.ticker.localeCompare(b.ticker)).slice(0,15).map(r=>r.ticker);
+  check(await pane.locator('[aria-sort='+direction+'] [data-sort=score]').count()===1&&
+   (await pane.locator('tbody b').allTextContents()).join()===expected.join(),'Average rank order '+direction+' at step '+step);
+ }
  const second=pane.locator('tbody tr').nth(1);
  await second.locator('button').click();
  check(await detail.locator('h3').innerText()===await second.locator('b').innerText(),'Select another ranked stock');
