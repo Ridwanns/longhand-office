@@ -49,7 +49,6 @@ export async function run(page,base){
   const archive=page.locator('#prediction-archive');
   await archive.locator('.accountability-panel').waitFor();
   const local=await page.evaluate(async()=>{
-   if(!['127.0.0.1','localhost'].includes(location.hostname))return null;
    const res=await fetch('./data/ensemble-review.json');
    if(res.status!==200||!res.headers.get('Content-Type')?.includes('json'))return null;
    return res.json();
@@ -59,11 +58,11 @@ export async function run(page,base){
    await wave.waitFor();
    const marketText=await wave.innerText();
    for(const g of local.groups){
-    check(marketText.includes(g.market),g.market+' local review');
+    check(marketText.includes(g.market),g.market+' aggregate review');
     for(const w of g.windows)check(marketText.includes(w.pending.toLocaleString('en-US')+' pending'),g.market+' pending count '+w.h);
    }
    await page.setViewportSize({width:320,height:930});
-   check(await wave.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Local review fits mobile');
+   check(await wave.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Market review fits mobile');
    await page.setViewportSize({width:1440,height:950});
   }
   const result=await page.evaluate(()=>({provider:document.querySelector('#quant-run')._run?.dataset?.metadata?.provider,

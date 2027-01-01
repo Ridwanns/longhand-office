@@ -13,6 +13,12 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 1 Januari 2027 · Pengujian prospektif di cloud
+
+- [Protokol dan operasi](docs/ensemble-forward.md) untuk registrasi asli 5.798 AS per horizon. Hash berkas awal dan proyeksi kedua horizon cocok. Branch data codex/ensemble-data diawali di afe8ebf57 dengan registrasi dan status terenkripsi serta ringkasan agregat. Kunci hanya di GitHub Actions. Jangan timpa kunci atau registrasi. Refresh lokal tidak lagi mendaftarkan IDX sendiri.
+- Publikasi terverifikasi 07.10 UTC mencakup 491 dari 5.798 saham. Saat horizon matang, 5.307 lainnya memerlukan data harian langsung dari penyedia yang sama. Dua dari enam sampel menunjukkan revisi harga awal. Bila masih berbeda, skor ditahan. AS 31 Desember menunggu, IDX 30 Desember belum layak.
+- Lulus 1.089 tes Node dan 101 cek Chrome pratinjau termasuk simulasi penyelesaian, percobaan ulang, dan tampilan seluler. Giliran masih di Codex untuk publikasi dan verifikasi cloud sesuai permintaan pemilik.
+
 ## Codex · 1 Januari 2027 · Publikasi Forward Testing dan Market Intelligence
 
 - Atas instruksi pemilik, [PR #34](https://github.com/Ridwanns/longhand-office/pull/34) digabung ke main pada 02d50e3b4. Isi identik dengan bc9b8d751. Branch bersama mengikuti hasil merge sebelum catatan ini. Lulus [tes PR](https://github.com/Ridwanns/longhand-office/actions/runs/53105599567), [tes main](https://github.com/Ridwanns/longhand-office/actions/runs/53105666891) dan [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/53105666990). Di lokal 1.082 tes Node dan 13 tes Python untuk pemulihan snapshot lulus.

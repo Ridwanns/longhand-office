@@ -1,0 +1,66 @@
+name: Score market-wide forecasts
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/ensemble.yml
+      - scripts/ensemble-cloud.mjs
+      - scripts/ensemble-report.mjs
+      - scripts/ensemble-state.mjs
+  workflow_dispatch:
+  schedule:
+    - cron: '41 0,11,17,22 * * *'
+  workflow_run:
+    workflows: [Publish working Office]
+    branches: [main]
+    types: [completed]
+permissions:
+  contents: read
+concurrency:
+  group: ensemble-forward-cloud
+  cancel-in-progress: false
+jobs:
+  review:
+    if: github.repository == 'Ridwanns/longhand-office' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          check-latest: true
+      - run: node scripts/node-security.mjs
+      - name: Read the most recent successful public Pages publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          [[ "$run" =~ ^[0-9]+$ ]]
+          echo "Reading Pages run $run"
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name github-pages --dir .tools/ensemble-source
+          python3 scripts/reuse-public-snapshot.py .tools/ensemble-source/artifact.tar
+      - name: Check out the dedicated data branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: codex/ensemble-data
+          path: .tools/ensemble-data
+          persist-credentials: true
+      - name: Verify frozen inputs, register eligible IDX and score completed windows
+        env:
+          ENSEMBLE_WAVE_KEY: ${{ secrets.ENSEMBLE_WAVE_KEY }}
+        run: node scripts/ensemble-cloud.mjs
+      - name: Save sealed research and aggregate scores together
+        working-directory: .tools/ensemble-data
+        run: |
+          set -euo pipefail
+          git add -- '*.sealed' ensemble-review.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='Longhand research' -c user.email='research@users.noreply.github.com' commit -m 'Review the frozen forward cohorts'
+          git push origin HEAD:refs/heads/codex/ensemble-data
