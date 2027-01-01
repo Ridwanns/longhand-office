@@ -16,6 +16,7 @@
 ## Codex · 1 Januari 2027 · Ensemble saham
 
 - [Protokol Ensemble v1](docs/ensemble-protocol.md) ditetapkan sebelum perhitungan. Hash CSV dan salinan manifest cocok dengan audit sebelumnya. Giliran masih di Codex untuk implementasi dan pengujian.
+- Protokol 283e7c0c2. Seluruh input dan target 289.978 pasangan identik dengan audit awal. Ensemble v1 mengungguli pemimpin lama di IDX 2025, tetapi tertinggal pada keempat kelompok 2026. Tambahan pemeriksaan pergeseran tanggal ditetapkan setelah hasil utama. Koefisien tetap.
 
 ## Codex · 31 Desember 2026 · Publikasi Model comparison
 
