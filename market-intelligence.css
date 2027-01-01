@@ -274,3 +274,14 @@
  #main .market-scan .score-options .scan-switch{display:grid;grid-template-columns:1fr 1fr}
  #main #lab-intelligence .financial-coverage summary{font-size:12px;padding:8px 0 0}
 }
+
+#main .market-scan[data-formula=activity] .scan-switch[aria-label="Momentum window"],
+#main .market-scan .financial-coverage[hidden]{display:none}
+#main .market-scan .activity-days{font-variant-numeric:tabular-nums}
+#main .market-scan .activity-days strong{font-size:22px;font-weight:550}
+#main #lab-intelligence .market-scan .activity-link{color:var(--cc-brass);border-color:var(--cc-edge-hi);margin-top:8px}
+@container mi (max-width:650px){
+ #main .market-scan .score-options .scan-switch{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #main #lab-intelligence .market-scan .score-options .scan-switch button{font-size:12px;white-space:normal;line-height:1.3}
+ #main .market-scan .activity-days{text-align:center}
+}

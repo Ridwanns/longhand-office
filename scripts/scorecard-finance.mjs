@@ -36,11 +36,13 @@ export function reviewTargets(groups,quotes,publishedAt,closes){
  return review;
 }
 
-function projection(row,group,f,quote,close,entry,rates,now){
+function projection(row,group,f,quote,close,entry,rates,now,extra){
  const {currency,market,breadth:{date}}=group;
  const reason=originalReason(f,currency,row.pe);
  const matched=!!quote,price=matched?quote.price:positive(close)?close:null;
  const q={reason,status:'screen',yield:null,quality:null,basis:null};
+ if(entry?.secondaryAt)q.secondaryAt=entry.secondaryAt;
+ if(entry?.statement?.origin&&entry.checked)q.checked=entry.checked;
  if(f?.financialCurrency===currency&&extreme(f.epsTtm,price))q.review=true;
  if(row.profit&&!q.review){
   q.basis='book';q.quality=row.profit.ratio;
@@ -80,27 +82,29 @@ function projection(row,group,f,quote,close,entry,rates,now){
  }
  q.cap=f.marketCap;
  if(s.currency!==currency){
-  const fx=rates.get(date),from=fx?.get(s.currency),to=fx?.get(currency);
+  const primary=rates.get(date),usePrimary=positive(primary?.get(s.currency))&&positive(primary?.get(currency));
+  const fx=usePrimary?primary:extra,from=fx?.get(s.currency),to=fx?.get(currency);
   if(!positive(from)||!positive(to)){q.gap='fx';return q;}
   q.fx={from,to};
+  if(!usePrimary)q.fx.source='frankfurter';
  }
  q.yield=percent(s.income*(q.fx?q.fx.to/q.fx.from:1)/q.cap);
  return q;
 }
 
-export function addFinancialScores(group,records,quotes,publishedAt,closes,statements,rates,now=Date.now()){
+export function addFinancialScores(group,records,quotes,publishedAt,closes,statements,rates,now=Date.now(),extra){
  const {rows,market,currency}=group;
  const facts=new Map(records.filter(f=>f.market===market&&f.provider==='yahoo'&&f.instrumentType==='EQUITY'&&
   f.currency===currency&&Date.parse(f.retrievedAt)<=Date.parse(publishedAt)+300000).map(f=>[f.ticker,f]));
  for(const row of rows){
   const key=market+':'+row.ticker;
   const quote=matchedQuote(group,row.ticker,quotes,publishedAt);
-  row.finance=projection(row,group,facts.get(row.ticker),quote,closes.get(key),statements.get(key),rates,now);
+  row.finance=projection(row,group,facts.get(row.ticker),quote,closes.get(key),statements.get(key),rates,now,extra);
  }
  const yields=percentiles(rows,r=>r.finance.yield);
  const equity=percentiles(rows,r=>r.finance.basis!=='assets'?r.finance.quality:null);
  const assets=percentiles(rows,r=>r.finance.basis==='assets'?r.finance.quality:null);
- const totals={version:1,checked:rows.length,reviewed:0,statements:0,retained:0,empty:0,pending:0,failed:0,conflict:0,
+ const totals={version:1,secondary:{sec:0,idx:0,annual:0,fx:0},checked:rows.length,reviewed:0,statements:0,retained:0,empty:0,pending:0,failed:0,conflict:0,
   yields:yields.filter(finite).length,equity:equity.filter(finite).length,assets:assets.filter(finite).length,
   reasons:{earnings:0,currency:0,loss:0,book:0,close:0,ready:0},full:[0,0,0]};
  rows.forEach((r,j)=>{
@@ -108,6 +112,8 @@ export function addFinancialScores(group,records,quotes,publishedAt,closes,state
   totals.reasons[f.reason]++;
   if(f.review)totals.reviewed++;
   if(f.statement)totals.statements++;
+  if(f.statement?.origin)totals.secondary[f.statement.origin]++;
+  if(f.fx?.source==='frankfurter')totals.secondary.fx++;
   if(['retained','empty','pending','failed','conflict'].includes(f.status))totals[f.status]++;
   r.yieldRank=yields[j];
   r.profitRank=f.basis==='assets'?assets[j]:equity[j];
