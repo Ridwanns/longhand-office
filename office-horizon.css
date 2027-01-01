@@ -107,7 +107,7 @@ html:root body main#main dialog.lh-world {
  & .world-stage{position:relative;min-width:0}
  & canvas{
   display:block;width:100%;height:min(65dvh,51vw,720px);cursor:grab;touch-action:none;
-  mask-image:radial-gradient(closest-side circle,black 91%,transparent 100%)
+  mask-image:radial-gradient(closest-side circle,black 94%,transparent 100%)
  }
  & canvas:active{cursor:grabbing}
  & .world-turn{display:flex;justify-content:center;align-items:center;gap:20px;font:470 14px var(--lh-body);color:#b2bacc}
