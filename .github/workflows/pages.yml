@@ -84,8 +84,6 @@ jobs:
       - name: Supplement missing public charts without changing original observations
         run: node scripts/refresh-series.mjs --gaps
       - run: node scripts/build-pages.mjs
-      - name: Compute Market Intelligence for the complete US study and IDX
-        run: node scripts/market-scan.mjs
       - run: node scripts/quote-sessions.mjs
       - name: Read isolated market-only snapshot
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -94,6 +92,8 @@ jobs:
           path: .tools/trading-feed
           persist-credentials: false
       - run: node scripts/trading-public.mjs
+      - name: Compute Market Intelligence for the complete US study and IDX
+        run: node scripts/market-scan.mjs
       - name: Install verified aggregate forward scores
         env:
           GH_TOKEN: ${{ github.token }}
@@ -208,8 +208,6 @@ jobs:
       - name: Supplement missing public charts without changing original observations
         run: node scripts/refresh-series.mjs --gaps
       - run: node scripts/build-pages.mjs
-      - name: Compute Market Intelligence for the complete US study and IDX
-        run: node scripts/market-scan.mjs
       - name: Refresh verified quotes and world indices before publication
         run: |
           node scripts/native-prices-data.mjs dist/office/data
@@ -222,6 +220,8 @@ jobs:
           path: .tools/trading-feed
           persist-credentials: false
       - run: node scripts/trading-public.mjs
+      - name: Compute Market Intelligence for the complete US study and IDX
+        run: node scripts/market-scan.mjs
       - name: Install verified aggregate forward scores
         env:
           GH_TOKEN: ${{ github.token }}

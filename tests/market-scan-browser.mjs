@@ -10,7 +10,7 @@ export async function run(page,base){
  await pane.locator('.scan-list').waitFor({timeout:90000});
  const scan=await page.evaluate(async()=>await (await fetch('./data/market-scan.json',{cache:'no-store'})).json());
  check(scan.groups.length===2&&scan.groups[0].rows.length===5798&&scan.groups[1].rows.length>0,'Public scan covers the US group and IDX');
- check(!/registeredAt|logReturn|sourceHash|basePrice|forecasts|portfolio|watchlist/.test(JSON.stringify(scan)),'Only market information is published');
+ check(!/"(?:registeredAt|logReturn|sourceHash|basePrice|forecasts|portfolio|watchlist)"\s*:/.test(JSON.stringify(scan)),'Only market information is published');
  check(await page.locator('#lab-intelligence:visible .market-scan').count()===1,'Scan opens directly');
  check((await pane.locator('.scan-identity h3').innerText())==='AAPL','AAPL is the initial chart');
  const detail=pane.locator('.scan-detail');

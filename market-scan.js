@@ -93,7 +93,7 @@ export async function mountScan(el){
   detail.innerHTML=`<div class="scan-identity"><h3>${esc(ticker)}</h3><span>${esc(name)}</span>
    <strong class="${tone(day)}">${pct(day)} <small>1 day</small></strong></div>
    <div class="mi-body"><div class="mi-chart" aria-label="${esc(ticker)} relative momentum"></div>${contextMarkup(study,c,pe)}</div>
-   <div class="scan-source">${retrievedAt?'History retrieved '+stamp(retrievedAt):'No matching completed history'}${earningsAt?' · Earnings retrieved '+stamp(earningsAt):''}</div>`;
+   <div class="scan-source">${retrievedAt?(stock.source==='trading'?'Trading Lab history published ':stock.source==='archive'?'Archived Yahoo history retrieved ':'History retrieved ')+stamp(retrievedAt):'No matching completed history'}${earningsAt?' · Earnings retrieved '+stamp(earningsAt):''}</div>`;
   drawComparison($('.mi-chart'),study,c,windows[i],true);
  }
  function showTable(){
@@ -125,7 +125,7 @@ export async function mountScan(el){
   if(reset||!results.includes(stock))stock=search.value.trim()?results[0]:c.rows.find(r=>r.ticker===(market?'BBCA':'AAPL'))||results[0];
   showStock();showTable();
   $('.scan-notes div').innerHTML=`<p>The cloud checks all 5,798 registered US stocks and the published IDX equity directory with each scheduled Office release. The catalogue and fundamentals were published ${stamp(publishedAt)}. Each market uses its own completed date.</p>
-   <p>Yahoo Finance adjusted returns are compared with the ${benchmark()} price index, which excludes dividends. The difference is in percentage points (pp). A dash means that a matching window or input was unavailable. Missing values are excluded from comparisons and sort last.</p>
+   <p>A missing or short chart can use a previously verified Yahoo history for exactly the same closing date. Yahoo Finance adjusted returns are compared with the ${benchmark()} price index, which excludes dividends. The difference is in percentage points (pp). A dash means that a matching window or input was unavailable. Missing values are excluded from comparisons and sort last.</p>
    <p>One-day moves and breadth use raw closes on ${date(b.reference)} and ${date(b.date)}. Trailing P/E uses the same-day published quote and positive earnings in ${c.currency}. The median covers ${count(c.count)} eligible stocks.</p>
    <p>${market?'BPS reports Indonesian GDP and CPI.':'US GDP and seasonally adjusted CPI come from BEA and BLS via FRED.'} Growth and inflation are year over year. This scan does not change the <a href="#quant/view/validation">forward test</a>.</p>`;
  }

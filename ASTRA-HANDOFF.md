@@ -13,6 +13,11 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 1 Januari 2027 · Kelengkapan penutupan
+
+- Rilis data awal 920063a11 berhasil. Pemindaian 8 menit 47 detik menghasilkan 5.553 perbandingan AS dan 839 IDX. Sebanyak 245 baris harian Yahoo kosong pada 31 Desember. Uji privasi awal salah menandai kata Portfolio dalam nama perusahaan dan diperbaiki untuk memeriksa nama kolom.
+- Uji ulang menggunakan artefak publik menemukan 242 riwayat AS dan dua riwayat IDX yang lebih lengkap pada tanggal yang sama dari Trading Lab. Tiga simbol AS lain memakai kinerja terindeks dari publikasi Yahoo 31 Desember sebelumnya, tanpa harga mentah atau prediksi. Untuk ketiganya, 60 tanggal dan penutupan disesuaikan sebelumnya cocok, harga terakhir konsisten dengan kuotasi publik. Terikat pada tanggal dan kalender asli. Hasil pratinjau 5.798 AS dan 841/839/839 IDX. WSKT baru memuat empat sesi. Giliran tetap di Codex hingga verifikasi situs.
+
 ## Codex · 1 Januari 2027 · Tampilan Market Intelligence
 
 - [PR #36](https://github.com/Ridwanns/longhand-office/pull/36) di main 920063a11 menambahkan pemindaian data sesuai permintaan pemilik. Lulus [tes PR](https://github.com/Ridwanns/longhand-office/actions/runs/53109810928), [tes main](https://github.com/Ridwanns/longhand-office/actions/runs/53109861868) dan [keamanan](https://github.com/Ridwanns/longhand-office/actions/runs/53109861849). [Proses data](https://github.com/Ridwanns/longhand-office/actions/runs/53109861857) diperiksa sebelum peluncuran tampilan.

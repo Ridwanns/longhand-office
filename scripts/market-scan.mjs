@@ -3,6 +3,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {setTimeout as pause} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
+import {gunzipSync} from 'node:zlib';
 import {acquireUS,publication} from './ensemble-cloud.mjs';
 import {requireState,sha} from './ensemble-state.mjs';
 import {intelligenceSnapshot} from './intelligence-data.mjs';
@@ -69,12 +70,57 @@ export function sameSession(cache,context){
   if(!Array.isArray(path)||!path.length||path.length>context.history.length||path.at(-1)!==100||!path.every(positive)||
      !(day===null||Number.isFinite(day)&&day>=-100)||!Number.isFinite(Date.parse(retrievedAt))||
      Date.parse(retrievedAt)>Date.now()||retrievedAt.slice(0,10)<context.history.at(-1).date)continue;
-  usable.set(ticker,{day,path,retrievedAt});
+  usable.set(ticker,{day,path,retrievedAt,source:['trading','archive'].includes(item.source)?item.source:undefined});
  }
  return usable;
 }
 
-export async function scanGroup(c,instruments,tickers,pub,{prior,getUS,delay=210,budget=24*60000}={}){
+// Only whole, date-matched series may supplement an absent or shorter history.
+// Never patch a missing close with the last trade or combine two price windows.
+export function projectTrading(tuples,context,ticker,published){
+ const {market,currency,history}=context;
+ requireState(Array.isArray(tuples)&&tuples.length>0&&tuples.length<=10000&&
+  published.slice(0,10)>=history.at(-1).date&&Date.parse(published)<=Date.now());
+ let last='';
+ const rows=tuples.slice(-61).map(tuple=>{
+  requireState(Array.isArray(tuple)&&tuple.length===7&&validDate(tuple[0])&&tuple[0]>last&&
+   positive(tuple[4])&&(tuple[5]===null||positive(tuple[5])));
+  last=tuple[0];
+  return {date:last,complete:true,rawClose:tuple[4],adjustedClose:tuple[5]};
+ });
+ requireState(last===history.at(-1).date);
+ const metadata={market,currency,ticker,provider:'yahoo',instrumentType:'EQUITY',retrievedAt:published};
+ const series=projectSeries({rows,metadata},context,ticker);
+ return {...series,source:'trading'};
+}
+
+export async function retainedSeries(dir){
+ const read=async name=>JSON.parse(await readFile(join(dir,name+'.json'),'utf8'));
+ const [manifest,screen,original]=await Promise.all([read('manifest'),read('screener'),
+  readFile(new URL('../sources/intelligence-returns.json',import.meta.url),'utf8').then(JSON.parse)]);
+ requireState(sha(JSON.stringify(original))==='4ad76e604bfae3b84631eece03919521509f13b185e5a620414a6ee48660d043','Unexpected reference performance paths.');
+ const index=new Map(manifest.tradingHistories.map(e=>[e.market+':'+e.ticker,e]));
+ return async (context,ticker)=>{
+  const {market,currency,history}=context,date=history.at(-1).date;
+  const entry=index.get(market+':'+ticker);
+  if(entry&&entry.modelCutoff===date&&screen.dates[market]===date){
+   requireState(entry.currency===currency&&/^[A-Z]{1,6}(?:-[A-Z]{1,3})?$/.test(ticker)&&
+    entry.file==='trading-bars/'+market+'-'+ticker+'.bin');
+   const buf=await readFile(join(dir,entry.file));
+   requireState(buf.length<2000000);
+   const tuples=JSON.parse(gunzipSync(buf,{maxOutputLength:2000000}));
+   return projectTrading(tuples,context,ticker,screen.published);
+  }
+  if(market===original.market&&context.index===original.index&&date===original.date&&
+     sha(JSON.stringify(history.map(p=>p.date)))===original.datesHash){
+   const profile=original.profiles.find(r=>r.ticker===ticker);
+   if(profile)return {...profile,source:'archive'};
+  }
+  return null;
+ };
+}
+
+export async function scanGroup(c,instruments,tickers,pub,{prior,getUS,retainedPath,delay=210,budget=24*60000}={}){
  const {market,index,currency,indicators,indexRetrievedAt,retained}=c;
  const entries=pub.entries(market),history=commonHistory(c,entries);
  const context={market,index,currency,history},date=history.at(-1).date;
@@ -98,11 +144,17 @@ export async function scanGroup(c,instruments,tickers,pub,{prior,getUS,delay=210
     data=projectSeries(await getUS(ticker,history[0].date,date),context,ticker);
    }catch(error){if([401,403,429].includes(error.status))limited=true;}
   }
+  if(eligible&&retainedPath&&(!data||data.path.length<61)){
+   let priorPath;
+   try{priorPath=await retainedPath(context,ticker);}catch{priorPath=null;}
+   if(priorPath&&(!data||priorPath.path.length>data.path.length&&
+      data.path.every((v,j)=>Math.abs(v-priorPath.path.at(j-data.path.length))<=1e-6)))data=priorPath;
+  }
   const f=eligible&&c.breadth.date===date&&Object.hasOwn(c.multiples,ticker)?c.multiples[ticker]:null;
   const pe=positive(f?.pe)?f.pe:null;
   rows[i]={ticker,name:eligible?String(info.name||ticker).slice(0,150):ticker,
    day:data?.day??null,path:data?.path||[],retrievedAt:data?.retrievedAt??null,returns:measure(context,ticker,data),
-   pe,earningsAt:pe?f.retrievedAt:null};
+   source:data?.source,pe,earningsAt:pe?f.retrievedAt:null};
  }
  await Promise.all(Array.from({length:3},async()=>{while(cursor<tickers.length)await collect(cursor++);}));
  const breadth={date,reference:history.at(-2).date,up:0,down:0,flat:0,universe:rows.length};
@@ -148,6 +200,7 @@ async function priorScan(){
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const prior=await priorScan();
- const data=await buildScan('.pages-data',{prior,getUS:acquireUS});
+ const retainedPath=await retainedSeries('dist/office/data');
+ const data=await buildScan('.pages-data',{prior,getUS:acquireUS,retainedPath});
  await writeFile('dist/office/data/market-scan.json',JSON.stringify(data));
 }
