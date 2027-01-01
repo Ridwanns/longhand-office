@@ -20,7 +20,7 @@ export async function run(page,base){
  const basis=key=>pane.locator('[data-basis="'+key+'"]');
  check(await basis('yield').getAttribute('aria-pressed')==='true','Earnings yield is the default model');
  for(const c of groups){
-  const r=c.rows.find(x=>x.finance.yield<0&&x.windows[1]?.expanded!=null);
+  const r=c.rows.find(x=>x.finance.yield<0&&x.windows[1]?.expanded!=null&&x.windows[1].score==null);
   await input.fill(c.market+':'+r.ticker);
   check((await detail.locator('.rating strong').allTextContents())[1]===point(r.windows[1].expanded),c.market+' signed earnings with a valid score');
   check((await detail.locator('.factor strong').allTextContents()).join('/')===[r.windows[1].momentum,r.windows[1].stability,r.yieldRank,r.profitRank].map(point).join('/'),c.market+' expanded ranks');
@@ -38,6 +38,16 @@ export async function run(page,base){
    await detail.locator('.tool-method summary').click();
    const text=await detail.locator('.tool-method').innerText();
    check(text.includes('ECB reference rates')&&text.includes(foreign.finance.statement.end),c.market+' statement and currency provenance');
+  }
+  const flagged=c.rows.find(x=>x.finance.review&&!x.finance.statement);
+  if(flagged){
+   await input.fill(c.market+':'+flagged.ticker);
+   check((await detail.innerText()).includes('10 times')&&(await detail.locator('.rating strong').allTextContents())[1]==='—',c.market+' unresolved extreme EPS withheld');
+  }
+  const conflict=c.rows.find(x=>x.finance.signConflict);
+  if(conflict){
+   await input.fill(c.market+':'+conflict.ticker);
+   check((await detail.innerText()).includes('different signs'),c.market+' conflicting signs disclosed');
   }
   const absent=c.rows.find(x=>x.finance.status==='empty'&&x.windows[1]?.price!=null);
   if(absent){

@@ -17,13 +17,32 @@ export function originalReason(f,currency,pe){
  return 'ready';
 }
 
+// A screening threshold for extra verification, not a cap on genuine losses.
+const extreme=(eps,price)=>positive(price)&&finite(eps)&&Math.abs(eps)>=10*price;
+function matchedQuote(group,ticker,quotes,publishedAt){
+ const category=group.market.toLowerCase();
+ try{
+  const q=validatePublicQuote(quotes[category+':'+ticker]?.quote,category,ticker,publishedAt);
+  if(q.marketDate===group.breadth.date&&q.market===group.market&&q.currency===group.currency)return q;
+ }catch{ /* Only the verified closing history can replace an invalid quote. */ }
+}
+export function reviewTargets(groups,quotes,publishedAt,closes){
+ const review=new Set();
+ for(const g of groups)for(const r of g.rows){
+  if(!r.profit)continue;
+  const key=g.market+':'+r.ticker,q=matchedQuote(g,r.ticker,quotes,publishedAt);
+  if(extreme(r.profit.eps,q?.price??closes.get(key)))review.add(key);
+ }
+ return review;
+}
+
 function projection(row,group,f,quote,close,entry,rates,now){
  const {currency,market,breadth:{date}}=group;
  const reason=originalReason(f,currency,row.pe);
- const matched=quote?.marketDate===date&&quote.market===market&&quote.currency===currency;
- const price=matched?quote.price:positive(close)?close:null;
+ const matched=!!quote,price=matched?quote.price:positive(close)?close:null;
  const q={reason,status:'screen',yield:null,quality:null,basis:null};
- if(row.profit){
+ if(f?.financialCurrency===currency&&extreme(f.epsTtm,price))q.review=true;
+ if(row.profit&&!q.review){
   q.basis='book';q.quality=row.profit.ratio;
   if(positive(price)){
    q.price=price;
@@ -33,7 +52,7 @@ function projection(row,group,f,quote,close,entry,rates,now){
   return q;
  }
  // The per-share feed can still supply a yield when book value is unavailable.
- if(positive(price)&&f?.financialCurrency===currency&&finite(f.epsTtm)){
+ if(!q.review&&positive(price)&&f?.financialCurrency===currency&&finite(f.epsTtm)){
   q.eps=f.epsTtm;q.price=price;q.yield=percent(f.epsTtm/price);
   if(!matched)q.history=true;
  }
@@ -47,6 +66,7 @@ function projection(row,group,f,quote,close,entry,rates,now){
   q.status='conflict';return q;
  }
  q.statement=s;q.status=entry.status;
+ if(finite(f.epsTtm)&&Math.sign(f.epsTtm)!==Math.sign(s.income))q.signConflict=true;
  q.basis=s.equity>0?'equity':'assets';
  q.quality=percent(s.income/(s.equity>0?s.equity:s.assets));
  // Use the very same income for both factors, even when screener EPS
@@ -69,24 +89,24 @@ function projection(row,group,f,quote,close,entry,rates,now){
 }
 
 export function addFinancialScores(group,records,quotes,publishedAt,closes,statements,rates,now=Date.now()){
- const {rows,market,currency}=group,category=market.toLowerCase();
+ const {rows,market,currency}=group;
  const facts=new Map(records.filter(f=>f.market===market&&f.provider==='yahoo'&&f.instrumentType==='EQUITY'&&
   f.currency===currency&&Date.parse(f.retrievedAt)<=Date.parse(publishedAt)+300000).map(f=>[f.ticker,f]));
  for(const row of rows){
   const key=market+':'+row.ticker;
-  let quote;
-  try{quote=validatePublicQuote(quotes[category+':'+row.ticker]?.quote,category,row.ticker,publishedAt);}catch{ /* Only a verified matching history can replace this quote. */ }
+  const quote=matchedQuote(group,row.ticker,quotes,publishedAt);
   row.finance=projection(row,group,facts.get(row.ticker),quote,closes.get(key),statements.get(key),rates,now);
  }
  const yields=percentiles(rows,r=>r.finance.yield);
  const equity=percentiles(rows,r=>r.finance.basis!=='assets'?r.finance.quality:null);
  const assets=percentiles(rows,r=>r.finance.basis==='assets'?r.finance.quality:null);
- const totals={version:1,checked:rows.length,statements:0,retained:0,empty:0,pending:0,failed:0,conflict:0,
+ const totals={version:1,checked:rows.length,reviewed:0,statements:0,retained:0,empty:0,pending:0,failed:0,conflict:0,
   yields:yields.filter(finite).length,equity:equity.filter(finite).length,assets:assets.filter(finite).length,
   reasons:{earnings:0,currency:0,loss:0,book:0,close:0,ready:0},full:[0,0,0]};
  rows.forEach((r,j)=>{
   const f=r.finance;
   totals.reasons[f.reason]++;
+  if(f.review)totals.reviewed++;
   if(f.statement)totals.statements++;
   if(['retained','empty','pending','failed','conflict'].includes(f.status))totals[f.status]++;
   r.yieldRank=yields[j];

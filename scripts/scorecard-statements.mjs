@@ -77,7 +77,7 @@ export async function fetchRates(fetcher=fetch){
 // Recheck statements weekly, retry empty results daily. Untried listings go
 // first after a partial run. Interleave markets so an interruption serves both.
 export async function collectStatements(groups,previous=[],options={}){
- const {get=fetchStatement,clock=Date.now,interval=245,budget=720000}=options;
+ const {get=fetchStatement,clock=Date.now,interval=245,budget=720000,review=new Set()}=options;
  const start=clock(),result=new Map(),queues=[];
  if(!Array.isArray(previous))previous=[];
  for(const {market,breadth,rows} of groups){
@@ -85,8 +85,8 @@ export async function collectStatements(groups,previous=[],options={}){
   const records=new Map((prior?.rows||[]).map(r=>[r?.ticker,r?.finance]));
   const queue=[];
   for(const {ticker,profit} of rows){
-   if(profit)continue;
    const key=market+':'+ticker,old=records.get(ticker),date=breadth.date;
+   if(profit&&!review.has(key))continue;
    const s=old?.statement,ok=validStatement(s,market,ticker,date,start);
    const checked=ok?s.at:!s&&old?.status==='empty'&&issued(old.checked,start)?old.checked:null;
    if(ok){

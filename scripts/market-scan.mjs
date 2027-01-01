@@ -12,7 +12,7 @@ import {validDate} from '../quant-contract.js';
 import {addMetrics} from './stock-metrics.mjs';
 import {checkMetrics} from '../stock-tools.js';
 import {collectStatements,fetchRates} from './scorecard-statements.mjs';
-import {addFinancialScores} from './scorecard-finance.mjs';
+import {addFinancialScores,reviewTargets} from './scorecard-finance.mjs';
 
 const horizon=[5,20,60],positive=x=>Number.isFinite(x)&&x>0;
 const round=x=>Number.isFinite(x)?+x.toFixed(7):null;
@@ -194,7 +194,8 @@ export async function buildScan(dir,options={}){
  let rates=options.rates||new Map(),statements=options.statements||new Map();
  if(options.collect){
   const fx=fetchRates().catch(()=>{console.warn('No ECB rates. Foreign totals remain unconverted.');return new Map();});
-  statements=await collectStatements(groups,options.previous);
+  const review=reviewTargets(groups,quotes.quotes,snapshot.publishedAt,closes);
+  statements=await collectStatements(groups,options.previous,{review});
   rates=await fx;
  }
  for(const g of groups){

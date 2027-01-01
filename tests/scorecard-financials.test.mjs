@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {collectStatements,readStatement,ecbRates,validStatement,fetchStatement} from '../scripts/scorecard-statements.mjs';
-import {originalReason,addFinancialScores} from '../scripts/scorecard-finance.mjs';
+import {originalReason,addFinancialScores,reviewTargets} from '../scripts/scorecard-finance.mjs';
 import {addMetrics} from '../scripts/stock-metrics.mjs';
 import {checkMetrics} from '../stock-tools.js';
 
@@ -65,7 +65,7 @@ test('ECB reference rates stay anchored to their exact dates',()=>{
  assert.throws(()=>ecbRates(fx.replace('USD','CAD')));
  assert.throws(()=>ecbRates(fx.replace('1.2','0')));
 });
-function report(rates=ecbRates(fx)){
+function report(rates=ecbRates(fx),setup){
  const rows=[],facts=[],quotes={},statements=new Map();
  for(const [ticker,epsTtm,bookValue,financialCurrency] of [['POS',5,10,'USD'],['LOSS',-2,10,'USD'],['ZERO',0,2,'USD'],['RATE',1,2,'CAD'],['RED',1,-2,'USD'],['DEBT',-1,-1,'USD'],['MISS',null,1,'USD']]){
   const pe=epsTtm>0&&financialCurrency==='USD'?20/epsTtm:null;
@@ -80,6 +80,7 @@ function report(rates=ecbRates(fx)){
    statements.set('US:'+ticker,{statement,status:'collected'});
   }
  }
+ setup?.({rows,facts,quotes,statements});
  const g=addMetrics({rows,market:'US',currency:'USD',breadth:{date}},facts,at);
  return addFinancialScores(g,facts,quotes,at,new Map(),statements,rates,now);
 }
@@ -118,4 +119,39 @@ test('An altered period, yield, coverage count or aggregate is rejected',()=>{
   mutate(g);
   assert.throws(()=>checkMetrics(g,at));
  }
+});
+test('Extreme signed EPS requires matching totals even when per-share data appears complete',async()=>{
+ const suspect=({facts,rows,quotes})=>{
+  facts[0].epsTtm=200;
+  rows[0].pe=.1;
+  facts[1].epsTtm=-201;
+  assert.deepEqual([...reviewTargets([{market:'US',currency:'USD',breadth:{date},rows:[
+   {ticker:'POS',profit:{eps:200}},{ticker:'LOSS',profit:{eps:-201}},{ticker:'ZERO',profit:{eps:0}}
+  ]}],quotes,at,new Map())],['US:POS','US:LOSS']);
+ };
+ const g=report(undefined,suspect);
+ checkMetrics(g,at);
+ const [first,second]=g.rows;
+ assert.equal(g.financials.reviewed,2);
+ assert.ok(Number.isFinite(first.windows[0].score));
+ for(const r of [first,second]){
+  assert.equal(r.finance.review,true);
+  assert.equal(r.windows[0].expanded,null);
+  assert.equal(r.yieldRank,null);
+  assert.equal(r.profitRank,null);
+ }
+ const answers=await collectStatements([{market:'US',breadth:{date},rows:[first,second]}],[],{
+  get:async()=>({...parse(payload()),symbol:'POS'}),clock:()=>now,interval:0,review:new Set(['US:POS'])
+ });
+ assert.deepEqual([...answers.keys()],['US:POS']);
+ const checked=report(undefined,inputs=>{
+  suspect(inputs);
+  inputs.statements.set('US:POS',answers.get('US:POS'));
+ });
+ checkMetrics(checked,at);
+ const pos=checked.rows[0];
+ assert.equal(pos.finance.signConflict,true);
+ assert.equal(pos.finance.yield,-5);
+ assert.equal(pos.finance.quality,-83.333333);
+ assert.ok(Number.isFinite(pos.windows[0].expanded));
 });
