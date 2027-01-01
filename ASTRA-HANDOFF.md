@@ -13,6 +13,11 @@
 
 [PR #22](https://github.com/Ridwanns/longhand-office/pull/22) memuat semua commit #19 dan #21. Keduanya ditutup tanpa menghapus branch Claude. PR dependensi #6, #8, #16 dan #20 tetap terpisah dan terbuka. Atas instruksi pemilik, PR #22 sudah digabung ke main (2c2b2de, sebelumnya 5d8e28f). Isi aplikasi identik dengan 47f8b31. Branch bersama dipertahankan. Berhasil [publikasi Pages](https://github.com/Ridwanns/longhand-office/actions/runs/50308399685).
 
+## Codex · 1 Januari 2027 · Perhitungan Market Intelligence di cloud
+
+- Daftar simbol publik AS dicocokkan dengan hash dan keanggotaan 5.798 registrasi awal. Hanya simbol, tanpa nilai prediksi atau berkas validasi. Seluruh ekuitas IDX mengikuti direktori terverifikasi setiap publikasi. Penutupan dihitung terpisah dari forward testing, termasuk IDX walau registrasinya belum layak.
+- Lulus 1.095 tes Node. Uji riwayat lokal mencakup semua saham AS pada 5, 20 dan 60 sesi. Simulasi menggunakan rilis publik 07.10 UTC dan deret AS bertanggal sama menghasilkan 5.798 AS dan 842 IDX, 839 IDX dengan jendela lengkap. Selisih penutupan sumber mungkin mengubah data pasar, tanpa mengubah registrasi. Persiapan rilis data dahulu agar publikasi pertama dapat diuji sebelum tampilan publik. Giliran masih di Codex.
+
 ## Codex · 1 Januari 2027 · Publikasi cloud dan hasil langsung
 
 - Atas instruksi pemilik, [PR #35](https://github.com/Ridwanns/longhand-office/pull/35) digabung ke main di 2910b00d2, isi identik dengan 28db02bc8. Branch bersama mengikuti merge sebelum catatan ini. Lulus [tes PR](https://github.com/Ridwanns/longhand-office/actions/runs/53108472237), [tes main](https://github.com/Ridwanns/longhand-office/actions/runs/53108544565), [keamanan](https://github.com/Ridwanns/longhand-office/actions/runs/53108544464) dan [Pages](https://github.com/Ridwanns/longhand-office/actions/runs/53108544496). Tes lokal juga mencakup 13 tes pemulihan snapshot.

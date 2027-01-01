@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {usDirectory,commonHistory,projectSeries,measure,sameSession,scanGroup} from '../scripts/market-scan.mjs';
+
+const history=Array.from({length:61},(_,i)=>({date:new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10),close:100+i}));
+const date=history.at(-1).date,stamp=date+'T23:00:00.000Z';
+const c={market:'US',currency:'USD',index:'^GSPC',history,breadth:{date},multiples:{
+ AAPL:{pe:20,retrievedAt:stamp},EXTRA:{pe:10,retrievedAt:stamp},OUT:{pe:5,retrievedAt:stamp}}};
+const entries=['AAPL','MSFT','AMZN'].map(ticker=>({ticker,market:'US',latestCompleted:date}));
+const instruments=['AAPL','EXTRA','NONE','OUT'].map(ticker=>({ticker,market:'US',currency:'USD',instrumentType:'EQUITY'}));
+const stock=ticker=>({metadata:{market:'US',currency:'USD',provider:'yahoo',instrumentType:'EQUITY',ticker,retrievedAt:stamp},
+ rows:history.map(({date,close},i)=>({date,rawClose:200-i,adjustedClose:close,complete:true}))});
+const pub={entries:()=>entries,history:async e=>stock(e.ticker)};
+test('Public membership is the exact fixed set of 5,798 unique US ticker symbols',async()=>{
+ const list=await usDirectory();
+ assert.equal(new Set(list).size,5798);
+ assert.deepEqual(list,[...list].sort());
+ assert.ok(list.includes('AACG')&&list.includes('AAPL')&&list.includes('WFC-PC'));
+});
+test('The reference clock excludes an intraday index observation, duplicated dates and thin coverage',()=>{
+ const next={date:'2026-03-03',close:180};
+ assert.deepEqual(commonHistory({...c,history:[...history,next]},entries),history);
+ assert.throws(()=>commonHistory(c,entries.slice(1)));
+ assert.throws(()=>commonHistory({...c,history:[...history,history.at(-1)]},entries));
+});
+test('Full adjusted paths use matching sessions and raw closes set daily breadth',()=>{
+ const data=stock('EXTRA');
+ const result=projectSeries(data,c,'EXTRA');
+ assert.ok(result.day<0);
+ assert.deepEqual(measure(c,'EXTRA',result),[[3.2258065,0],[14.2857143,0],[60,0]]);
+ data.rows[25].adjustedClose=null;
+ const gap=measure(c,'EXTRA',projectSeries(data,c,'EXTRA'));
+ assert.ok(gap[0]&&gap[1]&&!gap[2]);
+ data.rows.at(-2).complete=false;
+ const short=projectSeries(data,c,'EXTRA');
+ assert.equal(short.day,null);
+ assert.deepEqual(measure(c,'EXTRA',short),[null,null,null]);
+ data.rows.at(-1).complete=false;
+ assert.equal(projectSeries(data,c,'EXTRA'),null);
+ assert.throws(()=>projectSeries(data,c,'OTHER'));
+ data.metadata.instrumentType='ETF';
+ assert.throws(()=>projectSeries(data,c,'EXTRA'));
+});
+test('A stock outside chart coverage gets its own history. Missing or mismatched data stays unranked',async()=>{
+ const calls=[];
+ const report=await scanGroup(c,instruments,['AAPL','EXTRA','NONE','DELISTED'],pub,{delay:0,getUS:async(t,a,b)=>{
+  calls.push([t,a,b]);return stock(t==='NONE'?'OTHER':t);
+ }});
+ assert.deepEqual(calls.map(r=>r[0]).sort(),['EXTRA','NONE']);
+ assert.ok(calls.every(([,a,b])=>a===history[0].date&&b===date));
+ assert.deepEqual(report.coverage,[2,2,2]);
+ assert.equal(report.breadth.down,2);
+ assert.equal(report.breadth.universe,4);
+ assert.equal(report.median,15);
+ assert.equal(report.count,2);
+ assert.equal(report.rows[3].retrievedAt,null);
+ assert.ok(!JSON.stringify(report).includes('rawClose'));
+ const old=await scanGroup({...c,breadth:{date:'2026-03-01'}},instruments,['AAPL'],pub);
+ assert.equal(old.rows[0].pe,null);
+});
+test('A retained series is bound to its market, ticker and exact dates. Return summaries are recomputed',async()=>{
+ const sample=projectSeries(stock('EXTRA'),c,'EXTRA');
+ const rows=(await usDirectory()).map(ticker=>({ticker,...sample,returns:[null,null,null]}));
+ const cache={...c,rows};
+ assert.equal(sameSession(cache,c).size,5798);
+ assert.equal(sameSession(cache,{...c,market:'IDX'}).size,0);
+ assert.equal(sameSession(cache,{...c,history:history.slice(1)}).size,0);
+ rows[0].path=[0,100];
+ assert.ok(!sameSession(cache,c).has(rows[0].ticker));
+ const report=await scanGroup(c,instruments,['AAPL'],{...pub,history:async()=>null},{prior:cache});
+ assert.equal(report.rows[0].returns[2][0],60);
+});
+test('Access restrictions stop the queue without inventing prices for subsequent symbols',async()=>{
+ const names=Array.from({length:10},(_,i)=>'X'+i);
+ let count=0;
+ const report=await scanGroup(c,names.map(ticker=>({...instruments[0],ticker})),names,pub,{delay:0,getUS:async()=>{
+  count++;
+  throw Object.assign(Error('Limited'),{status:429});
+ }});
+ assert.ok(count>0&&count<=3);
+ assert.deepEqual(report.coverage,[0,0,0]);
+ assert.ok(report.rows.every(r=>r.day===null&&r.retrievedAt===null));
+});

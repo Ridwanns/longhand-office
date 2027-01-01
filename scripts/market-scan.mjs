@@ -1,0 +1,153 @@
+// Public research only. The ticker directory contains no predictions, portfolios or prices.
+import {readFile,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {setTimeout as pause} from 'node:timers/promises';
+import {pathToFileURL} from 'node:url';
+import {acquireUS,publication} from './ensemble-cloud.mjs';
+import {requireState,sha} from './ensemble-state.mjs';
+import {intelligenceSnapshot} from './intelligence-data.mjs';
+import {relativeWindow} from '../market-intelligence.js';
+import {validDate} from '../quant-contract.js';
+
+const horizon=[5,20,60],positive=x=>Number.isFinite(x)&&x>0;
+const round=x=>Number.isFinite(x)?+x.toFixed(7):null;
+const clock=()=>new Date().toISOString();
+const directory=new URL('../sources/intelligence-us.txt',import.meta.url);
+export async function usDirectory(){
+ const symbols=(await readFile(directory,'utf8')).trim().split(/\r?\n/);
+ requireState(symbols.length===5798&&sha(JSON.stringify(symbols))==='6e8b55561329e5039d59a73418a18b19b974433c73807f8945d6daf2366f9e01','Unexpected US intelligence universe.');
+ return symbols;
+}
+
+// An intraday index observation must never be compared with a final stock close.
+export function commonHistory(c,entries){
+ const references=c.market==='US'?['AAPL','MSFT','AMZN','NVDA','SPY']:['BBCA','BBRI','BMRI','TLKM','ASII'];
+ const dates=entries.filter(e=>references.includes(e.ticker)&&validDate(e.latestCompleted)).map(e=>e.latestCompleted).sort().reverse();
+ requireState(dates.length>=3,'Missing completed market reference dates.');
+ const history=c.history.filter(p=>p.date<=dates[2]).slice(-61).map(({date,close})=>({date,close}));
+ requireState(history.length>=2&&history.every(({date,close},i)=>validDate(date)&&positive(close)&&(!i||date>history[i-1].date)),'Invalid benchmark dates.');
+ return history;
+}
+
+// Keep only the consecutive suffix common to both instruments. A gap in the
+// 60-session window need not suppress a shorter comparison that is complete.
+export function projectSeries(data,context,ticker){
+ const {metadata:m,rows}=data,{history,market,currency}=context;
+ requireState(m.market===market&&m.ticker===ticker&&m.instrumentType==='EQUITY'&&m.provider==='yahoo'&&m.currency===currency,'Incompatible listing.');
+ const date=history.at(-1).date,stock=rows.filter(r=>r.complete&&r.date<=date).slice(-61);
+ const last=stock.at(-1),prev=stock.at(-2);
+ if(!last||last.date!==date||!positive(last.rawClose))return null;
+ const day=prev?.date===history.at(-2).date&&positive(prev.rawClose)?round(100*(last.rawClose/prev.rawClose-1)):null;
+ const path=[];
+ for(let i=1;i<=Math.min(history.length,stock.length);i++){
+  const p=stock.at(-i);
+  if(p.date!==history.at(-i).date||!positive(p.adjustedClose))break;
+  path.unshift(+(100*p.adjustedClose/last.adjustedClose).toPrecision(11));
+ }
+ return {day,path,retrievedAt:m.retrievedAt};
+}
+
+export function measure(c,ticker,series){
+ const path=series?.path||[],rows=path.map((price,i)=>({price,date:c.history.at(i-path.length).date}));
+ const instrument={ticker,market:c.market,currency:c.currency};
+ const study={instrument,series:{basis:'adjusted',symbol:ticker,currency:c.currency,rows}};
+ return horizon.map(h=>{
+  const end=relativeWindow(study,c,h)?.at(-1);
+  return end?[round(end.stock),round(end.spread)]:null;
+ });
+}
+
+export function sameSession(cache,context){
+ if(cache?.market!=='US'||context.market!=='US'||cache.index!==context.index||
+    !Array.isArray(cache.history)||!Array.isArray(cache.rows)||cache.rows.length!==5798||
+    cache.history.map(r=>r?.date).join()!==context.history.map(r=>r.date).join())return new Map();
+ const usable=new Map();
+ for(const item of cache.rows){
+  if(!item||typeof item.retrievedAt!=='string')continue;
+  const {ticker,day,path,retrievedAt}=item;
+  if(usable.has(ticker))return new Map();
+  if(!Array.isArray(path)||!path.length||path.length>context.history.length||path.at(-1)!==100||!path.every(positive)||
+     !(day===null||Number.isFinite(day)&&day>=-100)||!Number.isFinite(Date.parse(retrievedAt))||
+     Date.parse(retrievedAt)>Date.now()||retrievedAt.slice(0,10)<context.history.at(-1).date)continue;
+  usable.set(ticker,{day,path,retrievedAt});
+ }
+ return usable;
+}
+
+export async function scanGroup(c,instruments,tickers,pub,{prior,getUS,delay=210,budget=24*60000}={}){
+ const {market,index,currency,indicators,indexRetrievedAt,retained}=c;
+ const entries=pub.entries(market),history=commonHistory(c,entries);
+ const context={market,index,currency,history},date=history.at(-1).date;
+ const cached=sameSession(prior,context);
+ const listed=new Map(instruments.filter(x=>x.market===market).map(x=>[x.ticker,x]));
+ const byTicker=new Map(entries.map(e=>[e.ticker,e]));
+ const start=Date.now(),rows=Array(tickers.length);
+ let cursor=0,limited=false,requests=0,reused=0;
+ async function collect(i){
+  const ticker=tickers[i],info=listed.get(ticker),entry=byTicker.get(ticker);
+  const eligible=info?.currency===currency&&info.instrumentType==='EQUITY';
+  let data=null;
+  if(eligible&&entry&&entry.latestCompleted>=date){
+   try{data=projectSeries(await pub.history(entry),context,ticker);}catch{ /* Unverified history stays out of the comparison. */ }
+  }
+  if(eligible&&!data&&cached.has(ticker)){data=cached.get(ticker);reused++;}
+  if(eligible&&!data&&market==='US'&&getUS&&!limited&&Date.now()-start<budget){
+   await pause(delay);
+   if(!limited)try{
+    requests++;
+    data=projectSeries(await getUS(ticker,history[0].date,date),context,ticker);
+   }catch(error){if([401,403,429].includes(error.status))limited=true;}
+  }
+  const f=eligible&&c.breadth.date===date&&Object.hasOwn(c.multiples,ticker)?c.multiples[ticker]:null;
+  const pe=positive(f?.pe)?round(f.pe):null;
+  rows[i]={ticker,name:eligible?String(info.name||ticker).slice(0,150):ticker,
+   day:data?.day??null,path:data?.path||[],retrievedAt:data?.retrievedAt??null,returns:measure(context,ticker,data),
+   pe,earningsAt:pe?f.retrievedAt:null};
+ }
+ await Promise.all(Array.from({length:3},async()=>{while(cursor<tickers.length)await collect(cursor++);}));
+ const breadth={date,reference:history.at(-2).date,up:0,down:0,flat:0,universe:rows.length};
+ for(const {day} of rows)if(Number.isFinite(day))breadth[Math.abs(day)<=0.00001?'flat':day>0?'up':'down']++;
+ const pes=rows.map(x=>x.pe).filter(positive).sort((a,b)=>a-b),count=pes.length;
+ const median=count?(pes[Math.floor((count-1)/2)]+pes[Math.floor(count/2)])/2:null;
+ const coverage=horizon.map((h,i)=>rows.filter(r=>r.returns[i]).length);
+ console.log('Market intelligence',market,date,JSON.stringify({stocks:rows.length,requests,reused,limited,coverage,breadth,count}));
+ return {...context,breadth,median,count,indicators,indexRetrievedAt,retained,coverage,rows};
+}
+
+export async function buildScan(dir,options={}){
+ const [pub,raw,snapshot,us]=await Promise.all([publication(dir),readFile(join(dir,'manifest.json'),'utf8'),intelligenceSnapshot(dir),usDirectory()]);
+ requireState(sha(raw)===pub.source.manifestHash,'Publication changed during scan.');
+ const manifest=JSON.parse(raw);
+ requireState(snapshot.publishedAt===pub.source.publishedAt);
+ const ids=manifest.instruments.filter(x=>x.market==='IDX'&&x.instrumentType==='EQUITY'&&x.currency==='IDR').map(x=>x.ticker).sort();
+ requireState(ids.length>0&&new Set(ids).size===ids.length&&ids.every(t=>/^[A-Z]{4}$/.test(t)),'Invalid IDX universe.');
+ const groups=[];
+ for(const [market,tickers] of [['US',us],['IDX',ids]]){
+  const group=await scanGroup(snapshot[market],manifest.instruments,tickers,pub,options);
+  requireState(group.coverage[0]>0,'No matching '+market+' histories.');
+  groups.push(group);
+ }
+ requireState(sha(await readFile(join(dir,'manifest.json')))===pub.source.manifestHash,'Publication changed during scan.');
+ return {version:1,publishedAt:snapshot.publishedAt,at:clock(),groups};
+}
+
+async function priorScan(){
+ try{
+  const r=await fetch('https://ridwanns.github.io/longhand-office/data/market-scan.json',{redirect:'error',signal:AbortSignal.timeout(20000)});
+  if(!r.ok)return;
+  const parts=[];let size=0;
+  for await(const chunk of r.body){
+   size+=chunk.length;
+   if(size>16000000)return;
+   parts.push(chunk);
+  }
+  const cache=JSON.parse(Buffer.concat(parts).toString('utf8'));
+  if(cache.version===1)return cache.groups.find(g=>g.market==='US');
+ }catch{console.warn('Previous public scan unavailable. Refreshing from source.');}
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const prior=await priorScan();
+ const data=await buildScan('.pages-data',{prior,getUS:acquireUS});
+ await writeFile('dist/office/data/market-scan.json',JSON.stringify(data));
+}
