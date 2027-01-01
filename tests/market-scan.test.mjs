@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {peLabel} from '../market-intelligence.js';
+import {selectStocks} from '../market-scan.js';
 import {usDirectory,commonHistory,projectSeries,measure,sameSession,scanGroup} from '../scripts/market-scan.mjs';
 
 const history=Array.from({length:61},(_,i)=>({date:new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10),close:100+i}));
@@ -11,6 +13,18 @@ const instruments=['AAPL','EXTRA','NONE','OUT'].map(ticker=>({ticker,market:'US'
 const stock=ticker=>({metadata:{market:'US',currency:'USD',provider:'yahoo',instrumentType:'EQUITY',ticker,retrievedAt:stamp},
  rows:history.map(({date,close},i)=>({date,rawClose:200-i,adjustedClose:close,complete:true}))});
 const pub={entries:()=>entries,history:async e=>stock(e.ticker)};
+test('Search and ranking put exact ticker matches first and keep missing metrics last in either order',()=>{
+ const rows=[{ticker:'A',name:'Example',returns:[[1,2]]},{ticker:'AA',name:'Example Two',returns:[[4,5]]},{ticker:'Z',name:'New',returns:[null]}];
+ const pick=(q,asc)=>selectStocks(rows,q,'spread',asc,0).map(r=>r.ticker);
+ assert.deepEqual(pick('',true),['A','AA','Z']);
+ assert.deepEqual(pick('',false),['AA','A','Z']);
+ assert.deepEqual(pick('US:A',false),['A','AA']);
+ assert.deepEqual(pick('example two',true),['AA']);
+ assert.deepEqual(pick('missing',false),[]);
+ assert.equal(peLabel(.00000002),'&lt;0.1×');
+ assert.equal(peLabel(null),'—');
+ assert.equal(peLabel(12.35),'12.4×');
+});
 test('Public membership is the exact fixed set of 5,798 unique US ticker symbols',async()=>{
  const list=await usDirectory();
  assert.equal(new Set(list).size,5798);

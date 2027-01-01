@@ -99,7 +99,7 @@ export async function scanGroup(c,instruments,tickers,pub,{prior,getUS,delay=210
    }catch(error){if([401,403,429].includes(error.status))limited=true;}
   }
   const f=eligible&&c.breadth.date===date&&Object.hasOwn(c.multiples,ticker)?c.multiples[ticker]:null;
-  const pe=positive(f?.pe)?round(f.pe):null;
+  const pe=positive(f?.pe)?f.pe:null;
   rows[i]={ticker,name:eligible?String(info.name||ticker).slice(0,150):ticker,
    day:data?.day??null,path:data?.path||[],retrievedAt:data?.retrievedAt??null,returns:measure(context,ticker,data),
    pe,earningsAt:pe?f.retrievedAt:null};

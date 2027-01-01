@@ -20,7 +20,7 @@ const routeView=route=>!/\/view\/|^quant\/section\//.test(route)&&Object.hasOwn(
 // The three chapters share their links across screen sizes and retain the
 // exact run/source URL, even when a link opens in a second browser tab.
 const chapters=[
- ['Company',{overview:'Instrument brief',valuation:'Valuation'}],
+ ['Company',{overview:'Instrument brief',intelligence:'Market Intelligence',valuation:'Valuation'}],
  ['Models',{models:'Quant models',comparison:'Model comparison',trading:'Trading Lab',validation:'Forecast review',tools:'Workbench'}],
  ['Library',{thesis:'Investment thesis',saved:'Saved research'}]
 ];
@@ -85,9 +85,35 @@ export function showResearchView(view,{push=false,focus=false,comparison}={}){
  }
  if(view==='saved')readSavedResearch();
  if(view==='comparison')loadComparison(panel(view),comparison);
+ if(view==='intelligence')loadMarketScan(panel(view));
  if(focus){const title=view==='overview'?root.querySelector('#automatic-ticker'):panel(view).querySelector(simulate?'.sim h2':'.wb h2,.lab-section-title');title.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
  drawContext();
  if(previous!==view&&view==='models')root.querySelector('#advanced-view')?.dispatchEvent(new Event('change',{bubbles:true}));
+}
+async function loadMarketScan(pane){
+ const existing=pane.querySelector('.market-scan');
+ const select=host=>{
+  const search=host.querySelector('input[type=search]');
+  if(!search||!pane.dataset.scanStock)return;
+  search.value=pane.dataset.scanStock;
+  delete pane.dataset.scanStock;
+  search.dispatchEvent(new Event('input'));
+ };
+ if(existing){select(existing);return;}
+ const host=document.createElement('div');
+ host.className='market-scan';
+ host.textContent='Loading the latest market scan…';
+ pane.append(host);
+ try{
+  const {mountScan}=await import('./market-scan.js');
+  if(host.isConnected){await mountScan(host);select(host);}
+ }catch{
+  const retry=document.createElement('button');
+  retry.type='button';
+  retry.textContent='Retry';
+  retry.onclick=()=>{host.remove();loadMarketScan(pane);};
+  host.replaceChildren('Market Intelligence could not load the latest publication. ',retry);
+ }
 }
 async function loadComparison(pane,comparison){
  const existing=pane.querySelector('.model-comparison');
@@ -256,6 +282,12 @@ function renderSaved(){if(!root?.isConnected)return;const q=root.querySelector('
 document.addEventListener('office:quant-navigation',e=>{if(root?.isConnected){showResearchView(viewForJump(e.detail.key));const kind={models:'core',advanced:'advanced',valuations:'valuations',tickers:'tickers',manual:'manual'}[e.detail.key];if(kind){root.querySelector('#research-saved-kind').value=kind;renderSaved();}}});
 document.addEventListener('click',e=>{
  if(!e.target.closest('.lab-chapter'))closeChapters();
+ const browse=e.target.closest('a[data-scan-stock]');
+ if(browse&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+  e.preventDefault();
+  panel('intelligence').dataset.scanStock=browse.dataset.scanStock;
+  showResearchView('intelligence',{push:true,focus:true});return;
+ }
  const a=e.target.closest('a[data-lab-view]');if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();showResearchView(a.dataset.labView,{push:true,focus:true});return;}
  const step=e.target.closest('[data-lab-view-next]');
  if(step){

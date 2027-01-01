@@ -46,6 +46,7 @@ async function showMarketWave(archive){
   block.innerHTML=`<h3>Market-wide forward test</h3>
    <p>${cloud?'Cloud review':'Local research'} · ${esc(at.slice(0,16).replace('T',' '))} UTC. ${stale?'Last check was over 24 hours ago. ':''}Your browser studies are scored separately.</p>
    <div class="wave-groups">${groups.map(waveGroup).join('')}</div>
+   <a class="mi-browse" href="#quant/view/intelligence">Explore Market Intelligence for these stocks →</a>
    <details><summary>How the test works</summary>
    <p>Each market freezes one group of eligible equities. Ensemble uses fixed December 2026 weights. Each completed window compares it with Damped AR, Adaptive and Shrinkage on the same adjusted Yahoo prices.</p>
    ${cloud?'<p>GitHub Actions checks verified publications automatically. Progress counts dates shared by at least three reference listings. Each stock needs its own 5 or 20 completed sessions. Missing histories and changed prices can withhold a score.</p>':''}
