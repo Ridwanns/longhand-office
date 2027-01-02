@@ -22,16 +22,22 @@ const metric=(row,key,i)=>key==='return'?row.returns[i]?.[0]:key==='spread'?row.
 export function selectStocks(rows,search,key,ascending,i,state){
  const value=r=>state?monitorMetric(state,r,key)??metric(r,key,i):metric(r,key,i);
  const term=search.trim().toUpperCase().replace(/^(US|IDX):/,'').replace(/\.JK$/,'').replace(/^([A-Z]{1,6})\.([A-Z])$/,'$1-$2');
- const filtered=rows.filter(r=>!term||r.ticker.includes(term)||r.name.toUpperCase().includes(term));
- return filtered.sort((a,b)=>{
-  const match=Number(b.ticker===term)-Number(a.ticker===term);
-  if(match)return match;
-  const left=value(a),right=value(b);
+ // Read each metric once, including sector/watchlist lookups. Sorting the
+ // decorated list also keeps the original exchange order untouched.
+ const filtered=[];
+ for(const row of rows){
+  if(term&&!row.ticker.includes(term)&&!row.name.toUpperCase().includes(term))continue;
+  filtered.push({row,value:value(row),exact:row.ticker===term});
+ }
+ filtered.sort((a,b)=>{
+  if(a.exact!==b.exact)return a.exact?-1:1;
+  const left=a.value,right=b.value;
   if(left==null||right==null){
    if(left!=null||right!=null)return left==null?1:-1;
   }else if(left!==right)return (ascending?1:-1)*(left<right?-1:1);
-  return a.ticker.localeCompare(b.ticker);
+  return a.row.ticker.localeCompare(b.row.ticker);
  });
+ return filtered.map(entry=>entry.row);
 }
 
 export function verifyScan(data){
@@ -114,7 +120,6 @@ export async function mountScan(el,signals,navigate){
    <div class="scan-switch" role="group" aria-label="Momentum window">${windows.map((h,j)=>`<button type="button" data-scan-window="${j}">${h}<span> sessions</span></button>`).join('')}</div>
   </div>
   <div class="scan-stamp"><span data-coverage></span><span><span data-scan-time></span> <button type="button" data-recheck>Check for updates</button></span></div>
-  ${signals&&enabled?'<button type="button" class="signals-link" data-signals>Stock Signals</button>':''}
   <div class="research-bar" hidden></div>
   <p class="research-warning" role="status" hidden></p>
   <section id="scan-research" aria-label="Stock research" hidden></section>
@@ -230,10 +235,25 @@ export async function mountScan(el,signals,navigate){
   $('[data-page="-1"]').disabled=!page;
   $('[data-page="1"]').disabled=first+pageSize>=results.length;
  }
+ let deferred=false;
+ el.showScan=()=>{if(deferred)refresh(false,false,page);};
  function refresh(reset=false,keepFields=false,requestedPage=0){
   const c=group(),b=c.breadth;
   $('.watch-message').textContent='';
   state=monitor.state(c,i);
+  const screening=desk==='screener';
+  const source=screening&&scope?c.rows.filter(r=>scope.tickers.has(r.ticker)):c.rows;
+  const universe=screening?screenRows(source,state,screens[market],i):special()?monitorRows(desk,state,c,filter,search.value):narrow(c.rows,mode(),filter,i);
+  results=selectStocks(universe,search.value,sort,ascending,i,special()?state:null);
+  page=Math.max(0,Math.min(requestedPage,Math.ceil(results.length/pageSize)-1));
+  if(reset||!results.includes(stock)){
+   if(special())stock=search.value.trim()?results[0]:undefined;
+   else stock=search.value.trim()||filter!=='all'?results[0]:results.find(r=>r.ticker===(market?'BBCA':'AAPL'))||results[0];
+  }
+  // Keep the transfer list current, but don't build charts, tables or
+  // saved-screen controls in a hidden workspace on each signal change.
+  deferred=!!(signals&&el.closest('[hidden]'));
+  if(deferred){el.refreshSignals?.();return;}
   $('[data-scan-time]').textContent=(local?'Last scan':'Cloud scan')+' · '+stamp(at)+(Date.now()-Date.parse(at)>86400000?' · Over 24 hours ago':'');
   recheck.hidden=!special()&&!tool;
   const watchTab=$('button[data-desk="watchlist"]');
@@ -266,7 +286,6 @@ export async function mountScan(el,signals,navigate){
   $('[data-stock-filters]').hidden=desk==='overview'||special();
   const panel=$('.monitor-panel');
   panel.hidden=!special();
-  const screening=desk==='screener';
   $('[data-screen-tools]').hidden=!screening;
   $('[data-screen-transfer]').hidden=!special()||screening;
   $('[data-screen-back]').hidden=!back;
@@ -281,18 +300,10 @@ export async function mountScan(el,signals,navigate){
    if(mode()==='activity')$('[data-coverage]').textContent=date(b.date)+' · '+count(c.activity.complete)+' of '+count(c.rows.length)+' stocks with market-activity ranks · 3 sessions and 3-month volume';
    else $('[data-coverage]').textContent+=' · '+context;
   }
-  const source=screening&&scope?c.rows.filter(r=>scope.tickers.has(r.ticker)):c.rows;
-  const universe=screening?screenRows(source,state,screens[market],i):special()?monitorRows(desk,state,c,filter,search.value):narrow(c.rows,mode(),filter,i);
-  results=selectStocks(universe,search.value,sort,ascending,i,special()?state:null);
   map.page=0;
   if(map.sector!=='all'&&!results.some(r=>(r.sector||'missing')===map.sector))map.sector='all';
   if(screening)screenSummary(panel,state,screens[market],results,c.rows.length);
-  page=Math.max(0,Math.min(requestedPage,Math.ceil(results.length/pageSize)-1));
-  if(reset||!results.includes(stock)){
-   if(special())stock=search.value.trim()?results[0]:undefined;
-   else stock=search.value.trim()||filter!=='all'?results[0]:results.find(r=>r.ticker===(market?'BBCA':'AAPL'))||results[0];
-  }
-  showStock();showTable();showResearch();el.refreshSignals?.();
+  showStock();showTable();showResearch();
   $('.scan-meta span').textContent=desk==='watchlist'&&search.value.trim()?'Searching all stocks · Clear to return to watched stocks':'';
   $('.scan-notes div').innerHTML=`<p>The cloud checks all 5,798 registered US stocks and the published IDX equity directory with each scheduled Office release. The catalogue and fundamentals were published ${stamp(publishedAt)}. Each market uses its own completed date.</p>
    <p>A missing or short chart can use a previously verified Yahoo history for exactly the same closing date. Yahoo Finance adjusted returns are compared with the ${benchmark()} price index, which excludes dividends. The difference is in percentage points (pp). A dash means that a matching window or input was unavailable. Missing values are excluded from comparisons and sort last.</p>
@@ -343,10 +354,13 @@ export async function mountScan(el,signals,navigate){
     search.value.trim()?'Search “'+search.value.trim()+'”':''].filter(Boolean).join(' · ');
   return {description,tickers:results.map(r=>r.ticker)};
  }
+ let lastActions;
  function showResearch(){
   if(!enabled)return;
   const bar=$('.research-bar'),panel=$('#scan-research'),info=$('.research-scope');
-  bar.hidden=false;bar.innerHTML=researchBar(tool,books,market);
+  bar.hidden=false;
+  const actions=researchBar(tool,books,market,!!signals);
+  if(actions!==lastActions){bar.innerHTML=actions;lastActions=actions;}
   panel.hidden=!tool;
   panel.innerHTML=Object.hasOwn(insights,tool)?insightPanel(tool,group(),i,state,results,stock,book(),map):
    researchPanel(tool,book(),group(),state,i,results,tool==='performance'?trackSource():null,draft().strategy);

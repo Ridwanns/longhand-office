@@ -12,6 +12,10 @@ html:root body {
  --field-label:500 13px/1.5 var(--lh-body);
  --field-heading:500 clamp(21px,1.65vw,29px)/1.2 var(--lh-title);
 }
+/* Keep the same native input metrics at every specificity level on phones. */
+@media(max-width:740px){
+ html:root body{--field-type:460 16px/1.45 var(--lh-body)}
+}
 html:root[data-theme=dark] body {
  --field-ink:#eeede9;--field-muted:#b4b6b9;
  --field-accent:#e9c47e;--field-paper:#151516;

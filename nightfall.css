@@ -21,10 +21,13 @@ html:root {
   --field-accent:var(--app-accent);--nav-text:var(--app-muted);--nav-gold:var(--app-ink);
  }
  & body:has(>#office-sky){background:var(--app-paper)!important}
- & body>#office-sky{mask:none;opacity:.16}
- &[data-theme=dark] body>#office-sky{opacity:.5}
+ & body>#office-sky{mask:none;opacity:.06}
+ &[data-theme=dark] body>#office-sky{opacity:.2}
  &[data-theme=dark] body:has(.stories,.obs-hub,#office-portal[open],.research-galaxy)>#office-sky{opacity:1}
- &[data-theme=dark] body:has(.obs-forecast,.geo,.global-market)>#office-sky{opacity:.16}
+ &[data-theme=dark] body:has(.obs-forecast,.geo,.global-market)>#office-sky{opacity:.08}
+ & body:has(main#main:is([data-room=quant],[data-room=markets],[data-room=records],[data-room=portfolios],[data-room=portfolio])):not(:has(#office-portal[open]))>#office-sky{
+  opacity:.07;mask-image:linear-gradient(black,transparent min(420px,55vh))
+ }
  &[data-theme=dark] body main#main :is(.global-market,.lh-quotes,.ix-pulse){--gain:#2bce81;--loss:#fa375c}
  & body:has(#office-portal[open]){overflow:hidden}
  & body:has(#office-portal[open])>:is(.office-topbar,main,footer){visibility:hidden}
@@ -96,6 +99,13 @@ html:root body :is(header.office-topbar .office-sidebar,header.office-topbar,#of
   & #office-search span{display:none}
  }
 }
+@media(max-width:480px){
+ html:root body main#main .lh-sheet-records.cc .tally>div{display:grid;grid-template-rows:auto 1fr auto;align-items:start;min-width:0}
+ html:root body main#main .lh-sheet-records.cc .tally>div>b.num{font-size:clamp(20px,5.8vw,26px)!important;line-height:1.2!important;letter-spacing:-.025em!important}
+ html:root body main#main .lh-sheet-records.cc .tally>div>small{min-height:2.7em;line-height:1.35}
+ html:root body main#main :is(.lh-sheet-portfolio,.lh-sheet-records) .lead-sec:not(.view-off){padding-block:22px!important}
+}
+
 /* Chapter pages use the same fixed sky. The native dialog owns focus and Escape. */
 html:root body dialog#office-portal{
  position:fixed;inset:0;margin:0;max-width:none;max-height:none;width:100%;height:100dvh;
@@ -732,6 +742,8 @@ html:root body main#main .lh-sheet-markets.cc .global-market{
   min-height:34px;margin-top:6px;line-height:1.55
  }
  & .price-read output{margin:0;min-height:0}
+ & .price-read output:has(>span){display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 14px}
+ & .price-read output>span{white-space:nowrap;font-variant-numeric:tabular-nums}
  & [data-measure]{
   display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;min-width:88px;
   padding-inline:6px;color:var(--cc-ink2);font-size:13px;font-weight:550;transition:color .16s,background-color .16s
@@ -758,7 +770,18 @@ html:root body main#main .lh-sheet-markets.cc .global-market{
  & .measure-ink circle{stroke:currentColor;stroke-width:2;fill:var(--cc-ground)}
  & .fund-strip button.date-missing{opacity:.48}
  @media(max-width:700px){
-  & .price-read{gap:4px;min-height:58px}
+  & .price-read{gap:8px;min-height:58px}
+  & .price-read output{font-variant-numeric:tabular-nums;line-height:1.65;text-wrap:balance}
+  & .bar-tools:not([hidden]){display:flex;align-items:center;gap:2px 12px;justify-content:space-between}
+  & .bar-tools>div{display:flex;justify-content:space-between;gap:2px 8px;flex-wrap:nowrap}
+  & .bar-tools>div+div{padding:0;margin:0;border:0}
+  & .bar-tools button{font-size:13px;min-height:40px;white-space:nowrap}
+  & .bar-tools>div:last-child{flex:1 0 100%;justify-content:flex-start;gap:18px}
+  & .price-read output:has(>span){column-gap:10px}
+  & .price-read output>span:first-child{flex-basis:100%}
+  & .bar-tools>div:first-child{flex-wrap:wrap}
+  & .bar-tools>div:first-child button{min-width:25px}
+  & .bar-tools>div:nth-child(2){flex-wrap:wrap}
   & [data-measure]{min-height:42px;min-width:78px;gap:5px;font-size:12px}
   &.measuring .measure-result{gap:1px 8px;font-size:12px}
   & .measure-result span{flex-basis:100%}
