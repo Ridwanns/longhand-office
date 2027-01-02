@@ -10,6 +10,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await page.goto(base+'#overview');
   await page.locator('.lh-latest a[target="_blank"]').waitFor();
   check('Research in the primary navigation',await page.locator('.office-primary a[href="#library"]').isVisible());
+  await page.locator('#office-sky').waitFor({state:'visible'});
   check('One sky behind market data',await page.locator('#office-sky').isVisible()&&
    await page.locator('.cc-grid .cc-panel,.desk-quad>div,.command-market-card').evaluateAll(nodes=>nodes.length>4&&
     nodes.every(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(el).backgroundImage==='none')));

@@ -1142,7 +1142,7 @@ html:root[data-theme] body[data-sheet=research] main#main.cc .research-lab #lab-
 
 html:root[data-theme] body main#main .macro-research-desk{
  &>.macro-section-nav{
-  background:transparent!important;backdrop-filter:none;
+  background:var(--cc-ground)!important;backdrop-filter:none;
   border-bottom:0!important;border-radius:0;gap:0 clamp(13px,2vw,32px)!important
  }
  &>.macro-section-nav>:is(a,details)>summary,&>.macro-section-nav>a{font-weight:500!important;min-height:44px}

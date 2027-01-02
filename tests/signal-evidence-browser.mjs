@@ -71,6 +71,7 @@ export async function run(page,base){
   await page.setViewportSize({width,height:980});
   for(const mode of ['backtest','leaderboard']){
    await click('[data-mode='+mode+']');
+   check(await q('.ev-head').isVisible()&&await q('button.ev-row').evaluateAll(rows=>rows.length>0&&rows.every(row=>row.scrollWidth<=row.clientWidth+1)),mode+' shared headers and aligned rows '+width);
    check(await q('.ev-panel').evaluate(el=>el.clientWidth>0&&el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1),mode+' fits '+width);
   }
  }

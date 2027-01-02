@@ -36,7 +36,7 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   check('Overview shortcuts link to all four workspaces',await p.locator('.desk-callout').count()===4&&await p.locator('.desk-callout[href="#records"]').count()===1);
   check('Four actual market instruments and dated source context load',await p.locator('.command-market-card').count()===4&&await p.locator('.command-market-card time').count()===4&&await p.locator('.command-context-row time').count()===1);
   await visit('.command-portfolio');
-  check('No empty account invents NAV or risk',await p.locator('[data-command-summary]').innerText().then(t=>t.includes('No Real records')&&t.includes('Not calculated')));
+  check('No empty account invents NAV or risk',await p.locator('[data-command-summary]').innerText().then(t=>t.includes('No Real records')&&!t.includes('Not calculated')&&!t.includes('NAV')));
   await visit('.command-markets');
   check('Comparison uses actual matching source dates and price-return labels',await p.locator('[data-command-comparison]').innerText().then(t=>t.includes('no currency conversion')&&t.includes('excludes income')));
   check('Price paths use compact percent axes and directly labelled endpoints',await p.locator('.command-price-line').count()===4&&await p.locator('.command-end-label').count()===4&&await p.locator('.command-price-chart').evaluate(e=>e.querySelector('svg').getBoundingClientRect().height<=310&&[...e.querySelectorAll('.command-end-label')].every(t=>t.textContent.endsWith('%')&&parseFloat(getComputedStyle(t).fontSize)<=11)));

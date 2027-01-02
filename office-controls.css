@@ -603,13 +603,21 @@ html:root body main#main .lh-sheet.cc :is(#sources,#msources){
   & .ledgerwrap{max-height:none;overflow:visible}
   & .ledger,& .ledger tbody{display:block;width:100%}
   & .ledger thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-  & .ledger tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;padding:22px 0;border-bottom:1px solid var(--field-rule)}
+  & .ledger tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;padding:14px 0;border-bottom:1px solid var(--field-rule);align-items:baseline}
   & .ledger td{display:block;min-width:0;padding:0!important;white-space:normal!important;border:none;text-align:left}
   & .ledger td:first-child,& .ledger td[data-column=Coverage]{grid-column:1/-1}
-  & .ledger td:first-child,& .ledger td:first-child code{font:var(--field-heading);letter-spacing:-.02em}
-  & .ledger td:not(:first-child)::before{content:attr(data-column);display:block;font:var(--field-label);color:var(--field-muted)}
+  & .ledger td:first-child,& .ledger td:first-child code{font:540 16px/1.35 var(--lh-body);letter-spacing:-.01em}
+  & .ledger td:first-child{margin-bottom:3px}
+  & .ledger td:not(:first-child),& .ledger td code{font:450 13px/1.4 var(--lh-body);font-variant-numeric:tabular-nums}
+  & .ledger td:last-child,& .ledger td:nth-child(3){text-align:right}
+  & .ledger td[data-column="Obs."]{grid-column:1;grid-row:3}
+  & .ledger td[data-column="Acquired"]{grid-column:2;grid-row:3;text-align:right}
+  & .ledger td[data-column="Coverage"]{grid-column:1/-1;grid-row:auto}
+  & .ledger td[data-column="Coverage"]:nth-child(5){grid-row:4}
+  & .ledger td[data-column="Source"]{grid-column:1/-1;text-align:left}
+  & .ledger td:not(:first-child)::before{content:attr(data-column) " ";display:inline;font:420 12px/1.4 var(--lh-body);color:var(--field-muted)}
   & .ledger td:empty::after{content:'—'}
-  & .ledger td a{display:inline-block;padding-block:6px;color:var(--field-accent)}
+  & .ledger td a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:var(--field-accent)}
  }
 }
 
@@ -764,4 +772,18 @@ html:root body main#main .lh-sheet.cc #mtabs[data-switcher] .seg button[role=tab
   &.lh-more-right:not(.lh-more-left){mask-image:linear-gradient(to left,transparent,#000 18px)}
   &.lh-more-left.lh-more-right{mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
  }
+}
+
+html:root body main#main .lh-sheet-markets.cc{
+ & #bondetf .sec-head>div:first-child{display:block;min-width:0}
+ & #bondetf .sec-head .kicker{display:none}
+ & #bondetf .sec-head h2{margin:0 0 6px!important;font:530 clamp(24px,2vw,34px)/1.18 var(--lh-title)!important}
+ & #bondetf .sec-head .tools-r:empty{display:none}
+ @media(max-width:760px){
+  & .acts{gap:0 16px}
+  & .acts a.act{display:inline-flex;align-items:center;min-height:44px}
+ }
+}
+html:root body main#main .lh-sheet-macro .cycle-world :is(.cycle-time,.cycle-counts) button{
+ border-radius:0;background:none;box-shadow:none;min-height:44px
 }
