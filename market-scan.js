@@ -406,7 +406,10 @@ export async function mountScan(el,signals,navigate){
    const set=new Set(tickers);
    return c.rows.filter(r=>set.has(r.ticker));
   };
-  if('signals' in d){
+  if('testPreset' in d&&Object.hasOwn(models,d.testPreset)){
+   if(d.testWindow!==undefined&&[0,1,2].includes(+d.testWindow)){i=+d.testWindow;refresh(true);}
+   navigate('signals');el.refreshSignals('test',d.testPreset);
+  }else if('signals' in d){
    navigate('signals');el.refreshSignals(true);
   }else if('modelScreen' in d||'applyModel' in d){
    const k=d.modelScreen??d.applyModel;
@@ -680,7 +683,7 @@ export async function mountScan(el,signals,navigate){
   }
  };
  if(signals&&enabled){
-  const read=()=>({g:group(),i,state,book:book(),results,desk:desks[desk].name,description:desk==='screener'?ruleSummary(screens[market])||desks[desk].name:desks[desk].name});
+  const read=()=>({g:group(),stamp:at,i,state,book:book(),results,desk:desks[desk].name,description:desk==='screener'?ruleSummary(screens[market])||desks[desk].name:desks[desk].name});
   el.refreshSignals=mountSignals(signals,read,(action,r,rows,description,model,signalMode)=>{
    if(action==='market'){setMarket(r==='IDX'?1:0);search.value='';refresh(true);return;}
    if(action==='window'){i=r;refresh(true);return;}

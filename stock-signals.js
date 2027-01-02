@@ -1,3 +1,4 @@
+import {mountEvidence} from './signal-evidence.js';
 import {signalFor,signalModels,factorLabels} from './signal-math.js';
 import {sessions,qualifies,marketRegime} from './market-models.js';
 
@@ -48,16 +49,32 @@ function inspect(r,i,mode,state,book){
 }
 export function mountSignals(host,read,act){
  const params=new URL(location.href).searchParams;
+ let evidence=['backtest','leaderboard'].includes(params.get('signal'))?params.get('signal'):'',initialRule;
  let mode=Object.hasOwn(tabs,params.get('signal'))?params.get('signal'):'consensus';
  let key=tabs[mode].key,asc=false,scope='all',high=false,page=0,pick,filtered=[],current,previous,trend;
  const size=12;
  host.innerHTML=`<div class="ss-top"></div><div class="ss-controls">
  <input type="search" aria-label="Find a stock in signals" placeholder="Ticker or company" autocomplete="off" maxlength="100">
- <div class="ss-scopes"></div></div><div class="ss-body"></div>`;
+ <div class="ss-scopes"></div></div><div class="ss-body"></div><section class="ev-panel" hidden></section>`;
  const q=s=>host.querySelector(s),search=q('input');
+ const panel=q('.ev-panel'),showEvidence=mountEvidence(panel,read,act,switchView);
+ function switchView(next,rule){
+  if(Object.hasOwn(tabs,next)){
+   if(next!==mode){key=tabs[next].key;asc=high=false;}
+   mode=next;evidence='';
+  }else{evidence=next;initialRule=rule;}
+  const url=new URL(location.href);url.searchParams.set('signal',next);history.replaceState(history.state,'',url);
+  render();
+ }
  function render(){
   if(!host.isConnected||host.closest('[hidden]'))return;
   const {g,i,state,book,results,desk}=read(),tab=tabs[mode];
+  const modes=[...Object.entries(tabs).map(([k,t])=>[k,t.label]),['backtest','Backtest'],['leaderboard','Leaderboard']];
+  q('.ss-top').innerHTML=`<div class="ss-line"><div class="ss-tabs">${modes.map(([k,label])=>choice('mode',k,label,evidence||mode)).join('')}</div>
+   <div class="ss-actions">${['US','IDX'].map(m=>choice('market',m,m,g.market)).join('')}<span>·</span>${sessions.map((h,j)=>choice('window',j,h+'D',i)).join('')}</div></div>`;
+  panel.hidden=!evidence;
+  q('.ss-controls').hidden=q('.ss-body').hidden=!!evidence;
+  if(evidence){showEvidence(evidence,initialRule);initialRule=undefined;return;}
   if(previous!==g){trend=marketRegime(g);previous=g;}
   const source=scope==='scan'?results:scope==='watch'?g.rows.filter(r=>state.byTicker.has(r.ticker)):g.rows;
   const term=search.value.trim().toUpperCase().replace(/^(US|IDX):/,'').replace(/\.JK$/,'').replace(/^([A-Z]+)\.([A-Z])$/,'$1-$2');
@@ -74,8 +91,7 @@ export function mountSignals(host,read,act){
   page=Math.max(0,Math.min(page,pages-1));
   const visible=filtered.slice(page*size,(page+1)*size);
   current=visible.find(r=>r.ticker===pick)||visible[0];
-  q('.ss-top').innerHTML=`<div class="ss-line"><div class="ss-tabs">${Object.entries(tabs).map(([k,t])=>choice('mode',k,t.label,mode)).join('')}</div>
-   <div class="ss-actions">${['US','IDX'].map(m=>choice('market',m,m,g.market)).join('')}<span>·</span>${sessions.map((h,j)=>choice('window',j,h+'D',i)).join('')}</div></div>
+  q('.ss-top').innerHTML+=`
    <div class="ss-line"><h3>${tab.title}</h3>${btn('data-action="regime"',(g.market==='US'?'S&P 500':'IDX Composite')+' · '+trend.periods[i].trend)}</div>
    <p>${g.breadth.date} · ${sessions[i]} sessions · ${count(valid)} of ${count(source.length)} measured · ${mode==='strength'?'Market and sector ranks keep their original peer groups.':mode==='radar'?'Volume flag at 1.50× the prior 20-bar mean.':'Five factors · 20% each · Full exchange ranks.'}</p>`;
   q('.ss-scopes').innerHTML=choice('scope','all','Exchange',scope)+choice('scope','scan',esc(desk)+' · '+count(results.length),scope)+choice('scope','watch','Watchlist',scope)+choice('high','on',tab.filter,high?'on':'');
@@ -87,7 +103,7 @@ export function mountSignals(host,read,act){
     tab.cols.map(([k,,fmt])=>`<span>${fmt(sortValue(s,k))}</span>`).join(''));
   }).join('');
   q('.ss-body').innerHTML=`<div class="ss-line"><strong role="status">${count(filtered.length)} stocks</strong><span class="ss-hint">Tap a stock for details</span>
-   <div class="ss-actions">${btn('data-action="screen"','Screen list',!current)+btn('data-action="heatmap"','Heatmap',!current)+btn('data-action="compare"','Compare first five',!current)+btn('data-action="track"','Track list',!current)}</div></div>
+   <div class="ss-actions">${btn('data-action="screen"','Screen list',!current)+btn('data-action="heatmap"','Heatmap',!current)+btn('data-action="compare"','Compare first five',!current)+btn('data-action="track"','Track list',!current)+btn('data-action="test"','Test signal')}</div></div>
    <div class="ss-grid" data-picked="${!!pick||!!term}"><div class="ss-list"><div class="ss-row ss-head"><span>Stock</span>${cols.join('')}</div>
    ${rows||'<p>No matches. Clear the search or change the list.</p>'}
    ${pages>1?`<div class="ss-actions ss-pager">${btn('data-page="-1"','Previous',page===0)}${page+1} / ${pages}${btn('data-page="1"','Next',page+1>=pages)}</div>`:''}</div>
@@ -101,6 +117,7 @@ export function mountSignals(host,read,act){
   const b=e.target.closest('button');
   if(!b)return;
   const d=b.dataset;
+  if(d.action==='test'){switchView('backtest',mode);return;}
   if(d.action||d.model){
    const desc=tabs[mode].title+' · '+sessions[read().i]+' sessions · '+(scope==='scan'?read().description:scope)+(high?' · '+tabs[mode].filter:'')+(search.value.trim()?' · '+search.value.trim():'');
    act(d.action||'model',current,filtered,desc,d.model,mode);return;
@@ -110,8 +127,7 @@ export function mountSignals(host,read,act){
   else{
    reset();
    if(d.mode){
-    mode=d.mode;key=tabs[mode].key;asc=high=false;
-    const url=new URL(location.href);url.searchParams.set('signal',mode);history.replaceState(history.state,'',url);
+    switchView(d.mode);return;
    }else if(d.sort){asc=key===d.sort?!asc:false;key=d.sort;}
    else if(d.scope)scope=d.scope;
    else if(d.high)high=!high;
@@ -122,8 +138,9 @@ export function mountSignals(host,read,act){
   if(d.ticker&&pick&&host.clientWidth<=935)q('aside')?.scrollIntoView({block:'start'});
   if(d.page)q('.ss-list').scrollIntoView({block:'start'});
  };
- return (fromScan=false)=>{
-  if(fromScan){reset();scope='scan';high=false;search.value='';}
+ return (fromScan=false,rule)=>{
+  if(fromScan==='test'){switchView('backtest',rule);return;}
+  if(fromScan){reset();scope='scan';high=false;search.value='';switchView(mode);return;}
   render();
  };
 }

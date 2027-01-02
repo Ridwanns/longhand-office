@@ -18,6 +18,37 @@ Percentile ranks use 100 × (number below + half the number of **other** tied ob
 
 Select a stock to inspect its factors and open its report, watchlist, comparison, daily changes or sector. Choose the market label to inspect the full-market regime. **Compare first five** uses the visible sort order. **Heatmap**, **Screen list** and **Track list** use every filtered page. A transferred list is a temporary selection. For persistent alerts use one of the six model rules in the Smart Stock Screener.
 
+### Historical Signal Backtest and Model Performance Leaderboard
+
+Open **Backtest** or **Leaderboard** in Stock Signals. Choose US or IDX, a 5, 20 or 60-session lookback and an independent holding period of 1, 3, 5, 20 or 60 sessions. The ten screener presets use the shared model tests. Three additional rows test Consensus ≥ 70, Radar ≥ 2 and sector rank ≥ 80. **Test signal** opens the active signal rule. Smart Screener and saved screen alerts can open the base preset. Personal filters, watchlists and current membership never change historical selections.
+
+The original list keeps missing observations. Its links match tickers against today's directory, so a rename, reuse or delisting may prevent a valid current comparison. Current reports link to watchlists, comparison, daily changes, sector views and the model breakdown. Screening, the heatmap, market regime and tracking use current data. Starting a tracker records a new group at today's close.
+
+| Dataset | How the selection is fixed |
+| --- | --- |
+| Historical replay | The archived universe, price paths, available per-share fundamentals and dated volume inputs determine each selection. The rules were designed later. These two observations per exchange cannot establish out-of-sample performance. |
+| Forward records | The first published scan for each new exchange close freezes all 39 lists. The next publication carries them forward, keeps the latest 100 distinct forward dates per exchange and adds only newly measurable horizons. The original replays remain separate. |
+
+The decision time is the latest required publication or source timestamp. The original closing date can be earlier. The first index close **after the local decision date** in New York or Jakarta defines entry. The exit is the index close exactly H sessions later. A weekend or holiday contributes no bar. A missing price never moves an entry or exit to another day.
+
+For each stock, both endpoints need positive raw and adjusted closes and positive volume. For cost c in basis points per side, let f = c / 10,000. Each equal-capital investment earns 100 × [(adjusted exit / adjusted entry) × (1 − f) / (1 + f) − 1] percent. The portfolio return is the arithmetic mean. The comparison is the S&P 500 or IDX Composite price return on the same dates. Excess is the portfolio return minus that index return in percentage points. Adjusted closes can include dividends and later corporate-action corrections. Price indices exclude dividends. Cost assumptions do not model individual fills, market impact, taxes, currencies or lot sizes.
+
+The leaderboard takes the earliest matured period and then the first entry at or after the preceding exit, repeating across the common calendar. Every row uses the same periods. A missing input, empty selection or incomplete return in any included period prevents a rank. One eligible row gets no ordinal rank. Ties share a position. **Beat index** counts strictly positive excess returns. The averages are descriptive, with no compounding or annualization. The sample is subject to rule selection, source revisions, ticker identity changes and incomplete coverage of delisted or suspended stocks.
+
+#### Reproducing the initial archive
+
+The 18 and 26 December 2026 public releases contain 7,343 and 7,213 US equities and 842 and 840 IDX equities, respectively. The entry dates are 21 and 28 December. Neither release contains verified sector membership, so both sector rules have no historical inputs. Missing or nonpositive adjusted closes interrupt the consecutive price path. Archived outcomes use a separate trading snapshot and the 2 January 2027 market scan, after membership has been frozen. The initial archive has no 20 or 60-session exits.
+
+The [replay file](../sources/signal-replays.json) stores decision times, Git revisions and SHA-256 digests, the membership masks in [protocol order](../signal-performance.js) and dated outcomes. Reproduction requires the matching original Pages tar files, local trading-data Git objects and the exact outcome scan. These raw files are outside the app bundle. From the repository root run the following commands with their paths.
+
+```sh
+python scripts/extract-signal-vintages.py december18.tar december26.tar work
+node scripts/replay-signal-archives.mjs work outcome-scan.json replay.json
+node scripts/audit-signal-history.mjs work outcome-scan.json
+```
+
+The independent audit reads the committed replay, verifies the hashes of the outcome sources and recomputes each endpoint, missing observation, fee scenario and common-period comparison. The Pages scan publishes only the validated ledger to `data/signal-history.json`. A dated ledger that fails validation stops publication. A missing first archive starts from the pinned replay. If the previous market scan advertises a ledger, a missing archive stops publication.
+
 ## Stock tools
 
 The stock tools use the same scan. Choose 5, 20 or 60 sessions. Each requires 6, 21 or 61 consecutive adjusted closes on the market calendar. A search selects a company. Choosing a filter clears the search and shows that market’s matching stocks. Filters and sorting never change the scores. The selected view and exchange have a shareable URL. Choose a stock to inspect its chart, sources and economic context.

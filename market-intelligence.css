@@ -958,3 +958,41 @@ html:root body main#main #lab-intelligence .market-scan .screen-range select[dat
  #main #lab-signals .stock-signals aside dl{display:block;margin:8px 0}
  #main #lab-signals .stock-signals aside dl>div{min-height:34px}
 }
+#main #lab-signals .stock-signals [hidden]{display:none!important}
+#main #lab-signals .ev-panel{min-width:0}
+#main #lab-signals .ev-panel h4{margin:8px 0;font-size:18px;font-weight:600}
+#main #lab-signals .ev-panel :is(.ss-line,.ss-actions) button{color:var(--cc-brass)}
+#main #lab-signals .ev-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px 20px;margin:22px 0 14px}
+#main #lab-signals .ev-fields label{display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:2px;font-size:12px;color:var(--cc-ink2)}
+#main #lab-signals .ev-fields select{width:100%;text-overflow:ellipsis;min-width:0;min-height:38px;padding:6px 0;font-size:14px;color:var(--cc-ink);background:transparent;border:0;border-bottom:1px solid var(--cc-edge-hi);border-radius:0}
+#main #lab-signals .ev-fields option{color:CanvasText;background:Canvas}
+#main #lab-signals .ev-summary{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;margin:20px 0 8px}
+#main #lab-signals .ev-summary strong{font-size:19px}
+#main #lab-signals .ev-board{margin:16px 0 20px;border-block:1px solid var(--cc-edge)}
+#main #lab-signals .stock-signals .ev-row{display:grid;grid-template-columns:1.25fr 1.2fr repeat(4,1fr);width:100%;align-items:center;gap:8px;padding:12px 10px;text-align:right;font-size:14px;color:var(--cc-ink);line-height:1.4}
+#main #lab-signals .stock-signals [data-type=leaderboard] .ev-row{grid-template-columns:2.2fr 1fr 1fr 1fr 1.2fr}
+#main #lab-signals .stock-signals .ev-row>:first-child{text-align:left}
+#main #lab-signals .stock-signals .ev-row em{display:block;font-size:12px;font-weight:400;font-style:normal;color:var(--cc-ink2)}
+#main #lab-signals .stock-signals .ev-row small{display:inline-block;min-width:20px;margin:0;color:var(--cc-brass)}
+#main #lab-signals .stock-signals .ev-head{font-size:12px;color:var(--cc-ink2)}
+#main #lab-signals .stock-signals button.ev-row{border-top:1px solid var(--cc-edge)}
+#main #lab-signals .stock-signals button.ev-row:is(:hover,[aria-pressed=true]){background:color-mix(in srgb,var(--cc-brass) 7%,transparent);box-shadow:inset 2px 0 var(--cc-brass)}
+#main #lab-signals .stock-signals .ev-members button{color:var(--cc-brass);font-weight:650;text-decoration:underline;min-height:32px}
+#main #lab-signals .ev-members>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));max-height:262px;overflow:auto;gap:8px 22px;margin:0 0 16px}
+#main #lab-signals .ev-members span{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px}
+@container ss (max-width:720px){
+ #main #lab-signals .ev-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-block:12px}
+ #main #lab-signals .ev-fields select{font-size:16px}
+ #main #lab-signals .stock-signals .ev-head{display:none}
+ #main #lab-signals .stock-signals button.ev-row{grid-template-columns:repeat(3,minmax(0,1fr));font-size:13px;padding:12px 6px;gap:10px 4px;text-align:left}
+ #main #lab-signals .stock-signals [data-type=leaderboard] button.ev-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #main #lab-signals .stock-signals [data-type=leaderboard] button.ev-row>:first-child{grid-column:1/-1;font-size:15px}
+ #main #lab-signals .stock-signals .ev-row [data-label]::before{content:attr(data-label);display:block;color:var(--cc-ink2);font-size:11px;font-weight:400;margin-bottom:3px}
+}
+@container ss (max-width:420px){
+ #main #lab-signals .ev-fields label:has(:is([data-dataset],[data-rule])){grid-column:1/-1}
+}
+@container ss (max-width:340px){
+ #main #lab-signals .stock-signals button.ev-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #main #lab-signals .ev-fields{grid-template-columns:1fr}
+}
