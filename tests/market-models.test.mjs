@@ -10,8 +10,8 @@ const stock=()=>({ticker:'ABC',sector:'Technology',finance:{yield:4},pe:25,profi
  windows:[{expanded:70,score:65,stability:75,price:65,risk:25,momentum:75},null,null]});
 test('the four presets use inclusive rank cutoffs, require complete inputs and respect the selected window',()=>{
  const r=stock(),c={rows:[r]};
- assert.deepEqual(modelCounts(c,0),{balanced:1,agreement:1,defensive:1,confirmed:1});
- for(const k of Object.keys(models)){
+ assert.deepEqual(modelCounts(c,0),{balanced:1,agreement:1,defensive:1,confirmed:1,allround:0,early:0,qualitybreak:0,recovery:0,outperform:0,resilient:0});
+ for(const k of Object.keys(models).filter(k=>!models[k].needs)){
   assert.ok(qualifies(k,r,0));
   assert.equal(qualifies(k,r,1),false);
   assert.equal(qualifies(k,r,2),false);

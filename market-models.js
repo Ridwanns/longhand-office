@@ -1,5 +1,6 @@
 // Descriptive, point-in-time signals. Scores and peers come from the published
 // models. A preset is an intersection of tests, never a new weighted forecast.
+import {signalModels,signalFor,prepareSignals} from './signal-math.js';
 const finite=Number.isFinite;
 export const sessions=[5,20,60];
 export const models={
@@ -10,11 +11,13 @@ export const models={
  defensive:{label:'Defensive quality',rule:'Stability ≥ 75, profitability rank ≥ 65, positive yield and earnings yield score ≥ 60',
   test:(r,w)=>w?.stability>=75&&r.profitRank>=65&&r.finance?.yield>0&&w.expanded>=60},
  confirmed:{label:'Confirmed momentum',rule:'Momentum ≥ 75, price score ≥ 65, activity ≥ 60, positive window return and positive three-session relative return',
-  test:(r,w,i)=>w?.momentum>=75&&w.price>=65&&r.activity?.points>=60&&r.returns[i]?.[0]>0&&r.activity.relative>0}
+  test:(r,w,i)=>w?.momentum>=75&&w.price>=65&&r.activity?.points>=60&&r.returns[i]?.[0]>0&&r.activity.relative>0},
+ ...signalModels
 };
-export const qualifies=(key,r,i)=>!!models[key].test(r,r.windows[i],i);
+export const qualifies=(key,r,i)=>!!models[key].test(r,r.windows[i],i,signalFor(r,i));
 const totals=new WeakMap();
 export function modelCounts(group,i){
+ prepareSignals(group,i);
  if(!totals.has(group))totals.set(group,[]);
  const counts=totals.get(group);
  return counts[i]??=Object.fromEntries(Object.keys(models).map(k=>[k,group.rows.filter(r=>qualifies(k,r,i)).length]));
@@ -59,7 +62,10 @@ export const mapMetrics={
  momentum:{label:'Momentum',read:(r,i)=>r.windows[i]?.momentum,rank:true},
  risk:{label:'Risk',read:(r,i)=>r.windows[i]?.risk,rank:true},
  score:{label:'Avg rank',read:(r,i)=>r.windows[i]?.expanded,rank:true},
- activity:{label:'Activity',read:r=>r.activity?.points,rank:true}
+ activity:{label:'Activity',read:r=>r.activity?.points,rank:true},
+ consensus:{label:'Consensus',read:(r,i)=>signalFor(r,i).score,rank:true},
+ peer:{label:'Sector rank',read:(r,i)=>signalFor(r,i).peer,rank:true},
+ radar:{label:'Radar',read:(r,i)=>signalFor(r,i).radar,unit:'/4',centre:2}
 };
 function median(values){
  if(!values.length)return null;
@@ -87,7 +93,7 @@ export function heatGroups(rows,i,key){
 // distances so an extreme multiple cannot wash out the rest of the map.
 export function colourScale(values,key){
  const xs=values.filter(finite),metric=mapMetrics[key];
- const centre=metric.rank?50:key==='pe'?median([...xs])??0:0;
+ const centre=metric.rank?50:key==='pe'?median([...xs])??0:metric.centre??0;
  const magnitude=xs.map(x=>Math.abs(x-centre)).sort((a,b)=>a-b);
  const limit=magnitude[Math.ceil(.9*xs.length)-1]||magnitude.at(-1)||1;
  return {centre,limit,bucket:v=>{

@@ -1,4 +1,5 @@
 import {models,qualifies,marketRegime,sessions,mapMetrics,heatGroups,colourScale} from './market-models.js';
+import {signalFor} from './signal-math.js';
 import {changesFor} from './strategy-book.js';
 
 const finite=Number.isFinite;
@@ -32,7 +33,7 @@ function heatmap(g,rows,i,map,state,picks){
  const {key,sector,asc}=map,metric=mapMetrics[key],groups=heatGroups(rows,i,key);
  const stocks=mapRows(rows,i,map),sectors=colourScale(groups.map(s=>s.value),key);
  const colours=colourScale(stocks.map(r=>metric.read(r,i)),key);
- const fmt=v=>metric.median||metric.rank?num(v,metric.unit):signed(v,metric.unit);
+ const fmt=v=>metric.median||metric.rank||key==='radar'?num(v,metric.unit):signed(v,metric.unit);
  const pages=Math.ceil(stocks.length/mapSize),page=Math.max(0,Math.min(map.page,pages-1)),offset=page*mapSize;
  const label=sector==='all'?'All sectors':sectorName(sector);
  const marks=groups.map(s=>btn(`class="map-sector" data-heat="${sectors.bucket(s.value)}" data-map-sector="${esc(s.name)}" aria-pressed="${sector===s.name}"`,
@@ -44,7 +45,7 @@ function heatmap(g,rows,i,map,state,picks){
   return btn(`class="map-tile" data-report="${r.ticker}" data-heat="${colours.bucket(v)}" title="${esc(r.name)} · ${esc(r.sector||'Unclassified')} · ${fmt(v)}${w?' · Watched':''}"`,
    `<strong>${r.ticker}${flag}</strong><span>${fmt(v)}</span>`);
  }).join('');
- const keyText=key==='pe'?'Blue below the median, amber above':key==='risk'?'Blue below 50, amber above':metric.rank?'Blue above 50, amber below':'Blue above zero, amber below';
+ const keyText=key==='radar'?'Blue above 2, amber below':key==='pe'?'Blue below the median, amber above':key==='risk'?'Blue below 50, amber above':metric.rank?'Blue above 50, amber below':'Blue above zero, amber below';
  return `<div class="stock-filters map-filters" role="group" aria-label="Heatmap metric">${Object.entries(mapMetrics).map(([k,m])=>btn(`data-map-key="${k}" aria-pressed="${k===key}"`,m.label)).join('')}</div>
  <p>${count(rows.length)} current results · ${metric.median?'Median':'Equal-weight mean'} of available values by sector · ${key==='activity'?'3 sessions':key==='day'?'1 session':metric.median?'Snapshot':sessions[i]+' sessions'}</p>
  <div class="map-key"><span aria-hidden="true">${[-4,-2,0,2,4].map(n=>`<i data-heat="${n}"></i>`).join('')}</span>${keyText}. Gray means missing. Separate color scales for sectors and stocks.</div>
@@ -70,7 +71,7 @@ function conditions(g,i){
    <small>${count(q.up)} up · ${count(q.flat)} flat · ${count(q.down)} down</small><small>${count(q.n)} of ${count(g.rows.length)} matched</small>`)).join('')}</div>
  <p>Index volatility over 5 sessions is ${pct(recent)} per day versus ${pct(previous)} over the preceding 20 sessions. Ratio ${num(ratio,'×')}. High volatility starts at 1.50×.</p>
  ${actions(btn('data-research="heatmap"','View heatmap')+btn('data-insight-view="changes"','Daily Changes')+btn('data-insight-view="sectors"','Sector Rotation')+btn('data-insight-view="watchlist"','Watchlist'))}
- <h4>Explore model screens</h4>${actions(Object.keys(models).map(modelButton).join(''))}
+ <h4>Explore model screens</h4>${actions(Object.keys(models).filter(k=>!models[k].needs).map(modelButton).join(''))}
  <details class="screen-guide"><summary>How the regime is determined</summary>
  <p>Index return is the percentage change from the first close to the last. The sideways band is half the sample standard deviation of daily simple returns multiplied by the square root of the session count. A move outside that band needs at least 55% of matched stocks moving in the same direction to qualify as bullish or bearish. Otherwise it is mixed. Flat stocks count in the denominator. Coverage below 80% leaves the trend unclassified.</p>
  <p>High volatility is independent of trend. The comparison needs 26 index closes and a nonzero baseline. These are descriptive thresholds, not predictions or trading signals.</p></details>`;
@@ -87,7 +88,7 @@ function report(g,i,state,r,book){
  const strengths=ranked.filter(([,n])=>n>=75).map(([k,n])=>k+' '+num(n));
  const weak=ranked.filter(([,n])=>n<=25).map(([k,n])=>k+' '+num(n));
  const missing=lines.filter(([,n])=>!finite(n)).map(([k])=>k);
- const trend=regime(g).periods[i].trend;
+ const trend=regime(g).periods[i].trend,sig=signalFor(r,i);
  const alerts=book.data.screens.flatMap(screen=>{
   if(screen.pending)return [];
   const delta=changesFor(screen);
@@ -109,8 +110,9 @@ function report(g,i,state,r,book){
  ${facts([['1 day',signed(r.day)],['Earnings yield',pct(f?.yield)],['Trailing P/E',num(r.pe,'×')],[f?.basis==='assets'?'Income / assets':'Profitability proxy',pct(f?.quality)],['Sector vs index',signed(s?.spread,' pp')],['Sector change',signed(s?.delta,' pp')]])}
  <p>Watchlist · ${watch?esc(watch.alerts.join(' · ')||'Watching, no alerts'):'Not watched'} · Saved screens · ${esc(alerts.join(', ')||'No current matches')} · Tracked in · ${esc(tracked.join(', ')||'No records')}</p>
  ${actions(btn(`data-compare-watch="${t}"`,watch?'Remove from watchlist':'Watch')+btn(`data-add-compare="${t}"`,book.data.picks.includes(t)?'View comparison':'Compare')+btn('data-track-stock="'+t+'"','Track stock')+btn('data-research="alerts"','Screen alerts')+btn('data-research="regime"','Market regime')+btn('data-report-sector','Screen sector')+btn('data-report-daily','Daily Changes'))}
+ <p>Consensus ${num(sig.score)} · Sector rank ${num(sig.peer)} · Radar ${finite(sig.radar)?sig.radar+' / 4':'—'} · Relative volume ${num(sig.rvol,'×')}</p>
  <h4>Model checks</h4>
- <div class="model-checks">${Object.keys(models).map(k=>btn(`data-apply-model="${k}"`,`<strong>${models[k].label} · ${qualifies(k,r,i)?'Matches':'No match'}</strong><small>${models[k].rule}</small>`)).join('')}</div>
+ ${[false,true].map(extra=>`${extra?'<details><summary>Six Stock Signals presets</summary>':''}<div class="model-checks">${Object.keys(models).filter(k=>!!models[k].needs===extra).map(k=>btn(`data-apply-model="${k}"`,`<strong>${models[k].label} · ${qualifies(k,r,i)?'Matches':'No match'}</strong><small>${models[k].rule}</small>`)).join('')}</div>${extra?'</details>':''}`).join('')}
  <p>Select a model to screen the exchange. Financial inputs can predate the price close.${f?.statement?.end?' Statement period ended '+esc(f.statement.end)+'.':''} Ranks are relative to eligible peers. No return is predicted.</p>`;
 }
 

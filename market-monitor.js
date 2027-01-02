@@ -2,6 +2,7 @@
 // behind a score, a percentile or a sector return.
 import {dailyChanges,previousDate} from './daily-changes.js';
 import {sectorRotation} from './sector-rotation.js';
+import {prepareSignals} from './signal-math.js';
 import {createWatchlist,savedMarketTickers} from './market-watchlist.js';
 
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -35,6 +36,7 @@ export function createMonitor(groups,watch=createWatchlist()){
    for(const [k,test] of Object.entries(filters))totals[k]=readings.filter(test).length;
    const sectors=sectorRotation(c,i);
    const coverage={yield:c.financials?.full[i]??0,pe:c.metrics?.scans?.[i]?.full??0,activity:c.activity?.complete??0,risk:c.metrics?.scans?.[i]?.risk??0};
+   Object.assign(coverage,prepareSignals(c,i));
    cache.set(key,{changes,totals,coverage,prior:previousDate(c),sectors,sectorMap:new Map(sectors.map(s=>[s.sector,s]))});
   }
   const data=cache.get(key);

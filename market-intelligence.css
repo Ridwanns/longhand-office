@@ -900,3 +900,61 @@ html:root body main#main #lab-intelligence .market-scan .screen-range select[dat
  #main #scan-research .map-sector strong{font-size:18px}
  #main #scan-research .map-key{flex-wrap:wrap}
 }
+
+/* Stock Signals has its own Research Lab pane. */
+#main #lab-intelligence .market-scan .signals-link{float:right;color:var(--cc-brass);min-height:40px;font-weight:600}
+#main #lab-intelligence .market-scan .research-bar{display:flow-root}
+#main .market-scan .signal-presets summary{cursor:pointer;font-size:13px;color:var(--cc-brass);padding-block:9px}
+#main #lab-signals .stock-signals{container:ss / inline-size;min-width:0;font-size:14px;color:var(--cc-ink);font-variant-numeric:tabular-nums;line-height:1.45}
+#main #lab-signals .stock-signals button{display:inline-flex;align-items:center;justify-content:start;min-width:0;min-height:38px;line-height:1.35;white-space:normal;padding:6px 0;background:none;border:0;border-radius:0;color:var(--cc-ink2);font-size:13px;font-weight:550;cursor:pointer;text-align:left}
+#main #lab-signals .stock-signals button:disabled{opacity:.4;cursor:default}
+#main #lab-signals .stock-signals button:is(:hover,[aria-pressed=true]){color:var(--cc-brass)}
+#main #lab-signals .stock-signals :is(button,input,summary):focus-visible{outline:2px solid var(--cc-brass);outline-offset:2px}
+#main #lab-signals .stock-signals :is(.ss-line,.ss-tabs,.ss-actions,.ss-scopes,.ss-controls){display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px}
+#main #lab-signals .stock-signals :is(.ss-line,.ss-controls){justify-content:space-between}
+#main #lab-signals .stock-signals .ss-top>.ss-line:first-child{border-block:1px solid var(--cc-edge);margin-bottom:20px}
+#main #lab-signals .stock-signals .ss-tabs button{min-height:50px;font-size:15px}
+#main #lab-signals .stock-signals button[aria-pressed=true]{box-shadow:inset 0 -2px currentColor}
+#main #lab-signals .stock-signals h3{font-size:clamp(22px,3cqw,32px);font-weight:550;letter-spacing:-.03em;margin:0}
+#main #lab-signals .stock-signals :is(p,small){font-size:13px;color:var(--cc-ink2);margin:6px 0 14px;line-height:1.55;overflow-wrap:anywhere}
+#main #lab-signals .stock-signals .ss-controls{padding:10px 0;border-block:1px solid var(--cc-edge);margin:15px 0 7px}
+#main #lab-signals .stock-signals input{width:min(280px,100%);font-size:15px;padding:8px 0;background:none;color:var(--cc-ink);border:0;border-radius:0;border-bottom:1px solid var(--cc-edge-hi)}
+#main #lab-signals .stock-signals .ss-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(305px,29%);gap:clamp(18px,3cqw,48px);margin:10px 0}
+#main #lab-signals .stock-signals .ss-row{display:grid;align-items:center;grid-template-columns:minmax(108px,1.35fr) repeat(4,minmax(0,1fr));gap:12px;width:100%;padding:7px 12px;border-top:1px solid var(--cc-edge);color:var(--cc-ink);font-weight:500;font-size:14px;text-align:right}
+#main #lab-signals .stock-signals .ss-head{font-size:12px;padding-block:0;color:var(--cc-ink2)}
+#main #lab-signals .stock-signals .ss-head button{justify-content:end;text-align:right;font-size:12px}
+#main #lab-signals .stock-signals .ss-row>span:first-child{text-align:left;min-width:0}
+#main #lab-signals .stock-signals .ss-row small{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:11px;margin:0}
+#main #lab-signals .stock-signals .ss-row:is(:hover,[aria-pressed=true]){background:var(--cc-brass-soft)!important;box-shadow:inset 3px 0 var(--cc-brass);color:var(--cc-ink)}
+#main #lab-signals .stock-signals .ss-rank svg{display:block;width:min(100%,82px);height:3px;margin:5px 0 0 auto;fill:var(--cc-edge)}
+#main #lab-signals .stock-signals .ss-rank rect+rect{fill:var(--cc-brass)}
+#main #lab-signals .stock-signals .ss-row>span:nth-child(2){font-weight:700}
+#main #lab-signals .stock-signals aside{min-width:0;align-self:start;border-top:2px solid var(--cc-brass);padding:16px 0;scroll-margin-top:112px}
+#main #lab-signals .stock-signals aside .ss-line{font-size:23px;letter-spacing:-.02em}
+#main #lab-signals .stock-signals aside h4{font-size:15px;margin:12px 0 4px}
+#main #lab-signals .stock-signals aside dl{margin:16px 0}
+#main #lab-signals .stock-signals aside dl>div{display:flex;gap:10px;justify-content:space-between;align-items:center;min-height:46px;border-top:1px solid var(--cc-edge);font-size:13px}
+#main #lab-signals .stock-signals aside dd{margin:0;min-width:68px;text-align:right;font-weight:600}
+#main #lab-signals .stock-signals aside .ss-actions{gap:0 14px;font-size:13px}
+#main #lab-signals .stock-signals :is(aside,.ss-body>.ss-line) button{color:var(--cc-brass)}
+#main #lab-signals .stock-signals .ss-pager{justify-content:center;font-size:12px}
+#main #lab-signals .stock-signals :is(details,.ss-list){scroll-margin-top:112px}
+#main #lab-signals .stock-signals summary{cursor:pointer;border-top:1px solid var(--cc-edge);padding:12px 0;font-size:14px}
+#main #lab-signals .ss-hint{display:none}
+@container ss (max-width:935px){
+ #main #lab-signals .ss-hint{display:block;font-size:12px;color:var(--cc-ink2)}
+ #main #lab-signals .ss-grid[data-picked=false] aside{display:none}
+ #main #lab-signals .stock-signals .ss-grid{grid-template-columns:minmax(0,1fr)}
+ #main #lab-signals .stock-signals .ss-grid aside{grid-row:1;padding-block:10px}
+ #main #lab-signals .stock-signals aside dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
+}
+@container ss (max-width:570px){
+ #main #lab-signals .stock-signals :is(.ss-actions,.ss-tabs,.ss-scopes){gap:0 12px}
+ #main #lab-signals .stock-signals .ss-tabs button{font-size:13px;min-height:40px}
+ #main #lab-signals .stock-signals .ss-row{font-size:12px;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr));gap:4px;padding-inline:6px}
+ #main #lab-signals .stock-signals .ss-row>:nth-child(3){display:none}
+ #main #lab-signals .stock-signals .ss-head button{font-size:11px}
+ #main #lab-signals .stock-signals input{width:100%;font-size:16px}
+ #main #lab-signals .stock-signals aside dl{display:block;margin:8px 0}
+ #main #lab-signals .stock-signals aside dl>div{min-height:34px}
+}

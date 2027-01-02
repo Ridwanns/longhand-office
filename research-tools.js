@@ -1,5 +1,6 @@
 import {ruleSummary} from './smart-screener.js';
 import {changesFor,horizons} from './strategy-book.js';
+import {signalFor} from './signal-math.js';
 import {insights} from './market-insights.js';
 
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -124,6 +125,11 @@ function comparison(g,{picks},state,i,results){
   ['Risk rank',r=>number(r.windows[i]?.risk)],
   ['Avg daily shares',r=>Number.isFinite(r.activity?.volume)?count(r.activity.volume):'—'],
   ['Average rank',r=>number(r.windows[i]?.expanded)],
+  ['Consensus',r=>number(signalFor(r,i).score)],
+  ['Radar signals',r=>Number.isFinite(signalFor(r,i).radar)?signalFor(r,i).radar+' / 4':'—'],
+  ['Sector rank',r=>number(signalFor(r,i).peer)],
+  ['vs other peers',r=>signed(signalFor(r,i).peerGap,' pp')],
+  ['Relative volume',r=>number(signalFor(r,i).rvol,'×')],
   ['Score change',r=>move(state.changes.get(r.ticker)?.delta,' pts')],
   ['Daily Changes',r=>{
    const d=state.changes.get(r.ticker);

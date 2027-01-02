@@ -16,6 +16,7 @@ const SHEETS={
 // what each view is for, in the words of the design preview where it had them
 const LINES={
  '#quant/view/overview':'The instrument brief: price, historical risk and the models available for a ticker.',
+ '#quant/view/signals':'Compare factor scores, price and volume signals, and sector-relative ranks for US and IDX stocks.',
  '#quant/view/intelligence':'Compare US and Indonesia equities with their local indexes across 5, 20 or 60 sessions.',
  '#quant/view/models':'Core model forecasts, Monte Carlo and bootstrap paths, returns, volatility, regimes, tail risk and a benchmark.',
  '#quant/view/validation':'Registered forecasts and how each one has been scored so far.',
