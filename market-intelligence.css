@@ -648,10 +648,9 @@ html:root body main#main #lab-intelligence .market-scan .screen-range select[dat
 #main .market-scan .screen-guide p{max-width:88ch}
 #main .market-scan .screen-feedback{gap:6px 14px;font-size:13px;color:var(--cc-ink2);margin-top:12px}
 #main .market-scan .screen-feedback strong{font-size:16px;color:var(--cc-ink)}
-#main .market-scan .screen-feedback svg,#main .market-scan .screen-meter{
+#main .market-scan .screen-feedback svg{
  display:block;width:min(100%,80px);height:3px;margin:5px 0 0 auto;background:var(--cc-edge);fill:var(--cc-brass)
 }
-#main .market-scan .screen-meter:is(.mi-up,.mi-down){fill:currentColor}
 #main .market-scan .screen-feedback svg{margin:0;width:clamp(86px,20cqw,285px);height:5px}
 #main .market-scan .screen-evidence{grid-template-columns:repeat(4,minmax(0,1fr));margin-block:10px}
 #main .market-scan .screen-evidence dd{margin:2px 0 0;font-size:15px;font-weight:550}
@@ -971,17 +970,44 @@ html:root body main#main #lab-intelligence .market-scan .screen-range select[dat
 @container ss (max-width:720px){
  #main #lab-signals .ev-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-block:12px}
  #main #lab-signals .ev-fields select{font-size:16px}
- #main #lab-signals .stock-signals .ev-head{display:none}
- #main #lab-signals .stock-signals button.ev-row{grid-template-columns:repeat(3,minmax(0,1fr));font-size:13px;padding:12px 6px;gap:10px 4px;text-align:left}
- #main #lab-signals .stock-signals [data-type=leaderboard] button.ev-row{grid-template-columns:repeat(2,minmax(0,1fr))}
- #main #lab-signals .stock-signals [data-type=leaderboard] button.ev-row>:first-child{grid-column:1/-1;font-size:15px}
- #main #lab-signals .stock-signals .ev-row [data-label]::before{content:attr(data-label);display:block;color:var(--cc-ink2);font-size:11px;font-weight:400;margin-bottom:3px}
+ #main #lab-signals .stock-signals .ev-board{
+  & .ev-row{
+   grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));
+   gap:4px 6px;padding:10px 2px;font-size:13px;text-align:right;line-height:1.35;
+   font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+  }
+  & .ev-row>:first-child{text-align:left}
+  & .ev-head{color:var(--cc-ink2);font-size:12px;align-items:end}
+  & .ev-row em{font-size:12px}
+  & .ev-row small{min-width:0}
+  & button.ev-row[aria-pressed=true]{background:none;box-shadow:none;color:var(--cc-brass)}
+  & button.ev-row[aria-pressed=true]>:first-child{text-decoration:underline;text-underline-offset:3px}
+ }
+ #main #lab-signals .stock-signals [data-type=leaderboard] .ev-board{
+  & .ev-head>:nth-child(2){display:none}
+  & button.ev-row>:nth-child(2){grid-row:2;grid-column:1/-1;text-align:left;color:var(--cc-ink2);font-size:12px}
+  & button.ev-row>:nth-child(2)::before{content:attr(data-label) ' '}
+  & .ev-row>:first-child{grid-column:1;grid-row:1}
+ }
+ #main #lab-signals .stock-signals [data-type=backtest] .ev-board{
+  & .ev-row{grid-template-columns:minmax(84px,1.35fr) repeat(3,minmax(0,1fr))}
+  & .ev-head>:is(:nth-child(2),:nth-child(3)){display:none}
+  & button.ev-row>:is(:nth-child(2),:nth-child(3)){
+   grid-column:1/-1;text-align:left;font-size:12px;color:var(--cc-ink2)
+  }
+  & button.ev-row>:nth-child(2){grid-row:2}
+  & button.ev-row>:nth-child(3){grid-row:3}
+  & button.ev-row>:nth-child(2)::before{content:'Entry '}
+  & button.ev-row>:nth-child(2) em{display:inline}
+  & button.ev-row>:nth-child(2) em::before{content:' · Exit '}
+  & button.ev-row>:nth-child(3)::before{content:attr(data-label) ' '}
+ }
 }
 @container ss (max-width:420px){
  #main #lab-signals .ev-fields label:has(:is([data-dataset],[data-rule])){grid-column:1/-1}
 }
 @container ss (max-width:340px){
- #main #lab-signals .stock-signals button.ev-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #main #lab-signals .stock-signals .ev-board .ev-row{column-gap:3px;font-size:12px}
  #main #lab-signals .ev-fields{grid-template-columns:1fr}
 }
 

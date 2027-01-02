@@ -42,8 +42,16 @@ export async function run(original,base){
    check(section+' restores sources',await visible.count()>10);
    await fits(section+' on mobile');
   }
+  await tab('bonds').click();
+  await q('#bondetf .sec-head h2').waitFor();
+  check('Bond ETF description sits below its title',await q('#bondetf .sec-head').evaluate(head=>
+   head.querySelector('p').getBoundingClientRect().top>=head.querySelector('h2').getBoundingClientRect().bottom-1));
   await goto('market/macro/id/economy');
   await q('.macro-scorecard').waitFor();
+  check('Sticky macro navigation covers scrolled text',await q('.macro-section-nav').evaluate(el=>{
+   const style=getComputedStyle(el);
+   return style.position==='sticky'&&style.backgroundColor.startsWith('rgb(');
+  }));
   const rows=q('[data-scorecard-row]'),count=await rows.count(),available=await q('[data-scorecard-row]:not(.pulse-unavailable)').count();
   check('Counts match the actual published series',count>0&&(await q('.macro-scorecard>header').innerText()).includes(available+' of '+count));
   check('Compact indicator list',await q('.pulse-card:visible').count()===3);

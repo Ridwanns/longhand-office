@@ -1481,8 +1481,10 @@ html:root body main#main .lh-sheet-markets :is(.wr.sel,.ixr.sel,.tile:hover) :is
 #main .lh-sheet-markets .source-strip time{font-size:12px;font-variant-numeric:tabular-nums}
 @media(max-width:850px){
  html:root body main#main .lh-sheet.cc #deep button.tile{grid-template-columns:minmax(0,1fr) auto;gap:5px 12px}
- html:root body main#main .lh-sheet.cc #deep .tile .go{grid-column:2;grid-row:1}
- html:root body main#main .lh-sheet.cc #deep .tile :is(.tf,.tl,.tfoot){grid-column:1/-1;grid-row:auto}
+ html:root body main#main .lh-sheet.cc #deep button.tile .go{display:none}
+ html:root body main#main .lh-sheet.cc #deep .tile .tf{grid-column:2;grid-row:1;justify-content:end}
+ html:root body main#main .lh-sheet.cc #deep .tile .tf b{font-size:16px!important}
+ html:root body main#main .lh-sheet.cc #deep .tile :is(.tl,.tfoot){grid-column:1/-1;grid-row:auto}
  #main .lh-sheet-macro #pulse .rec:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 14px;padding:14px 0}
  #main .lh-sheet-macro #pulse .rec.head:not([hidden]){display:none}
  #main .lh-sheet-macro #pulse .rec :is(.rc,.rs){grid-column:auto}
@@ -1692,10 +1694,10 @@ html:root body main#main .command-center .lh-links a{
 html:root body main#main .command-center .lh-links a:hover{color:var(--room-accent)}
 html:root body main#main .command-center .lh-topics button{min-height:44px}
 html:root body main#main .lh-sheet.cc #deep button.tile{
- border-top:0!important;padding-block:18px!important
+ border-top:0!important;border-bottom:1px solid var(--room-rule)!important;padding-block:15px!important
 }
 html:root body main#main .lh-sheet.cc #deep button.tile:is(:hover,:focus-visible){
- border-color:var(--room-accent)!important;background:linear-gradient(90deg,transparent,var(--cc-brass-soft))!important
+ color:var(--room-accent)!important;background:none!important
 }
 html:root body main#main .lh-sheet.cc #deep button.tile .go{padding-right:8px}
 html:root body main#main .lh-sheet.cc #deep .deep-head{margin-bottom:16px}
@@ -1804,4 +1806,22 @@ html:root body main#main[data-room=library] .library-toolbar .search-field{
 }
 html:root body main#main[data-room=library] .library-toolbar input:focus-visible{
  outline:2px solid var(--cc-brass);outline-offset:2px
+}
+
+/* Keep portfolio values aligned with their labels even when a currency is missing. */
+html:root body main#main .command-center{
+ & .command-currency[hidden]{display:none!important}
+ & .command-tabs button{min-height:44px;min-width:44px}
+ & .command-kpis{display:block}
+ & .command-kpis>article{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr);
+  align-items:baseline;column-gap:24px;padding:13px 0;border-bottom:1px solid var(--room-rule)
+ }
+ & .command-kpis :is(h3,p){font:450 14px/1.5 var(--lh-body);margin:0;letter-spacing:0;text-transform:none}
+ & .command-kpis strong{font:550 17px/1.4 var(--lh-body);margin:0;text-align:right;overflow-wrap:anywhere}
+ & .command-kpis strong small{font-size:12px}
+ @media(max-width:760px){
+  & .command-kpis>article{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:3px 12px}
+  & .command-kpis p{grid-column:1/-1;font-size:13px}
+ }
 }

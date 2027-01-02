@@ -232,10 +232,10 @@ export function screenCells(r,i,state,rules,view){
   return cell(d.day,'%')+cell(d.delta,'')+cell(r.returns[i]?.[1],' pp')+cell(s?.spread,' pp')+cell(s?.delta,' pp')+
    `<td>${e?(e.unread?'New · ':'')+esc(e.alerts.join(' · ')||'No alerts'):'—'}</td>`;
  }
- const rank=(n,reverse=false)=>`<td>${fmt(n)}${finite(n)?`<svg class="screen-meter ${(reverse?100-n:n)>=75?'mi-up':(reverse?100-n:n)<=25?'mi-down':''}" viewBox="0 0 100 3" preserveAspectRatio="none" aria-hidden="true"><rect width="${n}" height="3"/></svg>`:''}</td>`;
+ const rank=n=>`<td>${fmt(n)}</td>`;
  const w=r.windows[i];
  return (rules.valuation==='pe'?`<td>${fmt(r.pe,'×')}</td>`:cell(r.finance?.yield,'%'))+rank(w?.momentum)+rank(r.profitRank)+
-  `<td>${finite(r.activity?.volume)?count(r.activity.volume):'—'}</td>`+rank(w?.risk,true)+rank(w?.expanded);
+  `<td>${finite(r.activity?.volume)?count(r.activity.volume):'—'}</td>`+rank(w?.risk)+rank(w?.expanded);
 }
 
 export function screenDetail(r,i,state){
