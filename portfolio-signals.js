@@ -14,13 +14,14 @@ const num=(x,d=2,unit='')=>finite(x)?x.toFixed(d)+unit:'—';
 const signed=(x,d=2,unit='%')=>finite(x)?(x>0?'+':'')+x.toFixed(d)+unit:'—';
 const fmtInt=x=>finite(x)?Math.round(x).toLocaleString('en-US'):'—';
 
-let readPortfolioList=()=>[];
+let readPortfolioList=null;
 export function setPortfolioReader(fn){
- readPortfolioList=typeof fn==='function'?fn:()=>[];
+ readPortfolioList=typeof fn==='function'?fn:null;
 }
 export function readPortfolios(){
  try{
-  const list=readPortfolioList();
+  const fn=readPortfolioList||globalThis.__longhandPortfolioReader;
+  const list=typeof fn==='function'?fn():[];
   return Array.isArray(list)?list:[];
  }catch{return [];}
 }

@@ -1,9 +1,4 @@
-import {takeChartLink} from './linked-prices.js';
-import {mountTradingLab} from './trading-lab.js';
-import {mountSimulator} from './simulator-ui.js';
-import {mountWorkbench} from './lab-workbench.js';
 import {studyDestination,studyThesisSeed} from './workflow-continuity.js';
-import {mountMarketDataLab,selectedMarketSource} from './market-data-ui.js';
 import {captureResearchAction} from './research-intent.js';
 import {RESEARCH_VIEWS,runFromRoute,viewForJump,viewFromRoute,researchRoute,takeMarketInstrument,researchIndex,researchDate} from './research-layout.js';
 import {api} from './office-storage.js';
@@ -12,6 +7,7 @@ import {savedAutoValuations} from './auto-valuation-ui.js';
 import {listAdvancedStudies} from './advanced-storage.js';
 import {continuityList} from './continuity-store.js';
 import {syncWorkspaceShell} from './workspace-shell.js';
+const selectedMarketSource=route=>route.match(/^quant\/source\/([a-f0-9]{64})(?:\/|$)/)?.[1]||'';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const labels={core:'Core analysis',advanced:'Advanced study',predictions:'Registered forecast',valuations:'Valuation sensitivity',manual:'Manual study',tickers:'Ticker research'};
 let root,observer,frame,readTicket=0,index=[];
@@ -65,30 +61,59 @@ export function showResearchView(view,{push=false,focus=false,comparison}={}){
  const simulate=view==='tools'&&location.hash.endsWith('/section/simulators');
  panel('tools').classList.toggle('sim-open',simulate);
  if(simulate){
-  if(!panel('tools').querySelector('.sim'))mountSimulator(panel('tools'));
+  if(!panel('tools').querySelector('.sim'))void loadSimulator(panel('tools'));
   if(locationLabel)locationLabel.textContent='Simulators';
  }else panel('tools').querySelector('.sim')?.dispatchEvent(new Event('pause'));
  if(!simulate&&view==='tools'&&root.querySelector('#atlas-calculator').hidden&&root.querySelector('#atlas-reference').hidden)root.querySelector('[data-atlas-view=calculator]')?.click();
- if(!simulate&&view==='tools'&&!panel('tools').querySelector('.wb'))mountWorkbench(panel('tools'));
- if(view==='trading'){
-  const pane=panel('trading'),study=root.querySelector('#ticker-output');
-  const linked=takeChartLink();
-  if(linked)pane._linked=linked;
-  const instrument=pane._linked||(study?.hasChildNodes()?study._study?.instrument:root._marketIntent);
-  const source=instrument?instrument.market+':'+instrument.ticker:'';
-  if(!root._stopChart||instrument&&pane.dataset.origin!==source){
-   root._stopChart?.();
-   pane.replaceChildren(pane.querySelector('.lab-section-title'));
-   pane.dataset.origin=source;
-   root._stopChart=mountTradingLab(pane,instrument);
-  }
- }
+ if(!simulate&&view==='tools'&&!panel('tools').querySelector('.wb'))void loadWorkbench(panel('tools'));
+ if(view==='trading')void loadTrading(panel('trading'));
  if(view==='saved')readSavedResearch();
  if(view==='comparison')loadComparison(panel(view),comparison);
  if(view==='intelligence'||view==='signals')loadMarketScan(panel('intelligence'));
  if(focus){const title=view==='overview'?root.querySelector('#automatic-ticker'):panel(view).querySelector(simulate?'.sim h2':'.wb h2,.lab-section-title');title.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
  drawContext();
  if(previous!==view&&view==='models')root.querySelector('#advanced-view')?.dispatchEvent(new Event('change',{bubbles:true}));
+}
+async function loadSimulator(pane){
+ if(pane.dataset.loadingSim)return;
+ pane.dataset.loadingSim='true';
+ const own=root;
+ try{
+  const {mountSimulator}=await import('./simulator-ui.js');
+  if(pane.isConnected&&root===own&&!pane.querySelector('.sim')&&location.hash.endsWith('/section/simulators'))mountSimulator(pane);
+ }catch{}finally{delete pane.dataset.loadingSim;}
+}
+async function loadWorkbench(pane){
+ if(pane.dataset.loadingWb)return;
+ pane.dataset.loadingWb='true';
+ const own=root;
+ try{
+  const {mountWorkbench}=await import('./lab-workbench.js');
+  if(pane.isConnected&&root===own&&!pane.querySelector('.wb')&&!location.hash.endsWith('/section/simulators'))mountWorkbench(pane);
+ }catch{}finally{delete pane.dataset.loadingWb;}
+}
+async function loadTrading(pane){
+ const own=root,ticket=++pane._tradeTicket||(pane._tradeTicket=1);
+ const study=own?.querySelector('#ticker-output');
+ try{
+  const [{takeChartLink},{mountTradingLab}]=await Promise.all([import('./linked-prices.js'),import('./trading-lab.js')]);
+  if(!pane.isConnected||root!==own||pane._tradeTicket!==ticket||own.dataset.labView!=='trading')return;
+  const linked=takeChartLink();
+  if(linked)pane._linked=linked;
+  const instrument=pane._linked||(study?.hasChildNodes()?study._study?.instrument:own._marketIntent);
+  const source=instrument?instrument.market+':'+instrument.ticker:'';
+  if(!own._stopChart||instrument&&pane.dataset.origin!==source){
+   own._stopChart?.();
+   pane.replaceChildren(pane.querySelector('.lab-section-title'));
+   pane.dataset.origin=source;
+   own._stopChart=mountTradingLab(pane,instrument);
+  }
+ }catch{
+  if(!pane.isConnected||root!==own||own.dataset.labView!=='trading')return;
+  const msg=document.createElement('p');msg.setAttribute('role','status');msg.textContent='Trading Lab could not load. ';
+  const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';retry.onclick=()=>loadTrading(pane);
+  msg.append(retry);pane.replaceChildren(pane.querySelector('.lab-section-title'),msg);
+ }
 }
 async function loadMarketScan(pane){
  const existing=pane.querySelector('.market-scan');
@@ -230,7 +255,8 @@ export function mountResearchLab(route){
  const shortcuts=document.createElement('details');shortcuts.className='lab-precision';shortcuts.innerHTML='<summary>Detailed section shortcuts</summary>';root.querySelector('.quant-layout').append(shortcuts);shortcuts.append(root.querySelector('.quant-sidebar'),root.querySelector('.quant-mobile-nav'));
  observer=new MutationObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(drawContext);});for(const selector of ['#ticker-output','#quant-run','#auto-value-output','[data-summary-body]'])observer.observe(root.querySelector(selector),{childList:true,subtree:true});
  const intent=takeMarketInstrument();if(intent&&!runFromRoute(route)&&!studyDestination(route)){root.querySelector('#automatic-ticker').value=intent.market+':'+intent.ticker;root._marketIntent=intent;root._marketOrigin=intent;}
- showResearchView(routeView(route));drawContext();mountMarketDataLab(root,route).then(()=>{if(root?.isConnected)drawContext();});
+ showResearchView(routeView(route));drawContext();
+ if(selectedMarketSource(route))void import('./market-data-ui.js').then(({mountMarketDataLab})=>mountMarketDataLab(root,route)).then(()=>{if(root?.isConnected)drawContext();}).catch(()=>{});
 }
 export function finishResearchMount(){const destination=studyDestination(location.hash.slice(1));if(destination){openStudyDestination(destination);return;}const own=root,intent=root?._marketIntent;if(!intent)return;delete root._marketIntent;queueMicrotask(()=>{if(own.isConnected&&own===root&&!runFromRoute(location.hash.slice(1)))own.querySelector('#ticker-form').requestSubmit();});}
 function contextFacts(facts,audit=[]){

@@ -6,7 +6,6 @@ import {marketLeaders,roomScene} from './office-scenes.js';
 import {mountPortal} from './office-portal.js';
 import {mountSky} from './office-sky.js';
 import {mountHorizon} from './office-horizon.js';
-import {mountEvidence} from './lab-workbench.js';
 import {WORKSPACE_PAGES} from './workspace-navigation.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SHEETS={
@@ -108,7 +107,7 @@ export function applySheetSkin(route){
   const tabs=main.querySelector('.lh-sheet #mtabs');
   if(tabs)mountSheetNavigation(tabs);
  }
- if(main&&route==='library')mountEvidence(main);
+ if(main&&route==='library')void import('./lab-workbench.js').then(m=>{if(main.isConnected&&location.hash==='#library')m.mountEvidence(main);}).catch(()=>{});
  main?.classList.toggle('cc',key==='research'||route==='library');
  document.body.dataset.sheet=key||'';
  mountSky();mountPortal();

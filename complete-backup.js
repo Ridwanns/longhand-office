@@ -51,8 +51,9 @@ export async function restoreStagedBundle(storage,key){const id=restoredScope();
  let saved=await api('workspace?id='+encodeURIComponent(id));if(saved&&JSON.stringify(saved.data)!==JSON.stringify(b.records))throw Error('Staged workspace records changed. Original workspace remains intact.');if(!saved)saved=await api('workspace',{id,revision:0,data:b.records,reason:'isolated-complete-restore',analyses:b.analyses});
  if(b.preferences)restorePreferences(b.preferences);localStorage.setItem(key+'.vault',JSON.stringify({id}));try{localStorage.setItem(key,JSON.stringify(b.records));}catch{}await secureFlush();storage.marker={id};storage.accept(saved,id);await staged(id,{id,createdAt:entry.createdAt,completedAt:new Date().toISOString(),bundle:null});
 }
+let completeBackupInstalled=false;
 export function installCompleteBackup(value){
- adapter=value;let pending=null,encrypted=null,selection=0,busy=null;
+ adapter=value;if(completeBackupInstalled)return;completeBackupInstalled=true;let pending=null,encrypted=null,selection=0,busy=null;
  const panel=()=>document.querySelector('.complete-backup');
  const clearSecrets=el=>el?.querySelectorAll('input[type=password]').forEach(input=>input.value='');
  const preview=(bundle,el)=>{pending=bundle;el.querySelector('[data-complete-preview]').textContent=bundle.records.portfolios.length+' portfolios · '+bundle.records.theses.length+' theses · '+bundle.records.decisions.length+' decisions · '+stores.map(k=>bundle[k].length+' '+k).join(' · ');el.querySelector('[data-complete-restore]').disabled=false;el.querySelector('[data-complete-status]').textContent='Inspection passed. Restore independently recomputes advanced studies and creates a separate workspace.';};
