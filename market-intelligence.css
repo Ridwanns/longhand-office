@@ -179,7 +179,6 @@
  border:0;border-bottom:2px solid transparent;border-radius:0;min-height:43px;margin-bottom:-1px
 }
 #main #lab-intelligence .stock-desks [aria-pressed=true]{color:var(--cc-brass);border-bottom-color:currentColor}
-#main .stock-desks svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #main #lab-intelligence .stock-filters{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px}
 #main #lab-intelligence .stock-filters button{
  font-size:12px;padding:6px 0 8px;border-radius:0;border:0;border-bottom:2px solid transparent;background:transparent
@@ -192,20 +191,15 @@
 }
 #main .market-scan .tool-panel>*{min-width:0}
 #main .market-scan .score-grid{grid-template-columns:minmax(220px,.7fr) minmax(360px,1.3fr)}
-#main .market-scan .score-average{display:block}
-#main .market-scan .score-average span{display:block;font-size:13px;font-weight:550;color:var(--cc-ink2)}
-#main .market-scan .score-average strong{display:block;font-size:clamp(28px,3.2cqw,42px);letter-spacing:-.04em;font-weight:560;margin-top:4px}
-#main .market-scan .score-average small{max-width:22ch}
+#main .market-scan .rating{display:block}
+#main .market-scan .rating span{display:block;font-size:13px;font-weight:550;color:var(--cc-ink2)}
+#main .market-scan .rating strong{display:block;font-size:clamp(28px,3.2cqw,42px);letter-spacing:-.04em;font-weight:560;margin-top:4px}
+#main .market-scan .rating small{max-width:22ch}
 #main .market-scan .score-help{grid-column:1/-1;margin:0;font-size:13px;line-height:1.55;color:var(--cc-ink2);max-width:92ch}
 #main .market-scan .scan-list td small{display:block;margin-top:3px;color:var(--cc-ink2);font-weight:450}
 #main .market-scan :is(.ratings,.factors,.break-readings){
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px clamp(12px,2.4cqw,36px)
 }
-#main .market-scan .rating{display:flex;align-items:center;gap:clamp(8px,1cqw,16px);font-weight:570;font-size:15px}
-#main .market-scan .ring{width:clamp(70px,6.6cqw,94px);aspect-ratio:1;position:relative;flex:none;display:grid;place-items:center}
-#main .market-scan .ring svg{position:absolute;inset:0;overflow:visible;width:100%;height:100%;fill:none;stroke:var(--cc-edge-hi);stroke-width:6}
-#main .market-scan .ring circle+circle{stroke:var(--cc-brass)}
-#main .market-scan .ring strong{font-size:clamp(17px,1.8cqw,24px);letter-spacing:-.025em;font-weight:600}
 #main .market-scan .tool-panel small{display:block;font-size:12px;font-weight:450;margin-top:5px;color:var(--cc-ink2)}
 #main .market-scan .factor{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:0 6px;font-size:13px}
 #main .market-scan .factor svg{display:block;grid-column:1/-1;width:100%;height:5px;border-radius:4px;background:var(--cc-edge);fill:var(--cc-brass);margin-top:6px}
@@ -241,7 +235,6 @@
  #main .market-scan :is(.score-grid,.break-grid){grid-template-columns:1fr}
  #main #lab-intelligence .stock-desks{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
  #main #lab-intelligence .stock-desks button{padding:7px 0;min-height:38px;font-size:13px}
- #main .market-scan .ring{width:68px}
 }
 @container mi (max-width:570px){
  #main .market-scan .risk-grid{grid-template-columns:1fr;gap:18px}
@@ -255,7 +248,6 @@
  #main .market-scan .tool-panel{padding-block:14px}
 }
 @container mi (max-width:330px){
- #main .stock-desks svg{display:none}
 }
 
 #main .market-scan .score-options:not([hidden]){
@@ -581,7 +573,6 @@ html:root body main#main :is(nav.portfolio-mode-tabs,nav.atlas-tabs)>:is(a,butto
 #main #lab-intelligence .market-scan :is(.sector-row,.balance-row button):is(:hover,[aria-pressed=true]){background:var(--cc-brass-soft)}
 #main #lab-intelligence .market-scan :is(.sector-row,.balance-row button)[aria-pressed=true]{box-shadow:inset 3px 0 var(--cc-brass)}
 @container mi (min-width:761px) and (max-width:1050px){
- #main #lab-intelligence .stock-desks svg{display:none}
 }
 @container mi (min-width:571px) and (max-width:810px){
  #main #lab-intelligence .market-scan[data-desk=changes] .scan-list :is(td,th):nth-child(2){display:table-cell}
@@ -712,7 +703,6 @@ html:root body main#main #lab-intelligence .market-scan .screen-range select[dat
 #main #lab-intelligence .research-tabs button{
  display:flex;align-items:center;gap:8px;min-height:40px;border-bottom:2px solid transparent
 }
-#main .research-tabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round}
 #main .research-tabs button span{font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
 #main #lab-intelligence .research-tabs [aria-expanded=true],
 #main #lab-intelligence .market-scan :is([data-view-compare],[data-track-results],[data-start-run],[data-clear-scope],[data-build-screen]){
@@ -818,7 +808,6 @@ html:root body main#main #lab-intelligence .market-scan .screen-range select[dat
 @container mi (max-width:595px){
  #main .market-scan .research-tabs{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
  #main #lab-intelligence .research-tabs button{font-size:12px;gap:5px;text-align:left}
- #main .research-tabs svg{display:none}
  #main .market-scan .strategy-points{grid-template-columns:1fr}
  #main .market-scan .research-counters{grid-template-columns:1fr 1fr}
  #main .research-counters>div:first-child{grid-column:1/-1}
@@ -911,7 +900,7 @@ html:root body main#main #lab-intelligence .market-scan .screen-range select[dat
 #main #lab-signals .stock-signals :is(button,input,summary):focus-visible{outline:2px solid var(--cc-brass);outline-offset:2px}
 #main #lab-signals .stock-signals :is(.ss-line,.ss-tabs,.ss-actions,.ss-scopes,.ss-controls){display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px}
 #main #lab-signals .stock-signals :is(.ss-line,.ss-controls){justify-content:space-between}
-#main #lab-signals .stock-signals .ss-top>.ss-line:first-child{border-block:1px solid var(--cc-edge);margin-bottom:20px}
+#main #lab-signals .stock-signals .ss-top>.ss-line:first-child{margin-bottom:20px}
 #main #lab-signals .stock-signals .ss-tabs button{min-height:50px;font-size:15px}
 #main #lab-signals .stock-signals button[aria-pressed=true]{box-shadow:inset 0 -2px currentColor}
 #main #lab-signals .stock-signals h3{font-size:clamp(22px,3cqw,32px);font-weight:550;letter-spacing:-.03em;margin:0}
@@ -997,17 +986,17 @@ html:root body main#main #lab-intelligence .market-scan .screen-range select[dat
 }
 
 /* The scan and its signal views share the same search, active state and rhythm. */
-html:root body main#main.cc .research-lab:not([data-lab-view=models]) .quant-head.lh-skin-head{
+html:root body main#main.cc .research-lab .quant-head.lh-skin-head{
  display:flex;flex-flow:row wrap;justify-content:space-between;align-items:center;gap:4px 12px;
  text-align:left;padding-block:12px 6px!important;margin:0 0 14px!important
 }
-html:root body main#main.cc .research-lab:not([data-lab-view=models]) .quant-head.lh-skin-head h1{
+html:root body main#main.cc .research-lab .quant-head.lh-skin-head h1{
  margin:0!important;letter-spacing:-.035em!important;line-height:1.16!important;font-size:clamp(26px,2.6vw,40px)!important;text-align:left
 }
-html:root body main#main.cc .research-lab:is([data-lab-view=signals],[data-lab-view=intelligence]) .quant-head.lh-skin-head h1{
+html:root body main#main.cc .research-lab:not([data-lab-view=overview]) .quant-head.lh-skin-head h1{
  font-size:clamp(17px,1.55vw,22px)!important;font-weight:550!important;letter-spacing:-.015em!important;color:var(--cc-ink2)
 }
-html:root body main#main.cc .research-lab:is([data-lab-view=signals],[data-lab-view=intelligence]) .quant-head.lh-skin-head{
+html:root body main#main.cc .research-lab:not([data-lab-view=overview]) .quant-head.lh-skin-head{
  margin-bottom:8px!important;padding-block:3px 8px!important
 }
 #main #lab-intelligence .market-scan,#main #lab-signals .stock-signals{
@@ -1059,12 +1048,12 @@ html[data-theme=dark] #main :is(#lab-intelligence .market-scan,#lab-signals .sto
 }
 @container ss (max-width:570px){
  #main #lab-signals .stock-signals .ss-top>.ss-line:first-child{margin-bottom:12px}
- #main #lab-signals .stock-signals .ss-tabs{display:grid;grid-template-columns:auto auto 1fr;gap:0 16px;align-items:center;width:100%}
+ #main #lab-signals .stock-signals .ss-tabs{gap:0 16px;align-items:center;width:100%}
  #main #lab-signals .stock-signals .ss-tabs button{min-height:39px;font-size:14px;justify-self:start}
  #main #lab-signals .stock-signals .ss-top>.ss-line:first-child>.ss-actions{width:100%;border-top:1px solid var(--cc-edge);gap:0;justify-content:space-between}
  #main #lab-signals .stock-signals .ss-top>.ss-line:first-child>.ss-actions button{min-width:40px;justify-content:center;font-size:14px}
  #main #lab-signals .stock-signals .ss-controls{gap:4px}
- #main #lab-signals .stock-signals .ss-scopes{display:grid;width:100%;grid-template-columns:1fr 1.4fr;gap:0 8px}
+ #main #lab-signals .stock-signals .ss-scopes{width:100%;gap:0 18px}
  #main #lab-signals .stock-signals .ss-body>.ss-line>.ss-actions{gap:0 16px}
  #main #lab-signals .stock-signals .ss-row{grid-template-columns:minmax(0,1.28fr) minmax(0,1.2fr) repeat(2,minmax(0,1fr))}
  #main #lab-signals .stock-signals .ss-head button{font-size:11px;min-height:40px}
@@ -1072,7 +1061,7 @@ html[data-theme=dark] #main :is(#lab-intelligence .market-scan,#lab-signals .sto
  #main #lab-signals .stock-signals .ev-fields{margin-top:8px}
 }
 @media(max-width:680px){
- html:root body main#main.cc .research-lab:not([data-lab-view=models]) .quant-head.lh-skin-head{gap:0 10px;padding-block:4px!important}
+ html:root body main#main.cc .research-lab .quant-head.lh-skin-head{gap:0 10px;padding-block:4px!important}
  #main #lab-intelligence .market-scan .monitor-title>.screen-actions{width:100%;flex-basis:100%;justify-content:flex-start;gap:2px 12px}
  #main #lab-intelligence .market-scan .monitor-title [data-screen-name]{flex:1 1 108px;max-width:220px}
  #main #lab-intelligence .market-scan .research-tabs{gap:0 10px}
@@ -1084,12 +1073,44 @@ html[data-theme=dark] #main :is(#lab-intelligence .market-scan,#lab-signals .sto
  #main #lab-intelligence .market-scan .scan-stamp button{min-height:34px}
  #main #lab-intelligence .market-scan .stock-desks{gap:2px 12px;margin-bottom:4px}
  #main #lab-intelligence .market-scan :is(.screen-actions,.research-tabs,.stock-desks,.model-buttons) button{min-height:40px}
- #main #lab-intelligence .market-scan .research-tabs [data-signals]{grid-column:1/-1}
 }
 #main #lab-signals .stock-signals .ss-held,#main #scan-research .report-held{
- color:var(--cc-ink);font-weight:550;padding:8px 10px;border-left:2px solid var(--scan-accent,var(--cc-brass));
- background:var(--cc-brass-soft);margin:8px 0 10px;font-size:13px
+ color:var(--cc-ink);font-weight:550;padding:8px 0;
+ margin:8px 0 10px;font-size:13px
 }
 #main #lab-intelligence .market-scan [data-holdings-scope][aria-pressed=true]{
  color:var(--scan-accent,var(--cc-brass));box-shadow:inset 0 -2px currentColor
+}
+
+/* Fade only the edge that has more choices beyond it. */
+@keyframes office-tab-edge{
+ 0%{mask-image:linear-gradient(to right,black calc(100% - 26px),transparent)}
+ 1%,99%{mask-image:linear-gradient(to right,transparent,black 18px,black calc(100% - 26px),transparent)}
+ 100%{mask-image:linear-gradient(to right,transparent,black 18px)}
+}
+/* Keep each navigation level on its own line, even on small screens. */
+#main #lab-intelligence .market-scan :is(.stock-desks,.research-tabs),
+#main #lab-signals .stock-signals :is(.ss-tabs,.ss-scopes,.ss-body>.ss-line>.ss-actions){
+ display:flex;flex-wrap:nowrap;justify-content:flex-start;max-width:100%;min-width:0;
+ column-gap:clamp(18px,2vw,32px);overflow-x:auto;
+ @supports (animation-timeline:scroll(self inline)){
+  &:not(:focus-within){animation:office-tab-edge linear both;animation-timeline:scroll(self inline)}
+ }
+ scrollbar-width:thin;scrollbar-color:var(--cc-edge-hi) transparent
+}
+#main #lab-intelligence .market-scan :is(.stock-desks,.research-tabs) button,
+#main #lab-signals .stock-signals :is(.ss-tabs,.ss-scopes,.ss-body>.ss-line>.ss-actions) button{
+ flex:none;white-space:nowrap;min-height:42px;outline-offset:-2px;margin:0
+}
+#main #lab-intelligence .market-scan .stock-desks button{font-size:14px}
+#main #lab-intelligence .market-scan .research-tabs button{font-size:13px}
+@container mi (max-width:560px){
+ #main #lab-intelligence .market-scan .scan-bar .scan-switch{flex:0 0 auto;gap:8px}
+ #main #lab-intelligence .market-scan .scan-bar .scan-switch button{min-width:38px;min-height:42px}
+ #main #lab-intelligence .market-scan .scan-bar .scan-switch button span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #main #lab-intelligence .market-scan .scan-bar [data-scan-window]::after{content:"D"}
+}
+@container ss (max-width:570px){
+ #main #lab-signals .stock-signals .ss-body>.ss-line>.ss-actions{width:100%}
+ #main #lab-signals .stock-signals .ss-controls{padding-bottom:0}
 }

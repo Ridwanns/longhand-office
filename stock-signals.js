@@ -1,3 +1,4 @@
+import {revealTab} from './stock-tools.js';
 import {mountEvidence} from './signal-evidence.js';
 import {signalFor,signalModels,factorLabels} from './signal-math.js';
 import {sessions,qualifies,marketRegime} from './market-models.js';
@@ -16,13 +17,13 @@ const btn=(attrs,label,disabled=false)=>`<button type="button" ${attrs}${disable
 const choice=(key,k,label,active)=>btn(`data-${key}="${k}" aria-pressed="${active===k}"`,label);
 const tabs={
  consensus:{title:'Multi-Factor Consensus',label:'Consensus',key:'score',min:70,filter:'Score ≥ 70',
-  cols:[['score','Consensus',rank],['profit','Profit rank',rank],['momentum','Momentum',rank],['stability','Stability',rank]],
+  cols:[['score','Consensus',num],['profit','Profit rank',num],['momentum','Momentum',num],['stability','Stability',num]],
   info:'Five equally weighted ranks. Each factor has 20% weight. The score requires all five and ranges from 0 to 100. Activity includes short-term price movement, so the factors can overlap.'},
  radar:{title:'Stock Opportunity Radar',label:'Radar',key:'radar',min:2,filter:'2+ signals',
   cols:[['radar','Signals',hits],['recent','Last 3',delta],['acceleration','Excess Δ',pts],['rvol','Rel. volume',rv]],
   info:'One point each for a positive and accelerating three-session return, positive and improving index-relative return, new closing high over the selected window, and volume at least 1.50× the preceding 20 bars’ average. Both three-session returns use adjacent, non-overlapping intervals. Missing inputs leave the count blank.'},
  strength:{title:'Relative Strength Ranking',label:'Relative strength',key:'peer',min:80,filter:'Sector rank ≥ 80',
-  cols:[['peer','Sector rank',rank],['market','Market rank',rank],['gap','vs index',pts],['peerGap','vs peers',pts]],
+  cols:[['peer','Sector rank',num],['market','Market rank',num],['gap','vs index',pts],['peerGap','vs peers',pts]],
   info:'Market rank uses the published index-relative momentum percentile. Sector rank uses adjusted returns within the same sector and exchange. Both run from 0 to 100 with ties averaged. The peer gap excludes the stock from the equal-weight sector average. At least one other matched stock is required.'}
 };
 const sortValue=(s,k)=>k==='profit'?s.ranks[1]:k==='momentum'?s.ranks[2]:k==='stability'?s.ranks[3]:s[k];
@@ -79,6 +80,7 @@ export function mountSignals(host,read,act){
   if(header!==nav){
    header=nav;summary='';
    q('.ss-top').innerHTML=nav;
+   revealTab(q('.ss-tabs [aria-pressed=true]'));
    if(focus?.matches('[data-mode],[data-window],[data-market]')){
     const attr=focus.getAttributeNames().find(k=>k.startsWith('data-'));
     q('['+attr+'="'+focus.getAttribute(attr)+'"]')?.focus({preventScroll:true});
@@ -135,6 +137,7 @@ export function mountSignals(host,read,act){
    scopes=filters;q('.ss-scopes').innerHTML=filters;
    if(focus?.dataset.scope)q('[data-scope="'+scope+'"]').focus({preventScroll:true});
    if(focus?.dataset.high)q('[data-high]').focus({preventScroll:true});
+   revealTab(q(focus?.dataset.high?'[data-high]':'.ss-scopes [aria-pressed=true]'));
   }
   const cols=tab.cols.map(([k,label])=>btn('data-sort="'+k+'"',label+(key===k?asc?'&nbsp;↑':'&nbsp;↓':'')));
   const wide=host.clientWidth>935;

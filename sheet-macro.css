@@ -142,12 +142,12 @@ html[data-theme=dark] .lh-sheet-macro .finder{background:rgba(0,0,0,.45)}
 .lh-sheet-macro .cal-head .nav button:hover{border-color:var(--ink2)}
 .lh-sheet-macro .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .lh-sheet-macro .cal-grid .dow{font:500 10px var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);text-align:center;padding:2px 0 4px}
-.lh-sheet-macro .cal-grid .d{position:relative;height:40px;border-radius:5px;border:1px solid transparent;background:none;cursor:pointer;color:var(--ink);font:400 13px var(--mono);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:background .15s,border-color .15s,transform .15s}
-.lh-sheet-macro .cal-grid .d:hover{background:rgba(127,127,127,.08);transform:translateY(-1px)}
+.lh-sheet-macro .cal-grid .d{position:relative;height:40px;border-radius:0;border:0;background:none;cursor:pointer;color:var(--ink);font:400 13px var(--mono);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:background .15s,border-color .15s,transform .15s}
+.lh-sheet-macro .cal-grid .d:hover{background:var(--cc-brass-soft)}
 .lh-sheet-macro .cal-grid .d.out{color:var(--ink3);opacity:.45}
 .lh-sheet-macro .cal-grid .d.past{color:var(--ink2)}
-.lh-sheet-macro .cal-grid .d.today{border-color:var(--focus)}
-.lh-sheet-macro .cal-grid .d.sel{background:var(--ink);color:var(--paper)}
+.lh-sheet-macro .cal-grid .d.today{box-shadow:inset 0 -2px var(--focus)}
+.lh-sheet-macro .cal-grid .d.sel{background:var(--cc-brass-soft);color:var(--cc-ink);font-weight:700}
 .lh-sheet-macro .cal-grid .dots{display:flex;gap:3px;height:5px}
 .lh-sheet-macro .cal-grid .dots i{width:5px;height:5px;border-radius:50%}
 .lh-sheet-macro .cal-grid .dots i.us{background:#4f7f96}
@@ -284,8 +284,8 @@ html[data-theme=dark] .lh-sheet-macro .ic{background:rgba(255,255,255,.02)}
 .lh-sheet-macro .ro b{color:var(--ink);font-weight:500}
 .lh-sheet-macro .two{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap,20px)}
 .lh-sheet-macro .years{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
-.lh-sheet-macro .years button{border:1px solid var(--rule);background:none;border-radius:3px;padding:3px 7px;font:11px var(--mono);color:var(--ink2);cursor:pointer}
-.lh-sheet-macro .years button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.lh-sheet-macro .years button{border:0;background:none;border-radius:0;min-height:36px;padding:4px 7px;font:500 13px var(--lh-body);color:var(--ink2);cursor:pointer}
+.lh-sheet-macro .years button.on{color:var(--cc-ink);box-shadow:inset 0 -2px currentColor}
 .lh-sheet-macro .states{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .lh-sheet-macro .states div{border:1px solid var(--rule);border-radius:5px;padding:8px 10px}
 .lh-sheet-macro .states b{display:block;font:500 11px var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}

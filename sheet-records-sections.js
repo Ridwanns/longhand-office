@@ -106,10 +106,10 @@ function coverage(){
    lead.querySelector('.lh-record-links').append(button);
   }
   $('#coverage .panel').innerHTML=`<div class="tally">${[
-    ['Published quotes',nf(S.quoted)+' quotes','of '+nf(S.quoteEntries)+' quote entries'],
-    ['Stock & ETF histories',nf(S.histories)+' histories',nf(S.modelEligible)+' model-eligible'],
-    ['Earnings inputs',nf(S.earningsEligible)+' stocks',nf(S.fcfeEligible)+' FCFE eligible'],
-    ['Unavailable series',nf(S.unavailable)+' series','of '+nf(S.series)+' connected']
+    ['Published quotes',nf(S.quoted),'of '+nf(S.quoteEntries)+' quote entries'],
+    ['Stock & ETF histories',nf(S.histories),nf(S.modelEligible)+' model-eligible'],
+    ['Stocks with earnings inputs',nf(S.earningsEligible),nf(S.fcfeEligible)+' FCFE eligible'],
+    ['Unavailable series',nf(S.unavailable),'of '+nf(S.series)+' connected']
    ].map(([k,v,n])=>`<div><small>${k}</small><b class="num">${v}</b><span>${n}</span></div>`).join('')}</div>
   <div class="sec-head"><div><h2>Source coverage</h2></div></div>
   <div class="census"><div class="crow head"><span>Area</span><span>Series</span><span>Available · needs attention · unavailable</span><span>Attention</span></div>

@@ -878,30 +878,32 @@ html[data-theme=dark] .lh-sheet-portfolio{--m-gdp-0:#d9705f; --m-gdp-1:#3d403b; 
 .lh-sheet-portfolio [data-portfolio-signals] .ps-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
 .lh-sheet-portfolio [data-portfolio-signals] .ps-head h3{margin:0;font-size:18px;letter-spacing:-.01em}
 .lh-sheet-portfolio [data-portfolio-signals] .ps-head small{display:block;font-size:12px;color:var(--ink2)}
-.lh-sheet-portfolio [data-portfolio-signals] .ps-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lh-sheet-portfolio [data-portfolio-signals] .ps-controls{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
 .lh-sheet-portfolio [data-portfolio-signals] .ps-controls button{min-height:34px;padding:4px 10px;font-size:12px}
-.lh-sheet-portfolio [data-portfolio-signals] .ps-controls button[aria-pressed=true]{border-color:var(--focus);color:var(--focus)}
-.lh-sheet-portfolio [data-portfolio-signals] .ps-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px 16px;padding:10px 0;border-block:1px solid var(--rule)}
-.lh-sheet-portfolio [data-portfolio-signals] .ps-summary dt{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2)}
-.lh-sheet-portfolio [data-portfolio-signals] .ps-summary dd{margin:2px 0 0;font-size:20px;font-weight:600}
+.lh-sheet-portfolio [data-portfolio-signals] .ps-controls button[aria-pressed=true]{text-decoration:underline;text-underline-offset:7px;color:var(--cc-ink)}
+.lh-sheet-portfolio [data-portfolio-signals] .ps-summary{display:flex;flex-wrap:wrap;gap:10px 32px;padding:8px 0}
+.lh-sheet-portfolio [data-portfolio-signals] .ps-summary>div{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.lh-sheet-portfolio [data-portfolio-signals] .ps-summary dt{font-size:13px;color:var(--ink2)}
+.lh-sheet-portfolio [data-portfolio-signals] .ps-summary dd{margin:0;font-size:15px;font-weight:560;font-variant-numeric:tabular-nums}
 .lh-sheet-portfolio [data-portfolio-signals] .ps-summary small{font-size:11px;color:var(--ink2)}
 .lh-sheet-portfolio [data-portfolio-signals] td small{display:block;font-size:11px;color:var(--ink2)}
 .lh-sheet-portfolio [data-portfolio-signals] .ps-muted{color:var(--ink2);font-size:13px}
-.lh-sheet-portfolio [data-portfolio-signals] .ps-row-actions{display:flex;flex-wrap:wrap;gap:6px}
+.lh-sheet-portfolio [data-portfolio-signals] .ps-row-actions{display:flex;flex-wrap:wrap;gap:4px 18px}
 .lh-sheet-portfolio [data-portfolio-signals] .ps-row-actions button{min-height:30px;padding:3px 9px;font-size:12px}
 #editor .csv-import-controls{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 14px;margin:8px 0}
 #editor .csv-import-controls label{flex:1 1 220px;margin:0}
-#editor .csv-ok,#editor .csv-warn,#editor .csv-errors{padding:10px 12px;border-radius:4px;font-size:13px;line-height:1.45;margin:10px 0}
-#editor .csv-ok{border:1px solid var(--cc-up,#2b7a57);background:color-mix(in srgb,var(--cc-up,#2b7a57) 10%,transparent)}
-#editor .csv-warn{border:1px solid var(--cc-brass,#9a7b3c);background:color-mix(in srgb,var(--cc-brass,#9a7b3c) 12%,transparent)}
-#editor .csv-errors{border:1px solid var(--cc-dn,#b4483c);background:color-mix(in srgb,var(--cc-dn,#b4483c) 10%,transparent)}
+#editor .csv-ok,#editor .csv-warn,#editor .csv-errors{padding:6px 12px;font-size:13px;line-height:1.45;margin:10px 0}
+#editor .csv-ok{border-left:2px solid var(--cc-up,#2b7a57)}
+#editor .csv-warn{border-left:2px solid var(--cc-brass,#9a7b3c)}
+#editor .csv-errors{border-left:2px solid var(--cc-dn,#b4483c)}
 #editor .csv-errors ul{margin:6px 0 0 18px;padding:0}
 #editor .csv-row-error td{color:var(--cc-dn,#b4483c)}
 #editor .csv-row-dup td{color:var(--cc-brass,#9a7b3c)}
-#editor .sizing-output{margin:12px 0;padding:10px 12px;border:1px solid var(--cc-edge,rgba(127,127,127,.25));border-radius:4px}
-#editor .sizing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px 14px;margin:0}
-#editor .sizing-grid dt{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--cc-ink2)}
-#editor .sizing-grid dd{margin:3px 0 0;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+#editor .sizing-output{margin:12px 0;padding-block:10px}
+#editor .sizing-grid{margin:0}
+#editor .sizing-grid>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0}
+#editor .sizing-grid dt{font-size:13px;color:var(--cc-ink2)}
+#editor .sizing-grid dd{margin:0;font-size:15px;text-align:right;font-weight:560;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @media (max-width:640px){
  #editor .csv-import-dialog :is(input,textarea,select),#editor .paper-sizing-dialog :is(input,textarea,select){font-size:16px}
 }

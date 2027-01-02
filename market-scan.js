@@ -1,6 +1,6 @@
 import {contextMarkup,drawComparison,peLabel} from './market-intelligence.js';
 import {validDate} from './quant-contract.js';
-import {desks,deskBar,checkMetrics,narrow,filterBar,columns,cells,toolDetail,scoreCoverage} from './stock-tools.js';
+import {desks,deskBar,revealTab,checkMetrics,narrow,filterBar,columns,cells,toolDetail,scoreCoverage} from './stock-tools.js';
 import {checkSectors} from './sector-rotation.js';
 import {savedMarketTickers} from './market-watchlist.js';
 import {createMonitor,monitorPanel,monitorRows,monitorMetric,monitorColumns,monitorCells,monitorDetail,watchButton} from './market-monitor.js';
@@ -280,7 +280,11 @@ export async function mountScan(el,signals,navigate){
   $('[data-coverage]').textContent=date(b.date)+' · '+count(c.coverage[i])+' of '+count(c.rows.length)+' matched over '+windows[i]+' sessions';
   el.dataset.desk=desk;
   el.dataset.formula=mode();
-  for(const btn of el.querySelectorAll('button[data-desk]'))btn.setAttribute('aria-pressed',String(desk===btn.dataset.desk));
+  for(const btn of el.querySelectorAll('button[data-desk]')){
+   const active=desk===btn.dataset.desk;
+   if(active&&btn.getAttribute('aria-pressed')!=='true')revealTab(btn);
+   btn.setAttribute('aria-pressed',String(active));
+  }
   const options=$('.score-options');
   options.hidden=!financials||desk!=='scorecard';
   if(!options.hidden){
@@ -366,7 +370,7 @@ export async function mountScan(el,signals,navigate){
   const bar=$('.research-bar'),panel=$('#scan-research'),info=$('.research-scope');
   bar.hidden=false;
   const actions=researchBar(tool,books,market,!!signals);
-  if(actions!==lastActions){bar.innerHTML=actions;lastActions=actions;}
+  if(actions!==lastActions){bar.innerHTML=actions;lastActions=actions;revealTab(bar.querySelector('[aria-expanded=true]'));}
   panel.hidden=!tool;
   panel.innerHTML=Object.hasOwn(insights,tool)?insightPanel(tool,group(),i,state,results,stock,book(),map):
    researchPanel(tool,book(),group(),state,i,results,tool==='performance'?trackSource():null,draft().strategy);

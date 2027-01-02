@@ -1,15 +1,27 @@
 // The report is computed in the cloud. Filtering never changes a stock's peers.
 export const desks={
- overview:{name:'Overview',sort:'spread',icon:'M3 18V6M3 18H21M6 14l4-4 4 2 6-7'},
- screener:{name:'Smart Screener',sort:'expanded',icon:'M3 5h18l-7 8v6l-4 2v-8z'},
- scorecard:{name:'Stock Scorecard',sort:'score',icon:'M4 5h16v14H4zM8 9h8M8 12h5M8 15h3'},
- breakouts:{name:'Breakout Scanner',sort:'toHigh',icon:'M2 17l6-6 4 3 9-10M14 4h7v7M3 8h2m2 0h2m2 0h2'},
- risk:{name:'Risk Monitor',sort:'risk',icon:'M2 12h5l3-8 4 16 3-8h5'},
- changes:{name:'Daily Changes',sort:'delta',icon:'M6 20V4m-4 4 4-4 4 4m8-4v16m-4-4 4 4 4-4'},
- sectors:{name:'Sector Rotation',sort:'spread',icon:'M12 3a9 9 0 1 0 9 9h-9zM15 3v6h6a9 9 0 0 0-6-6Z'},
- watchlist:{name:'Watchlist',sort:'notices',icon:'M6 3h12v18l-6-4-6 4z'}
+ overview:{name:'Overview',sort:'spread'},
+ screener:{name:'Smart Screener',sort:'expanded'},
+ scorecard:{name:'Stock Scorecard',sort:'score'},
+ breakouts:{name:'Breakout Scanner',sort:'toHigh'},
+ risk:{name:'Risk Monitor',sort:'risk'},
+ changes:{name:'Daily Changes',sort:'delta'},
+ sectors:{name:'Sector Rotation',sort:'spread'},
+ watchlist:{name:'Watchlist',sort:'notices'}
 };
-export const deskBar=()=>`<div class="stock-desks" role="group" aria-label="Market Intelligence views">${Object.entries(desks).map(([key,d])=>`<button type="button" data-desk="${key}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d.icon}"/></svg>${d.name}</button>`).join('')}</div>`;
+export const deskBar=()=>`<div class="stock-desks" role="group" aria-label="Market Intelligence views">${Object.entries(desks).map(([key,d])=>`<button type="button" data-desk="${key}">${d.name}</button>`).join('')}</div>`;
+// Restore a selected tab after a deep link or re-render without scrolling the document.
+export function revealTab(button){
+ if(!button)return;
+ requestAnimationFrame(()=>{
+  if(!button.isConnected)return;
+  const row=button.parentElement;
+  if(row.scrollWidth<=row.clientWidth)return;
+  const {left,right}=button.getBoundingClientRect(),bounds=row.getBoundingClientRect();
+  if(left<bounds.left)row.scrollLeft+=left-bounds.left-6;
+  else if(right>bounds.right)row.scrollLeft+=right-bounds.right+6;
+ });
+}
 const finite=Number.isFinite;
 const score=v=>v===null||finite(v)&&v>=0&&v<=100;
 const number=v=>v.toLocaleString('en-US');
@@ -31,7 +43,7 @@ function activityCard(c,r){
  if(!a)return '<p class="tool-warning">Four matched closes and a reported three-month average share volume are required.</p>';
  const [relative,up,motion,volume]=a.ranks;
  return `<div class="tool-panel score-grid activity-grid">
-  <div class="ratings">${dial('Activity rank',a.points,'0–100 · 3 sessions · 4 factors')}<div class="activity-days"><strong>${a.up} of 3</strong><small>Sessions up</small></div></div>
+  <div class="ratings">${rating('Activity rank',a.points,'0–100 · 3 sessions · 4 factors')}<div class="activity-days"><strong>${a.up} of 3</strong><small>Sessions up</small></div></div>
   <div class="factors">
    ${meter('Relative return',relative,val(a.relative,' pp')+' vs index')}
    ${meter('Up sessions',up,a.up+' of 3 above prior close')}
@@ -184,11 +196,11 @@ export function cells(desk,r,i){
 function meter(label,rank,observedValue){
  return `<div class="factor"><span>${label}</span><strong>${observedValue}</strong><svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">${finite(rank)?`<rect width="${rank}" height="4"/>`:''}</svg><small>${rankLabel(rank)}</small></div>`;
 }
-function dial(label,v,subtitle){
- return `<div class="rating"><div class="ring"><svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="47"/>${finite(v)?`<circle cx="52" cy="52" r="47" pathLength="100" stroke-dasharray="${v} 100" transform="rotate(-90 52 52)"/>`:''}</svg><strong>${point(v)}</strong></div><div>${label}<small>${subtitle}</small></div></div>`;
+function rating(label,v,subtitle){
+ return `<div class="rating"><span>${label}</span><strong>${point(v)}</strong><small>${subtitle}</small></div>`;
 }
 function averageRank(v,subtitle){
- return `<div class="ratings"><div class="rating score-average"><div><span>Average peer rank</span><strong>${point(v)}</strong><small>0–100 · ${subtitle}</small></div></div></div>`;
+ return '<div class="ratings">'+rating('Average peer rank',v,'0–100 · '+subtitle)+'</div>';
 }
 const ranking='Each factor ranks eligible stocks on the same exchange from 0 to 100. Ties share their average rank. Searches and filters leave those ranks unchanged.';
 const riskMethod='Daily volatility uses the sample standard deviation of daily adjusted returns. Downside is the square root of the mean squared negative moves, with zero for gains. Drawdown measures the loss from the highest preceding close. Risk averages the percentile ranks of volatility, downside and maximum drawdown. A completely flat window receives no risk rank.';
@@ -304,7 +316,7 @@ function risk(c,r,i,w){
  const loss=p.map(v=>{peak=Math.max(peak,v);return 100*(1-v/peak);});
  const path=loss.map((v,j)=>(j?'L':'M')+(300*j/h).toFixed(2)+' '+(2+62*v/(w.maxDD||1)).toFixed(2)).join(' ');
  return `<div class="tool-panel risk-grid">
-  ${dial('Risk rank',w.risk,w.flat?'Flat prices · unranked':'0–100 · higher means more risk')}
+  ${rating('Risk rank',w.risk,w.flat?'Flat prices · unranked':'0–100 · higher means more risk')}
   <div class="loss-plot"><div><span>Off peak <strong>${pct(w.dd)}</strong></span><span>Worst day <strong>${signed(w.worst)}</strong></span></div>
     <svg viewBox="0 0 300 68" preserveAspectRatio="none" role="img" aria-label="Drawdown over ${h} sessions. Deepest loss ${pct(w.maxDD)}"><path d="${path}L300 2H0Z"/><path d="${path}"/></svg></div>
   <div class="risk-bars">${meter('Daily volatility',w.ranks[0],pct(w.vol))}${meter('Downside',w.ranks[1],pct(w.downside))}${meter('Max drawdown',w.ranks[2],pct(w.maxDD))}</div>

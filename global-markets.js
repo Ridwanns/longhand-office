@@ -55,12 +55,11 @@ export function globalTape(tape){
 }
 
 const buttons=(key,values,initial)=>values.map(v=>`<button type="button" data-${key}="${v}" aria-pressed="${initial.includes(v)}">${v}</button>`).join('');
-function spark(bars,id,tone){
+function spark(bars,tone){
  const v=bars.slice(-30).map(b=>b.rawClose),lo=Math.min(...v),hi=Math.max(...v);
  const line=v.map((n,i)=>`${i?'L':'M'}${(200*i/(v.length-1)).toFixed(2)} ${(54-(n-lo)/(hi-lo||1)*48).toFixed(2)}`).join('');
  return `<svg class="${tone}" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true">
-  <defs><linearGradient id="fund-${id}" x2="0%" y2="100%"><stop stop-color="currentColor" stop-opacity=".38"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
-  <path d="${line}V60H0Z" fill="url(#fund-${id})"/><path d="${line}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+  <path d="${line}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
   <g visibility="hidden"><path d="M0 0V60" fill="none" stroke="currentColor" stroke-width=".7"/><circle r="3.5" fill="currentColor"/></g></svg>`;
 }
 // Scrub all six tiles by the same trading date, never by calendar offset.
@@ -557,7 +556,7 @@ export function mountGlobalMarket(host,onStop){
    item.children[1].textContent=money(value);item.lastElementChild.outerHTML=change;
    if(tile){
     tile.disabled=false;
-    tile.innerHTML=`<span>${badge(id)}${name} <small>${id} · ${label(date)}</small></span><b>${money(value)}</b> ${change}${spark(bars,id,tone)}`;
+    tile.innerHTML=`<span>${badge(id)}${name} <small>${id} · ${label(date)}</small></span><b>${money(value)}</b> ${change}${spark(bars,tone)}`;
     tiles.add(tile,bars,id);
    }
   }else if(symbol===id&&initial==='ACWI'){

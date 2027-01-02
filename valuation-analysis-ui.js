@@ -6,11 +6,27 @@ const num=v=>Number.isFinite(v)?new Intl.NumberFormat('en-GB',Math.abs(v)>0&&Mat
 const pct=v=>Number.isFinite(v)?new Intl.NumberFormat('en-GB',{maximumFractionDigits:2}).format(v*100)+'%':'Unavailable';
 const metric=(name,value)=>'<div><dt>'+esc(name)+'</dt><dd>'+esc(value)+'</dd></div>';
 export function valuationFacts(study){const r=study.result,f=study.fundamental;return '<dl class="valuation-facts">'+metric('Source price · '+r.currency,num(r.price))+metric('TTM EPS · '+(f.financialCurrency===r.currency?r.currency:'basis unverified'),num(f.epsTtm))+metric('Implied P/E',num(r.currentPe))+metric('TTM earnings yield',pct(r.earningsYield))+metric('Price to book',num(r.priceToBook))+'</dl>';}
+function scenarioTable(title,rows,fields){
+ return '<table class="valuation-comparison" aria-label="'+esc(title)+'"><thead><tr><th scope="col">Scenario</th>'+
+  rows.map(r=>'<th scope="col">'+esc(r.name)+'</th>').join('')+'</tr></thead><tbody>'+
+  fields.map(([label,value])=>'<tr><th scope="row">'+esc(label)+'</th>'+rows.map((r,i)=>'<td>'+esc(value(r,i))+'</td>').join('')+'</tr>').join('')+
+  '</tbody></table>';
+}
 export function earningsAnalysis(result){
  const rows=earningsDiagnostics(result),s=result.settings,usable=rows.filter(r=>Number.isFinite(r.terminalPrice));
  if(!usable.length)return '';
  const peak=Math.max(result.price,...usable.map(r=>r.terminalPrice)),max=Number.isFinite(peak*1.12)?peak*1.12:peak,at=v=>Math.max(0,Math.min(100,v/max*100));
- return '<section class="earnings-analysis"><p class="valuation-assumption-strip"><strong>'+s.years+' years</strong><span>Required return '+pct(s.requiredReturn)+'/yr</span><span>Growth ±'+num(s.growthSpread*100)+' pp</span><span>Exit P/E ±'+pct(s.peSpread)+'</span><span>Dividends: zero assumed</span></p><figure class="valuation-dot-chart"><figcaption>Year '+s.years+' scenario prices · '+esc(result.currency)+' / share<span>Dashed line: source price '+num(result.price)+'. Scenarios are assumptions, not probabilities.</span></figcaption><div class="valuation-dot-axis"><span></span><div>'+[0,.25,.5,.75,1].map((p,i)=>'<span data-point="'+p*100+'%" class="tick-'+i+'">'+num(max*p)+'</span>').join('')+'</div></div>'+usable.map(r=>'<div class="valuation-dot-row"><span>'+esc(r.name)+'</span><div class="valuation-dot-track"><i class="valuation-source-mark" data-point="'+at(result.price)+'%"></i><i class="valuation-scenario-mark" data-point="'+at(r.terminalPrice)+'%" title="'+esc(r.name+': '+num(r.terminalPrice)+' '+result.currency)+'"></i></div></div>').join('')+'</figure><div class="valuation-scenario-grid">'+rows.map((r,i)=>'<article class="valuation-scenario-card"><h4>'+esc(r.name)+'</h4><p class="valuation-main-number">'+num(r.terminalPrice)+' <small>'+esc(result.currency)+' / share in year '+s.years+'</small></p><dl>'+metric('Annual price return',pct(r.priceCagr))+metric('Discounted entry · '+result.currency,num(r.discountedEntry))+metric('Entry vs source price',pct(r.entryGap))+metric('Assumed EPS growth',pct(result.rows[i].epsGrowth))+metric('Assumed exit P/E',num(result.rows[i].exitPe))+metric('EPS growth needed for '+pct(s.requiredReturn)+'/yr',pct(r.requiredEpsGrowth))+'</dl></article>').join('')+'</div><p class="valuation-interpretation">Entry gap compares the discounted scenario price with today’s source price. It is not an undervaluation signal. Required EPS growth holds that scenario’s exit P/E fixed and assumes no dividends.</p></section>';
+ const fields=[
+  ['Year '+s.years+' price · '+result.currency+' / share',r=>num(r.terminalPrice)],
+  ['Annual price return',r=>pct(r.priceCagr)],
+  ['Discounted entry · '+result.currency,r=>num(r.discountedEntry)],
+  ['Entry vs source price',r=>pct(r.entryGap)],
+  ['Assumed EPS growth',(_,i)=>pct(result.rows[i].epsGrowth)],
+  ['Assumed exit P/E',(_,i)=>num(result.rows[i].exitPe)],
+  ['EPS growth needed for '+pct(s.requiredReturn)+'/yr',r=>pct(r.requiredEpsGrowth)]
+ ];
+ const comparison=scenarioTable('Earnings scenarios',rows,fields);
+ return '<section class="earnings-analysis"><p class="valuation-assumption-strip"><strong>'+s.years+' years</strong><span>Required return '+pct(s.requiredReturn)+'/yr</span><span>Growth ±'+num(s.growthSpread*100)+' pp</span><span>Exit P/E ±'+pct(s.peSpread)+'</span><span>Dividends: zero assumed</span></p><figure class="valuation-dot-chart"><figcaption>Year '+s.years+' scenario prices · '+esc(result.currency)+' / share<span>Dashed line: source price '+num(result.price)+'. Scenarios are assumptions, not probabilities.</span></figcaption><div class="valuation-dot-axis"><span></span><div>'+[0,.25,.5,.75,1].map((p,i)=>'<span data-point="'+p*100+'%" class="tick-'+i+'">'+num(max*p)+'</span>').join('')+'</div></div>'+usable.map(r=>'<div class="valuation-dot-row"><span>'+esc(r.name)+'</span><div class="valuation-dot-track"><i class="valuation-source-mark" data-point="'+at(result.price)+'%"></i><i class="valuation-scenario-mark" data-point="'+at(r.terminalPrice)+'%" title="'+esc(r.name+': '+num(r.terminalPrice)+' '+result.currency)+'"></i></div></div>').join('')+'</figure>'+comparison+'<p class="valuation-interpretation">Entry gap compares the discounted scenario price with today’s source price. It is not an undervaluation signal. Required EPS growth holds that scenario’s exit P/E fixed and assumes no dividends.</p></section>';
 }
 export function fcfeAnalysis(currency,input,{summary=true,flows=true}={}){
  const d=fcfeDiagnostics(currency,input);if(!d)return '';
@@ -20,7 +36,14 @@ export function fcfeAnalysis(currency,input,{summary=true,flows=true}={}){
 export function automaticFcfeAnalysis(result){
  if(result.dcfReason||!Number.isFinite(result.baseFcfePerShare))return '';
  const suffix=result.currency==='IDR'?'Idr':'Usd',central=result.rows[1],input={currency:result.currency,listingBasis:'quoted-share',cashFlowType:'FCFE',costOfEquity:central.costOfEquity,terminalGrowth:result.settings.terminalGrowth,['fcfePerShareForecast'+suffix]:Array.from({length:result.settings.years},(_,i)=>result.baseFcfePerShare*(1+central.fcfeGrowth)**(i+1))};
- return '<div class="valuation-scenario-grid">'+result.rows.map(row=>'<article class="valuation-scenario-card"><h4>'+esc(row.name)+'</h4><p class="valuation-main-number">'+num(row.dcf)+' <small>'+result.currency+' / share · DCF assumption</small></p><dl>'+metric('Annual FCFE growth',pct(row.fcfeGrowth))+metric('Cost of equity',pct(row.costOfEquity))+metric('PV of forecast FCFE',num(row.pvForecast))+metric('PV of terminal FCFE',num(row.pvTerminal))+metric('Terminal value share',pct(row.terminalShare))+'</dl></article>').join('')+'</div>'+fcfeAnalysis(result.currency,input,{summary:false,flows:false});
+ return scenarioTable('Discounted cash flow scenarios',result.rows,[
+  ['DCF assumption · '+result.currency+' / share',r=>num(r.dcf)],
+  ['Annual FCFE growth',r=>pct(r.fcfeGrowth)],
+  ['Cost of equity',r=>pct(r.costOfEquity)],
+  ['PV of forecast FCFE',r=>num(r.pvForecast)],
+  ['PV of terminal FCFE',r=>num(r.pvTerminal)],
+  ['Terminal value share',r=>pct(r.terminalShare)]
+ ])+fcfeAnalysis(result.currency,input,{summary:false,flows:false});
 }
 // Render using the visible container; redraw after resize and disconnect on removal.
 export function mountValuationAnalysis(root){

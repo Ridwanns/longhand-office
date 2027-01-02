@@ -6,6 +6,10 @@ export async function run(original,base){
  const checks=[],errors=[],check=(condition,label)=>{assert.ok(condition,label);checks.push(label);};
  p.on('pageerror',err=>errors.push(err.message));
  const sig=s=>p.locator('.stock-signals '+s),scan=s=>p.locator('.market-scan '+s);
+ const singleLine=scope=>scope.evaluate(row=>{
+  const buttons=[...row.querySelectorAll('button')].filter(b=>b.offsetWidth);
+  return buttons.length>1&&buttons.every(b=>Math.abs(b.offsetTop-buttons[0].offsetTop)<3);
+ });
  const fit=scope=>scope.evaluate(el=>el.clientWidth>0&&el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1);
  try{
   await p.goto(base+'?scan=screener#quant/view/signals');
@@ -38,6 +42,7 @@ export async function run(original,base){
   for(const width of [320,390,640,768,1024,1366]){
    await p.setViewportSize({width,height:850});
    check(await fit(p.locator('.stock-signals')),'Signal controls fit '+width);
+   check(await singleLine(sig('.ss-tabs'))&&await singleLine(sig('.ss-scopes')),'Signal navigation stays compact '+width);
    if(width<=640)check(await search.evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=16),'Readable search '+width);
   }
   await sig('[data-mode=leaderboard]').focus();
@@ -55,8 +60,19 @@ export async function run(original,base){
   for(const width of [320,390,640,768,1024,1366]){
    await p.setViewportSize({width,height:850});
    check(await fit(p.locator('.market-scan')),'Screener fits '+width);
+   check(await singleLine(scan('.stock-desks'))&&await singleLine(scan('.research-tabs')),'Tool navigation stays compact '+width);
    if(width<=640)check(await scan('.scan-search input').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=16),'Readable screener input '+width);
   }
+  await p.setViewportSize({width:320,height:850});
+  await scan('button[data-desk=watchlist]').focus();
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(()=>{
+   const button=document.querySelector('.stock-desks button[data-desk=watchlist][aria-pressed=true]');
+   if(!button)return false;
+   const r=button.getBoundingClientRect(),row=button.parentElement.getBoundingClientRect();
+   return r.left>=row.left-1&&r.right<=row.right+1;
+  });
+  check(await fit(p.locator('.market-scan')),'Last tool reachable by keyboard at 320');
   assert.deepEqual(errors,[]);
   return {checks,errors};
  }finally{await p.close();}

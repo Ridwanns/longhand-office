@@ -25,7 +25,7 @@ html:root body[data-sheet]:not([data-sheet=""]) main#main :is(nav.research-views
 html:root body[data-sheet]:not([data-sheet=""]) main#main :is(nav.research-views,nav.portfolio-mode-tabs,nav.atlas-tabs)>:is([aria-current],[aria-selected=true],[aria-pressed=true],.active) *{color:inherit}
 
 /* panels: frosted sheets with a hairline edge */
-html:root body[data-sheet]:not([data-sheet=""]) main#main :is(.command-panel,.empty-state,.record-list article,.vault-panel,.paper-steps,.table-wrap,.data-coverage-desk,.statement-reconciliation,.source-selection-tools,.accountability-panel,.portfolio-performance,.private-vault-panel,.complete-backup,.workspace-health,.records-panel,.quant-panel,.research-panel,.idx-primary-panel,.valuation-scenario-card){background:var(--skin-glass);border:1px solid var(--skin-edge);box-shadow:var(--skin-shade);border-radius:var(--desk-radius)}
+html:root body[data-sheet]:not([data-sheet=""]) main#main :is(.command-panel,.empty-state,.record-list article,.vault-panel,.paper-steps,.table-wrap,.data-coverage-desk,.statement-reconciliation,.source-selection-tools,.accountability-panel,.portfolio-performance,.private-vault-panel,.complete-backup,.workspace-health,.records-panel,.quant-panel,.research-panel,.idx-primary-panel){background:var(--skin-glass);border:1px solid var(--skin-edge);box-shadow:var(--skin-shade);border-radius:var(--desk-radius)}
 
 /* deep analysis chooser */
 html:root body main#main .lh-deep{margin:30px 0 8px;padding:22px 0 0;border-top:1px solid var(--app-line)}

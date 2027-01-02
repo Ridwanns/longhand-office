@@ -90,8 +90,8 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await q('[data-section=sources]').click();
    check('External attribution',await page.locator('.dx-cards a').count()>=5);
    await page.goto(base+'#markets');
-   await q('#deep .dx-sample').waitFor();
-   check('Dated real price previews',await page.locator('#deep .dx-sample svg').count()===4);
+   await page.waitForFunction(()=>document.querySelectorAll('.fund-strip button:enabled svg').length===6);
+   check('Six dated ETF previews',await page.locator('.fund-strip button small').evaluateAll(labels=>labels.length===6&&labels.every(l=>/\d/.test(l.textContent))));
    await q('#mtabs [data-view=commodities]').click();
    await q('#commodities [data-s="GC=F"]').click();
    await q('#commodities [data-connect]').click();
