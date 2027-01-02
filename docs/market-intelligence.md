@@ -26,7 +26,31 @@ Use **Screen these stocks** in Daily Changes, Sector Rotation or Watchlist to st
 
 Switch between **Factors** and **Changes & alerts** to inspect the same matches. The bookmark beside a ticker changes the watchlist immediately. Choose a ticker to see the underlying values and open its daily changes, sector or watchlist. **Back to screen** restores the search, filters and window.
 
-**Save screen** stores one set of filters and its window per exchange in this browser workspace. **Load saved** applies it to the latest scan. Search text, results and watchlist membership are excluded. **Reset** clears the current filters and search. **Forget saved** removes the saved screen. Temporary workspaces lose local settings on close.
+Enter a screen name and choose **Save screen**. A different name creates another screen on this exchange. To edit an existing screen, load it, change the filters and choose **Update screen**. Changing the rules or window starts a fresh comparison. **Reset** clears the working filters, search and temporary selection. Older single-screen saves appear as **Saved screen**.
+
+### Smart Screener Alerts
+
+Open **Screen alerts** above the filters in [US](https://ridwanns.github.io/longhand-office/?scan=screener&tool=alerts#quant/view/intelligence) or [IDX](https://ridwanns.github.io/longhand-office/?scan=screener&exchange=IDX&tool=alerts#quant/view/intelligence). To follow a daily signal, sector or watchlist filter, first choose **Screen these stocks** in its view, then save the screen. The saved rules apply to the exchange as a whole. The search box and temporary stock selections stay out of these rules.
+
+The first observation records the matching tickers. On a new closing date, **Entered** and **Left** show membership changes since the last distinct observed close. These dates can span several sessions. Repeated checks of one close retain the baseline. A change to watchlist membership, alert status, coverage or published inputs can also change a match. If a required scorecard or sector comparison is unavailable, the screen waits for usable data. A stock missing from the new directory can appear among departures even though its current details are unavailable.
+
+Select a count to inspect the stocks. Use **Mark read** to acknowledge changes, or **Mute alerts** to silence the badge while the screen keeps updating. **Compare top five** takes the five highest average ranks, breaking ties by ticker and sorting missing scores last. **Track matches** prepares the entire matching list. Removing a saved screen leaves its performance records intact.
+
+### Stock Comparison
+
+Open [US comparison](https://ridwanns.github.io/longhand-office/?scan=screener&tool=compare#quant/view/intelligence) or [IDX comparison](https://ridwanns.github.io/longhand-office/?scan=screener&exchange=IDX&tool=compare#quant/view/intelligence). Select up to five tickers using the checkboxes in Smart Screener, Daily Changes, Sector Rotation or Watchlist. Selections survive filters, pagination and reloads. **Add from results** fills open places in the current result order. Each exchange has its own comparison.
+
+The chart rebases each available adjusted price series and the local index to zero percent over 5, 20 or 60 sessions. Move across the chart or focus it and use the arrow keys, Home or End. The matrix compares valuation, profitability, momentum, risk, volume, sector strength, daily signals and alerts. On a phone, scroll the matrix horizontally to see all columns. Choose a ticker to inspect it, toggle **Watch** to change the watchlist, **Screen selection** to filter the selection, or **Track selection** to measure it from the current close.
+
+### Strategy Performance Tracker
+
+Open [US performance](https://ridwanns.github.io/longhand-office/?scan=screener&tool=performance#quant/view/intelligence) or [IDX performance](https://ridwanns.github.io/longhand-office/?scan=screener&exchange=IDX&tool=performance#quant/view/intelligence). Use **Track results** to capture a filtered list across all pages, including any search and temporary selection. Give the record a name and select **Start tracking**. Recording is explicit. The starting members stay fixed when a screen or watchlist changes. **View starting stocks** opens the original list with current measurements. **Compare first five** keeps the recorded order.
+
+Performance starts at the displayed closing date. At each checkpoint of 5, 20 and 60 exchange sessions, the tracker computes each eligible stock’s percentage return from adjusted prices and takes their equal-weight average. It subtracts the S&P 500 or IDX Composite price return over the same period to show the difference in percentage points. These indices exclude dividends. **Matched** shows how many starting stocks have both prices. **Beat index** counts outperformers among matched stocks. Missing returns stay out of the mean, which can bias results if coverage changes. Results exclude costs, taxes and execution effects. There is no trading or historical reconstruction of screen membership.
+
+Checks can catch up with earlier checkpoints within the 61-close history. When the starting close rolls out, the tracker can link returns through the last observed close shared by both scans. Each leg uses adjusted prices from a single publication. A longer gap without an overlapping close leaves later results unavailable. Completed checkpoints are retained.
+
+Saved filters, match history, comparison picks and tracking records stay in this browser workspace, separately for US and IDX. Temporary workspaces lose local settings on close. Updates use the common market scan on load, on **Check for updates**, and hourly while Market Intelligence is visible and screens, unfinished records or watched stocks need checks. The app does not send these lists to a server or issue notifications while closed.
 
 ### Daily Changes
 

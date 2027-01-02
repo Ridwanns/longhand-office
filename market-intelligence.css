@@ -701,3 +701,136 @@ html:root body main#main #lab-intelligence .market-scan .screen-range select[dat
  #main .market-scan .screen-stock{grid-template-columns:30px minmax(0,1fr)}
  #main .market-scan .screen-feedback span{flex-basis:100%}
 }
+
+/* Research tools share the active exchange, window and result set. */
+#main .market-scan :is(.research-bar,.research-scope,.monitor-panel){scroll-margin-top:96px}
+#main .market-scan .monitor-title .screen-actions{flex-basis:auto;column-gap:16px}
+#main .market-scan [data-research-status]{color:var(--cc-brass);font-size:13px;line-height:1.5}
+#main .market-scan .research-tabs,#main .market-scan [data-track-form]{
+ display:flex;flex-wrap:wrap;align-items:center;gap:6px clamp(18px,3cqw,44px);margin:12px 0
+}
+#main #lab-intelligence .research-tabs button{
+ display:flex;align-items:center;gap:8px;min-height:40px;border-bottom:2px solid transparent
+}
+#main .research-tabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round}
+#main .research-tabs button span{font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+#main #lab-intelligence .research-tabs [aria-expanded=true],
+#main #lab-intelligence .market-scan :is([data-view-compare],[data-track-results],[data-start-run],[data-clear-scope],[data-build-screen]){
+ color:var(--cc-brass);border-bottom:2px solid currentColor
+}
+#main .market-scan #scan-research{margin:18px 0 26px;padding-bottom:16px;border-bottom:1px solid var(--cc-edge-hi);min-width:0}
+#main .market-scan #scan-research p,#main .market-scan :is(.research-empty,.research-scope,.research-warning,.strategy-now){
+ margin:8px 0;font-size:13px;line-height:1.55;color:var(--cc-ink2);overflow-wrap:anywhere
+}
+#main .market-scan #scan-research p{max-width:96ch}
+#main .market-scan .research-scope button{margin-left:14px}
+#main .market-scan #scan-research :is(.research-empty,.strategy-now){font-size:15px;color:var(--cc-ink)}
+#main #lab-intelligence .market-scan #scan-research button:disabled{cursor:default;opacity:.62}
+#main .market-scan .strategy-item{border-top:1px solid var(--cc-edge);padding:18px 0 12px;min-width:0}
+#main .market-scan .strategy-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 18px}
+#main #lab-intelligence .market-scan .strategy-head h4{margin:0;color:var(--cc-ink);font-size:18px;font-weight:600;overflow-wrap:anywhere}
+#main .market-scan .strategy-head span,#main .market-scan .research-counters small{font-size:12px;color:var(--cc-ink2)}
+#main .market-scan .strategy-head small{font-size:13px;color:var(--cc-brass);margin-left:10px}
+#main .market-scan .research-counters,#main .market-scan .strategy-points{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px clamp(16px,4cqw,72px);margin:14px 0
+}
+#main .market-scan .research-counters p{grid-column:span 2;align-self:center}
+#main .market-scan .research-counters small{display:block;line-height:1.6;overflow-wrap:anywhere}
+#main #lab-intelligence .market-scan .research-counters button{display:flex;align-items:baseline;gap:10px;color:var(--cc-brass)}
+#main .research-counters strong{font-size:22px;line-height:1.1;font-weight:550}
+#main .market-scan [data-track-form]{align-items:end;gap:8px 20px;padding:0;background:none;border:0;box-shadow:none}
+#main .market-scan [data-track-form] label{display:block;font-size:12px;font-weight:500;min-width:0;margin:0}
+#main #lab-intelligence .market-scan :is([data-screen-name],[data-run-name]){
+ display:block;height:36px;font:inherit;font-size:14px;border:0;border-radius:0;padding:4px 2px;box-sizing:border-box;
+ width:min(100%,190px);background:none;border-bottom:1px solid var(--cc-edge-hi);color:var(--cc-ink);margin:0;min-width:0
+}
+#main #lab-intelligence .market-scan [data-run-name]{width:min(100%,290px)}
+#main .market-scan .strategy-point>div,#main .market-scan .strategy-point dl div{
+ display:flex;align-items:baseline;gap:4px 10px;justify-content:space-between;flex-wrap:wrap;font-size:13px
+}
+#main .market-scan .strategy-point strong{font-size:16px}
+#main .market-scan .strategy-point :is(span,dt){color:var(--cc-ink2)}
+#main .market-scan .strategy-point :is(dl,dd,dt){margin:0;font-variant-numeric:tabular-nums}
+#main .market-scan .strategy-point dl div{padding:3px 0}
+#main .market-scan .strategy-point dd{font-weight:600}
+#main .market-scan .strategy-point progress{
+ display:block;width:100%;height:4px;accent-color:var(--cc-brass);margin:10px 0 12px;border:0;background:var(--cc-edge)
+}
+#main .market-scan .strategy-point progress::-webkit-progress-bar{background:var(--cc-edge)}
+#main .market-scan .strategy-point progress::-webkit-progress-value{background:var(--cc-brass)}
+#main .market-scan .screen-stock{grid-template-columns:minmax(0,1fr) 30px}
+#main .market-scan .screen-stock button:first-child{grid-column:1}
+#main .market-scan[data-desk=screener] .screen-stock{grid-template-columns:31px minmax(0,1fr) 30px}
+#main .market-scan[data-desk=screener] .screen-stock button:first-child{grid-column:2}
+#main #lab-intelligence .screen-stock .compare-choice{
+ position:relative;grid-area:1/-2;display:grid;place-items:center;min-width:0;min-height:36px;cursor:pointer;margin:0
+}
+#main #lab-intelligence .market-scan .compare-choice input[type=checkbox]{
+ position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;min-width:0;height:100%;min-height:0;margin:0
+}
+#main .compare-choice span{display:grid;place-items:center;color:var(--cc-ink2);width:14px;height:14px;border:1px solid currentColor;border-radius:3px}
+#main .compare-choice input:checked+span{background:var(--cc-brass);color:var(--cc-brass)}
+#main .compare-choice input:checked+span:after{content:"";border:solid var(--cc-panel);border-width:0 2px 2px 0;width:4px;height:8px;transform:translateY(-1px) rotate(45deg)}
+#main .compare-choice input:focus-visible+span{outline:2px solid var(--cc-brass);outline-offset:3px}
+#main #scan-research .compare-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+#main #scan-research .compare-matrix{--cols:1;width:100%;min-width:calc(142px + var(--cols) * 138px)}
+#main #scan-research .cols-2{--cols:2}
+#main #scan-research .cols-3{--cols:3}
+#main #scan-research .cols-4{--cols:4}
+#main #scan-research .cols-5{--cols:5}
+#main #scan-research [role=row]{
+ display:grid;grid-template-columns:clamp(135px,17cqw,222px) repeat(var(--cols),minmax(0,1fr));
+ align-items:stretch;border-bottom:1px solid var(--cc-edge);font-size:13px;font-variant-numeric:tabular-nums
+}
+#main #scan-research [role=row]>div{padding:9px 6px;text-align:right;overflow-wrap:anywhere}
+#main #scan-research [role=row]>div:first-child{text-align:left;color:var(--cc-ink2);padding-left:0}
+#main #scan-research [role=row]:hover{background:var(--cc-brass-soft)}
+#main #scan-research .compare-column small{display:block;font-size:12px;color:var(--cc-ink2);line-height:1.35}
+#main #scan-research button[data-inspect]{font-size:16px;font-weight:650;color:var(--cc-ink)}
+#main #scan-research button[data-drop]{margin-left:6px;padding:0 5px;font-size:18px}
+#main #scan-research :is(.compare-column,.compare-legend span):before{content:"";display:inline-block;width:17px;border-top:3px solid var(--trace);margin:0 6px 4px 0}
+#main #scan-research .line-0{--trace:#347ee8}
+#main #scan-research .line-1{--trace:#c47719}
+#main #scan-research .line-2{--trace:#119686}
+#main #scan-research .line-3{--trace:#9860cf}
+#main #scan-research .line-4{--trace:#db5474}
+#main #scan-research .line-index{--trace:var(--cc-ink2);stroke-dasharray:6 5}
+#main #scan-research .compare-plot{
+ margin:18px 0 4px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:12px;color:var(--cc-ink2)
+}
+#main #scan-research .compare-plot>div:first-child{display:flex;flex-direction:column;justify-content:space-between;padding:5px 0}
+#main #scan-research .compare-plot svg{width:100%;height:clamp(134px,16cqw,220px);fill:none;cursor:crosshair;touch-action:pan-y}
+#main #scan-research .compare-plot svg:focus-visible{outline:2px solid var(--cc-brass);outline-offset:3px}
+#main #scan-research .compare-cursor{stroke:currentColor;opacity:.65;vector-effect:non-scaling-stroke}
+#main #scan-research .compare-legend{
+ grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 24px;padding:10px 0;font-size:13px;font-variant-numeric:tabular-nums
+}
+#main #scan-research .compare-legend strong{color:var(--cc-ink);font-weight:600;margin-left:3px}
+#main #scan-research .compare-legend span.line-index:before{border-top-style:dashed}
+#main #scan-research .compare-plot polyline{stroke:var(--trace);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+#main #scan-research .chart-guide{stroke:var(--cc-edge-hi);vector-effect:non-scaling-stroke}
+#main #scan-research .compare-plot figcaption{grid-column:2;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 14px}
+@container mi (max-width:885px){
+ #main .market-scan .research-tabs{gap:4px 16px}
+ #main .market-scan .strategy-points{gap:12px}
+ #main #scan-research [role=row]>div:first-child{position:sticky;left:0;background:var(--cc-panel);z-index:1}
+}
+@container mi (max-width:595px){
+ #main .market-scan .research-tabs{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
+ #main #lab-intelligence .research-tabs button{font-size:12px;gap:5px;text-align:left}
+ #main .research-tabs svg{display:none}
+ #main .market-scan .strategy-points{grid-template-columns:1fr}
+ #main .market-scan .research-counters{grid-template-columns:1fr 1fr}
+ #main .research-counters>div:first-child{grid-column:1/-1}
+ #main .market-scan .screen-stock,#main .market-scan[data-desk=screener] .screen-stock{grid-template-columns:28px minmax(0,1fr)}
+ #main .market-scan .screen-stock button:first-child,#main .market-scan[data-desk=screener] .screen-stock button:first-child{grid-area:1/2;align-self:center}
+ #main .market-scan .screen-stock .compare-choice{grid-area:1/1!important}
+ #main .market-scan[data-desk=screener] .screen-stock .compare-choice{grid-area:2/1!important}
+ #main .market-scan[data-desk=screener] .screen-stock button:first-child{grid-row:1/3}
+ #main #scan-research .compare-matrix{min-width:calc(96px + var(--cols) * 118px)}
+ #main #scan-research [role=row]{grid-template-columns:96px repeat(var(--cols),minmax(0,1fr));font-size:12px}
+ #main #scan-research .compare-plot figcaption{grid-column:1/-1;font-size:11px}
+ #main #scan-research .compare-legend{display:grid;grid-template-columns:1fr 1fr;font-size:12px;gap:8px}
+ #main #scan-research .compare-legend time{grid-column:1/-1}
+ #main #lab-intelligence .market-scan :is([data-screen-name],[data-run-name]){font-size:16px}
+}
