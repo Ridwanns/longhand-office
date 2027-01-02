@@ -1,6 +1,6 @@
 import {contextMarkup,drawComparison,peLabel} from './market-intelligence.js';
 import {validDate} from './quant-contract.js';
-import {desks,deskBar,checkMetrics,narrow,filterBar,columns,cells,toolDetail,scoreCoverage} from './stock-tools.js';
+import {desks,deskBar,revealTab,checkMetrics,narrow,filterBar,columns,cells,toolDetail,scoreCoverage} from './stock-tools.js';
 import {checkSectors} from './sector-rotation.js';
 import {savedMarketTickers} from './market-watchlist.js';
 import {createMonitor,monitorPanel,monitorRows,monitorMetric,monitorColumns,monitorCells,monitorDetail,watchButton} from './market-monitor.js';
@@ -10,6 +10,10 @@ import {researchBar,researchPanel,compareChoice,toolNames,bindPlot} from './rese
 import {insights,insightPanel,mapRows,mapSize} from './market-insights.js';
 import {models,mapMetrics} from './market-models.js';
 import {mountSignals} from './stock-signals.js';
+import {portfolioHoldingsIndex,signalThesisSeed} from './portfolio-signals.js';
+import {exportScanCsv,exportSignalsCsv} from './portfolio-csv.js';
+import {downloadCsvFile} from './portfolio-tools-ui.js';
+import {signalFor} from './signal-math.js';
 
 const windows=[5,20,60],pageSize=15;
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -147,6 +151,8 @@ export async function mountScan(el,signals,navigate){
      <button type="button" data-to-screen>Screen these stocks</button>
     </div>
     <div class="screen-actions" data-result-actions hidden>
+     <button type="button" data-holdings-scope>My holdings</button>
+     <button type="button" data-export-scan-csv>Export CSV</button>
      <button type="button" data-view-compare>Compare</button>
      <button type="button" data-track-results>Track results</button>
     </div>
@@ -274,7 +280,11 @@ export async function mountScan(el,signals,navigate){
   $('[data-coverage]').textContent=date(b.date)+' · '+count(c.coverage[i])+' of '+count(c.rows.length)+' matched over '+windows[i]+' sessions';
   el.dataset.desk=desk;
   el.dataset.formula=mode();
-  for(const btn of el.querySelectorAll('button[data-desk]'))btn.setAttribute('aria-pressed',String(desk===btn.dataset.desk));
+  for(const btn of el.querySelectorAll('button[data-desk]')){
+   const active=desk===btn.dataset.desk;
+   if(active&&btn.getAttribute('aria-pressed')!=='true')revealTab(btn);
+   btn.setAttribute('aria-pressed',String(active));
+  }
   const options=$('.score-options');
   options.hidden=!financials||desk!=='scorecard';
   if(!options.hidden){
@@ -360,7 +370,7 @@ export async function mountScan(el,signals,navigate){
   const bar=$('.research-bar'),panel=$('#scan-research'),info=$('.research-scope');
   bar.hidden=false;
   const actions=researchBar(tool,books,market,!!signals);
-  if(actions!==lastActions){bar.innerHTML=actions;lastActions=actions;}
+  if(actions!==lastActions){bar.innerHTML=actions;lastActions=actions;revealTab(bar.querySelector('[aria-expanded=true]'));}
   panel.hidden=!tool;
   panel.innerHTML=Object.hasOwn(insights,tool)?insightPanel(tool,group(),i,state,results,stock,book(),map):
    researchPanel(tool,book(),group(),state,i,results,tool==='performance'?trackSource():null,draft().strategy);
@@ -374,6 +384,14 @@ export async function mountScan(el,signals,navigate){
   $('[data-result-actions]').hidden=!special();
   $('[data-view-compare]').textContent='Compare ('+book().data.picks.length+'/5)';
   $('[data-track-results]').disabled=!results.length;
+  const exportBtn=$('[data-export-scan-csv]');
+  if(exportBtn)exportBtn.disabled=!results.length;
+  const holdingsBtn=$('[data-holdings-scope]');
+  if(holdingsBtn){
+   const heldCount=portfolioHoldingsIndex()[group().market]?.size||0;
+   holdingsBtn.textContent=heldCount?'My holdings ('+count(heldCount)+')':'My holdings';
+   holdingsBtn.setAttribute('aria-pressed',String(!!scope?.holdings));
+  }
   const compare=$('.scan-detail [data-add-compare]');
   if(compare)compare.textContent=book().data.picks.includes(stock.ticker)?'View comparison':'Compare';
  }
@@ -412,6 +430,19 @@ export async function mountScan(el,signals,navigate){
   book().clear();
   for(const ticker of tickers.slice(0,5))book().toggle(ticker);
   openTool('compare');showTable();showResearch();scrollResearch();
+ }
+ function openThesisFor(r){
+  if(!r)return;
+  const seed=signalThesisSeed(group(),r,i,state);
+  document.dispatchEvent(new CustomEvent('office:research-thesis',{detail:seed}));
+ }
+ function openPaperFor(r){
+  if(!r)return;
+  const c=group(),w=r.windows?.[i],sig=signalFor(r,i);
+  document.dispatchEvent(new CustomEvent('office:paper-trade-draft',{detail:{
+   market:c.market,currency:c.currency,ticker:r.ticker,name:r.name,asOf:c.breadth?.date||'',
+   windowSessions:windows[i],vol:w?.vol,maxDD:w?.maxDD,consensus:sig.score,risk:w?.risk
+  }}));
  }
  function researchAction(btn){
   const d=btn.dataset,c=group(),b=book(),{picks,screens:list,runs}=b.data;
@@ -466,6 +497,28 @@ export async function mountScan(el,signals,navigate){
     screenView='factors';sort='expanded';refresh(true);
    }
    $('.monitor-panel').scrollIntoView({block:'start'});
+  }else if('reportThesis' in d){
+   const r=c.rows.find(row=>row.ticker===d.reportThesis)||stock;
+   openThesisFor(r);
+  }else if('reportPaper' in d){
+   const r=c.rows.find(row=>row.ticker===d.reportPaper)||stock;
+   openPaperFor(r);
+  }else if('holdingsScope' in d){
+   if(scope?.holdings){scope=null;refresh(true);return true;}
+   const held=portfolioHoldingsIndex()[c.market]||new Map();
+   if(!held.size){
+    message.textContent='No open '+c.market+' holdings in your Paper or Real portfolios.';
+    return true;
+   }
+   back=null;openTool('');chooseDesk('screener');
+   scope={name:'My '+c.market+' holdings',tickers:new Set(held.keys()),holdings:true};
+   refresh(true);
+  }else if('exportScanCsv' in d){
+   if(!results.length)return true;
+   const slug=(desk==='screener'?'screener':desk)+'-'+c.market.toLowerCase()+'-'+windows[i]+'d-'+(c.breadth?.date||'scan');
+   const csv=exportScanCsv(c,results,{desk,windowIndex:i,state,description:trackSource().description,scanAt:at});
+   downloadCsvFile(csv,`longhand-${slug}.csv`);
+   message.textContent='Exported '+count(results.length)+' '+c.market+' stocks to CSV.';
   }else if('reportDaily' in d){
    const r=stock||results[0];
    openTool('');back=null;scope=null;chooseDesk('changes');search.value=r.ticker;refresh(true);
@@ -702,6 +755,15 @@ export async function mountScan(el,signals,navigate){
    if(action==='market'){setMarket(r==='IDX'?1:0);search.value='';refresh(true);return;}
    if(action==='window'){i=r;refresh(true);return;}
    if(action==='watch'){researchAction({dataset:{compareWatch:r.ticker}});return;}
+   if(action==='thesis'){openThesisFor(r);return;}
+   if(action==='paper'){openPaperFor(r);return;}
+   if(action==='export-csv'){
+    if(!rows.length)return;
+    const c=group();
+    const csv=exportSignalsCsv(c,rows,{mode:signalMode,windowIndex:i,state,description,scanAt:at});
+    downloadCsvFile(csv,`longhand-signals-${signalMode}-${c.market.toLowerCase()}-${windows[i]}d-${c.breadth?.date||'scan'}.csv`);
+    return;
+   }
    navigate('intelligence');
    const tickers=rows.map(x=>x.ticker);
    if(action==='model')researchAction({dataset:{applyModel:model}});
@@ -725,6 +787,22 @@ export async function mountScan(el,signals,navigate){
    }
   });
  }else if(signals)signals.textContent='Signals need a scan with published ranks.';
+ el.applyScanIntent=intent=>{
+  if(!intent)return;
+  const targetMarket=intent.market==='IDX'?1:0;
+  if(targetMarket!==market)setMarket(targetMarket);
+  if([0,1,2].includes(intent.windowIndex))i=intent.windowIndex;
+  if(intent.view==='report'&&intent.ticker){
+   back=null;scope=null;chooseDesk('screener');search.value=intent.ticker;openTool('report');refresh(true);
+   scrollResearch();
+  }else if(intent.view==='holdings'){
+   refresh(true);
+   el.refreshSignals?.('holdings');
+  }else if(intent.view==='signals'&&intent.ticker){
+   refresh(true);
+   el.refreshSignals?.({ticker:intent.ticker});
+  }
+ };
  refresh(true);
  // Only refresh an active research workspace. Never send symbols or filters.
  let lastCheck=Date.now();

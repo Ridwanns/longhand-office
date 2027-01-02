@@ -524,12 +524,12 @@ html:root body main#main .cc :is(.seg,.desk-seg),html:root body main#main.cc .re
  border:0!important;box-shadow:none!important;background:transparent!important;gap:4px;flex-wrap:wrap
 }
 html:root body main#main .lh-sheet.cc :is(.seg,.desk-seg) button,html:root body main#main.cc .research-views a{
- border:0!important;box-shadow:none;border-radius:8px;font-size:13px;color:var(--cc-ink2);letter-spacing:0
+ border:0!important;box-shadow:none;border-radius:0;font-size:13px;color:var(--cc-ink2);letter-spacing:0
 }
 html:root body main#main .lh-sheet.cc .seg button.on,html:root body main#main.cc .research-views a:is([aria-current],.active){
- background:var(--lh-frost)!important;color:var(--cc-ink)!important;box-shadow:inset 0 -2px var(--cc-brass)!important
+ background:transparent!important;color:var(--cc-ink)!important;box-shadow:inset 0 -2px var(--cc-brass)!important
 }
-html:root body main#main .lh-sheet.cc .seg button:hover{background:var(--cc-brass-soft)!important;color:var(--cc-ink)}
+html:root body main#main .lh-sheet.cc .seg button:hover{background:transparent!important;color:var(--cc-ink)}
 html:root body main#main .lh-sheet.cc :is(.tile .tfoot,.tile .tf,.tile .tn,.tally>div,.pgroups,.pg,.tally,.sec-head,.ind,.wdi,.deep-head){border-color:transparent}
 html:root body main#main .lh-sheet.cc .tile .tt{font:550 19px/1.25 var(--lh-body);letter-spacing:-.025em}
 html:root .cc :is(.cc-tile,.tile) .tn{color:var(--cc-brass)}
@@ -681,6 +681,17 @@ html:root body main#main .command-center .lh-explore:hover{text-decoration:under
 html:root body main#main .command-center .cc-bar-links{justify-content:center;flex-wrap:wrap;margin:36px 0 16px}
 html:root body main#main .command-center .cc-grid{row-gap:clamp(28px,3.4vw,58px)}
 html:root body main#main .command-center .cc-grid>.cc-tiles{margin-top:-18px}
+html:root body main#main .command-center .cc-grid :is(.desk-card,.command-panel,.desk-feature-head,.desk-schedule,.command-portfolio){padding-inline:0}
+html:root body main#main .command-center .desk-seg{gap:4px 16px}
+html:root body main#main .command-center .desk-seg button{font-size:13px;min-height:36px}
+html:root body main#main .lh-sheet-markets.cc .mk-desk .seg{gap:4px 14px}
+html:root body main#main .lh-sheet-markets.cc .mk-desk .seg button{font-size:13px;min-height:36px}
+html:root body main#main .research-lab .coverage-list button{
+ border:0!important;border-bottom:1px solid var(--cc-edge)!important;border-radius:0!important;
+ padding:12px 0;background:none!important;box-shadow:none!important;font:500 14px/1.45 var(--lh-body)
+}
+html:root body main#main .research-lab .coverage-list button:hover{background:var(--cc-brass-soft)!important}
+
 html:root body main#main .command-center .cc-panel.cc-tile{padding-block:4px}
 html:root body main#main .command-center .cc-panel.cc-tile .cc-bars{height:23px}
 html:root body main#main .command-center .cc-panel.cc-tile .cc-tile-bars{padding-top:7px}
@@ -951,7 +962,6 @@ html:root body main#main :is(.lh-sheet.cc,.command-center.cc,.research-lab){
  --room-accent:var(--cc-brass);
  font-variant-numeric:tabular-nums
 }
-html:root:not([data-theme=dark]) body main#main :is(.lh-sheet.cc,.command-center.cc,.research-lab){--room-accent:#805914}
 html:root body main#main :is(.lh-sheet.cc,.command-center.cc,.research-lab) :is(.kicker,.eyebrow,.lh-skin-kicker){
  color:var(--room-accent);letter-spacing:.105em;font-weight:550
 }
@@ -1033,7 +1043,7 @@ html:root body main#main .lh-sheet-markets.cc :is(.wr,.ixr) .wn b{font:550 14px/
 html:root body main#main .lh-sheet-markets.cc .wr .wv b{font-size:15px}
 html:root body main#main .lh-sheet-markets.cc .wr .x{min-height:34px;font-size:19px}
 html:root body main#main .lh-sheet-markets.cc .wr.sel{
- background:linear-gradient(90deg,var(--cc-brass-soft),transparent);
+ background:var(--cc-brass-soft);
  box-shadow:inset 2px 0 var(--room-accent)
 }
 html:root body main#main .lh-sheet-markets.cc :is(.ixr,.wr):hover{background-color:var(--lh-frost)}
@@ -1441,7 +1451,7 @@ html:root body main#main .lh-sheet.cc #deep .tile .tf b{font:520 18px/1.25 var(-
 html:root body main#main .lh-sheet.cc #deep .tile .tfoot{grid-column:3;grid-row:2;font-size:12px}
 html:root body main#main .lh-sheet.cc #deep .tile .go{grid-column:4;grid-row:1;opacity:1}
 html:root body main#main .lh-sheet:is(.lh-sheet-markets,.lh-sheet-macro) :is(.tile:hover,.tile:focus-visible,.wr.sel,.ixr.sel,.wr:hover,.ixr:hover,.rec:hover){
- background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--cc-brass) 10%,transparent),transparent)!important
+ background:var(--cc-brass-soft)!important
 }
 /* Avoid compiling a gradient on the first selected index during room entry. */
 html:root body main#main #indices .ixr.sel{background:color-mix(in srgb,var(--cc-brass) 8%,transparent)!important}

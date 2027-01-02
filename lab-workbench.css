@@ -1,8 +1,7 @@
 /* Interactive studies share the Office type and ink tokens. */
 html:root body main#main.cc .wb{
- margin:18px 0 34px;padding:clamp(14px,2vw,32px);min-width:0;
- background:linear-gradient(120deg,var(--lh-frost),var(--lh-wash));
- border-radius:var(--cc-r);color:var(--cc-ink);font:400 14px/1.5 var(--lh-body)
+ margin:18px 0 34px;padding:0;min-width:0;
+ color:var(--cc-ink);font:400 14px/1.5 var(--lh-body)
 }
 .wb-header,.wb-tabs,.wb-asset{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .wb-header{margin-bottom:22px}
@@ -39,9 +38,10 @@ html:root body main#main.cc .wb :focus-visible{outline:2px solid var(--cc-brass)
 .wb [data-source],.wb .wb-note,.wb [data-brief]{margin:8px 0 16px;font:400 13px/1.55 var(--lh-body);overflow-wrap:anywhere;color:var(--cc-ink2)}
 .wb [data-brief]{font-size:16px;color:var(--cc-ink)}
 .wb [data-result]{overflow-wrap:anywhere}
-.wb dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:14px;margin:14px 0 8px}
+.wb dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 5%;margin:14px 0}
+.wb dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;min-width:0}
 .wb dt{font:400 13px var(--lh-body);color:var(--cc-ink2)}
-.wb dd{font:500 clamp(18px,1.6vw,26px)/1.5 var(--lh-mono);letter-spacing:-.04em;margin:0}
+.wb dd{font:560 15px/1.4 var(--lh-body);font-variant-numeric:tabular-nums;text-align:right;margin:0;overflow-wrap:anywhere}
 .wb-plot svg{display:block;width:100%;max-height:380px;overflow:visible;touch-action:pan-y;cursor:crosshair}
 .wb-plot text{font:12px var(--lh-mono);fill:var(--cc-ink2)}
 .wb-line,.wb-grid,.wb-marker path{fill:none;stroke:var(--cc-brass);stroke-width:1.8;vector-effect:non-scaling-stroke}
@@ -59,11 +59,12 @@ html:root body main#main.cc .wb input[type=range]{width:100%;margin:5px 0;min-he
 .wb summary{cursor:pointer;padding:6px 0}
 @media(max-width:900px){
  .wb-body{grid-template-columns:minmax(0,1fr)}
- .wb dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+
  html:root body main#main.cc .wb :is(input,select){font-size:16px!important}
 }
 @media(max-width:560px){
  .wb-header h2{width:100%}
+ .wb dl{grid-template-columns:minmax(0,1fr)}
  .wb-plot text{font-size:16px}
  .wb-plot svg{min-width:0}
  .wb-plot{overflow:auto}
@@ -94,7 +95,7 @@ html:root body main#main.cc .wb .wb-heat button{width:100%;font:500 13px var(--l
 .wb-heat [data-strength="3"]{--strength:28%}
 .wb-heat [data-strength="4"]{--strength:36%}
 .wb-heat button:hover{outline:1px solid var(--cc-brass)}
-.wb-plot{background:radial-gradient(ellipse at center,var(--cc-brass-soft),transparent 73%)}
+
 .wb-marker{pointer-events:none}
 .wb-marker circle{filter:drop-shadow(0 0 4px var(--cc-brass))}
 .wb [data-result]>[data-wb-export]{margin-top:8px}
@@ -152,7 +153,7 @@ html:root body main#main .lh-sheet-macro.cc #cycle :is(.box,.qb,.states>div){bor
 .wb-legend .wb-key-2{border-top:2px dotted var(--cc-ink)}
 .wb-marker .wb-dot-1{fill:var(--cc-ink2);filter:none}
 .wb-marker .wb-dot-2{fill:var(--cc-ink);filter:none}
-.wb-empty{margin-top:16px;padding:clamp(12px,3vw,38px);background:radial-gradient(ellipse at top left,var(--cc-brass-soft),transparent 78%)}
+.wb-empty{margin-top:16px;padding:16px 0}
 .wb-empty h3{font:450 26px/1.2 var(--lh-title);margin:0}
 .wb-empty button{margin:0 6px 6px 0}
 .wb-empty p{color:var(--cc-ink2)}

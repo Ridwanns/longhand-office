@@ -6,7 +6,6 @@ import {marketLeaders,roomScene} from './office-scenes.js';
 import {mountPortal} from './office-portal.js';
 import {mountSky} from './office-sky.js';
 import {mountHorizon} from './office-horizon.js';
-import {mountEvidence} from './lab-workbench.js';
 import {WORKSPACE_PAGES} from './workspace-navigation.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SHEETS={
@@ -108,7 +107,7 @@ export function applySheetSkin(route){
   const tabs=main.querySelector('.lh-sheet #mtabs');
   if(tabs)mountSheetNavigation(tabs);
  }
- if(main&&route==='library')mountEvidence(main);
+ if(main&&route==='library')void import('./lab-workbench.js').then(m=>{if(main.isConnected&&location.hash==='#library')m.mountEvidence(main);}).catch(()=>{});
  main?.classList.toggle('cc',key==='research'||route==='library');
  document.body.dataset.sheet=key||'';
  mountSky();mountPortal();
@@ -131,7 +130,7 @@ export function applySheetSkin(route){
   const list=views(key,main).filter(v=>!v.current&&v.route!=='#'+route);
   if(list.length){
    const deep=document.createElement('section');deep.className='lh-deep';deep.setAttribute('aria-labelledby','lh-deep-title');
-   deep.innerHTML=`<div class="lh-deep-head"><div><p class="lh-skin-kicker">Deep analysis</p><h2 id="lh-deep-title">Choose what to study next</h2></div><p>Each view opens on its own. Your records stay in this browser.</p></div><div class="lh-tiles">${list.map((v,i)=>`<a class="lh-tile" href="${esc(v.route)}"><span class="lh-tile-no">${String(i+1).padStart(2,'0')}</span><span class="lh-tile-title">${esc(v.label)}</span><span class="lh-tile-line">${esc(LINES[v.route]||LINES[v.id]||'')}</span><span class="lh-tile-go">Open</span></a>`).join('')}</div>`;
+   deep.innerHTML=`<div class="lh-deep-head"><h2 id="lh-deep-title">Related views</h2></div><div class="lh-tiles">${list.map(v=>`<a class="lh-tile" href="${esc(v.route)}"><span class="lh-tile-title">${esc(v.label)}</span><span class="lh-tile-line">${esc(LINES[v.route]||LINES[v.id]||'')}</span></a>`).join('')}</div>`;
    main.append(deep);
   }
  }

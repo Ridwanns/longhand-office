@@ -16,25 +16,31 @@ html:root body .orb-earth{
 }
 @keyframes portal-rise{from{opacity:0;transform:translateY(12px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
 html:root body main#main .obs{
- & .orb-opening{position:relative;width:100%;text-align:center;isolation:isolate;height:clamp(340px,48svh,690px);overflow:hidden}
- & .orb-opening p{width:min(100%,55ch);position:relative;z-index:1;margin:0 auto;font-size:clamp(14px,1.3vw,20px);text-wrap:balance}
- & .orb-opening .orb-earth{width:min(67%,81vh);position:absolute;top:23%;left:50%;translate:-50%;rotate:-12deg}
- & .orb-opening::after{content:"";position:absolute;inset:30% 0 0;pointer-events:none;background:linear-gradient(transparent 45%,color-mix(in srgb,var(--cc-ground) 90%,transparent) 96%,var(--cc-ground));z-index:1}
- & .orb-opening [data-skip]{position:absolute;bottom:15px;z-index:2;left:50%;translate:-50%;color:var(--cc-ink);border-bottom:1px solid var(--sub)}
+ & .orb-opening{
+  position:relative;isolation:isolate;overflow:hidden;display:grid;
+  grid-template-columns:minmax(0,1fr) 43%;gap:12px 20px;align-content:center;
+  min-height:clamp(205px,26svh,305px);padding-block:22px;margin-bottom:18px;text-align:left;
+  & p{grid-column:1;max-width:42ch;margin:0;font:440 clamp(15px,1.22vw,19px)/1.5 var(--lh-body);text-wrap:balance}
+  & .orb-earth{position:absolute;top:10%;left:77%;translate:-50%;width:clamp(320px,36vw,550px);rotate:-12deg;z-index:-1}
+  &::after{content:"";position:absolute;inset:75% 0 0;pointer-events:none;background:linear-gradient(transparent,var(--cc-ground));z-index:-1}
+  & [data-skip]{grid-column:1;justify-self:start;color:var(--cc-ink);border-bottom:1px solid var(--sub);min-height:44px}
+ }
  & .orb-opening+*{scroll-margin-top:calc(var(--lh-masthead-height,72px) + 10px)}
- & .orb-totals{position:absolute;left:1%;right:1%;bottom:10%;display:flex;justify-content:space-between;z-index:2;text-align:left;pointer-events:none}
- & .orb-totals>div+div{text-align:right}
- & .orb-totals b{display:block;font-size:25px;letter-spacing:-.04em}
+ & .orb-totals{grid-column:1;display:flex;gap:12px 10%;flex-wrap:wrap;margin-top:6px}
+ & .orb-totals b{display:block;font-size:19px;letter-spacing:-.02em}
  & .orb-totals small{margin:1px 0 6px}
- &[data-desk=fed] .orb-opening .orb-earth{width:min(96%,124vh);top:25%;rotate:0deg}
- &[data-desk=crypto] .orb-opening .orb-earth{width:min(80%,57vh);top:19%;rotate:14deg}
- &[data-desk=crypto] .orb-opening::after{inset:60% 0 0}
- &[data-desk=crypto] .orb-opening [data-skip]{bottom:6px}
+ &[data-desk=fed] .orb-opening .orb-earth{rotate:0deg}
+ &[data-desk=crypto] .orb-opening .orb-earth{rotate:14deg}
  &[data-desk=companies] .orb-opening .orb-earth{rotate:9deg}
- &:is([data-desk=currencies],[data-desk=companies],[data-desk=crypto],[data-desk=fed],[data-desk=calendar],[data-desk=dashboards],[data-desk=chart],[data-desk=cycle],[data-desk=history],[data-desk=brief],[data-desk=banks],[data-desk=lab],[data-desk=challenge]) header{
-  display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;height:auto!important;min-height:0!important;margin:8px 0 12px!important;padding:0!important;gap:4px;
-  & h1{text-align:center;font:650 clamp(40px,5.1vw,92px)/1.08 var(--lh-title)!important;letter-spacing:-.058em!important;text-wrap:balance;margin:0!important;padding:0!important}
-  & .obs-info{justify-content:center;gap:14px;font-size:12px}
+ & >header{
+  display:flex;align-items:center;justify-content:space-between;gap:8px 18px;
+  margin:18px 0 22px!important;padding:0!important;min-height:0!important;height:auto!important;
+  & h1{text-align:left;font:560 clamp(28px,2.7vw,46px)/1.12 var(--lh-title)!important;letter-spacing:-.04em!important;margin:0!important;padding:0!important}
+  & .obs-info{gap:14px;font-size:13px}
+  @media(max-width:760px){
+   flex-direction:column;align-items:stretch;gap:2px;margin:12px 0 16px!important;
+   & .obs-info{justify-content:space-between;flex-wrap:wrap;gap:0 10px}
+  }
  }
  & .gallery-stage{display:grid;perspective:1250px;justify-items:center;align-items:center;height:clamp(390px,53vh,670px);margin:6px 0 21px;isolation:isolate}
  & .board-wall{width:min(850px,87%,95vh);height:92%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,minmax(0,1fr));gap:14px;transform-style:preserve-3d;transform:rotateX(var(--rx,7deg)) rotateY(var(--ry,-8deg));transition:transform .46s cubic-bezier(.2,0,0,1)}
@@ -154,12 +160,14 @@ html:root body.lh-still main#main .obs .board-wall{transform:none;transition:non
   &[data-desk=dashboards] .obs-filter .obs-pills{flex-wrap:wrap;gap:0 14px}
   & .board-item{grid-template-columns:minmax(0,1fr) 133px 96px;gap:14px}
   & .board-item .obs-line{display:none}
-  & .orb-opening{height:clamp(292px,46vw,480px);width:100vw;left:50%;translate:-50%;padding-inline:20px}
-  & .orb-opening .orb-earth{width:min(87%,52vh);top:25%}
-  &[data-desk=fed] .orb-opening .orb-earth{width:125%}
-  & .orb-totals{bottom:19%}
-  & .orb-totals>div{padding:6px;font-size:11px;text-shadow:0 1px 5px var(--cc-ground)}
-  & .orb-totals b{font-size:18px}
+  & .orb-opening{
+   grid-template-columns:minmax(0,1fr) 40%;min-height:164px;padding:12px 0 20px;gap:8px;
+   & .orb-earth{width:max(320px,46vw);top:14%;left:calc(61% + max(160px,23vw))}
+   & p{font-size:14px}
+  }
+  & .orb-totals{flex-direction:column;font-size:13px}
+  & .orb-totals b{font-size:16px}
+  & .orb-totals small{margin:0 0 2px}
   & .map-frame svg{aspect-ratio:1.3}
   & .map-frame button{width:30px;min-height:30px}
   & .map-frame>div{top:6px;right:6px}

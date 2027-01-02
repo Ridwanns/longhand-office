@@ -1,6 +1,7 @@
 import {models,qualifies,marketRegime,sessions,mapMetrics,heatGroups,colourScale} from './market-models.js';
 import {signalFor} from './signal-math.js';
 import {changesFor} from './strategy-book.js';
+import {holdingFor,holdingSummaryText} from './portfolio-signals.js';
 
 const finite=Number.isFinite;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -96,8 +97,10 @@ function report(g,i,state,r,book){
   return status?[status+' '+screen.name]:[];
  });
  const tracked=book.data.runs.filter(run=>run.tickers.includes(t)).map(run=>run.name);
+ const held=holdingFor(g.market,t);
  const daily=[d.high?'New high':d.low?'New low':'',d.turnedUp?'Turned up':d.turnedDown?'Turned down':'',d.entered?'Entered top 10%':d.exited?'Left top 10%':''].filter(Boolean).join(' · ');
  return `<div class="strategy-head"><h4>${t} · ${esc(r.name)}</h4><span>${esc(sector||'Unclassified')} · ${g.market} · ${g.breadth.date}</span></div>
+ ${held?`<p class="report-held">${esc(holdingSummaryText(held))}</p>`:''}
  <p>${finite(change)?`The ${sessions[i]}-session adjusted return was ${signed(change)}, ${signed(gap,' pp')} versus the ${index(g)}${finite(vsSector)?' and '+signed(vsSector,' pp')+' versus the sector':''}.`:'The selected return window is unavailable.'} Market regime: ${trend.toLowerCase()}.${daily?' '+daily+'.':''}</p>
  ${facts([['Earnings yield score',num(w?.expanded)],['Original P/E score',num(w?.score)],['Price score',num(w?.price)],['Activity · 3 sessions',num(r.activity?.points)],['Risk rank',num(w?.risk)],['Score change',signed(d.delta,' pts')]])}
  <div class="report-grid"><div><h4>Score breakdown</h4>
@@ -109,7 +112,7 @@ function report(g,i,state,r,book){
  <p>${w?.flat?'Flat prices prevent a reliable risk rank. ':''}${finite(f?.yield)&&f.yield<0?'Negative earnings yield. ':''}${!finite(r.pe)?'No eligible positive trailing P/E. ':''}${f?.review?'Earnings input flagged for review. ':''}Higher risk ranks mean more risk.</p></div></div>
  ${facts([['1 day',signed(r.day)],['Earnings yield',pct(f?.yield)],['Trailing P/E',num(r.pe,'×')],[f?.basis==='assets'?'Income / assets':'Profitability proxy',pct(f?.quality)],['Sector vs index',signed(s?.spread,' pp')],['Sector change',signed(s?.delta,' pp')]])}
  <p>Watchlist · ${watch?esc(watch.alerts.join(' · ')||'Watching, no alerts'):'Not watched'} · Saved screens · ${esc(alerts.join(', ')||'No current matches')} · Tracked in · ${esc(tracked.join(', ')||'No records')}</p>
- ${actions(btn(`data-compare-watch="${t}"`,watch?'Remove from watchlist':'Watch')+btn(`data-add-compare="${t}"`,book.data.picks.includes(t)?'View comparison':'Compare')+btn('data-track-stock="'+t+'"','Track stock')+btn('data-research="alerts"','Screen alerts')+btn('data-research="regime"','Market regime')+btn('data-report-sector','Screen sector')+btn('data-report-daily','Daily Changes'))}
+ ${actions(btn(`data-report-thesis="${t}"`,'Draft thesis')+btn(`data-report-paper="${t}"`,'Paper sizing')+btn(`data-compare-watch="${t}"`,watch?'Remove from watchlist':'Watch')+btn(`data-add-compare="${t}"`,book.data.picks.includes(t)?'View comparison':'Compare')+btn('data-track-stock="'+t+'"','Track stock')+btn('data-research="alerts"','Screen alerts')+btn('data-research="regime"','Market regime')+btn('data-report-sector','Screen sector')+btn('data-report-daily','Daily Changes'))}
  <p>Consensus ${num(sig.score)} · Sector rank ${num(sig.peer)} · Radar ${finite(sig.radar)?sig.radar+' / 4':'—'} · Relative volume ${num(sig.rvol,'×')}</p>
  <h4>Model checks</h4>
  ${[false,true].map(extra=>`${extra?'<details><summary>Six Stock Signals presets</summary>':''}<div class="model-checks">${Object.keys(models).filter(k=>!!models[k].needs===extra).map(k=>btn(`data-apply-model="${k}"`,`<strong>${models[k].label} · ${qualifies(k,r,i)?'Matches':'No match'}</strong><small>${models[k].rule}</small>`)).join('')}</div>${extra?'</details>':''}`).join('')}

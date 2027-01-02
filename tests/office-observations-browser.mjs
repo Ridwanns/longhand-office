@@ -21,6 +21,10 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
    await go('signals');
    await q('.obs-decks b').waitFor();
    test('desk count',await p.locator('.obs-decks a').count()>=14);
+   test('one full-width row per desk',await q('.obs-decks').evaluate(nav=>{
+    const links=[...nav.querySelectorAll('a')];
+    return links.every((a,i)=>a.clientWidth>=nav.clientWidth-2&&(!i||a.getBoundingClientRect().top>=links[i-1].getBoundingClientRect().bottom-1));
+   }));
    await q('.obs-decks [href="#market/ships"]').click();
    await q('[data-zone="0"]').waitFor();
    test('worldwide by default',await q('[data-zone="0"]').getAttribute('aria-pressed')==='true');

@@ -34,7 +34,7 @@ files.push('macro-visuals.js','macro-map-data.js');
 files.push('workspace-navigation.js','research-layout.js','research-lab.js','research-lab.css');
 files.push('quant-charts.js','research-intent.js','macro-ui.js','macro-contract.js','macro.css','workspace-shell.js','workspace-shell.css');
 files.push('model-accountability.js','portfolio-performance.js','performance-ui.js','research-workspace.css','quarterly-regime.js','private-vault-client.js','private-vault-ui.js');
-files.push('portfolio-events.js','portfolio-reconciliation.js','prediction-review.js','data-coverage.js','data-coverage-ui.js','portfolio-close-prices.js','portfolio-prices-ui.js','data-workflows.css');
+files.push('portfolio-events.js','portfolio-reconciliation.js','portfolio-signals.js','portfolio-csv.js','portfolio-tools-ui.js','prediction-review.js','data-coverage.js','data-coverage-ui.js','portfolio-close-prices.js','portfolio-prices-ui.js','data-workflows.css');
 files.push('model-comparison.js','model-comparison.css','equity-benchmark.js','shrinkage-forecast.js');
 files.push('market-intelligence.js','market-intelligence.css','market-scan.js','stock-tools.js',
  'daily-changes.js','sector-rotation.js','market-watchlist.js','market-monitor.js','smart-screener.js','strategy-book.js','research-tools.js','market-models.js','market-insights.js','signal-math.js','stock-signals.js','signal-performance.js','signal-evidence.js');

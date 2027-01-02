@@ -68,7 +68,7 @@ html:root .brand b{font-weight:500}
 html:root body :is(.command-portfolio,.command-panel,.empty-state,.record-list article,.vault-panel,.paper-steps,dialog,.entrance,.quant-room,
   .pulse-card,.table-wrap,.macro-section-nav,.evidence-stats article,.evidence-empty,.data-coverage-desk,.published-portfolio-prices,
   .statement-reconciliation,.source-selection-tools,.scientific-plot,.outlook-chart,.macro-data-figure,.market-chart-info,.reading-details-dialog,
-  .monitor-cycle,.idx-primary-panel,.valuation-scenario-card,.valuation-dot-chart,.accountability-panel,.portfolio-performance,.private-vault-panel,
+  .monitor-cycle,.idx-primary-panel,.valuation-dot-chart,.accountability-panel,.portfolio-performance,.private-vault-panel,
   .complete-backup,.latest-cycle-badge){border-radius:var(--desk-radius)}
 html:root body :is(.command-portfolio,.command-panel){box-shadow:var(--desk-shadow);border-color:var(--app-line)}
 

@@ -534,27 +534,7 @@ export function mountDiscovery(main,route,reports,url){
  }
  const host=main.querySelector('#dx-host');
  if(!host&&route!=='markets'&&route!=='library')return;
- if(route==='markets'){
-  main.querySelector('#mtabs').insertAdjacentHTML('beforebegin',nav(route));
-  const root=main.querySelector('.lh-sheet-body');
-  const preview=()=>{
-   const deepHead=root.querySelector('#deep .deep-head');
-   if(!deepHead)return;
-   deepHead.insertAdjacentHTML('beforeend','<div class="dx dx-row"><a href="#market/compare">Compare prices</a><a href="#market/managers">Hedge Fund Data</a></div>');
-   for(const tile of root.querySelectorAll('#deep button[data-view]')){
-    const series=window.MARKETS[tile.dataset.view];
-    if(!Array.isArray(series))continue;
-    const x=series.filter(x=>Number.isFinite(x.m1)&&spark(x.spark)).sort((a,b)=>b.m1-a.m1)[0];
-    if(!x)continue;
-    tile.querySelector('.tl').insertAdjacentHTML('beforeend',`<span class="dx-sample">${spark(x.spark)}${esc(x.sym)} · ${signed(x.m1)}% 1M · ${esc(x.date)}</span>`);
-   }
-   observer.disconnect();
-  };
-  const observer=new MutationObserver(preview);
-  observer.observe(root,{childList:true});
-  signal.addEventListener('abort',()=>observer.disconnect());
-  preview();
- }
+ // Market previews are rendered by the ETF strip. Only bind the shared drawer here.
  const open=async origin=>{
   if(!origin||main.querySelector('.dx-drawer'))return;
   try{

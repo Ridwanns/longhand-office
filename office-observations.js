@@ -167,7 +167,7 @@ export async function mountObservations(host,key,signal){
 function hub(root,pages,signal){
  const markers=[['ships',78,28],['orbit',87,7],['jets',58,13],['attention',20,32],['predictions',46,36],['power',37,17],['insiders',14,9],['crypto',66,47]];
  root.innerHTML=`<div class="obs-hub"><div class="obs-intro"><h1>Hedge Fund Data</h1>
- <p>Trace shipping, activity and expectations across markets.</p><div>${link('managers','Fund holdings')}${link('positioning','Futures positioning')}</div></div>
+ <div>${link('managers','Fund holdings')}${link('positioning','Futures positioning')}</div></div>
  <div class="obs-scene"><canvas aria-hidden="true"></canvas>
  ${markers.map(([id])=>link(id)).join('')}</div></div>
  <nav class="obs-decks" aria-label="Data explorer">${pages.map(([id,label])=>`<a href="#market/${id}"><strong>${label}</strong><div>Loading…</div></a>`).join('')}</nav>`;

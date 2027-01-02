@@ -96,12 +96,6 @@ html:root body main#main {
   & .obs-scene canvas{position:absolute;inset:0;width:100%;height:100%;mask-image:radial-gradient(ellipse 70% 58% at 50% 46%,black 57%,transparent);z-index:-1}
   & .obs-scene a{position:absolute;transform:translate(-50%,4px);font:540 clamp(12px,1.04vw,18px)/1.2 var(--lh-body);text-align:center;color:#fff;text-shadow:0 1px 4px #000,0 2px 10px #000;white-space:nowrap}
   & .obs-scene a:hover{color:#ffdf9e}
-  & .obs-decks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 32px}
-  & .obs-decks a{display:block;border-top:1px solid var(--rule);padding:19px 0;color:var(--cc-ink)}
-  & .obs-decks strong{display:flex;justify-content:space-between;font-size:18px;margin-bottom:14px}
-  & .obs-decks span{color:var(--sub)}
-  & .obs-decks b{font-size:20px;font-weight:490;letter-spacing:-.028em}
-  & .obs-decks a:hover strong{color:var(--accent)}
   /* Map */
   & .geo{display:grid;grid-template-columns:clamp(260px,23vw,365px) minmax(0,1fr);gap:22px;height:var(--height);min-height:480px;margin:8px 0 20px}
   & .geo aside{display:flex;flex-direction:column;min-height:0;position:static;border:none;padding:0;background:none;width:auto;overflow:hidden}
@@ -174,7 +168,6 @@ html:root[data-theme=light] body main#main .obs{
  html:root body main#main .obs{
   & .obs-forecast{grid-template-columns:minmax(210px,1fr) minmax(0,2fr)}
   & .obs-moves{grid-column:1/-1;max-height:none}
-  & .obs-decks{grid-template-columns:repeat(3,minmax(0,1fr))}
   & .geo{grid-template-columns:252px minmax(0,1fr);gap:14px}
   & .obs-heat button b span{display:none}
  }
@@ -184,8 +177,6 @@ html:root[data-theme=light] body main#main .obs{
   & header{align-items:flex-start;flex-direction:column;gap:3px;margin:12px 0}
   & .obs-info{width:100%;justify-content:space-between;gap:6px;font-size:12px}
   & .obs-two,& .obs-hub,& .obs-forecast,& .geo{display:flex;flex-direction:column;gap:16px}
-  & .obs-decks{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 15px}
-  & .obs-decks a :is(strong,b){font-size:15px}
   & .obs-hub{min-height:0;margin:28px 0 8px;align-items:stretch}
   & .obs-scene{min-height:260px}
   & .obs-scene a{font-size:11px;max-width:76px;white-space:normal}
@@ -248,9 +239,6 @@ html:root body main#main .obs{
   & .obs-caption{overflow-wrap:anywhere}
   & .obs-series button{grid-template-columns:1.1fr .72fr 1fr;gap:6px;padding-inline:5px;font-size:13px}
   & .obs-series button>span{overflow-wrap:anywhere}
-  & .obs-decks strong{font-size:14px}
-  & .obs-decks b{font-size:15px}
-  & .obs-decks small{font-size:11px}
   & .geo-detail{max-width:calc(100% - 16px)}
   & .geo-detail .obs-stats{gap:6px 14px}
   & .geo-detail .obs-stats div{max-width:100%}
@@ -319,11 +307,6 @@ html:root body main#main .obs {
   & .obs-intro h1{font-size:clamp(39px,4.5vw,84px)}
   & .obs-scene{margin-left:-7%;aspect-ratio:2.05}
   & .obs-scene canvas{mask-image:radial-gradient(ellipse 71% 62% at 50% 45%,black 43%,transparent 83%)}
-  & .obs-decks{gap:0 22px}
-  & .obs-decks strong{font-size:15px;margin:0 0 6px}
-  & .obs-decks a{padding-block:14px}
-  & .obs-decks b{font-size:23px}
-  & .obs-decks small{font-size:11px}
   & .obs-nav{padding-top:0}
   & .obs-nav a{min-height:37px}
   &:is([data-desk=ships],[data-desk=orbit],[data-desk=jets],[data-desk=predictions]){
@@ -349,9 +332,6 @@ html:root body main#main .obs {
   & .sea-zones select{min-width:130px}
  }
  @media(min-width:1450px){
-  & .obs-decks{grid-template-columns:repeat(8,minmax(0,1fr))}
-  & .obs-decks a:nth-child(n+9){grid-column:span 2}
-  & .obs-decks a:nth-child(-n+8) strong{min-height:38px}
  }
  @media(max-width:900px){
   &:is([data-desk=ships],[data-desk=orbit],[data-desk=jets],[data-desk=predictions]){
@@ -418,19 +398,11 @@ html:root body main#main .obs {
  & .obs-related button>:is(b,span:last-child){text-align:right}
  & .obs-related i{height:5px;background:var(--rule)}
  & .obs-related em{display:block;height:100%;background:var(--accent)}
- & .obs-decks .obs-line{display:block;height:31px;width:100%;margin:8px 0;color:var(--cc-brass)}
- & .obs-decks a:nth-child(3n+1) .obs-line{color:var(--cc-ink)}
- & .obs-decks a:nth-child(3n) .obs-line{color:var(--cc-up)}
- & .obs-decks a:nth-child(-n+8) div{display:flex;flex-direction:column;flex:1}
- & .obs-decks a:nth-child(-n+8) div small:first-of-type{min-height:2.95em}
- & .obs-decks a:nth-child(-n+8) b{font-size:clamp(16px,1.24vw,22px)}
- & .obs-decks a:nth-child(-n+8){display:flex;flex-direction:column;align-items:stretch}
  & .geo-detail .geo-history{overflow:visible;height:auto}
  & .geo-detail .geo-history [data-trail]{padding-bottom:0;line-height:1.3}
  @media(max-width:600px){
   & .obs-related button{grid-template-columns:minmax(0,1fr) 56px 74px;font-size:12px}
   & .obs-related i{display:none}
-  & .obs-decks a:nth-child(-n+8) strong{min-height:38px}
  }
 }
 @media(prefers-reduced-motion:no-preference){
@@ -478,3 +450,30 @@ html:root body main#main .obs[data-desk=banks]{
  }
 }
 @keyframes office-arcs{from{stroke-dashoffset:650}to{stroke-dashoffset:0}}
+
+/* Every desk is a row with a consistent reading order, including desks without a chart. */
+html:root body main#main .obs .obs-decks{
+ display:block;margin-block:20px 38px;
+ & a{
+  display:grid;grid-template-columns:minmax(140px,19%) 1fr;gap:18px;
+  align-items:center;padding:12px 0;border-bottom:1px solid var(--rule);color:var(--cc-ink)
+ }
+ & a:hover strong,& a:focus-visible strong{text-decoration:underline;text-underline-offset:4px}
+ & strong{font:550 16px/1.35 var(--lh-body)}
+ & a>div{display:grid;align-items:center;grid-template-columns:minmax(130px,1fr) minmax(200px,1.7fr) minmax(95px,.8fr) minmax(102px,1fr);gap:15px}
+ & b{font:510 15px/1.4 var(--lh-body);text-align:right}
+ & small{font:430 13px/1.45 var(--lh-body);color:var(--sub);margin:0}
+ & .obs-line{display:block;width:100%;height:32px;color:var(--accent)}
+ @media(max-width:950px){
+  & a>div{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:5px 16px}
+  & .obs-line{height:26px;max-width:140px;justify-self:end}
+ }
+ @media(max-width:680px){
+  & a{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:14px 0}
+  & a>div{display:contents}
+  & b{max-width:44vw;font-size:14px}
+  & small:first-of-type{grid-column:1/-1}
+  & .obs-line{justify-self:start}
+  & small:last-child:not(:first-of-type){text-align:right;max-width:44vw}
+ }
+}

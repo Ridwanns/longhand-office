@@ -497,8 +497,8 @@ html[data-theme=dark] .lh-sheet-markets .ic{background:rgba(255,255,255,.02)}
 .lh-sheet-markets .wl-head{display:flex;flex-direction:column;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--ink3)}
 .lh-sheet-markets .add{display:flex;gap:6px}
 .lh-sheet-markets .add input{flex:1;height:32px;border:1px solid var(--rule);border-radius:4px;background:transparent;padding:0 10px;font:13px var(--body);color:var(--ink)}
-.lh-sheet-markets .add button,.lh-sheet-markets .link{height:32px;border:1px solid var(--rule);border-radius:4px;background:none;padding:0 12px;font:500 12px var(--body);cursor:pointer;color:var(--ink)}
-.lh-sheet-markets .add button:hover,.lh-sheet-markets .link:hover{border-color:var(--ink2)}
+.lh-sheet-markets .add button,.lh-sheet-markets .link{min-height:40px;border:0;border-radius:0;background:none;padding:0 4px;font:540 13px var(--body);cursor:pointer;color:var(--ink)}
+.lh-sheet-markets .add button:hover,.lh-sheet-markets .link:hover{text-decoration:underline;text-underline-offset:5px}
 .lh-sheet-markets .wl-rows{max-height:560px;overflow:auto}
 .lh-sheet-markets .wr{display:grid;grid-template-columns:minmax(0,1fr) 70px 86px 20px;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--rule);cursor:pointer;transition:background .15s}
 .lh-sheet-markets .wr:hover{background:rgba(127,127,127,.06)}

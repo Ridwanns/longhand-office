@@ -1,6 +1,8 @@
+import {revealTab} from './stock-tools.js';
 import {mountEvidence} from './signal-evidence.js';
 import {signalFor,signalModels,factorLabels} from './signal-math.js';
 import {sessions,qualifies,marketRegime} from './market-models.js';
+import {portfolioHoldingsIndex,holdingSummaryText,holdingTagText} from './portfolio-signals.js';
 
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const count=x=>x.toLocaleString('en-US');
@@ -15,20 +17,20 @@ const btn=(attrs,label,disabled=false)=>`<button type="button" ${attrs}${disable
 const choice=(key,k,label,active)=>btn(`data-${key}="${k}" aria-pressed="${active===k}"`,label);
 const tabs={
  consensus:{title:'Multi-Factor Consensus',label:'Consensus',key:'score',min:70,filter:'Score ≥ 70',
-  cols:[['score','Consensus',rank],['profit','Profit rank',rank],['momentum','Momentum',rank],['stability','Stability',rank]],
+  cols:[['score','Consensus',num],['profit','Profit rank',num],['momentum','Momentum',num],['stability','Stability',num]],
   info:'Five equally weighted ranks. Each factor has 20% weight. The score requires all five and ranges from 0 to 100. Activity includes short-term price movement, so the factors can overlap.'},
  radar:{title:'Stock Opportunity Radar',label:'Radar',key:'radar',min:2,filter:'2+ signals',
   cols:[['radar','Signals',hits],['recent','Last 3',delta],['acceleration','Excess Δ',pts],['rvol','Rel. volume',rv]],
   info:'One point each for a positive and accelerating three-session return, positive and improving index-relative return, new closing high over the selected window, and volume at least 1.50× the preceding 20 bars’ average. Both three-session returns use adjacent, non-overlapping intervals. Missing inputs leave the count blank.'},
  strength:{title:'Relative Strength Ranking',label:'Relative strength',key:'peer',min:80,filter:'Sector rank ≥ 80',
-  cols:[['peer','Sector rank',rank],['market','Market rank',rank],['gap','vs index',pts],['peerGap','vs peers',pts]],
+  cols:[['peer','Sector rank',num],['market','Market rank',num],['gap','vs index',pts],['peerGap','vs peers',pts]],
   info:'Market rank uses the published index-relative momentum percentile. Sector rank uses adjusted returns within the same sector and exchange. Both run from 0 to 100 with ties averaged. The peer gap excludes the stock from the equal-weight sector average. At least one other matched stock is required.'}
 };
 const sortValue=(s,k)=>k==='profit'?s.ranks[1]:k==='momentum'?s.ranks[2]:k==='stability'?s.ranks[3]:s[k];
 const list=items=>`<dl>${items.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
-function inspect(r,i,mode,state,book){
+function inspect(r,i,mode,state,book,heldMap){
  if(!r)return '';
- const s=signalFor(r,i),t=r.ticker,watch=state.byTicker.get(t),d=state.changes.get(t);
+ const s=signalFor(r,i),t=r.ticker,watch=state.byTicker.get(t),d=state.changes.get(t),held=heldMap?.get(t);
  const selected=book.data.picks.includes(t);
  const yes=x=>x==null?'—':x?'Yes':'No';
  const facts=mode==='consensus'?factorLabels.map((name,j)=>[name,rank(s.ranks[j])]):mode==='radar'?[
@@ -42,7 +44,8 @@ function inspect(r,i,mode,state,book){
  <p>${esc(r.name)} · ${esc(r.sector||'Unclassified')}</p>
  ${list(facts)}
  <p>Scorecard change ${delta(d?.delta,' pts')} · Risk rank ${num(r.windows[i]?.risk)}${watch?.alerts.length?' · '+esc(watch.alerts.join(' · ')):''}</p>
- <div class="ss-actions">${btn('data-action="report"','Stock report')+btn('data-action="watch"',watch?'Unwatch':'Watch')+btn('data-action="add"',selected?'View comparison':'Compare')+btn('data-action="daily"','Daily changes')+btn('data-action="sector"','Sector rotation',!r.sector)}</div>
+ ${held?`<p class="ss-held">${esc(holdingSummaryText(held))}</p>`:''}
+ <div class="ss-actions">${btn('data-action="report"','Stock report')+btn('data-action="thesis"','Draft thesis')+btn('data-action="paper"','Paper sizing')+btn('data-action="watch"',watch?'Unwatch':'Watch')+btn('data-action="add"',selected?'View comparison':'Compare')+btn('data-action="daily"','Daily changes')+btn('data-action="sector"','Sector rotation',!r.sector)}</div>
  <h4>Matching signal presets</h4>
  <div class="ss-actions">${matches.map(([k,m])=>btn('data-model="'+k+'" title="'+m.rule+'"',m.label)).join('')||'No matches'}</div>
  <p>Select a preset to screen the whole exchange and save alerts.</p></aside>`;
@@ -77,6 +80,7 @@ export function mountSignals(host,read,act){
   if(header!==nav){
    header=nav;summary='';
    q('.ss-top').innerHTML=nav;
+   revealTab(q('.ss-tabs [aria-pressed=true]'));
    if(focus?.matches('[data-mode],[data-window],[data-market]')){
     const attr=focus.getAttributeNames().find(k=>k.startsWith('data-'));
     q('['+attr+'="'+focus.getAttribute(attr)+'"]')?.focus({preventScroll:true});
@@ -86,13 +90,15 @@ export function mountSignals(host,read,act){
   q('.ss-controls').hidden=q('.ss-body').hidden=!!evidence;
   if(evidence){showEvidence(evidence,initialRule);initialRule=undefined;return;}
   if(previous!==g){trend=marketRegime(g);previous=g;}
+  const heldMap=portfolioHoldingsIndex()[g.market]||new Map();
+  const holdingsSig=[...heldMap.keys()].sort().join(',');
   const source=scope==='scan'?results:g.rows;
   const term=search.value.trim().toUpperCase().replace(/^(US|IDX):/,'').replace(/\.JK$/,'').replace(/^([A-Z]+)\.([A-Z])$/,'$1-$2');
   // Sort once per snapshot and view. Paging, inspecting a stock and
   // refining a search all use that same order. An exact ticker comes first.
   const order=[scope,mode,i,key,asc,high].join('/');
-  if(sorted?.order!==order||sorted.source!==source||scope==='watch'&&sorted.watch!==state.byTicker){
-   const list=scope==='watch'?source.filter(r=>state.byTicker.has(r.ticker)):source;
+  if(sorted?.order!==order||sorted.source!==source||scope==='watch'&&sorted.watch!==state.byTicker||scope==='holdings'&&sorted.holdingsSig!==holdingsSig){
+   const list=scope==='watch'?source.filter(r=>state.byTicker.has(r.ticker)):scope==='holdings'?source.filter(r=>heldMap.has(r.ticker)):source;
    let valid=0;
    const items=[];
    for(const row of list){
@@ -102,7 +108,7 @@ export function mountSignals(host,read,act){
    }
    items.sort(({row:a,score:x},{row:b,score:y})=>
     (finite(x)&&finite(y)?(asc?x-y:y-x):Number(finite(y))-Number(finite(x)))||a.ticker.localeCompare(b.ticker));
-   sorted={order,source,watch:state.byTicker,valid,total:list.length,rows:items.map(v=>v.row)};
+   sorted={order,source,watch:state.byTicker,holdingsSig,valid,total:list.length,rows:items.map(v=>v.row)};
   }
   if(sorted.term!==term){
    sorted.term=term;
@@ -125,26 +131,30 @@ export function mountSignals(host,read,act){
    while(top.childElementCount>1)top.lastElementChild.remove();
    top.insertAdjacentHTML('beforeend',info);
   }
-  const filters=choice('scope','all','Exchange',scope)+choice('scope','scan',esc(desk)+' · '+count(results.length),scope)+choice('scope','watch','Watchlist',scope)+choice('high','on',tab.filter,high?'on':'');
+  const holdingsLabel=heldMap.size?'My holdings · '+count(heldMap.size):'My holdings';
+  const filters=choice('scope','all','Exchange',scope)+choice('scope','scan',esc(desk)+' · '+count(results.length),scope)+choice('scope','watch','Watchlist',scope)+choice('scope','holdings',holdingsLabel,scope)+choice('high','on',tab.filter,high?'on':'');
   if(filters!==scopes){
    scopes=filters;q('.ss-scopes').innerHTML=filters;
    if(focus?.dataset.scope)q('[data-scope="'+scope+'"]').focus({preventScroll:true});
    if(focus?.dataset.high)q('[data-high]').focus({preventScroll:true});
+   revealTab(q(focus?.dataset.high?'[data-high]':'.ss-scopes [aria-pressed=true]'));
   }
   const cols=tab.cols.map(([k,label])=>btn('data-sort="'+k+'"',label+(key===k?asc?'&nbsp;↑':'&nbsp;↓':'')));
   const wide=host.clientWidth>935;
   const rows=visible.map(r=>{
-   const s=signalFor(r,i),watched=state.byTicker.has(r.ticker);
+   const s=signalFor(r,i),watched=state.byTicker.has(r.ticker),held=heldMap.get(r.ticker);
+   const tag=held?' · '+holdingTagText(held):'';
    return btn(`class="ss-row" data-ticker="${r.ticker}" aria-pressed="${r===current&&(!!pick||!!term||wide)}"`,
-    `<span><b>${r.ticker}${watched?' ★':''}</b><small>${esc(r.sector||'Unclassified')}</small></span>`+
+    `<span><b>${r.ticker}${watched?' ★':''}</b><small>${esc(r.sector||'Unclassified')}${esc(tag)}</small></span>`+
     tab.cols.map(([k,,fmt])=>`<span>${fmt(sortValue(s,k))}</span>`).join(''));
   }).join('');
+  const emptyMsg=scope==='holdings'&&!heldMap.size?`No open ${g.market} holdings in your Paper or Real portfolios. Record a position in Portfolios to view them here.`:'No matches. Clear the search or change the list.';
   q('.ss-body').innerHTML=`<div class="ss-line"><strong role="status">${count(filtered.length)} stocks</strong><span class="ss-hint">Tap a stock for details</span>
-   <div class="ss-actions">${btn('data-action="screen"','Screen list',!current)+btn('data-action="heatmap"','Heatmap',!current)+btn('data-action="compare"','Compare first five',!current)+btn('data-action="track"','Track list',!current)+btn('data-action="test"','Test signal')}</div></div>
+   <div class="ss-actions">${btn('data-action="screen"','Screen list',!current)+btn('data-action="heatmap"','Heatmap',!current)+btn('data-action="compare"','Compare first five',!current)+btn('data-action="track"','Track list',!current)+btn('data-action="export-csv"','Export CSV',!filtered.length)+btn('data-action="test"','Test signal')}</div></div>
    <div class="ss-grid" data-picked="${!!pick||!!term}"><div class="ss-list"><div class="ss-row ss-head"><span>Stock</span>${cols.join('')}</div>
-   ${rows||'<p>No matches. Clear the search or change the list.</p>'}
+   ${rows||`<p>${emptyMsg}</p>`}
    ${pages>1?`<div class="ss-actions ss-pager">${btn('data-page="-1"','Previous',page===0)}${page+1} / ${pages}${btn('data-page="1"','Next',page+1>=pages)}</div>`:''}</div>
-   ${inspect(current,i,mode,state,book)}</div>
+   ${inspect(current,i,mode,state,book,heldMap)}</div>
    <details><summary>How this works</summary><p>${tab.info}</p><p>Stock returns use adjusted closes and the benchmark uses price index closes. A dash marks unavailable inputs. These observations do not estimate future returns. Screen list and Track list use all filtered pages.</p></details>
    <div class="ss-actions">${btn('data-action="home"','Market Intelligence')+btn('data-action="presets"','All screener presets')}</div>`;
  }
@@ -177,6 +187,8 @@ export function mountSignals(host,read,act){
  };
  return (fromScan=false,rule)=>{
   if(fromScan==='test'){switchView('backtest',rule);return;}
+  if(fromScan==='holdings'){reset();scope='holdings';high=false;search.value='';switchView(mode);return;}
+  if(fromScan&&typeof fromScan==='object'&&fromScan.ticker){reset();scope='all';high=false;search.value=fromScan.ticker;pick=fromScan.ticker;switchView(mode);return;}
   if(fromScan){reset();scope='scan';high=false;search.value='';switchView(mode);return;}
   render();
  };

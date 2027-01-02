@@ -49,9 +49,10 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await q('.cc-tiles').waitFor();
   await p.goto(base+'#quant');
   const chapters=q('nav.research-views .lab-chapter');
+  await chapters.first().waitFor();
   check('Lab has exactly three chapters',await chapters.count()===3);
   assert.deepEqual(await chapters.evaluateAll(nodes=>nodes.map(el=>Array.from(el.querySelectorAll('a'),a=>a.dataset.labView))),
-   [['overview','intelligence','valuation'],['models','comparison','trading','validation','tools'],['thesis','saved']]);
+   [['overview','intelligence','signals','valuation'],['models','comparison','trading','validation','tools'],['thesis','saved']]);
   const models=chapters.nth(1).locator('summary');
   await models.press('ArrowDown');
   check('Chapter keyboard entry focuses first destination',await q('a[data-lab-view=models]').evaluate(el=>el===document.activeElement));

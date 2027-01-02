@@ -151,10 +151,7 @@ function startSky(canvas){
  // update. The first resize delivery already runs after that layout.
  let offset=0;
  window.addEventListener('scroll',()=>{offset=window.scrollY;wake()},{passive:true});
- // Financial tables and forms use a stationary sky. Keep a single canvas
- // across navigation so returning to the overview can resume the scene.
- const reading=()=>/^#(?:quant|markets|portfolio|portfolios|records|theses|decisions|library|data-sources)(?:\/|$)/.test(location.hash);
- const paused=()=>reading()||document.body.classList.contains('lh-still')||Boolean(document.querySelector('dialog[open]'));
+ const paused=()=>document.body.classList.contains('lh-still')||Boolean(document.querySelector('dialog[open]'));
 
  // Coalesce pointer and resize updates. At most one bitmap can be in flight.
  let worker,output,render,pending=false,dirty=false,cloudReady=false,revision=0,sent=0;
@@ -260,7 +257,7 @@ function startSky(canvas){
  }
  window.addEventListener('hashchange',()=>{
   wake();destination=skyBearing(location.hash);
-  sync();
+  if(reduce.matches)sync();
  });
  window.addEventListener('pointermove',e=>{
   if(!w||!h||e.pointerType==='touch'||paused()||reduce.matches)return;

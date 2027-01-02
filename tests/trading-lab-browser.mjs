@@ -207,7 +207,7 @@ export async function run(original,base){
     await page.setViewportSize({width,height:860});
     await page.waitForTimeout(180);
     check('Chart and controls fit '+width,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&
-     Array.from(document.querySelectorAll('#lab-trading canvas,#lab-trading .tl-risk table,#lab-trading .tl-toolbar button,#lab-trading .tl-rail button,#lab-trading .tl-data select')).every(el=>{
+     Array.from(document.querySelectorAll('#lab-trading canvas,#lab-trading .tl-risk table,#lab-trading .tl-toolbar button,#lab-trading .tl-rail button,#lab-trading .tl-data select')).filter(el=>!el.closest('[hidden]')).every(el=>{
       const r=el.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth+1
      })));
    }
