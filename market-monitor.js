@@ -34,7 +34,8 @@ export function createMonitor(groups,watch=createWatchlist()){
    const readings=[...changes.values()];
    for(const [k,test] of Object.entries(filters))totals[k]=readings.filter(test).length;
    const sectors=sectorRotation(c,i);
-   cache.set(key,{changes,totals,prior:previousDate(c),sectors,sectorMap:new Map(sectors.map(s=>[s.sector,s]))});
+   const coverage={yield:c.financials?.full[i]??0,pe:c.metrics?.scans?.[i]?.full??0,activity:c.activity?.complete??0,risk:c.metrics?.scans?.[i]?.risk??0};
+   cache.set(key,{changes,totals,coverage,prior:previousDate(c),sectors,sectorMap:new Map(sectors.map(s=>[s.sector,s]))});
   }
   const data=cache.get(key);
   const entries=watch.review(c,i,data.changes);

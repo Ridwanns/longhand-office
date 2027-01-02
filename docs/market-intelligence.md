@@ -28,6 +28,41 @@ Switch between **Factors** and **Changes & alerts** to inspect the same matches.
 
 Enter a screen name and choose **Save screen**. A different name creates another screen on this exchange. To edit an existing screen, load it, change the filters and choose **Update screen**. Changing the rules or window starts a fresh comparison. **Reset** clears the working filters, search and temporary selection. Older single-screen saves appear as **Saved screen**.
 
+#### Model presets
+
+The four model buttons show the count for the full exchange at the selected window. Choose one to start a screen, then narrow it with any additional filters. **Remove model** keeps those extra filters. Saving a screen stores the model, the window and the extra rules. Older saved screens retain their original rules. Alerts pause if an entire required scorecard is unavailable.
+
+| Model | All requirements |
+| --- | --- |
+| Balanced quality | Earnings yield score ≥ 70, positive earnings yield, profitability rank ≥ 60, risk rank ≤ 50 |
+| Dual scorecard | Earnings yield and original P/E scores each ≥ 65, positive earnings yield and P/E, risk rank ≤ 50 |
+| Defensive quality | Stability ≥ 75, profitability rank ≥ 65, positive earnings yield, earnings yield score ≥ 60 |
+| Confirmed momentum | Momentum ≥ 75, price score ≥ 65, activity ≥ 60, positive return over the selected window and positive three-session return relative to the local index |
+
+Each rule uses the published exchange ranks. A missing required value fails that rule. The financial scorecards share momentum and stability, so agreement between them is partly mechanical. Price score is the mean of momentum and stability. Activity always uses three sessions and three-month volume. These thresholds are research choices. They have no demonstrated excess return. Use **Track results** to start a forward record.
+
+To check a published snapshot, run `node scripts/audit-market-models.mjs path/to/market-scan.json`. The audit recomputes returns, daily risk statistics, cross-sectional ranks and composite scores from the supplied data. It uses the published precision of seven decimals for returns and six for risk statistics. It cannot establish the accuracy of the provider’s source prices or financial statements.
+
+### Market heatmap
+
+Open **Market heatmap** from a screen, watchlist, Daily Changes or Sector Rotation. Each sector tile shows how many of the current results have the selected measurement. The sector value is the median for earnings yield and eligible positive P/E, and the equal-weight mean for other measures. Missing observations stay out of both calculations. Sector Rotation continues to describe the entire sector.
+
+Tiles have equal size. Each panel scales color intensity to the 90th percentile of absolute distances from its center. If that distance is zero, the largest distance sets the scale. Returns and yield center on zero, ranks on 50 and P/E on the panel median. Blue marks higher values for returns, yield and ranks except risk. For risk and P/E, blue marks lower values. Use the numeric labels to compare panels.
+
+Choose a sector to see its stocks. **Screen sector** carries the selection into the screener. **Compare first five** replaces the comparison with the first five in the chosen order. **Track group** records the entire selection across all pages. Choose a ticker for its report.
+
+### Stock report
+
+The report uses the latest available local close. It compares the adjusted return with the index and the whole sector in percentage points. It shows daily changes, screen membership, watchlist alerts, forward records and the market regime. Each of the four ranks contributes 25% to the earnings yield score. The report highlights ranks at or above 75 and at or below 25. Missing factors leave the score unavailable. Financial statement dates can precede the price date.
+
+### Market regime
+
+The detector uses the full US or IDX scan regardless of filters. For each 5, 20 or 60 session window, it measures the index return and the share of matched stocks rising, falling or unchanged. Coverage below 80% or a missing index window leaves the trend unclassified.
+
+The sideways band is ±0.5 × daily index volatility × √sessions, including both endpoints. Volatility is the sample standard deviation of daily simple percentage returns. An index move above the band is bullish when at least 55% of matched stocks rose. A move below the band is bearish when at least 55% fell. Other moves outside the band are mixed. Unchanged stocks count in the denominator.
+
+High volatility is a separate flag. It requires volatility over the latest five returns to reach at least 1.5 times volatility over the preceding 20 returns. These intervals share a boundary close and no returns. The ratio needs 26 closes and a positive baseline. The labels describe observed conditions and do not predict the next session.
+
 ### Smart Screener Alerts
 
 Open **Screen alerts** above the filters in [US](https://ridwanns.github.io/longhand-office/?scan=screener&tool=alerts#quant/view/intelligence) or [IDX](https://ridwanns.github.io/longhand-office/?scan=screener&exchange=IDX&tool=alerts#quant/view/intelligence). To follow a daily signal, sector or watchlist filter, first choose **Screen these stocks** in its view, then save the screen. The saved rules apply to the exchange as a whole. The search box and temporary stock selections stay out of these rules.

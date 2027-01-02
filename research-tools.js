@@ -1,5 +1,6 @@
 import {ruleSummary} from './smart-screener.js';
 import {changesFor,horizons} from './strategy-book.js';
+import {insights} from './market-insights.js';
 
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const count=x=>x.toLocaleString('en-US');
@@ -10,16 +11,18 @@ const date=x=>new Date(x+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric'
 const indexName=g=>g.market==='US'?'S&P 500':'IDX Composite';
 const button=(attrs,label,disabled=false)=>`<button type="button" ${attrs}${disabled?' disabled':''}>${label}</button>`;
 const action=(key,id,label,disabled)=>button('data-'+key+'="'+id+'"',label,disabled);
-export const toolNames={alerts:'Screen alerts',compare:'Compare stocks',performance:'Strategy performance'};
+export const toolNames={alerts:'Screen alerts',compare:'Compare stocks',performance:'Strategy performance',...insights};
 export function researchBar(active,books,m){
  const {screens,picks,runs}=books[m].data;
  const unread=books.map(book=>book.data.screens.filter(s=>changesFor(s).unread).length);
  const counts={alerts:unread[m]?unread[m]+' new':screens.length,compare:picks.length+' / 5',performance:runs.length};
  const paths={alerts:'M5 16h14l-2-3V9a5 5 0 0 0-10 0v4zM10 20h4M12 4V2',
+  heatmap:'M3 3h18v18H3zM3 12h18M12 3v18M17 12v9',report:'M5 3h10l4 4v14H5zM9 8h3M9 12h6M9 16h6',
+  regime:'M2 12h5l3-8 4 16 3-8h5',
   compare:'M4 19V9h4v10zM10 19V4h4v15zM16 19v-7h4v7z',performance:'M3 5v14h18M6 15l5-6 4 3 6-8M17 4h4v4'};
  return `<div class="research-tabs" role="group" aria-label="Stock research tools">
   ${Object.entries(toolNames).map(([k,label])=>button(`data-research="${k}" aria-controls="scan-research" aria-expanded="${k===active}"`,
-   `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>${label}<span>${counts[k]}</span>`)).join('')}
+   `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>${label}${k in counts?`<span>${counts[k]}</span>`:''}`)).join('')}
   ${unread[1-m]?button('data-other-alerts',books[1-m].data.market+' · '+unread[1-m]+' new') :''}</div>`;
 }
 export function compareChoice(ticker,picks){
