@@ -130,7 +130,7 @@ export function applySheetSkin(route){
   const list=views(key,main).filter(v=>!v.current&&v.route!=='#'+route);
   if(list.length){
    const deep=document.createElement('section');deep.className='lh-deep';deep.setAttribute('aria-labelledby','lh-deep-title');
-   deep.innerHTML=`<div class="lh-deep-head"><div><p class="lh-skin-kicker">Deep analysis</p><h2 id="lh-deep-title">Choose what to study next</h2></div><p>Each view opens on its own. Your records stay in this browser.</p></div><div class="lh-tiles">${list.map((v,i)=>`<a class="lh-tile" href="${esc(v.route)}"><span class="lh-tile-no">${String(i+1).padStart(2,'0')}</span><span class="lh-tile-title">${esc(v.label)}</span><span class="lh-tile-line">${esc(LINES[v.route]||LINES[v.id]||'')}</span><span class="lh-tile-go">Open</span></a>`).join('')}</div>`;
+   deep.innerHTML=`<div class="lh-deep-head"><h2 id="lh-deep-title">Related views</h2></div><div class="lh-tiles">${list.map(v=>`<a class="lh-tile" href="${esc(v.route)}"><span class="lh-tile-title">${esc(v.label)}</span><span class="lh-tile-line">${esc(LINES[v.route]||LINES[v.id]||'')}</span></a>`).join('')}</div>`;
    main.append(deep);
   }
  }

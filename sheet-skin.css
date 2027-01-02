@@ -29,17 +29,17 @@ html:root body[data-sheet]:not([data-sheet=""]) main#main :is(.command-panel,.em
 
 /* deep analysis chooser */
 html:root body main#main .lh-deep{margin:30px 0 8px;padding:22px 0 0;border-top:1px solid var(--app-line)}
-html:root body main#main .lh-deep-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 28px;flex-wrap:wrap;margin-bottom:16px}
-html:root body main#main .lh-deep-head h2{font:400 26px/1.1 var(--lh-display)!important;letter-spacing:-.012em;margin:6px 0 0}
-html:root body main#main .lh-deep-head>p{max-width:42ch;margin:0;font-size:13px;color:var(--app-muted)}
-html:root body main#main .lh-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
-html:root body main#main .lh-tile{display:grid;grid-template-rows:auto auto 1fr auto;gap:6px;min-height:150px;padding:16px 16px 14px;border:1px solid var(--skin-edge);border-radius:var(--desk-radius);background:var(--skin-glass);box-shadow:var(--skin-shade);color:var(--app-ink);text-decoration:none!important;transition:transform .25s var(--lh-ease),border-color .2s var(--lh-ease)}
-html:root body main#main .lh-tile:hover,html:root body main#main .lh-tile:focus-visible{transform:translateY(-2px);border-color:var(--app-accent)}
-html:root body main#main .lh-tile-no{font:500 11px/1 var(--lh-mono)!important;color:var(--skin-ink3)}
-html:root body main#main .lh-tile-title{font:600 17px/1.15 var(--lh-display)!important;letter-spacing:-.01em}
-html:root body main#main .lh-tile-line{font-size:12.5px;line-height:1.5;color:var(--app-muted)}
-html:root body main#main .lh-tile-go{font-size:12px;font-weight:500;color:var(--app-accent)}
-@media (prefers-reduced-motion:reduce){html:root body main#main .lh-tile{transition:none}}
+html:root body main#main .lh-deep{
+ & h2{font:510 23px/1.2 var(--lh-title)!important;letter-spacing:-.025em;margin:0 0 10px}
+ & .lh-tile{
+  display:grid;grid-template-columns:minmax(170px,24%) 1fr;align-items:baseline;gap:4px 20px;
+  border-bottom:1px solid var(--app-line);padding:13px 0;min-height:44px;color:var(--app-ink);text-decoration:none
+ }
+ & .lh-tile-title{font:540 16px/1.4 var(--lh-body)}
+ & .lh-tile-line{font:430 14px/1.5 var(--lh-body);color:var(--app-muted)}
+ & a:is(:hover,:focus-visible) .lh-tile-title{text-decoration:underline;text-underline-offset:4px}
+ @media(max-width:620px){& .lh-tile{grid-template-columns:1fr}}
+}
 @media (max-width:720px){
   html:root body main#main .quant-head.lh-skin-head{grid-template-columns:1fr}
   html:root body main#main .quant-head.lh-skin-head .desk-mode{grid-column:1;grid-row:auto;justify-self:start;margin-top:6px}

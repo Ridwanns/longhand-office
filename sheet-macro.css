@@ -292,7 +292,7 @@ html[data-theme=dark] .lh-sheet-macro .ic{background:rgba(255,255,255,.02)}
 .lh-sheet-macro .states strong{font:500 18px var(--mono)}
 .lh-sheet-macro .states span{display:block;font:11.5px var(--cond);color:var(--ink3)}
 .lh-sheet-macro .pathrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
-.lh-sheet-macro .pathrow span{font:11px var(--mono);border:1px solid var(--rule);border-radius:3px;padding:3px 6px}
+.lh-sheet-macro .pathrow span{font:480 13px/1.5 var(--lh-body);padding:3px 14px 3px 0;font-variant-numeric:tabular-nums}
 .lh-sheet-macro .pathrow span b{font-weight:500;color:var(--focus);margin-left:4px}
 .lh-sheet-macro table.obs{width:100%;border-collapse:collapse;font:12px var(--mono);margin-top:8px}
 .lh-sheet-macro table.obs th{font:500 10.5px var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);text-align:left;border-bottom:1px solid var(--rule);padding:4px 6px}

@@ -11,19 +11,21 @@ html:root body main#main.cc .sim{
  & label{display:grid;gap:5px;flex:1 1 116px}
  & label.sim-grow{flex-grow:2}
  & :is(input,select,button){
-  width:auto;height:auto;min-height:39px;max-width:100%;padding:9px 13px;
-  background:var(--cc-panel-2);border:1px solid var(--cc-edge);border-radius:8px;
+  width:auto;height:auto;min-height:42px;max-width:100%;padding:9px 5px;
+  background:transparent;border:0;border-radius:0;box-shadow:none;
   font:500 14px/1.25 var(--lh-body);letter-spacing:0;text-transform:none;color:var(--cc-ink)
  }
- & :is(select,input){width:100%}
+ & :is(select,input):not([type=checkbox],[type=range]){width:100%;padding-inline:0;border-bottom:1px solid var(--cc-edge)}
+ & button{color:var(--cc-ink2);cursor:pointer}
  & :is(select,input):focus-visible,& button:focus-visible{outline:2px solid var(--cc-brass);outline-offset:2px}
  & button:disabled{opacity:.5;cursor:default}
  & button:is(:hover,[aria-pressed=true]),& :is([data-sim=step],[data-sim=queue],[data-sim=load]){
-  color:var(--cc-ink);background:color-mix(in srgb,var(--cc-brass) 18%,transparent);border-color:var(--cc-brass)
+  color:var(--cc-brass);background:none;box-shadow:inset 0 -2px currentColor
  }
  & .sim-row,& footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
  & .sim-row>select{width:auto}
- & [data-tabs]{margin:18px 0}
+ & [data-tabs]{margin:12px 0;gap:0 18px}
+ & [data-tabs] button{padding-inline:0}
  & [data-tabs] button:not(:hover,[aria-pressed=true]){background:transparent;border-color:transparent}
  & [data-tabs] select, & footer button{margin-left:auto}
  & [data-setup] .sim-row{align-items:end;margin-bottom:18px}
@@ -35,7 +37,7 @@ html:root body main#main.cc .sim{
  & [data-tabs] button[aria-pressed=true]{background:none;color:var(--cc-brass);box-shadow:inset 0 -2px currentColor}
  & [data-costs],& [data-equal]{font-variant-numeric:tabular-nums;color:var(--cc-ink2)}
  & .sim-pair,& [data-stats]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 8px;margin:16px 0}
- & [data-stats]{grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));margin-bottom:0}
+ & [data-stats]{margin-bottom:0}
  & strong{display:block;font:500 clamp(15px,1.25vw,21px)/1.6 var(--lh-mono);overflow-wrap:anywhere}
  & .sim-pos{color:var(--gain)}
  & .sim-neg{color:var(--loss)}
@@ -52,8 +54,9 @@ html:root body main#main.cc .sim{
  @media(max-width:1050px){& .sim-grid{grid-template-columns:minmax(0,1fr)}}
  @media(max-width:560px){
   & [data-tabs] select,& footer button{margin-left:0}
-  & :is(input,select,button){padding:8px;font-size:13px}
-  & [data-stats]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  & :is(input,select){font-size:16px}
+  & button{padding:8px 4px;font-size:14px;min-height:44px}
+  & [data-tabs]{column-gap:12px}
  }
  @media(prefers-reduced-motion:no-preference){
   & .sim-grid>*{animation:sim-enter .32s ease-out both}
@@ -66,8 +69,13 @@ html:root body main#main.cc .sim{
  scroll-margin-top:125px;
  & h2{scroll-margin-top:125px}
  & .sim-grid .sim-row>label{flex:0 1 150px}
- & [data-stats]{grid-template-columns:repeat(4,minmax(0,1fr))}
- @media(max-width:680px){& [data-stats]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ & [data-stats]{grid-template-columns:repeat(2,minmax(0,1fr) auto);gap:0 16px}
+ & [data-stats]>div{
+  display:grid;grid-column:span 2;grid-template-columns:subgrid;align-items:baseline;
+  padding-block:9px;border-bottom:1px solid var(--cc-edge)
+ }
+ & [data-stats] strong{font:550 16px/1.4 var(--lh-body);text-align:right}
+ @media(max-width:680px){& [data-stats]{grid-template-columns:minmax(0,1fr) auto}}
 }
 html:root body main#main.cc .sim .sim-grid .sim-row>label.sim-scrub{flex:1 1 160px}
 html:root body main#main.cc .sim input[type=range]{padding:0;min-height:24px;accent-color:var(--cc-brass);cursor:ew-resize}

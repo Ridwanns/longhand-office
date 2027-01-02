@@ -16,7 +16,10 @@ export async function run(original,base='http://127.0.0.1:4175/office/'){
   await p.setViewportSize({width:1440,height:970});
  }
  try{
-  await p.goto(base+'#quant/section/simulators');
+  await p.goto(base+'#quant/view/tools');
+  await p.locator('.wb-header a[href="#quant/section/simulators"]').click();
+  await p.waitForFunction(()=>document.activeElement===document.querySelector('.sim h2'));
+  check('Lazy simulator receives keyboard focus',!errors.length);
   await ready();await widths('Replay');
   const date=await clock();
   const data=await p.evaluate(async()=>await (await fetch('./data/history/US-AAPL.json')).json());

@@ -70,7 +70,14 @@ export function showResearchView(view,{push=false,focus=false,comparison}={}){
  if(view==='saved')readSavedResearch();
  if(view==='comparison')loadComparison(panel(view),comparison);
  if(view==='intelligence'||view==='signals')loadMarketScan(panel('intelligence'));
- if(focus){const title=view==='overview'?root.querySelector('#automatic-ticker'):panel(view).querySelector(simulate?'.sim h2':'.wb h2,.lab-section-title');title.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
+ if(focus){
+  const pane=panel(view);
+  const title=view==='overview'?root.querySelector('#automatic-ticker'):pane.querySelector(simulate?'.sim h2':'.wb h2,.lab-section-title');
+  // A lazy tool can still be loading when opened from another chapter.
+  if(!title)pane.tabIndex=-1;
+  (title||pane).focus({preventScroll:true});
+  window.scrollTo({top:0,behavior:'instant'});
+ }
  drawContext();
  if(previous!==view&&view==='models')root.querySelector('#advanced-view')?.dispatchEvent(new Event('change',{bubbles:true}));
 }
@@ -80,7 +87,10 @@ async function loadSimulator(pane){
  const own=root;
  try{
   const {mountSimulator}=await import('./simulator-ui.js');
-  if(pane.isConnected&&root===own&&!pane.querySelector('.sim')&&location.hash.endsWith('/section/simulators'))mountSimulator(pane);
+  if(pane.isConnected&&root===own&&!pane.querySelector('.sim')&&location.hash.endsWith('/section/simulators')){
+   mountSimulator(pane);
+   if(document.activeElement===pane)pane.querySelector('.sim h2')?.focus({preventScroll:true});
+  }
  }catch{}finally{delete pane.dataset.loadingSim;}
 }
 async function loadWorkbench(pane){
