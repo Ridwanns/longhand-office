@@ -14,7 +14,7 @@ const indexName=g=>g.market==='US'?'S&P 500':'IDX Composite';
 const button=(attrs,label,disabled=false)=>`<button type="button" ${attrs}${disabled?' disabled':''}>${label}</button>`;
 const action=(key,id,label,disabled)=>button('data-'+key+'="'+id+'"',label,disabled);
 export const toolNames={alerts:'Screen alerts',compare:'Compare stocks',performance:'Strategy performance',...insights};
-export function researchBar(active,books,m){
+export function researchBar(active,books,m,signals=false){
  const {screens,picks,runs}=books[m].data;
  const unread=books.map(book=>book.data.screens.filter(s=>changesFor(s).unread).length);
  const counts={alerts:unread[m]?unread[m]+' new':screens.length,compare:picks.length+' / 5',performance:runs.length};
@@ -25,7 +25,8 @@ export function researchBar(active,books,m){
  return `<div class="research-tabs" role="group" aria-label="Stock research tools">
   ${Object.entries(toolNames).map(([k,label])=>button(`data-research="${k}" aria-controls="scan-research" aria-expanded="${k===active}"`,
    `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>${label}${k in counts?`<span>${counts[k]}</span>`:''}`)).join('')}
-  ${unread[1-m]?button('data-other-alerts',books[1-m].data.market+' · '+unread[1-m]+' new') :''}</div>`;
+  ${unread[1-m]?button('data-other-alerts',books[1-m].data.market+' · '+unread[1-m]+' new') :''}
+  ${signals?button('class="signals-link" data-signals','Stock Signals'):''}</div>`;
 }
 export function compareChoice(ticker,picks){
  const active=picks.includes(ticker);

@@ -53,6 +53,8 @@ export function mountSignals(host,read,act){
  let mode=Object.hasOwn(tabs,params.get('signal'))?params.get('signal'):'consensus';
  let key=tabs[mode].key,asc=false,scope='all',high=false,page=0,pick,filtered=[],current,previous,trend;
  const size=12;
+ const modes=[...Object.entries(tabs).map(([k,t])=>[k,t.label]),['backtest','Backtest'],['leaderboard','Leaderboard']];
+ let sorted,header,summary,scopes;
  host.innerHTML=`<div class="ss-top"></div><div class="ss-controls">
  <input type="search" aria-label="Find a stock in signals" placeholder="Ticker or company" autocomplete="off" maxlength="100">
  <div class="ss-scopes"></div></div><div class="ss-body"></div><section class="ev-panel" hidden></section>`;
@@ -69,36 +71,71 @@ export function mountSignals(host,read,act){
  function render(){
   if(!host.isConnected||host.closest('[hidden]'))return;
   const {g,i,state,book,results,desk}=read(),tab=tabs[mode];
-  const modes=[...Object.entries(tabs).map(([k,t])=>[k,t.label]),['backtest','Backtest'],['leaderboard','Leaderboard']];
-  q('.ss-top').innerHTML=`<div class="ss-line"><div class="ss-tabs">${modes.map(([k,label])=>choice('mode',k,label,evidence||mode)).join('')}</div>
+  const nav=`<div class="ss-line"><div class="ss-tabs" role="group" aria-label="Signal view">${modes.map(([k,label])=>choice('mode',k,label,evidence||mode)).join('')}</div>
    <div class="ss-actions">${['US','IDX'].map(m=>choice('market',m,m,g.market)).join('')}<span>·</span>${sessions.map((h,j)=>choice('window',j,h+'D',i)).join('')}</div></div>`;
+  const focus=host.contains(document.activeElement)?document.activeElement:null;
+  if(header!==nav){
+   header=nav;summary='';
+   q('.ss-top').innerHTML=nav;
+   if(focus?.matches('[data-mode],[data-window],[data-market]')){
+    const attr=focus.getAttributeNames().find(k=>k.startsWith('data-'));
+    q('['+attr+'="'+focus.getAttribute(attr)+'"]')?.focus({preventScroll:true});
+   }
+  }
   panel.hidden=!evidence;
   q('.ss-controls').hidden=q('.ss-body').hidden=!!evidence;
   if(evidence){showEvidence(evidence,initialRule);initialRule=undefined;return;}
   if(previous!==g){trend=marketRegime(g);previous=g;}
-  const source=scope==='scan'?results:scope==='watch'?g.rows.filter(r=>state.byTicker.has(r.ticker)):g.rows;
+  const source=scope==='scan'?results:g.rows;
   const term=search.value.trim().toUpperCase().replace(/^(US|IDX):/,'').replace(/\.JK$/,'').replace(/^([A-Z]+)\.([A-Z])$/,'$1-$2');
-  const metric=r=>signalFor(r,i)[tab.key];
-  const valid=source.filter(r=>finite(metric(r))).length;
-  filtered=source.filter(r=>(!high||metric(r)>=tab.min)&&(!term||r.ticker.includes(term)||r.name.toUpperCase().includes(term)));
-  filtered.sort((a,b)=>{
-   const exact=Number(b.ticker===term)-Number(a.ticker===term);
-   if(exact)return exact;
-   const x=sortValue(signalFor(a,i),key),y=sortValue(signalFor(b,i),key);
-   return (finite(x)&&finite(y)?(asc?x-y:y-x):Number(finite(y))-Number(finite(x)))||a.ticker.localeCompare(b.ticker);
-  });
+  // Sort once per snapshot and view. Paging, inspecting a stock and
+  // refining a search all use that same order. An exact ticker comes first.
+  const order=[scope,mode,i,key,asc,high].join('/');
+  if(sorted?.order!==order||sorted.source!==source||scope==='watch'&&sorted.watch!==state.byTicker){
+   const list=scope==='watch'?source.filter(r=>state.byTicker.has(r.ticker)):source;
+   let valid=0;
+   const items=[];
+   for(const row of list){
+    const signal=signalFor(row,i),value=signal[tab.key];
+    if(finite(value))valid++;
+    if(!high||value>=tab.min)items.push({row,score:sortValue(signal,key)});
+   }
+   items.sort(({row:a,score:x},{row:b,score:y})=>
+    (finite(x)&&finite(y)?(asc?x-y:y-x):Number(finite(y))-Number(finite(x)))||a.ticker.localeCompare(b.ticker));
+   sorted={order,source,watch:state.byTicker,valid,total:list.length,rows:items.map(v=>v.row)};
+  }
+  if(sorted.term!==term){
+   sorted.term=term;
+   filtered=term?sorted.rows.filter(r=>r.ticker.includes(term)||r.name.toUpperCase().includes(term)):sorted.rows;
+   if(term){
+    const exact=filtered.findIndex(r=>r.ticker===term);
+    if(exact>0)filtered.unshift(...filtered.splice(exact,1));
+   }
+  }
   const pages=Math.ceil(filtered.length/size);
   page=Math.max(0,Math.min(page,pages-1));
   const visible=filtered.slice(page*size,(page+1)*size);
   current=visible.find(r=>r.ticker===pick)||visible[0];
-  q('.ss-top').innerHTML+=`
+  const info=`
    <div class="ss-line"><h3>${tab.title}</h3>${btn('data-action="regime"',(g.market==='US'?'S&P 500':'IDX Composite')+' · '+trend.periods[i].trend)}</div>
-   <p>${g.breadth.date} · ${sessions[i]} sessions · ${count(valid)} of ${count(source.length)} measured · ${mode==='strength'?'Market and sector ranks keep their original peer groups.':mode==='radar'?'Volume flag at 1.50× the prior 20-bar mean.':'Five factors · 20% each · Full exchange ranks.'}</p>`;
-  q('.ss-scopes').innerHTML=choice('scope','all','Exchange',scope)+choice('scope','scan',esc(desk)+' · '+count(results.length),scope)+choice('scope','watch','Watchlist',scope)+choice('high','on',tab.filter,high?'on':'');
-  const cols=tab.cols.map(([k,label])=>btn('data-sort="'+k+'"',label+(key===k?asc?' ↑':' ↓':'')));
+   <p>${g.breadth.date} · ${sessions[i]} sessions · ${count(sorted.valid)} of ${count(sorted.total)} measured · ${mode==='strength'?'Market and sector ranks keep their original peer groups.':mode==='radar'?'Volume flag at 1.50× the prior 20-bar mean.':'Five factors · 20% each · Full exchange ranks.'}</p>`;
+  if(summary!==info){
+   summary=info;
+   const top=q('.ss-top');
+   while(top.childElementCount>1)top.lastElementChild.remove();
+   top.insertAdjacentHTML('beforeend',info);
+  }
+  const filters=choice('scope','all','Exchange',scope)+choice('scope','scan',esc(desk)+' · '+count(results.length),scope)+choice('scope','watch','Watchlist',scope)+choice('high','on',tab.filter,high?'on':'');
+  if(filters!==scopes){
+   scopes=filters;q('.ss-scopes').innerHTML=filters;
+   if(focus?.dataset.scope)q('[data-scope="'+scope+'"]').focus({preventScroll:true});
+   if(focus?.dataset.high)q('[data-high]').focus({preventScroll:true});
+  }
+  const cols=tab.cols.map(([k,label])=>btn('data-sort="'+k+'"',label+(key===k?asc?'&nbsp;↑':'&nbsp;↓':'')));
+  const wide=host.clientWidth>935;
   const rows=visible.map(r=>{
    const s=signalFor(r,i),watched=state.byTicker.has(r.ticker);
-   return btn(`class="ss-row" data-ticker="${r.ticker}" aria-pressed="${r===current&&(!!pick||!!term||host.clientWidth>935)}"`,
+   return btn(`class="ss-row" data-ticker="${r.ticker}" aria-pressed="${r===current&&(!!pick||!!term||wide)}"`,
     `<span><b>${r.ticker}${watched?' ★':''}</b><small>${esc(r.sector||'Unclassified')}</small></span>`+
     tab.cols.map(([k,,fmt])=>`<span>${fmt(sortValue(s,k))}</span>`).join(''));
   }).join('');

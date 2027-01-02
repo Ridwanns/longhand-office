@@ -474,6 +474,17 @@ export function mountGlobalMarket(host,onStop){
   highlight.setAttribute('d','M0 0V'+bottom);
   highlight.setAttribute('stroke-width',Math.min(54,Math.max(4,step)));
   slider.hidden=false;slider.max=String(rows.length-1);
+  // Keep each label with its price on a narrow plot. Reuse the nodes
+  // while scrubbing instead of rebuilding the readout on pointer moves.
+  const fields=[];
+  function showValues(values){
+   if(fields.length!==values.length){
+    fields.length=0;
+    for(const value of values)fields.push(document.createElement('span'));
+    out.replaceChildren(...fields.flatMap((node,i)=>i?[' ',node]:[node]));
+   }
+   values.forEach((value,i)=>setReading(fields[i],value));
+  }
   let lastIndex=-1;
   const inspect=i=>{
    if(i===lastIndex)return;
@@ -483,7 +494,12 @@ export function mountGlobalMarket(host,onStop){
    tip(100*x(i)/w,100*y(r.rawClose)/h,intraday?dateLabel(r.date)+' ET':r.date,chartPrice(r.rawClose));
    cross.setAttribute('d',sessions?'':`M${x(i)} 0V${bottom}M0 ${y(r.rawClose)}H${end}`);
    dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(r.rawClose));
-   setReading(out,(intraday?new Date(r.date).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})+' '+dateLabel(r.date)+' ET':r.date)+(candles?'　 O '+chartPrice(r.open)+'　H '+chartPrice(r.high)+'　L '+chartPrice(r.low)+'　C ':sessions?' · '+sessionLabels[i]+' ':sparse?' · Quote ':' · Close ')+chartPrice(r.rawClose)+(vol&&Number.isFinite(r.volume)?'　 Vol '+pretty(r.volume):''));
+   const stamp=intraday?new Date(r.date).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})+' '+dateLabel(r.date)+' ET':r.date;
+   const values=[stamp];
+   if(candles)values.push('O '+chartPrice(r.open),'H '+chartPrice(r.high),'L '+chartPrice(r.low),'C '+chartPrice(r.rawClose));
+   else values.push((sessions?sessionLabels[i]:sparse?'Quote':'Close')+' '+chartPrice(r.rawClose));
+   if(vol&&Number.isFinite(r.volume))values.push('Vol '+pretty(r.volume));
+   showValues(values);
    slider.setAttribute('aria-valuetext',out.textContent);
    ruler.read(i);
   };

@@ -99,7 +99,11 @@ async function loadMarketScan(pane){
   delete pane.dataset.scanStock;
   search.dispatchEvent(new Event('input'));
  };
- if(existing){select(existing);existing.refreshSignals?.();return;}
+ if(existing){
+  if(!pane.hidden){existing.showScan?.();select(existing);}
+  else existing.refreshSignals?.();
+  return;
+ }
  const host=document.createElement('div');
  const signals=document.createElement('div');
  signals.className='stock-signals';
