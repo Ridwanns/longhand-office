@@ -111,6 +111,7 @@ export function createBook(market){
   if(raw!==null){
    const saved=JSON.parse(raw);
    if(!validBook(saved,market))throw Error();
+   for(const s of saved.screens)s.rules=cleanScreen(s.rules,s.i).rules;
    data=saved;
   }
  }catch{

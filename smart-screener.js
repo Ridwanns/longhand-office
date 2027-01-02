@@ -1,5 +1,6 @@
 import {workspaceScope} from './workspace-scope.js';
 import {dailyFilters} from './market-monitor.js';
+import {models,qualifies,modelCounts,sessions} from './market-models.js';
 
 const finite=Number.isFinite;
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -30,11 +31,12 @@ const needsPrior=new Set(['better','worse','entered','exited']);
 const keys=Object.keys(factors);
 export function screenDefaults(preset){
  const ranges=Object.fromEntries(keys.flatMap(k=>[[k+'Min',''],[k+'Max','']]));
- return {...ranges,valuation:'yield',daily:'all',rotation:'all',sector:'all',watch:'all',
+ return {...ranges,model:Object.hasOwn(models,preset)?preset:'all',valuation:'yield',daily:'all',rotation:'all',sector:'all',watch:'all',
   ...(Object.hasOwn(presets,preset)?presets[preset][1]:{})};
 }
 const activeKeys=rules=>[rules.valuation,...keys.slice(2)];
 export function screenError(rules){
+ if(rules.model&&rules.model!=='all'&&!Object.hasOwn(models,rules.model))return 'Unknown model.';
  for(const k of activeKeys(rules)){
   const [label,,,min,max]=factors[k],lo=rules[k+'Min'],hi=rules[k+'Max'];
   for(const value of [lo,hi]){
@@ -65,6 +67,7 @@ export function screenRows(rows,state,rules,i){
   if(min!==''||max!=='')ranges.push([factors[k][2],min===''?-Infinity:+min,max===''?Infinity:+max]);
  }
  return rows.filter(r=>{
+  if(rules.model&&rules.model!=='all'&&!qualifies(rules.model,r,i))return false;
   if(rules.sector!=='all'&&rules.sector!==(r.sector||'missing'))return false;
   if(rules.rotation!=='all'){
    const s=state.sectorMap.get(r.sector);
@@ -87,6 +90,7 @@ export function cleanScreen(rules,i){
     !/^[A-Za-z ]{1,50}$/.test(rules.sector))return null;
  const clean=screenDefaults();
  for(const k of Object.keys(clean)){
+  if(k==='model'&&rules.model===undefined)continue;
   if(typeof rules[k]!=='string'||rules[k].length>50)return null;
   clean[k]=rules[k];
  }
@@ -95,6 +99,7 @@ export function cleanScreen(rules,i){
 
 export function ruleSummary(rules){
  const items=[];
+ if(Object.hasOwn(models,rules.model))items.push(models[rules.model].label);
  for(const k of activeKeys(rules)){
   const l=rules[k+'Min'],h=rules[k+'Max'];
   if(l!==''||h!=='')items.push(factors[k][0]+' '+(l===''?'≤ '+h:h===''?'≥ '+l:l+'–'+h));
@@ -135,7 +140,8 @@ function bounds(k,rules){
  const input=side=>`<input type="text" maxlength="20" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="${label} ${side.toLowerCase()}imum" placeholder="${side}" data-rule="${k+side}" value="${esc(rules[k+side])}">`;
  return `<div class="screen-range">${heading}<div>${input('Min')}<span aria-hidden="true">–</span>${input('Max')}</div></div>`;
 }
-export function screenPanel(c,state,rules,saved,name='',n=0){
+export function screenPanel(c,state,rules,saved,name='',n=0,i=1){
+ const matches=modelCounts(c,i);
  const sectors={all:'All sectors',...Object.fromEntries(state.sectors.map(s=>s.sector).sort().map(s=>[s,s])),missing:'Unclassified'};
  if(!Object.hasOwn(sectors,rules.sector))sectors[rules.sector]=rules.sector+' (unavailable)';
  return `<div class="monitor-title"><h3>Smart Stock Screener</h3><div class="screen-actions">
@@ -143,6 +149,14 @@ export function screenPanel(c,state,rules,saved,name='',n=0){
   <button type="button" data-screen-save>${name&&name===saved?.name?'Update screen':'Save screen'}</button>
   ${n>1?`<button type="button" data-manage-screens>Saved screens (${n})</button>`:saved?'<button type="button" data-screen-load>Load saved</button><button type="button" data-screen-forget>Forget saved</button>':''}
   <button type="button" data-screen-reset>Reset</button></div></div>
+  <div class="model-start">
+   <strong>Model presets · ${c.market} · ${sessions[i]} sessions</strong>
+   <div class="model-buttons" role="group" aria-label="Scorecard models">
+    ${Object.entries(models).map(([id,m])=>`<button type="button" data-model-screen="${id}" aria-pressed="${rules.model===id}" title="${m.rule}">${m.label} <span>${count(matches[id])}</span></button>`).join('')}
+    ${Object.hasOwn(models,rules.model)?'<button type="button" data-clear-model>Remove model</button>':''}
+   </div>
+   <p>${Object.hasOwn(models,rules.model)?models[rules.model].rule+'. Narrow these exchange-wide matches below.':'Counts cover the full exchange. Choose a model to replace the current filters.'}</p>
+  </div>
   <div class="stock-filters screen-presets" role="group" aria-label="Start with a preset">${Object.entries(presets).map(([id,[label]])=>`<button type="button" data-preset="${id}">${label}</button>`).join('')}</div>
   <div class="screen-fields">${activeKeys(rules).map(k=>bounds(k,rules)).join('')}</div>
   <div class="screen-links">
@@ -152,6 +166,7 @@ export function screenPanel(c,state,rules,saved,name='',n=0){
    ${choice(rules,'watch','Watchlist',watches)}
   </div>
   <details class="screen-guide"><summary>How filters work</summary>
+   <p>Model thresholds are fixed research rules. They do not predict a gain. The two financial scorecards share momentum and stability. Price score averages those two ranks. Activity uses three sessions regardless of the window. Open a stock report to check each rule.</p>
    <p>Each active range includes both limits. Stocks must meet every filter. A blank limit is open. Missing values fail only the filters that need them. Volume is the three-month daily average in shares.</p>
    <p>Ranks run from 0 to 100 within ${c.market}. Higher momentum means stronger performance against the index. Higher risk means more risk. Profitability uses the scorecard’s separate peer group for income over assets. Average rank uses all four earnings-yield factors, even when filtering by P/E.</p>
    <p>Sector strength compares equal-weight returns with the local index. Strengthening means the gap increased for stocks present in both windows.</p>
@@ -162,6 +177,10 @@ export function screenPanel(c,state,rules,saved,name='',n=0){
   <div class="screen-feedback" role="status"></div>`;
 }
 export function screenUnavailable(state,rules){
+ if(Object.hasOwn(models,rules.model)&&state.coverage){
+  const {yield:full,pe,activity,risk}=state.coverage;
+  if(rules.model==='confirmed'?(!activity||!risk):(!full||rules.model==='agreement'&&!pe))return 'Model inputs are unavailable for this window.';
+ }
  const noPrior=needsPrior.has(rules.daily)&&!state.prior;
  const noPair=['rising','falling'].includes(rules.rotation)&&!state.sectors.some(s=>s.paired);
  if(noPrior)return 'Score changes need two consecutive scorecards.';

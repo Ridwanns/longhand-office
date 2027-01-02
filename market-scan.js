@@ -7,6 +7,8 @@ import {createMonitor,monitorPanel,monitorRows,monitorMetric,monitorColumns,moni
 import {screenDefaults,screenFromView,screenRows,screenPanel,screenSummary,screenColumns,screenCells,screenDetail,ruleSummary} from './smart-screener.js';
 import {changesFor,createBook} from './strategy-book.js';
 import {researchBar,researchPanel,compareChoice,toolNames,bindPlot} from './research-tools.js';
+import {insights,insightPanel,mapRows,mapSize} from './market-insights.js';
+import {models,mapMetrics} from './market-models.js';
 
 const windows=[5,20,60],pageSize=15;
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -87,6 +89,7 @@ export async function mountScan(el){
  const book=()=>books[market],draft=()=>drafts[market];
  const saved=()=>book().data.screens.find(s=>s.name===draft().loaded)||book().data.screens[0];
  let tool=Object.hasOwn(toolNames,params.get('tool'))?params.get('tool'):'',scope,target;
+ const map={key:'change',sector:'all',asc:false,page:0};
  function observe(){if(enabled)groups.forEach((g,j)=>books[j].observe(g,monitor));}
  observe();
  let screenView='factors',back;
@@ -190,6 +193,7 @@ export async function mountScan(el){
   detail.innerHTML=`<div class="scan-identity"><h3>${esc(ticker)}</h3><span>${esc(name)}</span>
    <strong class="${tone(day)}">${pct(day)} <small>1 day</small></strong>
    ${enabled?watchButton(state,c,ticker):''}
+   ${enabled?`<button type="button" data-report="${ticker}">Stock report</button>`:''}
    ${special()?`<button type="button" data-add-compare="${ticker}">${book().data.picks.includes(ticker)?'View comparison':'Compare'}</button>`:''}
    ${special()?'<button type="button" data-close-stock aria-label="Close stock details">×</button>':''}</div>
    ${special()?monitorDetail(desk,state,stock,i):toolDetail(mode(),c,stock,i)}
@@ -267,7 +271,7 @@ export async function mountScan(el){
   for(const btn of el.querySelectorAll('[data-screen-view]'))btn.setAttribute('aria-pressed',btn.dataset.screenView===screenView);
   el.dataset.screenView=screenView;
   if(screening){
-   if(!keepFields)panel.innerHTML=screenPanel(c,state,screens[market],saved(),draft().name,book().data.screens.length);
+   if(!keepFields)panel.innerHTML=screenPanel(c,state,screens[market],saved(),draft().name,book().data.screens.length,i);
   }else panel.innerHTML=special()?monitorPanel(desk,state,c,filter,order):'';
   if(!special()&&desk!=='overview'){
    const s=c.metrics.scans[i];
@@ -278,6 +282,8 @@ export async function mountScan(el){
   const source=screening&&scope?c.rows.filter(r=>scope.tickers.has(r.ticker)):c.rows;
   const universe=screening?screenRows(source,state,screens[market],i):special()?monitorRows(desk,state,c,filter,search.value):narrow(c.rows,mode(),filter,i);
   results=selectStocks(universe,search.value,sort,ascending,i,special()?state:null);
+  map.page=0;
+  if(map.sector!=='all'&&!results.some(r=>(r.sector||'missing')===map.sector))map.sector='all';
   if(screening)screenSummary(panel,state,screens[market],results,c.rows.length);
   page=Math.max(0,Math.min(requestedPage,Math.ceil(results.length/pageSize)-1));
   if(reset||!results.includes(stock)){
@@ -295,7 +301,7 @@ export async function mountScan(el){
  }
  function setMarket(next){
   if(next===market)return;
-  back=null;scope=null;target=null;
+  back=null;scope=null;target=null;map.sector='all';map.page=0;
   market=next;
   const url=new URL(location.href);
   if(market)url.searchParams.set('exchange','IDX');else url.searchParams.delete('exchange');
@@ -340,7 +346,8 @@ export async function mountScan(el){
   const bar=$('.research-bar'),panel=$('#scan-research'),info=$('.research-scope');
   bar.hidden=false;bar.innerHTML=researchBar(tool,books,market);
   panel.hidden=!tool;
-  panel.innerHTML=researchPanel(tool,book(),group(),state,i,results,tool==='performance'?trackSource():null,draft().strategy);
+  panel.innerHTML=Object.hasOwn(insights,tool)?insightPanel(tool,group(),i,state,results,stock,book(),map):
+   researchPanel(tool,book(),group(),state,i,results,tool==='performance'?trackSource():null,draft().strategy);
   if(tool==='compare')bindPlot(panel,group(),book().data.picks,i);
   recheck.hidden=!special()&&!tool;
   const warning=$('.research-warning');
@@ -351,7 +358,7 @@ export async function mountScan(el){
   $('[data-result-actions]').hidden=!special();
   $('[data-view-compare]').textContent='Compare ('+book().data.picks.length+'/5)';
   $('[data-track-results]').disabled=!results.length;
-  const compare=$('[data-add-compare]');
+  const compare=$('.scan-detail [data-add-compare]');
   if(compare)compare.textContent=book().data.picks.includes(stock.ticker)?'View comparison':'Compare';
  }
  const scrollResearch=()=>$('.research-bar').scrollIntoView({block:'start'});
@@ -397,10 +404,56 @@ export async function mountScan(el){
    const set=new Set(tickers);
    return c.rows.filter(r=>set.has(r.ticker));
   };
-  if(d.research!==undefined||'closeResearch' in d||'manageScreens' in d){
+  if('modelScreen' in d||'applyModel' in d){
+   const k=d.modelScreen??d.applyModel;
+   if(!Object.hasOwn(models,k))return true;
+   back=null;openTool('');chooseDesk('screener');resetScreen(screenDefaults(k));
+   $('[data-model-screen="'+k+'"]').focus({preventScroll:true});
+   $('.monitor-panel').scrollIntoView({block:'start'});
+  }else if('clearModel' in d){
+   screens[market].model='all';refresh(true);
+  }else if('mapKey' in d||'mapSector' in d||'mapOrder' in d||'mapPage' in d){
+   if(d.mapKey){map.key=d.mapKey;map.asc=['risk','pe'].includes(map.key);}
+   if(d.mapSector)map.sector=map.sector===d.mapSector?'all':d.mapSector;
+   if('mapOrder' in d)map.asc=!map.asc;
+   map.page=d.mapPage?Math.max(0,map.page+Number(d.mapPage)):0;
+   showResearch();
+   if(d.mapPage||d.mapSector)$('#scan-research .strategy-head').scrollIntoView({block:'start'});
+  }else if('mapCompare' in d||'mapTrack' in d){
+   const tickers=mapRows(results,i,map).map(r=>r.ticker);
+   if('mapCompare' in d)compareList(tickers);
+   else prepareRun('Heatmap',trackSource().description+' · '+(map.sector==='all'?'All sectors':map.sector)+' · '+mapMetrics[map.key].label,tickers);
+  }else if('report' in d){
+   stock=results.find(r=>r.ticker===d.report);
+   if(!stock)return true;
+   page=Math.floor(results.indexOf(stock)/pageSize);
+   openTool('report');showStock();showTable();showResearch();scrollResearch();
+  }else if('regimeWindow' in d){
+   i=+d.regimeWindow;refresh();
+  }else if('insightView' in d){
+   back=null;scope=null;openTool('');chooseDesk(d.insightView);search.value='';refresh(true);
+  }else if('mapScreen' in d||'reportSector' in d){
+   const r=stock||results[0];
+   const sector='mapScreen' in d?map.sector:r.sector||'missing';
+   const rules=desk==='screener'?{...screens[market]}:screenFromView(desk,filter,search.value);
+   rules.sector=sector;
+   const selection=!special()&&filter!=='all'?{name:trackSource().description,tickers:new Set(results.map(r=>r.ticker))}:scope;
+   back=null;openTool('');chooseDesk('screener');
+   if('reportSector' in d)resetScreen({...screenDefaults(),sector});
+   else{
+    screens[market]=rules;draft().name=draft().loaded='';scope=selection;
+    screenView='factors';sort='expanded';refresh(true);
+   }
+   $('.monitor-panel').scrollIntoView({block:'start'});
+  }else if('reportDaily' in d){
+   const r=stock||results[0];
+   openTool('');back=null;scope=null;chooseDesk('changes');search.value=r.ticker;refresh(true);
+  }else if('trackStock' in d){
+   prepareRun(d.trackStock,d.trackStock+' · Stock report · '+windows[i]+' sessions',[d.trackStock]);
+  }else if(d.research!==undefined||'closeResearch' in d||'manageScreens' in d){
    if('manageScreens' in d){openTool('alerts');showResearch();scrollResearch();return true;}
    openTool(tool===d.research?'':d.research||'');
-   showResearch();showTable();
+   showResearch();showTable();scrollResearch();
   }else if('otherAlerts' in d){
    setMarket(1-market);search.value='';openTool('alerts');refresh(true);
   }else if('screenSave' in d){
@@ -555,7 +608,8 @@ export async function mountScan(el){
     row.toggleAttribute('data-selected',row===r);
     row.querySelector('button').setAttribute('aria-pressed',row===r);
    }
-   detail.scrollIntoView({block:'nearest'});
+   if(tool==='report'){showResearch();scrollResearch();}
+   else detail.scrollIntoView({block:'nearest'});
   }else if(btn===recheck){
    update(true);
   }else if(btn?.hasAttribute('data-copy-market')){
