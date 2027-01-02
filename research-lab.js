@@ -92,7 +92,17 @@ export function showResearchView(view,{push=false,focus=false,comparison}={}){
 }
 async function loadMarketScan(pane){
  const existing=pane.querySelector('.market-scan');
+ const consumeIntent=()=>{
+  try{
+   const raw=sessionStorage.getItem('longhand-office.scan-intent');
+   if(!raw)return null;
+   sessionStorage.removeItem('longhand-office.scan-intent');
+   return JSON.parse(raw);
+  }catch{return null;}
+ };
  const select=host=>{
+  const intent=consumeIntent();
+  if(intent&&host.applyScanIntent){host.applyScanIntent(intent);return;}
   const search=host.querySelector('input[type=search]');
   if(!search||!pane.dataset.scanStock)return;
   search.value=pane.dataset.scanStock;
@@ -101,7 +111,11 @@ async function loadMarketScan(pane){
  };
  if(existing){
   if(!pane.hidden){existing.showScan?.();select(existing);}
-  else existing.refreshSignals?.();
+  else{
+   const intent=consumeIntent();
+   if(intent&&existing.applyScanIntent)existing.applyScanIntent(intent);
+   else existing.refreshSignals?.();
+  }
   return;
  }
  const host=document.createElement('div');

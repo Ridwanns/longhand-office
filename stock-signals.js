@@ -1,6 +1,7 @@
 import {mountEvidence} from './signal-evidence.js';
 import {signalFor,signalModels,factorLabels} from './signal-math.js';
 import {sessions,qualifies,marketRegime} from './market-models.js';
+import {portfolioHoldingsIndex,holdingSummaryText,holdingTagText} from './portfolio-signals.js';
 
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const count=x=>x.toLocaleString('en-US');
@@ -26,9 +27,9 @@ const tabs={
 };
 const sortValue=(s,k)=>k==='profit'?s.ranks[1]:k==='momentum'?s.ranks[2]:k==='stability'?s.ranks[3]:s[k];
 const list=items=>`<dl>${items.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
-function inspect(r,i,mode,state,book){
+function inspect(r,i,mode,state,book,heldMap){
  if(!r)return '';
- const s=signalFor(r,i),t=r.ticker,watch=state.byTicker.get(t),d=state.changes.get(t);
+ const s=signalFor(r,i),t=r.ticker,watch=state.byTicker.get(t),d=state.changes.get(t),held=heldMap?.get(t);
  const selected=book.data.picks.includes(t);
  const yes=x=>x==null?'—':x?'Yes':'No';
  const facts=mode==='consensus'?factorLabels.map((name,j)=>[name,rank(s.ranks[j])]):mode==='radar'?[
@@ -42,7 +43,8 @@ function inspect(r,i,mode,state,book){
  <p>${esc(r.name)} · ${esc(r.sector||'Unclassified')}</p>
  ${list(facts)}
  <p>Scorecard change ${delta(d?.delta,' pts')} · Risk rank ${num(r.windows[i]?.risk)}${watch?.alerts.length?' · '+esc(watch.alerts.join(' · ')):''}</p>
- <div class="ss-actions">${btn('data-action="report"','Stock report')+btn('data-action="watch"',watch?'Unwatch':'Watch')+btn('data-action="add"',selected?'View comparison':'Compare')+btn('data-action="daily"','Daily changes')+btn('data-action="sector"','Sector rotation',!r.sector)}</div>
+ ${held?`<p class="ss-held">${esc(holdingSummaryText(held))}</p>`:''}
+ <div class="ss-actions">${btn('data-action="report"','Stock report')+btn('data-action="thesis"','Draft thesis')+btn('data-action="paper"','Paper sizing')+btn('data-action="watch"',watch?'Unwatch':'Watch')+btn('data-action="add"',selected?'View comparison':'Compare')+btn('data-action="daily"','Daily changes')+btn('data-action="sector"','Sector rotation',!r.sector)}</div>
  <h4>Matching signal presets</h4>
  <div class="ss-actions">${matches.map(([k,m])=>btn('data-model="'+k+'" title="'+m.rule+'"',m.label)).join('')||'No matches'}</div>
  <p>Select a preset to screen the whole exchange and save alerts.</p></aside>`;
@@ -86,13 +88,15 @@ export function mountSignals(host,read,act){
   q('.ss-controls').hidden=q('.ss-body').hidden=!!evidence;
   if(evidence){showEvidence(evidence,initialRule);initialRule=undefined;return;}
   if(previous!==g){trend=marketRegime(g);previous=g;}
+  const heldMap=portfolioHoldingsIndex()[g.market]||new Map();
+  const holdingsSig=[...heldMap.keys()].sort().join(',');
   const source=scope==='scan'?results:g.rows;
   const term=search.value.trim().toUpperCase().replace(/^(US|IDX):/,'').replace(/\.JK$/,'').replace(/^([A-Z]+)\.([A-Z])$/,'$1-$2');
   // Sort once per snapshot and view. Paging, inspecting a stock and
   // refining a search all use that same order. An exact ticker comes first.
   const order=[scope,mode,i,key,asc,high].join('/');
-  if(sorted?.order!==order||sorted.source!==source||scope==='watch'&&sorted.watch!==state.byTicker){
-   const list=scope==='watch'?source.filter(r=>state.byTicker.has(r.ticker)):source;
+  if(sorted?.order!==order||sorted.source!==source||scope==='watch'&&sorted.watch!==state.byTicker||scope==='holdings'&&sorted.holdingsSig!==holdingsSig){
+   const list=scope==='watch'?source.filter(r=>state.byTicker.has(r.ticker)):scope==='holdings'?source.filter(r=>heldMap.has(r.ticker)):source;
    let valid=0;
    const items=[];
    for(const row of list){
@@ -102,7 +106,7 @@ export function mountSignals(host,read,act){
    }
    items.sort(({row:a,score:x},{row:b,score:y})=>
     (finite(x)&&finite(y)?(asc?x-y:y-x):Number(finite(y))-Number(finite(x)))||a.ticker.localeCompare(b.ticker));
-   sorted={order,source,watch:state.byTicker,valid,total:list.length,rows:items.map(v=>v.row)};
+   sorted={order,source,watch:state.byTicker,holdingsSig,valid,total:list.length,rows:items.map(v=>v.row)};
   }
   if(sorted.term!==term){
    sorted.term=term;
@@ -125,7 +129,8 @@ export function mountSignals(host,read,act){
    while(top.childElementCount>1)top.lastElementChild.remove();
    top.insertAdjacentHTML('beforeend',info);
   }
-  const filters=choice('scope','all','Exchange',scope)+choice('scope','scan',esc(desk)+' · '+count(results.length),scope)+choice('scope','watch','Watchlist',scope)+choice('high','on',tab.filter,high?'on':'');
+  const holdingsLabel=heldMap.size?'My holdings · '+count(heldMap.size):'My holdings';
+  const filters=choice('scope','all','Exchange',scope)+choice('scope','scan',esc(desk)+' · '+count(results.length),scope)+choice('scope','watch','Watchlist',scope)+choice('scope','holdings',holdingsLabel,scope)+choice('high','on',tab.filter,high?'on':'');
   if(filters!==scopes){
    scopes=filters;q('.ss-scopes').innerHTML=filters;
    if(focus?.dataset.scope)q('[data-scope="'+scope+'"]').focus({preventScroll:true});
@@ -134,17 +139,19 @@ export function mountSignals(host,read,act){
   const cols=tab.cols.map(([k,label])=>btn('data-sort="'+k+'"',label+(key===k?asc?'&nbsp;↑':'&nbsp;↓':'')));
   const wide=host.clientWidth>935;
   const rows=visible.map(r=>{
-   const s=signalFor(r,i),watched=state.byTicker.has(r.ticker);
+   const s=signalFor(r,i),watched=state.byTicker.has(r.ticker),held=heldMap.get(r.ticker);
+   const tag=held?' · '+holdingTagText(held):'';
    return btn(`class="ss-row" data-ticker="${r.ticker}" aria-pressed="${r===current&&(!!pick||!!term||wide)}"`,
-    `<span><b>${r.ticker}${watched?' ★':''}</b><small>${esc(r.sector||'Unclassified')}</small></span>`+
+    `<span><b>${r.ticker}${watched?' ★':''}</b><small>${esc(r.sector||'Unclassified')}${esc(tag)}</small></span>`+
     tab.cols.map(([k,,fmt])=>`<span>${fmt(sortValue(s,k))}</span>`).join(''));
   }).join('');
+  const emptyMsg=scope==='holdings'&&!heldMap.size?`No open ${g.market} holdings in your Paper or Real portfolios. Record a position in Portfolios to view them here.`:'No matches. Clear the search or change the list.';
   q('.ss-body').innerHTML=`<div class="ss-line"><strong role="status">${count(filtered.length)} stocks</strong><span class="ss-hint">Tap a stock for details</span>
-   <div class="ss-actions">${btn('data-action="screen"','Screen list',!current)+btn('data-action="heatmap"','Heatmap',!current)+btn('data-action="compare"','Compare first five',!current)+btn('data-action="track"','Track list',!current)+btn('data-action="test"','Test signal')}</div></div>
+   <div class="ss-actions">${btn('data-action="screen"','Screen list',!current)+btn('data-action="heatmap"','Heatmap',!current)+btn('data-action="compare"','Compare first five',!current)+btn('data-action="track"','Track list',!current)+btn('data-action="export-csv"','Export CSV',!filtered.length)+btn('data-action="test"','Test signal')}</div></div>
    <div class="ss-grid" data-picked="${!!pick||!!term}"><div class="ss-list"><div class="ss-row ss-head"><span>Stock</span>${cols.join('')}</div>
-   ${rows||'<p>No matches. Clear the search or change the list.</p>'}
+   ${rows||`<p>${emptyMsg}</p>`}
    ${pages>1?`<div class="ss-actions ss-pager">${btn('data-page="-1"','Previous',page===0)}${page+1} / ${pages}${btn('data-page="1"','Next',page+1>=pages)}</div>`:''}</div>
-   ${inspect(current,i,mode,state,book)}</div>
+   ${inspect(current,i,mode,state,book,heldMap)}</div>
    <details><summary>How this works</summary><p>${tab.info}</p><p>Stock returns use adjusted closes and the benchmark uses price index closes. A dash marks unavailable inputs. These observations do not estimate future returns. Screen list and Track list use all filtered pages.</p></details>
    <div class="ss-actions">${btn('data-action="home"','Market Intelligence')+btn('data-action="presets"','All screener presets')}</div>`;
  }
@@ -177,6 +184,8 @@ export function mountSignals(host,read,act){
  };
  return (fromScan=false,rule)=>{
   if(fromScan==='test'){switchView('backtest',rule);return;}
+  if(fromScan==='holdings'){reset();scope='holdings';high=false;search.value='';switchView(mode);return;}
+  if(fromScan&&typeof fromScan==='object'&&fromScan.ticker){reset();scope='all';high=false;search.value=fromScan.ticker;pick=fromScan.ticker;switchView(mode);return;}
   if(fromScan){reset();scope='scan';high=false;search.value='';switchView(mode);return;}
   render();
  };
