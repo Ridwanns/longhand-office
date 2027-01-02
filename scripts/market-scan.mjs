@@ -283,5 +283,14 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const previous=await priorScan(),prior=previous?.find(g=>g.market==='US');
  const retainedPath=await retainedSeries('dist/office/data');
  const data=await buildScan('.pages-data',{prior,getUS:acquireUS,retainedPath,previous,tradingDir:'dist/office/data',collect:process.argv.includes('--financials')});
+ const {priorHistory,publishLedger}=await import('./publish-signal-history.mjs');
+ const archive=await priorHistory();
+ for(const prior of previous||[]){
+  if(prior.signalArchive&&!archive.some(r=>r.market===prior.market&&r.date===prior.breadth.date)){
+   throw Error('Published signal history is missing or stale');
+  }
+ }
+ await publishLedger('dist/office/data',data,archive);
+ for(const group of data.groups)group.signalArchive=1;
  await writeFile('dist/office/data/market-scan.json',JSON.stringify(data));
 }

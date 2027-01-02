@@ -153,7 +153,7 @@ export function screenPanel(c,state,rules,saved,name='',n=0,i=1){
    <strong>Model presets · ${c.market} · ${sessions[i]} sessions</strong>
    <div class="model-buttons" role="group" aria-label="Scorecard models">
     ${Object.entries(models).filter(([,m])=>!m.needs).map(([id,m])=>`<button type="button" data-model-screen="${id}" aria-pressed="${rules.model===id}" title="${m.rule}">${m.label} <span>${count(matches[id])}</span></button>`).join('')}
-    ${Object.hasOwn(models,rules.model)?'<button type="button" data-clear-model>Remove model</button>':''}
+    ${Object.hasOwn(models,rules.model)?`<button type="button" data-test-preset="${rules.model}">Backtest preset</button><button type="button" data-clear-model>Remove model</button>`:''}
    </div>
    <details class="signal-presets" ${models[rules.model]?.needs?'open':''}><summary>Stock Signals · 6 more presets</summary>
     <div class="model-buttons">${Object.entries(models).filter(([,m])=>m.needs).map(([id,m])=>`<button type="button" data-model-screen="${id}" aria-pressed="${rules.model===id}" title="${m.rule}">${m.label} <span>${count(matches[id])}</span></button>`).join('')}</div>

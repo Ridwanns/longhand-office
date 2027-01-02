@@ -1,3 +1,4 @@
+import {models} from './market-models.js';
 import {ruleSummary} from './smart-screener.js';
 import {changesFor,horizons} from './strategy-book.js';
 import {signalFor} from './signal-math.js';
@@ -50,6 +51,7 @@ function alerts(g,{screens}){
     </div>`}
     <div class="screen-actions">
      ${action('load-saved',j,'Load filters')+action('compare-saved',j,'Compare top five',s.pending||!s.last?.tickers.length)+action('track-saved',j,'Track matches',s.pending||!s.last?.tickers.length)}
+     ${Object.hasOwn(models,s.rules.model)?button(`data-test-preset="${s.rules.model}" data-test-window="${s.i}"`,'Backtest base preset'):''}
      ${unread?action('read-screen',j,'Mark read'):''}${action('mute-screen',j,s.muted?'Resume alerts':'Mute alerts')+action('remove-screen',j,'Delete screen')}
     </div>
    </article>`;

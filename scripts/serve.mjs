@@ -73,7 +73,7 @@ files.add('sec-fundamentals-contract.js');files.add('official-fundamentals.js');
 files.add('official-rates.js');files.add('official-rates-contract.js');
 files.add('quant-navigation.js');
 ['investment-context.js','investment-brief.js','investment-flow.js','workspace-health.js','stock-comparison.js','quant-mode.js','manual-archive.js','workspace-preferences.js','workspace-scope.js','continuity-store.js','data-status.js','drafts.js','complete-backup.js','prediction-math.js','prediction-ui.js','ticker-summary.js'].forEach(f=>files.add(f));
-['market-intelligence.js','market-intelligence.css','market-scan.js','stock-tools.js','daily-changes.js','sector-rotation.js','market-watchlist.js','market-monitor.js','smart-screener.js','strategy-book.js','research-tools.js','market-models.js','market-insights.js','signal-math.js','stock-signals.js','model-comparison.js','model-comparison.css','equity-benchmark.js','shrinkage-forecast.js','ensemble-results.js','ensemble-schedule.js','ensemble-shift.js','ensemble-forecast.js','rise-probability.js','forecast-panel.js','forecast-panel.css','adaptive-forecast.js','advanced-math.js','advanced-worker.js','advanced-storage.js','advanced-ui.js'].forEach(f=>files.add(f));
+['market-intelligence.js','market-intelligence.css','market-scan.js','stock-tools.js','daily-changes.js','sector-rotation.js','market-watchlist.js','market-monitor.js','smart-screener.js','strategy-book.js','research-tools.js','market-models.js','market-insights.js','signal-math.js','stock-signals.js','signal-performance.js','signal-evidence.js','model-comparison.js','model-comparison.css','equity-benchmark.js','shrinkage-forecast.js','ensemble-results.js','ensemble-schedule.js','ensemble-shift.js','ensemble-forecast.js','rise-probability.js','forecast-panel.js','forecast-panel.css','adaptive-forecast.js','advanced-math.js','advanced-worker.js','advanced-storage.js','advanced-ui.js'].forEach(f=>files.add(f));
 files.add('research-history.js');
 ['auto-valuation-math.js','auto-valuation-ui.js','public-quote-contract.js','ticker-study.js','ticker-storage.js','ticker-ui.js','research-math.js','research-ui.js','atlas-math.js','atlas-ui.js','atlas.css','quant-math.js','quant-contract.js','quant-history.js','analysis-contract.js','quant-ui.js','office-storage.js','office-extensions.js','office-workflows.js'].forEach(f=>files.add(f));
 ['model-accountability.js','portfolio-performance.js','performance-ui.js','research-workspace.css','quarterly-regime.js','private-vault-client.js','private-vault-ui.js'].forEach(f=>files.add(f));
@@ -138,6 +138,18 @@ const server=http.createServer(async(req,res)=>{
   if(url.pathname==='/data/ensemble-review.json'){
     const {serveEnsembleReview}=await import('./ensemble-forward.mjs');
     return serveEnsembleReview(req,res);
+  }
+  if(url.pathname==='/data/signal-history.json'){
+    try{
+      const body=await readFile(path.join(root,'dist','office','data','signal-history.json')).catch(async err=>{
+        if(err.code!=='ENOENT')throw err;
+        const {records}=JSON.parse(await readFile(path.join(root,'sources','signal-replays.json')));
+        const at=records.flatMap(r=>Object.values(r.points).map(p=>p.stamp)).sort().at(-1);
+        return JSON.stringify({version:1,at,records});
+      });
+      res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+      return res.end(body);
+    }catch{res.writeHead(503);return res.end('Signal history unavailable.');}
   }
   if(url.pathname==='/data/market-scan.json'){
     try{
