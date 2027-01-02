@@ -20,7 +20,7 @@ const routeView=route=>!/\/view\/|^quant\/section\//.test(route)&&Object.hasOwn(
 // The three chapters share their links across screen sizes and retain the
 // exact run/source URL, even when a link opens in a second browser tab.
 const chapters=[
- ['Company',{overview:'Instrument brief',intelligence:'Market Intelligence',valuation:'Valuation'}],
+ ['Company',{overview:'Instrument brief',intelligence:'Market Intelligence',signals:'Stock Signals',valuation:'Valuation'}],
  ['Models',{models:'Quant models',comparison:'Model comparison',trading:'Trading Lab',validation:'Forecast review',tools:'Workbench'}],
  ['Library',{thesis:'Investment thesis',saved:'Saved research'}]
 ];
@@ -85,7 +85,7 @@ export function showResearchView(view,{push=false,focus=false,comparison}={}){
  }
  if(view==='saved')readSavedResearch();
  if(view==='comparison')loadComparison(panel(view),comparison);
- if(view==='intelligence')loadMarketScan(panel(view));
+ if(view==='intelligence'||view==='signals')loadMarketScan(panel('intelligence'));
  if(focus){const title=view==='overview'?root.querySelector('#automatic-ticker'):panel(view).querySelector(simulate?'.sim h2':'.wb h2,.lab-section-title');title.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
  drawContext();
  if(previous!==view&&view==='models')root.querySelector('#advanced-view')?.dispatchEvent(new Event('change',{bubbles:true}));
@@ -99,19 +99,25 @@ async function loadMarketScan(pane){
   delete pane.dataset.scanStock;
   search.dispatchEvent(new Event('input'));
  };
- if(existing){select(existing);return;}
+ if(existing){select(existing);existing.refreshSignals?.();return;}
  const host=document.createElement('div');
+ const signals=document.createElement('div');
+ signals.className='stock-signals';
+ panel('signals').append(signals);
+ signals.textContent='Loading Stock Signals…';
  host.className='market-scan';
  host.textContent='Loading the latest market scan…';
  pane.append(host);
  try{
   const {mountScan}=await import('./market-scan.js');
-  if(host.isConnected){await mountScan(host);select(host);}
+  if(host.isConnected){await mountScan(host,signals,view=>showResearchView(view,{push:true,focus:true}));select(host);}
  }catch{
   const retry=document.createElement('button');
   retry.type='button';
   retry.textContent='Retry';
-  retry.onclick=()=>{host.remove();loadMarketScan(pane);};
+  retry.onclick=()=>{host.remove();signals.remove();loadMarketScan(pane);};
+  const again=retry.cloneNode(true);again.onclick=retry.onclick;
+  signals.replaceChildren('Stock Signals could not load. ',again);
   host.replaceChildren('Market Intelligence could not load the latest publication. ',retry);
  }
 }
@@ -322,6 +328,14 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{if(e.target.id==='research-saved-kind')renderSaved();});
 document.addEventListener('input',e=>{if(e.target.id==='research-saved-query')renderSaved();});
+// A scan action also replaces the query string. History traversal then fires
+// popstate without a hashchange, even when the research pane changed.
+window.addEventListener('popstate',()=>{
+ if(!root?.isConnected||!['signals','intelligence'].includes(root.dataset.labView))return;
+ const route=location.hash.slice(1),view=viewFromRoute(route);
+ if(!route.startsWith('quant/')||view===root.dataset.labView||!['intelligence','signals'].includes(view))return;
+ if(retainResearchLab(route))syncWorkspaceShell(route);
+});
 window.addEventListener('hashchange',()=>{if(!root?.isConnected){observer?.disconnect();readTicket++;root=null;}});
 
 // Deep links delegate to existing archive handlers. Reads cannot outlive a newer user action.

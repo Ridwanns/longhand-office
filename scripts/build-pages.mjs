@@ -37,7 +37,7 @@ files.push('model-accountability.js','portfolio-performance.js','performance-ui.
 files.push('portfolio-events.js','portfolio-reconciliation.js','prediction-review.js','data-coverage.js','data-coverage-ui.js','portfolio-close-prices.js','portfolio-prices-ui.js','data-workflows.css');
 files.push('model-comparison.js','model-comparison.css','equity-benchmark.js','shrinkage-forecast.js');
 files.push('market-intelligence.js','market-intelligence.css','market-scan.js','stock-tools.js',
- 'daily-changes.js','sector-rotation.js','market-watchlist.js','market-monitor.js','smart-screener.js','strategy-book.js','research-tools.js','market-models.js','market-insights.js');
+ 'daily-changes.js','sector-rotation.js','market-watchlist.js','market-monitor.js','smart-screener.js','strategy-book.js','research-tools.js','market-models.js','market-insights.js','signal-math.js','stock-signals.js');
 files.push('ensemble-results.js','ensemble-schedule.js','ensemble-shift.js','ensemble-forecast.js');
 files.push('rise-probability.js','forecast-panel.js','forecast-panel.css','adaptive-forecast.js',...advancedFiles,...observationAssets);
 await withSnapshotLock(root,async()=>{

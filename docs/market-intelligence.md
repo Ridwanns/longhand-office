@@ -2,6 +2,22 @@
 
 Open [Research Lab → Company → Market Intelligence](https://ridwanns.github.io/longhand-office/#quant/view/intelligence) to browse the full scan without creating a study. Choose US or IDX, then type a ticker or company. Entering `BBCA.JK` switches to Indonesia and `US:AAPL` selects the US. Click a column heading to sort, then choose a stock to inspect its relative return. Each market shows its own completed date, the count of matched stocks and the scan time. A missing observation removes that comparison from the coverage count. Shorter comparisons can remain available.
 
+## Stock Signals
+
+Open **Research Lab → Company → Stock Signals** for [US](https://ridwanns.github.io/longhand-office/?signal=consensus#quant/view/signals) or [IDX](https://ridwanns.github.io/longhand-office/?exchange=IDX&signal=consensus#quant/view/signals). The page shares one scan, market, window, watchlist and research book with Market Intelligence. The **Stock Signals** shortcut in Market Intelligence carries over the current result list. **Exchange** returns to the whole exchange. Search and watchlist filters leave the underlying ranks unchanged.
+
+| Tab | Calculation |
+| --- | --- |
+| Multi-Factor Consensus | Average of five published 0–100 ranks, each weighted 20%. Earnings yield, profitability, momentum, stability and three-session Market Activity must all be available. Round the mean to two decimals. |
+| Stock Opportunity Radar | Count four observations, one point each. A positive three-session return that increased, a positive three-session excess return that increased, a new closing high and relative volume of at least 1.50×. A missing component leaves the total blank. |
+| Relative Strength Ranking | Market rank uses the existing momentum percentile. Sector rank uses the selected adjusted return among matched stocks in the same sector and exchange. Subtract the average return of the **other** members for the peer gap. |
+
+The two short returns run from close −6 to −3 and −3 to the current close. Each return is 100 × (end / start − 1). Excess return subtracts the local price index return over the same dates. Excess Δ subtracts the earlier excess return from the later one in percentage points. The breakout requires the latest adjusted close to exceed the highest of the preceding 5, 20 or 60 adjusted closes. Relative volume uses the Trading Lab ratio of last volume to the mean of the previous 20 bars, rounded to four decimals. It requires the same exchange, ticker and closing date. Missing or stale volume stays unavailable.
+
+Percentile ranks use 100 × (number below + half the number of **other** tied observations) / (number measured − 1). A sector needs at least two measured members. The peer gap differs from the inclusive sector average in Sector Rotation and Stock Report. A rank of 80 describes relative position. It gives no probability of a gain.
+
+Select a stock to inspect its factors and open its report, watchlist, comparison, daily changes or sector. Choose the market label to inspect the full-market regime. **Compare first five** uses the visible sort order. **Heatmap**, **Screen list** and **Track list** use every filtered page. A transferred list is a temporary selection. For persistent alerts use one of the six model rules in the Smart Stock Screener.
+
 ## Stock tools
 
 The stock tools use the same scan. Choose 5, 20 or 60 sessions. Each requires 6, 21 or 61 consecutive adjusted closes on the market calendar. A search selects a company. Choosing a filter clears the search and shows that market’s matching stocks. Filters and sorting never change the scores. The selected view and exchange have a shareable URL. Choose a stock to inspect its chart, sources and economic context.
@@ -30,7 +46,7 @@ Enter a screen name and choose **Save screen**. A different name creates another
 
 #### Model presets
 
-The four model buttons show the count for the full exchange at the selected window. Choose one to start a screen, then narrow it with any additional filters. **Remove model** keeps those extra filters. Saving a screen stores the model, the window and the extra rules. Older saved screens retain their original rules. Alerts pause if an entire required scorecard is unavailable.
+The four original models stay visible. Expand **Stock Signals** for six more. Counts cover the full exchange at the selected window. Choose a model to start a screen, then narrow it with additional filters. **Remove model** keeps those extra filters. Saving a screen stores the model, the window and the extra rules. Older saved screens retain their original rules. Alerts pause if an entire required input is unavailable.
 
 | Model | All requirements |
 | --- | --- |
@@ -38,6 +54,12 @@ The four model buttons show the count for the full exchange at the selected wind
 | Dual scorecard | Earnings yield and original P/E scores each ≥ 65, positive earnings yield and P/E, risk rank ≤ 50 |
 | Defensive quality | Stability ≥ 75, profitability rank ≥ 65, positive earnings yield, earnings yield score ≥ 60 |
 | Confirmed momentum | Momentum ≥ 75, price score ≥ 65, activity ≥ 60, positive return over the selected window and positive three-session return relative to the local index |
+| All-Round Leaders | Consensus ≥ 70, all five ranks ≥ 50 and positive earnings yield |
+| Early Momentum | Valid selected window, positive and rising three-session return, earlier three-session excess return ≤ 0 and latest excess return > 0. The same short intervals apply to all three windows. |
+| Quality Breakout | New closing high, profitability rank ≥ 60, positive earnings yield and selected return above the index |
+| Undervalued Recovery | Positive earnings yield ranked ≥ 70, negative selected return, negative earlier three-session return and positive recent three-session return above the index. Yield rank is a valuation proxy and does not establish intrinsic value. |
+| Sector Outperformers | Sector rank ≥ 80, positive index gap and positive peer gap |
+| Defensive Leaders | Consensus ≥ 60, stability ≥ 75, profitability rank ≥ 65 and positive earnings yield |
 
 Each rule uses the published exchange ranks. A missing required value fails that rule. The financial scorecards share momentum and stability, so agreement between them is partly mechanical. Price score is the mean of momentum and stability. Activity always uses three sessions and three-month volume. These thresholds are research choices. They have no demonstrated excess return. Use **Track results** to start a forward record.
 
@@ -47,7 +69,7 @@ To check a published snapshot, run `node scripts/audit-market-models.mjs path/to
 
 Open **Market heatmap** from a screen, watchlist, Daily Changes or Sector Rotation. Each sector tile shows how many of the current results have the selected measurement. The sector value is the median for earnings yield and eligible positive P/E, and the equal-weight mean for other measures. Missing observations stay out of both calculations. Sector Rotation continues to describe the entire sector.
 
-Tiles have equal size. Each panel scales color intensity to the 90th percentile of absolute distances from its center. If that distance is zero, the largest distance sets the scale. Returns and yield center on zero, ranks on 50 and P/E on the panel median. Blue marks higher values for returns, yield and ranks except risk. For risk and P/E, blue marks lower values. Use the numeric labels to compare panels.
+Tiles have equal size. Each panel scales color intensity to the 90th percentile of absolute distances from its center. If that distance is zero, the largest distance sets the scale. Returns and yield center on zero, Radar on two, ranks on 50 and P/E on the panel median. Blue marks higher values for returns, yield and ranks except risk. For risk and P/E, blue marks lower values. Use the numeric labels to compare panels.
 
 Choose a sector to see its stocks. **Screen sector** carries the selection into the screener. **Compare first five** replaces the comparison with the first five in the chosen order. **Track group** records the entire selection across all pages. Choose a ticker for its report.
 

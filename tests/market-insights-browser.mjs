@@ -55,7 +55,7 @@ export async function run(page,base){
   const facts=await q('.insight-facts').first().locator('dd').allTextContents();
   const w=r.windows[1];
   assert.deepEqual(facts.slice(0,5),[w.expanded,w.score,w.price,r.activity?.points,w.risk].map(x=>Number.isFinite(x)?x.toFixed(2):'—'));checks.push(g.market+' published scores');
-  check(await q('.model-checks button').count()===4&&await q('.factor-line').count()===4,'report breakdown');
+  check(await q('.model-checks button').count()===10&&await q('.factor-line').count()===4,'report breakdown');
   await layout('report');
   await click('#scan-research [data-compare-watch]');
   check((await read('#scan-research [data-compare-watch]')).includes('Remove'),'watch from report');

@@ -9,6 +9,7 @@ import {changesFor,createBook} from './strategy-book.js';
 import {researchBar,researchPanel,compareChoice,toolNames,bindPlot} from './research-tools.js';
 import {insights,insightPanel,mapRows,mapSize} from './market-insights.js';
 import {models,mapMetrics} from './market-models.js';
+import {mountSignals} from './stock-signals.js';
 
 const windows=[5,20,60],pageSize=15;
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -75,7 +76,7 @@ async function latestScan(){
  return verifyScan(await response.json());
 }
 
-export async function mountScan(el){
+export async function mountScan(el,signals,navigate){
  let {at,publishedAt,groups}=await latestScan();
  if(!el.isConnected)return;
  const local=['127.0.0.1','localhost'].includes(location.hostname);
@@ -113,6 +114,7 @@ export async function mountScan(el){
    <div class="scan-switch" role="group" aria-label="Momentum window">${windows.map((h,j)=>`<button type="button" data-scan-window="${j}">${h}<span> sessions</span></button>`).join('')}</div>
   </div>
   <div class="scan-stamp"><span data-coverage></span><span><span data-scan-time></span> <button type="button" data-recheck>Check for updates</button></span></div>
+  ${signals&&enabled?'<button type="button" class="signals-link" data-signals>Stock Signals</button>':''}
   <div class="research-bar" hidden></div>
   <p class="research-warning" role="status" hidden></p>
   <section id="scan-research" aria-label="Stock research" hidden></section>
@@ -290,7 +292,7 @@ export async function mountScan(el){
    if(special())stock=search.value.trim()?results[0]:undefined;
    else stock=search.value.trim()||filter!=='all'?results[0]:results.find(r=>r.ticker===(market?'BBCA':'AAPL'))||results[0];
   }
-  showStock();showTable();showResearch();
+  showStock();showTable();showResearch();el.refreshSignals?.();
   $('.scan-meta span').textContent=desk==='watchlist'&&search.value.trim()?'Searching all stocks · Clear to return to watched stocks':'';
   $('.scan-notes div').innerHTML=`<p>The cloud checks all 5,798 registered US stocks and the published IDX equity directory with each scheduled Office release. The catalogue and fundamentals were published ${stamp(publishedAt)}. Each market uses its own completed date.</p>
    <p>A missing or short chart can use a previously verified Yahoo history for exactly the same closing date. Yahoo Finance adjusted returns are compared with the ${benchmark()} price index, which excludes dividends. The difference is in percentage points (pp). A dash means that a matching window or input was unavailable. Missing values are excluded from comparisons and sort last.</p>
@@ -404,7 +406,9 @@ export async function mountScan(el){
    const set=new Set(tickers);
    return c.rows.filter(r=>set.has(r.ticker));
   };
-  if('modelScreen' in d||'applyModel' in d){
+  if('signals' in d){
+   navigate('signals');el.refreshSignals(true);
+  }else if('modelScreen' in d||'applyModel' in d){
    const k=d.modelScreen??d.applyModel;
    if(!Object.hasOwn(models,k))return true;
    back=null;openTool('');chooseDesk('screener');resetScreen(screenDefaults(k));
@@ -675,12 +679,41 @@ export async function mountScan(el){
    $('.scan-list').scrollIntoView({block:'start'});
   }
  };
+ if(signals&&enabled){
+  const read=()=>({g:group(),i,state,book:book(),results,desk:desks[desk].name,description:desk==='screener'?ruleSummary(screens[market])||desks[desk].name:desks[desk].name});
+  el.refreshSignals=mountSignals(signals,read,(action,r,rows,description,model,signalMode)=>{
+   if(action==='market'){setMarket(r==='IDX'?1:0);search.value='';refresh(true);return;}
+   if(action==='window'){i=r;refresh(true);return;}
+   if(action==='watch'){researchAction({dataset:{compareWatch:r.ticker}});return;}
+   navigate('intelligence');
+   const tickers=rows.map(x=>x.ticker);
+   if(action==='model')researchAction({dataset:{applyModel:model}});
+   if(action==='presets'){
+    back=null;openTool('');chooseDesk('screener');resetScreen(screenDefaults());
+    $('.signal-presets').open=true;$('.model-start').scrollIntoView({block:'center'});
+   }
+   if(action==='screen'||action==='heatmap')selectRows(description,tickers);
+   if(action==='report')selectRows('',null,r.ticker);
+   if(['report','regime','heatmap'].includes(action)){
+    if(action==='heatmap'){map.sector='all';map.key=signalMode==='strength'?'peer':signalMode;map.asc=false;}
+    openTool(action);showResearch();showTable();scrollResearch();
+   }
+   if(action==='compare')compareList(tickers);
+   if(action==='add')researchAction({dataset:{addCompare:r.ticker}});
+   if(action==='track')prepareRun('Stock Signals',description,tickers);
+   if(action==='daily'||action==='sector'){
+    back=null;scope=null;openTool('');chooseDesk(action==='daily'?'changes':'sectors');
+    filter=action==='sector'?r.sector:'all';search.value=action==='daily'?r.ticker:'';
+    refresh(true);$('.monitor-panel').scrollIntoView({block:'start'});
+   }
+  });
+ }else if(signals)signals.textContent='Signals need a scan with published ranks.';
  refresh(true);
  // Only refresh an active research workspace. Never send symbols or filters.
  let lastCheck=Date.now();
  const timer=setInterval(()=>{
   if(!el.isConnected){clearInterval(timer);return;}
-  if(document.hidden||!el.getClientRects().length||Date.now()-lastCheck<3600000||
+  if(document.hidden||(!el.getClientRects().length&&!signals?.getClientRects().length)||Date.now()-lastCheck<3600000||
      !groups.some((g,j)=>monitor.watch.tickers(g.market).length||books[j].data.screens.length||
       books[j].data.runs.some(r=>r.anchor.sessions<60))||$('.watch-settings[open]')||
       el.contains(document.activeElement)&&document.activeElement.matches('input,select'))return;

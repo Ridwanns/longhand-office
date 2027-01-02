@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {verifyScan} from '../market-scan.js';
 import {models,marketRegime,qualifies,sessions} from '../market-models.js';
+import {prepareSignals,signalFor} from '../signal-math.js';
 // Recompute the published scan from the adjusted paths and supplied valuation
 // and volume inputs. This checks the math, not the upstream financial filings.
 if(!process.argv[2])throw Error('Provide the path to a published market-scan.json');
@@ -74,6 +75,51 @@ for(const g of groups){
    equal(w.stability,finite(w.risk)?+(100-w.risk).toFixed(2):null,'stability');
    equal(w.price,avg(w.momentum,w.stability),'price');equal(w.score,avg(w.momentum,w.stability,p(r),q(r)),'original PE');
    equal(w.expanded,avg(w.momentum,w.stability,y(r),r.profitRank),'expanded');
+  }
+  // Check the independent 5-factor mean, matched 3-session legs and sector
+  // midranks from raw window returns, without filtering the peer denominator.
+  prepareSignals(g,i);
+  const sectors=Map.groupBy(rows.filter(r=>r.sector&&finite(r.returns[i]?.[0])),r=>r.sector);
+  const leg=(xs,end)=>+(100*(xs.at(end)/xs.at(end-3)-1)).toFixed(10);
+  for(const r of rows){
+   context=g.market+' '+r.ticker+' '+h+' sessions';
+   const s=signalFor(r,i),w=r.windows[i];
+   const factors=[y(r),r.profitRank,momentum(r),w?.stability,r.activity?.points];
+   const score=avg(...factors);
+   equal(s.score,score,'consensus');
+   const ret=r.returns[i]?.[0],spread=r.returns[i]?.[1];
+   const peers=finite(ret)?sectors.get(r.sector):null;
+   let sectorRank,peerGap;
+   if(peers?.length>1){
+    let total=0,lower=0,tied=0;
+    for(const other of peers){
+     if(other===r)continue;
+     const v=other.returns[i][0];
+     total+=v;lower+=Number(v<ret);tied+=Number(v===ret);
+    }
+    sectorRank=+(100*(lower+tied/2)/(peers.length-1)).toFixed(2);
+    peerGap=ret-total/(peers.length-1);
+   }
+   equal(s.peer,sectorRank,'sector rank');
+   equal(s.peerGap,peerGap,'peer gap',5.1e-8);
+   let up=false,better=false,cross=false,rebound=false;
+   if(r.path.length>=7){
+    const a=leg(r.path,-4),b=leg(r.path,-1);
+    const old=a-leg(history,-4),now=b-leg(history,-1);
+    equal(s.earlier,a,'earlier',5.1e-8);equal(s.recent,b,'latest',5.1e-8);
+    equal(s.relative,now,'excess',5.1e-8);equal(s.before,old,'previous excess',5.1e-8);
+    equal(s.acceleration,now-old,'relative acceleration',1.01e-7);
+    up=b>0&&b>a;better=now>0&&now>old;cross=now>0&&old<=0;rebound=a<0&&b>0&&now>0;
+   }
+   const breakout=!!w&&r.path.at(-1)>Math.max(...r.path.slice(-h-1,-1));
+   const expected=w&&r.path.length>=7&&finite(r.rvol)?+up+Number(better)+Number(breakout)+Number(r.rvol>=1.5):null;
+   equal(s.radar,expected,'radar');
+   const positive=r.finance?.yield>0;
+   const rules={allround:score>=70&&Math.min(...factors)>=50&&positive,
+    early:!!w&&up&&cross,qualitybreak:breakout&&positive&&r.profitRank>=60&&spread>0,
+    recovery:positive&&r.yieldRank>=70&&ret<0&&rebound,outperform:sectorRank>=80&&peerGap>0&&spread>0,
+    resilient:score>=60&&w?.stability>=75&&r.profitRank>=65&&positive};
+   for(const [k,v] of Object.entries(rules))equal(qualifies(k,r,i),v,k);
   }
   const counts=Object.fromEntries(Object.keys(models).map(k=>[k,rows.filter(r=>qualifies(k,r,i)).length]));
   console.log(h,reg.periods[i].trend,reg.periods[i].n,counts);

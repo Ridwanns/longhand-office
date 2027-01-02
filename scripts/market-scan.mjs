@@ -175,6 +175,24 @@ export async function scanGroup(c,instruments,tickers,pub,{prior,getUS,retainedP
  return {...context,breadth,median,count,indicators,indexRetrievedAt,retained,coverage,rows};
 }
 
+// Trading Lab computes volume / mean of the preceding 20 bars, rounded to
+// four decimals. Do not substitute the three-month liquidity input.
+export function attachRelativeVolume(group,feed){
+ const {market,breadth,rows}=group;
+ if(feed?.schema!==5||!Array.isArray(feed.rows)||feed.dates?.[market]!==breadth.date||
+    typeof feed.published!=='string'||!(Date.parse(feed.published)<=Date.now())||feed.published.slice(0,10)<breadth.date)return;
+ const byTicker=new Map();
+ for(const item of feed.rows){
+  if(item?.market!==market||item.date!==breadth.date||item.key!==market+':'+item.ticker)continue;
+  const valid=Number.isFinite(item.volume)&&item.volume>=0&&Number.isFinite(item.rvol)&&item.rvol>=0;
+  byTicker.set(item.ticker,valid&&!byTicker.has(item.ticker)?item.rvol:null);
+ }
+ for(const row of rows){
+  const ratio=byTicker.get(row.ticker);
+  if(Number.isFinite(ratio)&&row.path.length)row.rvol=ratio;
+ }
+}
+
 export async function buildScan(dir,options={}){
  const [pub,raw,snapshot,us]=await Promise.all([publication(dir),readFile(join(dir,'manifest.json'),'utf8'),intelligenceSnapshot(dir),usDirectory()]);
  requireState(sha(raw)===pub.source.manifestHash,'Publication changed during scan.');
@@ -187,6 +205,7 @@ export async function buildScan(dir,options={}){
  const quotes=JSON.parse(await readFile(join(dir,'market.json'),'utf8'));
  requireState(quotes.publishedAt===snapshot.publishedAt&&quotes.quotes,'Mismatched financial quotes.');
  const groups=[],closes=new Map();
+ const trading=await readFile(join(options.tradingDir||dir,'screener.json'),'utf8').then(JSON.parse).catch(()=>null);
  for(const [market,tickers] of [['US',us],['IDX',ids]]){
   const group=await scanGroup(snapshot[market],manifest.instruments,tickers,pub,{...options,closes});
   requireState(group.coverage[0]>0,'No matching '+market+' histories.');
@@ -209,6 +228,7 @@ export async function buildScan(dir,options={}){
  for(const g of groups){
   addFinancialScores(g,facts.records,quotes.quotes,snapshot.publishedAt,closes,statements,rates,Date.now(),extra.get(g.market));
   addActivity(g,facts.records,snapshot.publishedAt);
+  attachRelativeVolume(g,trading);
   console.log('Market activity cards',g.market,g.activity.complete,'of',g.rows.length);
   checkMetrics(g,snapshot.publishedAt);
   const prior=options.previous?.find(p=>p?.market===g.market);
@@ -262,6 +282,6 @@ async function priorScan(){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const previous=await priorScan(),prior=previous?.find(g=>g.market==='US');
  const retainedPath=await retainedSeries('dist/office/data');
- const data=await buildScan('.pages-data',{prior,getUS:acquireUS,retainedPath,previous,collect:process.argv.includes('--financials')});
+ const data=await buildScan('.pages-data',{prior,getUS:acquireUS,retainedPath,previous,tradingDir:'dist/office/data',collect:process.argv.includes('--financials')});
  await writeFile('dist/office/data/market-scan.json',JSON.stringify(data));
 }
