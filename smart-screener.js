@@ -81,6 +81,29 @@ export function screenRows(rows,state,rules,i){
  });
 }
 
+export function cleanScreen(rules,i){
+ if(![0,1,2].includes(i)||!rules||!['yield','pe'].includes(rules.valuation)||
+    !Object.hasOwn(daily,rules.daily)||!Object.hasOwn(rotations,rules.rotation)||!Object.hasOwn(watches,rules.watch)||
+    !/^[A-Za-z ]{1,50}$/.test(rules.sector))return null;
+ const clean=screenDefaults();
+ for(const k of Object.keys(clean)){
+  if(typeof rules[k]!=='string'||rules[k].length>50)return null;
+  clean[k]=rules[k];
+ }
+ return screenError(clean)?null:{rules:clean,i};
+}
+
+export function ruleSummary(rules){
+ const items=[];
+ for(const k of activeKeys(rules)){
+  const l=rules[k+'Min'],h=rules[k+'Max'];
+  if(l!==''||h!=='')items.push(factors[k][0]+' '+(l===''?'≤ '+h:h===''?'≥ '+l:l+'–'+h));
+ }
+ if(rules.sector!=='all')items.push(rules.sector==='missing'?'Unclassified':rules.sector);
+ for(const [k,labels] of [['daily',daily],['rotation',rotations],['watch',watches]])if(rules[k]!=='all')items.push(labels[rules[k]]);
+ return items.join(' · ')||'All stocks';
+}
+
 export function screenStore(){
  function key(market){
   return 'longhand-office.smart-screen.v1.'+new URL('.',location.href).pathname+workspaceScope()+'.'+market;
@@ -93,16 +116,7 @@ export function screenStore(){
   load(market){
    try{
     const {rules,i}=JSON.parse(localStorage.getItem(key(market)));
-    if(![0,1,2].includes(i)||!rules||!['yield','pe'].includes(rules.valuation)||
-       !Object.hasOwn(daily,rules.daily)||!Object.hasOwn(rotations,rules.rotation)||!Object.hasOwn(watches,rules.watch)||
-       !/^[A-Za-z ]{1,50}$/.test(rules.sector))return null;
-    const clean=screenDefaults();
-    for(const k of Object.keys(clean)){
-     if(typeof rules[k]!=='string'||rules[k].length>50)return null;
-     clean[k]=rules[k];
-    }
-    if(screenError(clean))return null;
-    return {rules:clean,i};
+    return cleanScreen(rules,i);
    }catch{return null;}
   },
   remove(market){
@@ -121,12 +135,13 @@ function bounds(k,rules){
  const input=side=>`<input type="text" maxlength="20" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="${label} ${side.toLowerCase()}imum" placeholder="${side}" data-rule="${k+side}" value="${esc(rules[k+side])}">`;
  return `<div class="screen-range">${heading}<div>${input('Min')}<span aria-hidden="true">–</span>${input('Max')}</div></div>`;
 }
-export function screenPanel(c,state,rules,saved){
+export function screenPanel(c,state,rules,saved,name='',n=0){
  const sectors={all:'All sectors',...Object.fromEntries(state.sectors.map(s=>s.sector).sort().map(s=>[s,s])),missing:'Unclassified'};
  if(!Object.hasOwn(sectors,rules.sector))sectors[rules.sector]=rules.sector+' (unavailable)';
  return `<div class="monitor-title"><h3>Smart Stock Screener</h3><div class="screen-actions">
-  <button type="button" data-screen-save>${saved?'Update saved screen':'Save screen'}</button>
-  ${saved?'<button type="button" data-screen-load>Load saved</button><button type="button" data-screen-forget>Forget saved</button>':''}
+  <input data-screen-name type="text" maxlength="48" autocomplete="off" aria-label="Screen name" placeholder="Screen name" value="${esc(name)}">
+  <button type="button" data-screen-save>${name&&name===saved?.name?'Update screen':'Save screen'}</button>
+  ${n>1?`<button type="button" data-manage-screens>Saved screens (${n})</button>`:saved?'<button type="button" data-screen-load>Load saved</button><button type="button" data-screen-forget>Forget saved</button>':''}
   <button type="button" data-screen-reset>Reset</button></div></div>
   <div class="stock-filters screen-presets" role="group" aria-label="Start with a preset">${Object.entries(presets).map(([id,[label]])=>`<button type="button" data-preset="${id}">${label}</button>`).join('')}</div>
   <div class="screen-fields">${activeKeys(rules).map(k=>bounds(k,rules)).join('')}</div>
@@ -139,22 +154,29 @@ export function screenPanel(c,state,rules,saved){
   <details class="screen-guide"><summary>How filters work</summary>
    <p>Each active range includes both limits. Stocks must meet every filter. A blank limit is open. Missing values fail only the filters that need them. Volume is the three-month daily average in shares.</p>
    <p>Ranks run from 0 to 100 within ${c.market}. Higher momentum means stronger performance against the index. Higher risk means more risk. Profitability uses the scorecard’s separate peer group for income over assets. Average rank uses all four earnings-yield factors, even when filtering by P/E.</p>
-   <p>Sector strength compares equal-weight returns with the local index. Strengthening means the gap increased for stocks present in both windows. A saved screen stores the filters and window for this exchange in your browser. Search text and stock lists are excluded.</p>
+   <p>Sector strength compares equal-weight returns with the local index. Strengthening means the gap increased for stocks present in both windows.</p>
+   <p>Give each screen a different name to save several sets of filters. Screen alerts compare the full saved filters at distinct observed closes. Search and temporary stock selections are excluded. Track results freezes the current matches, including search and selections.</p>
    ${!state.prior?'<p>Score changes and top 10% entries and exits need two consecutive scorecards.</p>':''}
    ${!state.sectors.some(s=>s.paired)?'<p>Strengthening and weakening need matching sector data for two windows.</p>':''}
   </details>
   <div class="screen-feedback" role="status"></div>`;
 }
+export function screenUnavailable(state,rules){
+ const noPrior=needsPrior.has(rules.daily)&&!state.prior;
+ const noPair=['rising','falling'].includes(rules.rotation)&&!state.sectors.some(s=>s.paired);
+ if(noPrior)return 'Score changes need two consecutive scorecards.';
+ if(noPair)return 'Sector changes need two matched windows.';
+ if(rules.rotation!=='all'&&!state.sectors.some(s=>finite(s.spread)))return 'No sector comparisons are available for this window.';
+ if(rules.sector!=='all'&&rules.sector!=='missing'&&!state.sectorMap.has(rules.sector))return 'This sector is unavailable in the scan.';
+ return '';
+}
 export function screenSummary(panel,state,rules,results,total){
  const n=results.length;
  const error=screenError(rules);
- const noPrior=needsPrior.has(rules.daily)&&!state.prior;
- const noPair=['rising','falling'].includes(rules.rotation)&&!state.sectors.some(s=>s.paired);
- const pending=noPrior?'Score changes need two consecutive scorecards.':noPair?'Sector changes need two matched windows.':'';
+ const pending=screenUnavailable(state,rules);
  const noResult=rules.watch!=='all'&&rules.watch!=='outside'&&!state.entries.length?'Watch a stock first or select All stocks.':
   rules.watch==='alerts'&&!state.entries.some(e=>e.alerts.length)?'No watched stocks have alerts for this window.':
   rules.watch==='unread'&&!state.unread?'No unread alerts for this window.':
-  rules.rotation!=='all'&&!state.sectors.some(s=>finite(s.spread))?'No sector comparisons are available for this window.':
   rules.rotation==='positive'&&!state.sectors.some(s=>s.spread>0)?'No sector beat the index in this window.':
   rules.rotation==='negative'&&!state.sectors.some(s=>s.spread<0)?'No sector trailed the index in this window.':
   'No matches. Widen a range or reset the filters.';

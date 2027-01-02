@@ -4,7 +4,9 @@ import {desks,deskBar,checkMetrics,narrow,filterBar,columns,cells,toolDetail,sco
 import {checkSectors} from './sector-rotation.js';
 import {savedMarketTickers} from './market-watchlist.js';
 import {createMonitor,monitorPanel,monitorRows,monitorMetric,monitorColumns,monitorCells,monitorDetail,watchButton} from './market-monitor.js';
-import {screenDefaults,screenFromView,screenRows,screenPanel,screenSummary,screenColumns,screenCells,screenDetail,screenStore} from './smart-screener.js';
+import {screenDefaults,screenFromView,screenRows,screenPanel,screenSummary,screenColumns,screenCells,screenDetail,ruleSummary} from './smart-screener.js';
+import {changesFor,createBook} from './strategy-book.js';
+import {researchBar,researchPanel,compareChoice,toolNames,bindPlot} from './research-tools.js';
 
 const windows=[5,20,60],pageSize=15;
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -80,7 +82,13 @@ export async function mountScan(el){
  let desk=enabled&&Object.hasOwn(desks,initial)?initial:'overview',filter='all';
  let monitor=createMonitor(groups);
  const special=()=>desk==='screener'||Object.hasOwn(monitorColumns,desk);
- const screens=groups.map(()=>screenDefaults()),storage=screenStore();
+ const screens=groups.map(()=>screenDefaults()),books=groups.map(g=>createBook(g.market));
+ const drafts=groups.map(()=>({name:'',loaded:'',strategy:''}));
+ const book=()=>books[market],draft=()=>drafts[market];
+ const saved=()=>book().data.screens.find(s=>s.name===draft().loaded)||book().data.screens[0];
+ let tool=Object.hasOwn(toolNames,params.get('tool'))?params.get('tool'):'',scope,target;
+ function observe(){if(enabled)groups.forEach((g,j)=>books[j].observe(g,monitor));}
+ observe();
  let screenView='factors',back;
  let market=params.get('exchange')==='IDX'?1:0,i=1,sort,ascending=false,page=0,stock,results,state,order='spread';
  const financials=groups.every(g=>g.financials?.version===1);
@@ -102,6 +110,10 @@ export async function mountScan(el){
    <div class="scan-switch" role="group" aria-label="Momentum window">${windows.map((h,j)=>`<button type="button" data-scan-window="${j}">${h}<span> sessions</span></button>`).join('')}</div>
   </div>
   <div class="scan-stamp"><span data-coverage></span><span><span data-scan-time></span> <button type="button" data-recheck>Check for updates</button></span></div>
+  <div class="research-bar" hidden></div>
+  <p class="research-warning" role="status" hidden></p>
+  <section id="scan-research" aria-label="Stock research" hidden></section>
+  <div class="research-scope" hidden></div>
   <div class="score-options" hidden>
    <div class="scan-switch" role="group" aria-label="Scorecard formula">
     <button type="button" data-basis="yield">Earnings-yield ranks</button>
@@ -123,6 +135,10 @@ export async function mountScan(el){
     <div class="screen-actions" data-screen-transfer hidden>
      <button type="button" data-screen-back>Back to screen</button>
      <button type="button" data-to-screen>Screen these stocks</button>
+    </div>
+    <div class="screen-actions" data-result-actions hidden>
+     <button type="button" data-view-compare>Compare</button>
+     <button type="button" data-track-results>Track results</button>
     </div>
    </div>
    <table aria-label="Stock comparisons"><thead></thead><tbody></tbody></table>
@@ -148,10 +164,11 @@ export async function mountScan(el){
    }
    ({groups,at,publishedAt}=next);
    monitor=createMonitor(groups,monitor.watch);
+   observe();
    stock=group().rows.find(r=>r.ticker===stock?.ticker);
    for(const [j,c] of groups.entries())$('[data-scan-market="'+j+'"] span').textContent=count(c.rows.length);
    refresh();
-   message.textContent='Scan updated. Watchlist alerts checked for both markets.';
+   message.textContent='Scan updated. Watchlist and screen alerts checked for both markets.';
   }catch{
    message.textContent='Could not verify a newer scan. The previous scan is still displayed.';
   }finally{
@@ -173,6 +190,7 @@ export async function mountScan(el){
   detail.innerHTML=`<div class="scan-identity"><h3>${esc(ticker)}</h3><span>${esc(name)}</span>
    <strong class="${tone(day)}">${pct(day)} <small>1 day</small></strong>
    ${enabled?watchButton(state,c,ticker):''}
+   ${special()?`<button type="button" data-add-compare="${ticker}">${book().data.picks.includes(ticker)?'View comparison':'Compare'}</button>`:''}
    ${special()?'<button type="button" data-close-stock aria-label="Close stock details">×</button>':''}</div>
    ${special()?monitorDetail(desk,state,stock,i):toolDetail(mode(),c,stock,i)}
    ${desk==='screener'?screenDetail(stock,i,state):''}
@@ -195,7 +213,7 @@ export async function mountScan(el){
    const quick=desk==='screener'?`<button type="button" data-quick-watch="${r.ticker}" aria-pressed="${watched}" aria-label="${watched?'Remove':'Watch'} ${r.ticker}${watched?' from watchlist':''}" title="${watched?'Remove from watchlist':'Add to watchlist'}"><svg viewBox="0 0 18 20" aria-hidden="true"><path d="M3 2h12v16l-6-4-6 4z"/></svg></button>`:'';
    const name=`<button type="button" aria-pressed="${stock===r}" title="${esc(r.name)}"><b>${esc(r.ticker)}</b><span>${esc(desk==='screener'?r.sector||'Unclassified':r.name)}</span></button>`;
    return `<tr data-rank="${j+first}" ${stock===r?'data-selected':''}>
-    <th scope="row">${quick?`<div class="screen-stock">${name}${quick}</div>`:name}</th>
+    <th scope="row">${special()||tool==='compare'?`<div class="screen-stock">${name}${quick}${compareChoice(r.ticker,book().data.picks)}</div>`:name}</th>
     ${desk==='overview'?`<td>${spark(r,i)}</td><td class="${tone(r.day)}">${pct(r.day)}</td>
     <td class="${tone(change)}">${pct(change)}</td><td class="${tone(gap)}">${pct(gap,' pp')}</td>
     <td>${peLabel(r.pe)}</td>`:desk==='screener'?screenCells(r,i,state,screens[market],screenView):special()?monitorCells(desk,state,r,i):cells(mode(),r,i)}</tr>`;
@@ -211,7 +229,7 @@ export async function mountScan(el){
   $('.watch-message').textContent='';
   state=monitor.state(c,i);
   $('[data-scan-time]').textContent=(local?'Last scan':'Cloud scan')+' · '+stamp(at)+(Date.now()-Date.parse(at)>86400000?' · Over 24 hours ago':'');
-  recheck.hidden=!special();
+  recheck.hidden=!special()&&!tool;
   const watchTab=$('button[data-desk="watchlist"]');
   if(watchTab){
    const other=groups[1-market];
@@ -249,7 +267,7 @@ export async function mountScan(el){
   for(const btn of el.querySelectorAll('[data-screen-view]'))btn.setAttribute('aria-pressed',btn.dataset.screenView===screenView);
   el.dataset.screenView=screenView;
   if(screening){
-   if(!keepFields)panel.innerHTML=screenPanel(c,state,screens[market],storage.load(c.market));
+   if(!keepFields)panel.innerHTML=screenPanel(c,state,screens[market],saved(),draft().name,book().data.screens.length);
   }else panel.innerHTML=special()?monitorPanel(desk,state,c,filter,order):'';
   if(!special()&&desk!=='overview'){
    const s=c.metrics.scans[i];
@@ -257,7 +275,8 @@ export async function mountScan(el){
    if(mode()==='activity')$('[data-coverage]').textContent=date(b.date)+' · '+count(c.activity.complete)+' of '+count(c.rows.length)+' stocks with market-activity ranks · 3 sessions and 3-month volume';
    else $('[data-coverage]').textContent+=' · '+context;
   }
-  const universe=screening?screenRows(c.rows,state,screens[market],i):special()?monitorRows(desk,state,c,filter,search.value):narrow(c.rows,mode(),filter,i);
+  const source=screening&&scope?c.rows.filter(r=>scope.tickers.has(r.ticker)):c.rows;
+  const universe=screening?screenRows(source,state,screens[market],i):special()?monitorRows(desk,state,c,filter,search.value):narrow(c.rows,mode(),filter,i);
   results=selectStocks(universe,search.value,sort,ascending,i,special()?state:null);
   if(screening)screenSummary(panel,state,screens[market],results,c.rows.length);
   page=Math.max(0,Math.min(requestedPage,Math.ceil(results.length/pageSize)-1));
@@ -265,7 +284,7 @@ export async function mountScan(el){
    if(special())stock=search.value.trim()?results[0]:undefined;
    else stock=search.value.trim()||filter!=='all'?results[0]:results.find(r=>r.ticker===(market?'BBCA':'AAPL'))||results[0];
   }
-  showStock();showTable();
+  showStock();showTable();showResearch();
   $('.scan-meta span').textContent=desk==='watchlist'&&search.value.trim()?'Searching all stocks · Clear to return to watched stocks':'';
   $('.scan-notes div').innerHTML=`<p>The cloud checks all 5,798 registered US stocks and the published IDX equity directory with each scheduled Office release. The catalogue and fundamentals were published ${stamp(publishedAt)}. Each market uses its own completed date.</p>
    <p>A missing or short chart can use a previously verified Yahoo history for exactly the same closing date. Yahoo Finance adjusted returns are compared with the ${benchmark()} price index, which excludes dividends. The difference is in percentage points (pp). A dash means that a matching window or input was unavailable. Missing values are excluded from comparisons and sort last.</p>
@@ -276,7 +295,7 @@ export async function mountScan(el){
  }
  function setMarket(next){
   if(next===market)return;
-  back=null;
+  back=null;scope=null;target=null;
   market=next;
   const url=new URL(location.href);
   if(market)url.searchParams.set('exchange','IDX');else url.searchParams.delete('exchange');
@@ -299,11 +318,186 @@ export async function mountScan(el){
  }
  function resetScreen(next,keepSearch=false){
   screens[market]=next;sort='expanded';ascending=false;screenView='factors';
+  draft().name='';draft().loaded='';scope=null;
   if(!keepSearch)search.value='';
   refresh(true);
  }
+ function openTool(next){
+  tool=next;target=null;
+  const url=new URL(location.href);
+  if(next)url.searchParams.set('tool',next);else url.searchParams.delete('tool');
+  history.replaceState(history.state,'',url);
+ }
+ function trackSource(){
+  if(target)return target;
+  const filters=desk==='screener'?ruleSummary(screens[market]):filter==='all'?'':filter;
+  const description=[desks[desk].name,windows[i]+' sessions',filters,scope&&desk==='screener'?scope.name:'',
+    search.value.trim()?'Search “'+search.value.trim()+'”':''].filter(Boolean).join(' · ');
+  return {description,tickers:results.map(r=>r.ticker)};
+ }
+ function showResearch(){
+  if(!enabled)return;
+  const bar=$('.research-bar'),panel=$('#scan-research'),info=$('.research-scope');
+  bar.hidden=false;bar.innerHTML=researchBar(tool,books,market);
+  panel.hidden=!tool;
+  panel.innerHTML=researchPanel(tool,book(),group(),state,i,results,tool==='performance'?trackSource():null,draft().strategy);
+  if(tool==='compare')bindPlot(panel,group(),book().data.picks,i);
+  recheck.hidden=!special()&&!tool;
+  const warning=$('.research-warning');
+  warning.hidden=!book().warning;warning.textContent=book().warning;
+  info.hidden=!scope||desk!=='screener';
+  info.innerHTML=info.hidden?'':`<strong>${esc(scope.name)}</strong> · ${count(scope.tickers.size)} selected · ${count(group().rows.filter(r=>scope.tickers.has(r.ticker)).length)} available
+    <button type="button" data-clear-scope>Show full market</button>`;
+  $('[data-result-actions]').hidden=!special();
+  $('[data-view-compare]').textContent='Compare ('+book().data.picks.length+'/5)';
+  $('[data-track-results]').disabled=!results.length;
+  const compare=$('[data-add-compare]');
+  if(compare)compare.textContent=book().data.picks.includes(stock.ticker)?'View comparison':'Compare';
+ }
+ const scrollResearch=()=>$('.research-bar').scrollIntoView({block:'start'});
+ function selectRows(name,tickers,ticker){
+  back=null;openTool('');chooseDesk('screener');search.value=ticker||'';
+  screens[market]=screenDefaults();draft().name='';draft().loaded='';
+  scope=tickers?{name,tickers:new Set(tickers)}:null;
+  screenView='factors';sort='expanded';ascending=false;
+  refresh(true);
+  (ticker?detail:$('.research-scope')).scrollIntoView({block:'start'});
+ }
+ function loadScreen(s){
+  back=null;openTool('');chooseDesk('screener');i=s.i;scope=null;
+  draft().name=draft().loaded=s.name;screens[market]={...s.rules};
+  search.value='';sort='expanded';ascending=false;screenView='factors';
+  refresh(true);
+  $('.monitor-panel').scrollIntoView({block:'start'});
+ }
+ function startTracking(){
+  const {description,tickers}=trackSource();
+  const message=book().track(draft().strategy.trim(),description,group(),tickers);
+  if(!message){draft().strategy='';target=null;showResearch();}
+  $('[data-research-status]').textContent=message||'Starting stocks recorded for '+group().market+'.';
+  if(message)$('[data-run-name]').focus();
+  else scrollResearch();
+ }
+ function prepareRun(name,description,tickers){
+  openTool('performance');
+  draft().strategy=name||'';
+  if(tickers)target={description,tickers:[...tickers],fixed:true};
+  showResearch();scrollResearch();
+  $('[data-run-name]').focus({preventScroll:true});
+ }
+ function compareList(tickers){
+  book().clear();
+  for(const ticker of tickers.slice(0,5))book().toggle(ticker);
+  openTool('compare');showTable();showResearch();scrollResearch();
+ }
+ function researchAction(btn){
+  const d=btn.dataset,c=group(),b=book(),{picks,screens:list,runs}=b.data;
+  const message=$('.watch-message');
+  const pickRows=tickers=>{
+   const set=new Set(tickers);
+   return c.rows.filter(r=>set.has(r.ticker));
+  };
+  if(d.research!==undefined||'closeResearch' in d||'manageScreens' in d){
+   if('manageScreens' in d){openTool('alerts');showResearch();scrollResearch();return true;}
+   openTool(tool===d.research?'':d.research||'');
+   showResearch();showTable();
+  }else if('otherAlerts' in d){
+   setMarket(1-market);search.value='';openTool('alerts');refresh(true);
+  }else if('screenSave' in d){
+   let name=draft().name.trim();
+   if(!name){
+    let n=1;
+    while(list.some(s=>s.name.toLowerCase()==='screen '+n))n++;
+    name='Screen '+n;
+   }
+   const error=b.save(name,screens[market],i,c,state,draft().loaded);
+   if(error){message.textContent=error;return true;}
+   draft().name=draft().loaded=name;
+   refresh(false,false,page);
+   message.textContent=name+' saved in '+c.market+' Screen alerts.'+(search.value.trim()||scope?' Search and temporary selections are excluded.':'');
+  }else if('screenLoad' in d||'loadSaved' in d||'openSaved' in d){
+   const s='screenLoad' in d?saved():list[d.loadSaved??d.openSaved];
+   if(s)loadScreen(s);
+  }else if('screenForget' in d||'removeScreen' in d){
+   const s='screenForget' in d?saved():list[d.removeScreen];
+   if(s){
+    if(s.name===draft().loaded)draft().name=draft().loaded='';
+    b.remove(s);refresh(false,false,page);
+    message.textContent=s.name+' removed. Tracked strategies are unchanged.';
+   }
+  }else if('readScreen' in d||'muteScreen' in d){
+   if('readScreen' in d)b.mark(list[d.readScreen]);else b.mute(list[d.muteScreen]);
+   showResearch();
+  }else if('entered' in d||'left' in d){
+   const s=list[d.entered??d.left],key='entered' in d?'entered':'left';i=s.i;
+   selectRows(s.name+' · '+key,changesFor(s)[key]);
+  }else if('buildScreen' in d){
+   openTool('');back=null;chooseDesk('screener');resetScreen(screenDefaults());
+  }else if('clearScope' in d){
+   scope=null;refresh(true);
+  }else if('compareSaved' in d||'trackSaved' in d){
+   const s=list[d.compareSaved??d.trackSaved];
+   const rows=selectStocks(pickRows(s.last.tickers),'','expanded',false,s.i);
+   const tickers=rows.map(r=>r.ticker);
+   if('compareSaved' in d){i=s.i;refresh();compareList(tickers);}
+   else prepareRun(s.name,windows[s.i]+' sessions · '+ruleSummary(s.rules),tickers);
+  }else if('addCompare' in d||'viewCompare' in d){
+   const error=d.addCompare&&!picks.includes(d.addCompare)?b.toggle(d.addCompare):'';
+   openTool('compare');showTable();showResearch();scrollResearch();
+   if(error)$('[data-research-status]').textContent=error;
+  }else if('addResults' in d||'drop' in d||'clearPicks' in d){
+   if('addResults' in d){
+    for(const row of results){
+     if(b.data.picks.length>=5)break;
+     if(!b.data.picks.includes(row.ticker))b.toggle(row.ticker);
+    }
+   }else if('drop' in d)b.toggle(d.drop);else b.clear();
+   showTable();showResearch();
+  }else if('inspect' in d){
+   selectRows('',null,d.inspect);
+  }else if('showPicks' in d){
+   selectRows('Comparison',picks);
+  }else if('compareWatch' in d){
+   if(monitor.watch.toggle(c.market,d.compareWatch))monitor.watch.visit(c);
+   observe();refresh(false,true,page);
+  }else if('trackPicks' in d){
+   prepareRun('Comparison',windows[i]+' sessions · Comparison',picks.filter(t=>c.rows.some(r=>r.ticker===t)));
+  }else if('trackResults' in d||'useResults' in d){
+   prepareRun(desk==='screener'?draft().name:desks[desk].name);
+  }else if('startRun' in d){
+   startTracking();
+  }else if('removeRun' in d){
+   const run=runs[d.removeRun];
+   if(window.confirm('Delete the tracking record for '+run.name+' from '+date(run.date)+'?')){
+    b.remove(run);showResearch();
+   }
+  }else if('showRun' in d||'compareRun' in d){
+   const run=runs[d.showRun??d.compareRun];
+   if('showRun' in d)selectRows(run.name+' · '+date(run.date),run.tickers);
+   else compareList(run.tickers);
+  }else return false;
+  return true;
+ }
+ $('#scan-research').oninput=e=>{
+  if(e.target.hasAttribute('data-run-name'))draft().strategy=e.target.value;
+ };
+ $('tbody').onchange=e=>{
+  const ticker=e.target.dataset.pick;
+  if(!ticker)return;
+  const error=book().toggle(ticker);
+  e.target.checked=book().data.picks.includes(ticker);
+  e.target.closest('label').outerHTML=compareChoice(ticker,book().data.picks);
+  showResearch();
+  $('.watch-message').textContent=error||'';
+  $('[data-pick="'+ticker+'"]').focus({preventScroll:true});
+ };
  $('.monitor-panel').oninput=e=>{
   const control=e.target,k=control.dataset.rule;
+  if(control.hasAttribute('data-screen-name')){
+   draft().name=control.value;
+   $('[data-screen-save]').textContent=draft().name.trim()===draft().loaded&&draft().loaded?'Update screen':'Save screen';
+   return;
+  }
   if(desk!=='screener'||!Object.hasOwn(screens[market],k))return;
   screens[market][k]=control.value;
   if(k==='valuation'){
@@ -313,26 +507,29 @@ export async function mountScan(el){
   }else refresh(true,true);
  };
  el.onsubmit=e=>{
+  if(e.target.matches('[data-track-form]')){e.preventDefault();startTracking();return;}
   if(!e.target.matches('[data-watch-settings]'))return;
   e.preventDefault();
   const form=new FormData(e.target);
   if(!monitor.watch.configure({move:Number(form.get('move')),score:Number(form.get('score'))}))return;
-  refresh();
+  observe();refresh();
   $('.watch-settings summary').focus({preventScroll:true});
   $('.watch-message').textContent=monitor.watch.persistent?'Alert rules saved for both markets.':'Rules updated for this tab only.';
  };
  el.onclick=e=>{
   const btn=e.target.closest('button'),r=e.target.closest('[data-rank]');
+  if(e.target.closest('.compare-choice'))return;
+  if(btn&&researchAction(btn))return;
   if(btn?.dataset.quickWatch){
    const ticker=btn.dataset.quickWatch,c=group();
    const added=monitor.watch.toggle(c.market,ticker);
    if(added)monitor.watch.visit(c);
-   refresh(false,true,page);
+   observe();refresh(false,true,page);
    $('.watch-message').textContent=ticker+(added?' added to ':' removed from ')+c.market+' watchlist.'+(monitor.watch.persistent?'':' Changes apply to this tab only.');
    ($('[data-quick-watch="'+ticker+'"]')||$('tbody button')||search).focus({preventScroll:true});
   }else if(btn?.hasAttribute('data-to-screen')){
    const next=screenFromView(desk,filter,search.value);
-   back=null;chooseDesk('screener');resetScreen(next,true);
+   back=null;openTool('');chooseDesk('screener');resetScreen(next,true);
    $('.monitor-panel').scrollIntoView({block:'nearest'});
   }else if(btn?.dataset.screenOpen){
    back={search:search.value,ticker:stock.ticker,i,screenView,sort,ascending,page};
@@ -352,14 +549,6 @@ export async function mountScan(el){
   }else if(btn?.dataset.preset||btn?.hasAttribute('data-screen-reset')){
    resetScreen(screenDefaults(btn.dataset.preset));
    $(btn.dataset.preset?'[data-preset="'+btn.dataset.preset+'"]':'[data-screen-reset]').focus({preventScroll:true});
-  }else if(btn?.hasAttribute('data-screen-save')||btn?.hasAttribute('data-screen-forget')){
-   const save=btn.hasAttribute('data-screen-save'),m=group().market;
-   const ok=save?storage.save(m,screens[market],i):storage.remove(m);
-   refresh(false,false,page);
-   $('.watch-message').textContent=ok?m+(save?' filters and window saved in this workspace.':' saved screen removed.'):'Browser storage is unavailable. Your current filters still work.';
-  }else if(btn?.hasAttribute('data-screen-load')){
-   const saved=storage.load(group().market);
-   if(saved){i=saved.i;resetScreen(saved.rules);}
   }else if(r){
    stock=results[+r.dataset.rank];showStock();
    for(const row of el.querySelectorAll('[data-rank]')){
@@ -373,18 +562,18 @@ export async function mountScan(el){
    const c=group(),tickers=savedMarketTickers(c.market,state.changes,monitor.watch);
    for(const ticker of tickers)monitor.watch.toggle(c.market,ticker);
    monitor.watch.visit(c);
-   filter='all';search.value='';refresh(true);
+   filter='all';search.value='';observe();refresh(true);
    $('.watch-message').textContent=tickers.length+' added from Markets. The original list is unchanged.';
   }else if(btn?.dataset.scanWatch){
    const ticker=btn.dataset.scanWatch,c=group();
    const added=monitor.watch.toggle(c.market,ticker);
    if(added)monitor.watch.visit(c);
-   refresh(false,false,desk==='screener'?page:0);
+   observe();refresh(false,false,desk==='screener'?page:0);
    $('.watch-message').textContent=ticker+(added?' added to ':' removed from ')+c.market+' watchlist.'+(monitor.watch.persistent?'':' Changes apply to this tab only.');
    ($('.scan-detail [data-scan-watch]')||search).focus({preventScroll:true});
   }else if(btn?.dataset.mark){
    monitor.watch.markRead(group(),i,state.changes,btn.dataset.mark==='one'?stock.ticker:undefined);
-   refresh();
+   observe();refresh();
    $('.watch-message').textContent='Marked as read for this market and window.';
   }else if(btn?.dataset.watchOpen){
    search.value=btn.dataset.watchOpen;filter='all';refresh(true);detail.scrollIntoView({block:'nearest'});
@@ -409,7 +598,7 @@ export async function mountScan(el){
    history.replaceState(history.state,'',url);
    refresh();
   }else if(btn?.dataset.desk){
-   back=null;chooseDesk(btn.dataset.desk);
+   back=null;scope=null;target=null;chooseDesk(btn.dataset.desk);
    if(desk==='watchlist'||desk==='screener')search.value='';
    refresh(special());
   }else if(btn?.dataset.focus){
@@ -433,12 +622,14 @@ export async function mountScan(el){
   }
  };
  refresh(true);
- // Only check while an active view has watched stocks. Never send symbols.
+ // Only refresh an active research workspace. Never send symbols or filters.
  let lastCheck=Date.now();
  const timer=setInterval(()=>{
   if(!el.isConnected){clearInterval(timer);return;}
   if(document.hidden||!el.getClientRects().length||Date.now()-lastCheck<3600000||
-     !groups.some(g=>monitor.watch.tickers(g.market).length)||$('.watch-settings[open]'))return;
+     !groups.some((g,j)=>monitor.watch.tickers(g.market).length||books[j].data.screens.length||
+      books[j].data.runs.some(r=>r.anchor.sessions<60))||$('.watch-settings[open]')||
+      el.contains(document.activeElement)&&document.activeElement.matches('input,select'))return;
   lastCheck=Date.now();
   update();
  },60000);
