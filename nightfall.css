@@ -21,13 +21,10 @@ html:root {
   --field-accent:var(--app-accent);--nav-text:var(--app-muted);--nav-gold:var(--app-ink);
  }
  & body:has(>#office-sky){background:var(--app-paper)!important}
- & body>#office-sky{mask:none;opacity:.06}
- &[data-theme=dark] body>#office-sky{opacity:.2}
+ & body>#office-sky{mask:none;opacity:.16}
+ &[data-theme=dark] body>#office-sky{opacity:.5}
  &[data-theme=dark] body:has(.stories,.obs-hub,#office-portal[open],.research-galaxy)>#office-sky{opacity:1}
- &[data-theme=dark] body:has(.obs-forecast,.geo,.global-market)>#office-sky{opacity:.08}
- & body:has(main#main:is([data-room=quant],[data-room=markets],[data-room=records],[data-room=portfolios],[data-room=portfolio])):not(:has(#office-portal[open]))>#office-sky{
-  opacity:.07;mask-image:linear-gradient(black,transparent min(420px,55vh))
- }
+ &[data-theme=dark] body:has(.obs-forecast,.geo,.global-market)>#office-sky{opacity:.16}
  &[data-theme=dark] body main#main :is(.global-market,.lh-quotes,.ix-pulse){--gain:#2bce81;--loss:#fa375c}
  & body:has(#office-portal[open]){overflow:hidden}
  & body:has(#office-portal[open])>:is(.office-topbar,main,footer){visibility:hidden}

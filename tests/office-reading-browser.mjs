@@ -12,11 +12,13 @@ export async function run(original,base){
   await sig('[data-ticker]').first().waitFor({timeout:90000});
   const sky=p.locator('#office-sky.sky-lit');
   await sky.waitFor();
+  const skyStyle=await sky.evaluate(c=>{const s=getComputedStyle(c);return {opacity:parseFloat(s.opacity),mask:s.maskImage};});
+  check(skyStyle.opacity>=0.16&&skyStyle.mask==='none','Canvas sky glow stays visible and unmasked across submenus');
   const bitmap=()=>sky.evaluate(c=>c.toDataURL());
   const frame=await bitmap();
   await p.mouse.move(620,360);
   await p.waitForTimeout(220);
-  check(frame===await bitmap(),'The reading surface remains still with system motion enabled');
+  check(frame!==await bitmap(),'Canvas sky responds to motion across submenus when system motion is enabled');
   const search=sig('input');
   for(const [market,symbol] of [['US','AAPL'],['IDX','BBCA']]){
    await sig('[data-market='+market+']').click();
